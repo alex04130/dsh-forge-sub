@@ -221,8 +221,9 @@ test('模型目录：key 型取自 DSH 路由、agy 取自官方 CLI、未接入
     listModels: async (route) => (route === 'deepseek-official' ? [{ id: 'deepseek-chat', name: 'DeepSeek Chat' }] : route === 'kimi-coding' ? [] : [{ id: 'should-not-appear' }]),
   }
   const h = await harness(t, { llm })
-  await h.api.refresh()
+  // 不先刷新：模型面板首次打开时也要能推导出额度池。
   const models = await h.api.models()
+  assert.ok(h.calls.includes('agy:usage:default'))
   assert.equal(models.enforcement, 'recorded-only')
   const of = (id) => models.providers.find((provider) => provider.id === id)
   assert.deepEqual(of('deepseek').models.map((m) => [m.id, m.label, m.source]), [['deepseek-chat', 'DeepSeek Chat', 'catalog']])

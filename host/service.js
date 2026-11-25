@@ -324,6 +324,11 @@ export function createService(deps) {
 
   async function models() {
     await discover()
+    // 额度池（哪个模型吃哪个池）要靠 agy 的用量输出推导：还没读到过就先读一次；读不到不影响目录本身。
+    if (agyGroups.length === 0) {
+      const agy = allAccounts().find((account) => account.provider === 'agy' && account.enabled && present.has(readingKey(account.provider, account.accountId)))
+      if (agy !== undefined && canFetch('agy')) await freshness.forceFresh([{ provider: 'agy', accountId: agy.accountId }]).catch(() => { /* 原因已记进读数的 lastError */ })
+    }
     const settings = state.settings.get()
     /** @type {Record<string, { catalog?: any[] | null, catalogError?: string | null, local?: any[] }>} */
     const sources = {}
