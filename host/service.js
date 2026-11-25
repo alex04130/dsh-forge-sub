@@ -1,0 +1,611 @@
+// host/service：forge-subscription 的全部业务。HTTP 路由与进程内服务（ctx.forgeSubscription）都只是它的薄封装。
+//
+// 这里把四样东西接在一起：账号登记（store）、读数与新鲜度（core/freshness）、对外契约（core/inventory、core/models）、
+// 选号与冷却（core/selection）。所有外部依赖（凭据、fetch、官方 CLI、时钟）都由调用方注入，方便测试。
+import { PROVIDERS, accountIdFor, canonicalProviderId, providerInfo } from '../core/ids.js'
+import { ServiceError, ERROR_CODES } from '../core/errors.js'
+import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS } from '../core/inventory.js'
+import { buildModels, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
+import { createQuotaFreshness, ageOf } from '../core/freshness.js'
+import { createSelector, windowKey } from '../core/selection.js'
+import { groupAgyModels } from '../providers/runtime/agy-usage.js'
+import { DEFAULT_SLOT } from '../providers/runtime/index.js'
+import { readingKey, upsertDiscovered } from '../store/state.js'
+
+export const ACCOUNT_ACTIONS = Object.freeze(['pin', 'unpin', 'rename', 'disable', 'enable', 'relogin', 'remove'])
+
+/** 进程内服务对外的方法名单（插件入口据此生成「先等就绪」的外壳；测试断言它与实际方法表一致）。 */
+export const API_METHODS = Object.freeze([
+  'describe', 'inventory', 'refresh', 'accountAction', 'setAutoSwitch', 'models', 'setModel', 'setPolicy', 'isModelEnabled',
+  'acquire', 'failBeforeOutput', 'failAfterOutput', 'commit', 'release', 'reportFailure', 'cooldowns', 'clearCooldown',
+])
+
+const CREDENTIAL_REF = /^[A-Za-z_][A-Za-z0-9_]*$/
+const AGY_SLOT = /^[a-z0-9][a-z0-9._-]{0,63}$/
+
+/**
+ * @param {{
+ *   state: Awaited<ReturnType<typeof import('../store/state.js').openState>>,
+ *   keyProviders: Record<string, import('../providers/key/index.js').KeyProvider>,
+ *   runtimeProviders: Record<string, import('../providers/runtime/index.js').RuntimeProviderM1>,
+ *   credentials: () => ({ resolve: (ref: any) => Promise<{ value?: string } | undefined> } | undefined),
+ *   llm: () => ({ listProviders: () => Array<{ id: string, name: string }>, listModels: (route: string) => Promise<Array<{ id: string, name?: string }>> } | undefined),
+ *   fetch: typeof globalThis.fetch,
+ *   now?: () => number,
+ *   logger?: { warn: (...args: unknown[]) => void },
+ *   config: { requestTimeoutMs: number, cliTimeoutMs: number, catalogTtlMs: number },
+ *   version?: string,
+ * }} deps
+ */
+export function createService(deps) {
+  const now = typeof deps.now === 'function' ? deps.now : Date.now
+  const { state } = deps
+  const warn = (...args) => { try { deps.logger?.warn(...args) } catch { /* 日志失败不影响业务 */ } }
+
+  /** 本轮发现里确实存在的账号（凭据解析得到 / 槽目录存在）。 @type {Set<string>} */
+  let present = new Set()
+  /** agy 最近一次 /usage 给出的模型组（用来推导「哪个模型吃哪个池」）。 @type {Array<{ name: string, modelNames: string[] }>} */
+  let agyGroups = []
+  /** 模型目录缓存：provider → { at, models } 或 { at, error }。 @type {Map<string, { at: number, models?: Array<{ id: string, label: string }>, error?: string }>} */
+  const catalogs = new Map()
+
+  const selector = createSelector({
+    now,
+    autoSwitch: (provider) => state.autoSwitch(provider),
+    cooldowns: state.selection.get().cooldowns,
+    cursors: state.selection.get().cursors,
+    onChange: (next) => {
+      state.selection.update(() => ({ version: 1, cooldowns: next.cooldowns, cursors: next.cursors })).catch((error) => warn('forge-subscription: 写冷却表失败', error))
+    },
+  })
+
+  /** @param {string} provider */
+  const keyProvider = (provider) => deps.keyProviders[provider]
+  /** @param {string} provider */
+  const runtimeProvider = (provider) => deps.runtimeProviders[provider]
+  /** 这家能不能按需现查额度。 @param {string} provider */
+  const canFetch = (provider) => typeof keyProvider(provider)?.quota === 'function' || typeof runtimeProvider(provider)?.quota === 'function'
+
+  const allAccounts = () => state.accounts.get().accounts
+  /** @param {string} provider @param {string} accountId */
+  const findRecord = (provider, accountId) => allAccounts().find((account) => account.provider === provider && account.accountId === accountId)
+
+  /** @param {unknown} provider */
+  function requireProvider(provider) {
+    const id = canonicalProviderId(provider)
+    if (id === null) throw new ServiceError(ERROR_CODES.UNKNOWN_PROVIDER, '不认识的供应商：' + String(provider))
+    return id
+  }
+
+  /**
+   * 按 { provider?, accountId } 找账号。不给 provider 时在所有供应商里找，撞了就报歧义。
+   * @param {{ provider?: unknown, accountId?: unknown }} body
+   */
+  function requireAccount(body) {
+    if (typeof body?.accountId !== 'string' || body.accountId === '') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'accountId 必填')
+    const provider = body.provider === undefined || body.provider === null ? null : requireProvider(body.provider)
+    const matches = allAccounts().filter((account) => account.accountId === body.accountId && (provider === null || account.provider === provider))
+    if (matches.length === 0) throw new ServiceError(ERROR_CODES.UNKNOWN_ACCOUNT, '没有这个账号：' + body.accountId)
+    if (matches.length > 1) throw new ServiceError(ERROR_CODES.AMBIGUOUS_ACCOUNT, '多个供应商下都有这个账号 id，请带上 provider', { providers: matches.map((account) => account.provider) })
+    return matches[0]
+  }
+
+  // ── 账号发现 ───────────────────────────────────────────────────────────
+
+  /** key 型：凭据库里能解析出值的引用名各算一个账号；身份用引用名（换 key 不换账号）。 */
+  async function discoverKeyAccounts() {
+    /** @type {Array<Parameters<typeof upsertDiscovered>[1]>} */
+    const found = []
+    const credentials = deps.credentials()
+    if (credentials === undefined) return found
+    for (const provider of Object.values(deps.keyProviders)) {
+      for (const ref of provider.credentialRefs) {
+        if (!CREDENTIAL_REF.test(ref)) continue
+        let value
+        try {
+          value = (await credentials.resolve(ref))?.value
+        } catch (error) {
+          warn('forge-subscription: 解析凭据引用 ' + ref + ' 失败', error)
+          continue
+        }
+        if (typeof value !== 'string' || value === '') continue
+        const identity = 'ref:' + ref
+        found.push({ provider: provider.id, accountId: accountIdFor(provider.id, identity), identity, label: ref, source: { kind: 'credential-ref', ref } })
+      }
+    }
+    return found
+  }
+
+  /** runtime 型：官方 runtime 的缺省配置目录存在就算一个账号（缺省槽）。 */
+  async function discoverRuntimeAccounts() {
+    /** @type {Array<Parameters<typeof upsertDiscovered>[1]>} */
+    const found = []
+    for (const provider of Object.values(deps.runtimeProviders)) {
+      let slots = []
+      try {
+        slots = await provider.discoverSlots()
+      } catch (error) {
+        warn('forge-subscription: 查找 ' + provider.id + ' 的登录目录失败', error)
+      }
+      for (const slot of slots) {
+        const identity = 'slot:' + slot
+        const name = providerInfo(provider.id)?.name ?? provider.id
+        found.push({ provider: provider.id, accountId: accountIdFor(provider.id, identity), identity, label: slot === DEFAULT_SLOT ? name : name + ' · ' + slot, source: { kind: 'runtime-slot', slot } })
+      }
+    }
+    return found
+  }
+
+  /** 发现账号并入登记表。并发调用共用同一轮。 @type {Promise<void> | null} */
+  let discovering = null
+  function discover() {
+    if (discovering !== null) return discovering
+    discovering = (async () => {
+      try {
+        const found = [...await discoverKeyAccounts(), ...await discoverRuntimeAccounts()]
+        const at = now()
+        await state.accounts.update((file) => found.reduce((next, entry) => upsertDiscovered(next, entry, at), file))
+        const seen = new Set(found.map((entry) => readingKey(entry.provider, entry.accountId)))
+        // 用户手动加的槽（非缺省）不靠发现判断在不在：登记了就算在，登录没登录由现查结果说话。
+        for (const account of allAccounts()) {
+          if (account.source.kind === 'runtime-slot' && account.source.slot !== DEFAULT_SLOT) seen.add(readingKey(account.provider, account.accountId))
+        }
+        present = seen
+      } finally {
+        discovering = null
+      }
+    })()
+    return discovering
+  }
+
+  // ── 读数 ───────────────────────────────────────────────────────────────
+
+  /** @param {string} provider @param {string} accountId */
+  const readingOf = (provider, accountId) => state.readings.get().readings[readingKey(provider, accountId)] ?? null
+
+  /**
+   * 现查一个账号的额度并写回读数表。失败时保留旧窗口、记下失败原因，然后把错误抛回。
+   * @param {{ provider: string, accountId: string }} target
+   */
+  async function fetchOne(target) {
+    const record = findRecord(target.provider, target.accountId)
+    if (record === undefined) throw new ServiceError(ERROR_CODES.UNKNOWN_ACCOUNT, '没有这个账号：' + target.accountId)
+    const key = readingKey(target.provider, target.accountId)
+    try {
+      /** @type {{ windows: any[], balances?: any, groups?: any[] }} */
+      let result
+      const keyed = keyProvider(target.provider)
+      const runtime = runtimeProvider(target.provider)
+      if (typeof keyed?.quota === 'function' && record.source.kind === 'credential-ref') {
+        const apiKey = (await deps.credentials()?.resolve(record.source.ref))?.value
+        if (typeof apiKey !== 'string' || apiKey === '') {
+          throw Object.assign(new Error('凭据库里找不到 ' + record.source.ref), { code: ERROR_CODES.QUOTA_AUTH_REQUIRED })
+        }
+        result = await keyed.quota({ apiKey, fetch: deps.fetch, timeoutMs: deps.config.requestTimeoutMs })
+      } else if (typeof runtime?.quota === 'function' && record.source.kind === 'runtime-slot') {
+        result = await runtime.quota(record.source.slot, { timeoutMs: deps.config.cliTimeoutMs })
+        if (target.provider === 'agy' && Array.isArray(result.groups)) agyGroups = result.groups
+      } else {
+        throw new ServiceError(ERROR_CODES.QUOTA_UNAVAILABLE, '这家的额度没有可以现查的官方接口')
+      }
+      const at = now()
+      await state.readings.update((file) => ({
+        ...file,
+        readings: { ...file.readings, [key]: { fetchedAt: at, windows: result.windows, ...(result.balances === undefined ? {} : { balances: result.balances }), lastError: null } },
+      }))
+    } catch (/** @type {any} */ error) {
+      const at = now()
+      const code = typeof error?.code === 'string' ? error.code : ERROR_CODES.QUOTA_UPSTREAM_ERROR
+      const message = String(error?.message ?? error)
+      await state.readings.update((file) => {
+        const previous = file.readings[key] ?? { fetchedAt: null, windows: [] }
+        return { ...file, readings: { ...file.readings, [key]: { ...previous, lastError: { code, message, at } } } }
+      }).catch((writeError) => warn('forge-subscription: 写读数失败', writeError))
+      throw Object.assign(error instanceof Error ? error : new Error(message), { code })
+    }
+  }
+
+  const freshness = createQuotaFreshness({ now, canFetch, fetchQuota: fetchOne })
+
+  /**
+   * 拼出一个账号交给 inventory 归一的原始形状。
+   * @param {import('../store/state.js').AccountRecord} record
+   */
+  function rawAccount(record) {
+    const stored = readingOf(record.provider, record.accountId)
+    const keyed = keyProvider(record.provider)
+    const runtime = runtimeProvider(record.provider)
+    const unqueryable = keyed?.unavailable ?? runtime?.unavailable ?? null
+    const missing = !present.has(readingKey(record.provider, record.accountId))
+    const unavailable = missing
+      ? (record.source.kind === 'credential-ref' ? '凭据库里找不到 ' + record.source.ref : '找不到这个账号的登录目录')
+      : (!canFetch(record.provider) ? (unqueryable ?? 'not-queryable') : null)
+    const reading = stored === null
+      ? (unavailable === null ? null : { unavailable })
+      : { ...stored, ...(unavailable === null ? {} : { unavailable }) }
+    return {
+      accountId: record.accountId,
+      label: record.label,
+      email: record.email ?? null,
+      plan: record.plan ?? null,
+      enabled: record.enabled,
+      pinned: record.pinned,
+      multiplier: record.multiplier,
+      reading,
+    }
+  }
+
+  /** @param {string} provider */
+  function emptyReason(provider) {
+    const keyed = keyProvider(provider)
+    if (keyed !== undefined) {
+      return deps.credentials() === undefined
+        ? 'DSH 的凭据服务不可用'
+        : '凭据库里没有配置 ' + keyed.credentialRefs.join(' / ')
+    }
+    return '没有找到已登录的官方 runtime'
+  }
+
+  function buildSources() {
+    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean }>} */
+    const sources = {}
+    for (const info of PROVIDERS) {
+      const accounts = allAccounts().filter((account) => account.provider === info.id).map(rawAccount)
+      sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
+    }
+    return sources
+  }
+
+  /** 只归一、不发现、不触发刷新（给写操作之后回显用）。 */
+  function snapshot() {
+    return buildInventory({ now: now(), sources: buildSources(), cooldowns: selector.cooldowns() })
+  }
+
+  // ── 模型目录 ───────────────────────────────────────────────────────────
+
+  /** key 型的目录来自 DSH 自己的模型路由：路由 id 归一后属于这家的都算。 */
+  async function hostCatalog(provider) {
+    const llm = deps.llm()
+    if (llm === undefined) return { error: 'DSH 的模型服务不可用' }
+    const routes = llm.listProviders().filter((route) => canonicalProviderId(route.id) === provider)
+    if (routes.length === 0) return { error: 'DSH 里没有配置这家的模型路由' }
+    /** @type {Array<{ id: string, label: string }>} */
+    const models = []
+    const errors = []
+    for (const route of routes) {
+      try {
+        for (const model of await llm.listModels(route.id)) {
+          if (typeof model?.id === 'string' && model.id !== '') models.push({ id: model.id, label: typeof model.name === 'string' && model.name !== '' ? model.name : model.id })
+        }
+      } catch (/** @type {any} */ error) {
+        errors.push(route.id + '：' + String(error?.message ?? error))
+      }
+    }
+    return models.length === 0 && errors.length > 0 ? { error: '读取模型目录失败（' + errors.join('；') + '）' } : { models }
+  }
+
+  /** runtime 型的目录来自官方 runtime 自己（目前只有 agy 给得出）。结果带时间缓存；失败不拿旧目录顶替。 */
+  async function runtimeCatalog(provider) {
+    const runtime = runtimeProvider(provider)
+    if (typeof runtime?.models !== 'function') return { error: REASONS[runtime?.unavailable ?? 'runtime-not-connected'] ?? REASONS['runtime-not-connected'] }
+    const cached = catalogs.get(provider)
+    if (cached !== undefined && now() - cached.at <= deps.config.catalogTtlMs && cached.models !== undefined) return { models: cached.models }
+    const account = allAccounts().find((entry) => entry.provider === provider && entry.enabled && entry.source.kind === 'runtime-slot')
+    if (account === undefined || account.source.kind !== 'runtime-slot') return { error: '没有找到已登录的官方 runtime' }
+    try {
+      const models = await runtime.models(account.source.slot, { timeoutMs: deps.config.cliTimeoutMs })
+      catalogs.set(provider, { at: now(), models })
+      return { models }
+    } catch (/** @type {any} */ error) {
+      const message = '读取模型目录失败：' + String(error?.message ?? error)
+      catalogs.set(provider, { at: now(), error: message })
+      return { error: message }
+    }
+  }
+
+  /** agy 的额度按模型组分池：把「组 → 模型」推导成 limits，用户自己配的同名条目优先。 */
+  function derivedLimits() {
+    const models = catalogs.get('agy')?.models
+    if (models === undefined || agyGroups.length === 0) return {}
+    const { byGroup } = groupAgyModels(models, agyGroups)
+    /** @type {Record<string, { models: string[] }>} */
+    const limits = {}
+    for (const [group, ids] of Object.entries(byGroup)) {
+      for (const kind of ['5h', 'weekly']) limits[windowKey({ kind, scope: group })] = { models: ids }
+    }
+    return limits
+  }
+
+  const effectiveLimits = () => ({ ...derivedLimits(), ...state.settings.get().limits })
+
+  async function models() {
+    await discover()
+    const settings = state.settings.get()
+    /** @type {Record<string, { catalog?: any[] | null, catalogError?: string | null, local?: any[] }>} */
+    const sources = {}
+    for (const info of PROVIDERS) {
+      const result = info.kind === 'key' ? await hostCatalog(info.id) : await runtimeCatalog(info.id)
+      sources[info.id] = {
+        catalog: 'models' in result && result.models !== undefined ? result.models : null,
+        catalogError: 'error' in result ? result.error : null,
+        local: settings.localModels[info.id] ?? [],
+      }
+    }
+    const built = buildModels({ now: now(), sources, disabled: settings.disabledModels, limits: effectiveLimits(), allowlist: settings.allowlist })
+    return {
+      ...built,
+      // 这一阶段插件还没有自己的模型路由：启停只是登记下来，尚未对 DSH 的请求生效。如实告诉调用方，不假装已经拦住。
+      enforcement: 'recorded-only',
+    }
+  }
+
+  // ── 对外方法 ───────────────────────────────────────────────────────────
+
+  async function inventory() {
+    await discover()
+    for (const account of allAccounts()) {
+      if (!account.enabled || !present.has(readingKey(account.provider, account.accountId))) continue
+      const stored = readingOf(account.provider, account.accountId)
+      freshness.touch({ provider: account.provider, accountId: account.accountId, fetchedAt: stored?.fetchedAt ?? null, windows: stored?.windows ?? [] })
+    }
+    return snapshot()
+  }
+
+  /**
+   * 强制刷新。指定了单个账号而没拿到实时读数时直接失败（不把旧值包装成成功）；
+   * 批量刷新时逐个上报：refreshed / skipped（这家查不了）/ failures（查了但失败）。
+   * @param {{ provider?: unknown, accountId?: unknown }} [scope]
+   */
+  async function refresh(scope = {}) {
+    await discover()
+    const provider = scope?.provider === undefined || scope.provider === null ? null : requireProvider(scope.provider)
+    const single = typeof scope?.accountId === 'string' && scope.accountId !== ''
+    const targets = single
+      ? [requireAccount({ provider: provider ?? undefined, accountId: scope.accountId })]
+      : allAccounts().filter((account) => (provider === null || account.provider === provider) && account.enabled)
+    const fetchable = targets.filter((account) => canFetch(account.provider) && present.has(readingKey(account.provider, account.accountId)))
+    const skipped = targets.filter((account) => !fetchable.includes(account)).map((account) => ({ provider: account.provider, accountId: account.accountId }))
+    if (single && fetchable.length === 0) {
+      throw new ServiceError(ERROR_CODES.QUOTA_UNAVAILABLE, '这个账号的额度没有可以现查的官方接口', { provider: targets[0].provider, accountId: targets[0].accountId })
+    }
+    const results = await Promise.allSettled(fetchable.map((account) => freshness.forceFresh([{ provider: account.provider, accountId: account.accountId }])))
+    const refreshed = []
+    const failures = []
+    results.forEach((result, index) => {
+      const target = { provider: fetchable[index].provider, accountId: fetchable[index].accountId }
+      if (result.status === 'fulfilled') return refreshed.push(target)
+      const detail = /** @type {any} */ (result.reason)?.failures?.[0]
+      failures.push({ ...target, code: detail?.code ?? ERROR_CODES.QUOTA_REFRESH_FAILED, message: detail?.message ?? String(/** @type {any} */ (result.reason)?.message ?? result.reason) })
+    })
+    if (single && failures.length > 0) {
+      const known = Object.prototype.hasOwnProperty.call(ERROR_CODES, failures[0].code) ? failures[0].code : ERROR_CODES.QUOTA_REFRESH_FAILED
+      throw new ServiceError(known, failures[0].message, { provider: failures[0].provider, accountId: failures[0].accountId })
+    }
+    return { ok: failures.length === 0, refreshed, skipped, failures, inventory: snapshot() }
+  }
+
+  /**
+   * @param {import('../store/state.js').AccountRecord} record
+   * @param {(account: import('../store/state.js').AccountRecord) => import('../store/state.js').AccountRecord} patch
+   */
+  const patchAccount = (record, patch) => state.accounts.update((file) => ({
+    ...file,
+    accounts: file.accounts.map((account) => (account.provider === record.provider && account.accountId === record.accountId ? patch(account) : account)),
+  }))
+
+  /** @param {import('../store/state.js').AccountRecord} record */
+  function loginInstructions(record) {
+    if (record.source.kind === 'credential-ref') {
+      return { kind: 'credential', ref: record.source.ref, note: '在 DSH 的凭据设置里更新 ' + record.source.ref + '（或更新同名环境变量后重启 DSH）。' }
+    }
+    const runtime = runtimeProvider(record.provider)
+    return { kind: 'official-login', ...(runtime === undefined ? { note: '这家没有可用的官方登录命令。' } : runtime.loginCommand(record.source.slot)) }
+  }
+
+  /**
+   * 新增一个 runtime 账号槽（契约扩展：relogin 不带 accountId）。只登记，不代为登录；返回应执行的官方登录命令。
+   * @param {{ provider?: unknown, slot?: unknown, label?: unknown }} body
+   */
+  async function addRuntimeAccount(body) {
+    const provider = requireProvider(body.provider)
+    const runtime = runtimeProvider(provider)
+    if (runtime === undefined) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, 'key 型供应商的账号来自 DSH 凭据库，不在这里新增')
+    const slot = typeof body.slot === 'string' ? body.slot.trim() : ''
+    const valid = provider === 'agy' ? AGY_SLOT.test(slot) : slot.startsWith('/') && !slot.includes('\0')
+    if (!valid || slot === DEFAULT_SLOT) {
+      throw new ServiceError(ERROR_CODES.BAD_REQUEST, provider === 'agy'
+        ? 'slot 必须是 ~/.gemini 下的相对目录名（小写字母、数字、点、横线、下划线）'
+        : 'slot 必须是这个账号专用配置目录的绝对路径')
+    }
+    const identity = 'slot:' + slot
+    const accountId = accountIdFor(provider, identity)
+    const name = providerInfo(provider)?.name ?? provider
+    const label = typeof body.label === 'string' && body.label.trim() !== '' ? body.label.trim() : name + ' · ' + slot
+    const at = now()
+    await state.accounts.update((file) => upsertDiscovered(
+      { ...file, removed: file.removed.filter((key) => key !== readingKey(provider, accountId)) },
+      { provider, accountId, identity, label, source: { kind: 'runtime-slot', slot } },
+      at,
+    ))
+    present.add(readingKey(provider, accountId))
+    const record = findRecord(provider, accountId)
+    return { ok: true, accountId, created: true, login: loginInstructions(/** @type {any} */ (record)), inventory: snapshot() }
+  }
+
+  /**
+   * @param {string} action ACCOUNT_ACTIONS 之一
+   * @param {Record<string, unknown>} body
+   */
+  async function accountAction(action, body) {
+    if (!ACCOUNT_ACTIONS.includes(action)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '不支持的账号动作：' + action)
+    if (action === 'relogin' && (body?.accountId === undefined || body.accountId === null || body.accountId === '')) return addRuntimeAccount(body ?? {})
+    const record = requireAccount(body ?? {})
+    switch (action) {
+      case 'pin':
+        // 每家只有一个置顶：置顶这个，同时取消同家其它账号的置顶。
+        await state.accounts.update((file) => ({
+          ...file,
+          accounts: file.accounts.map((account) => (account.provider !== record.provider ? account : { ...account, pinned: account.accountId === record.accountId })),
+        }))
+        break
+      case 'unpin':
+        await patchAccount(record, (account) => ({ ...account, pinned: false }))
+        break
+      case 'disable':
+        await patchAccount(record, (account) => ({ ...account, enabled: false, pinned: false }))
+        break
+      case 'enable':
+        await patchAccount(record, (account) => ({ ...account, enabled: true }))
+        break
+      case 'rename': {
+        const label = typeof body.label === 'string' ? body.label.trim() : ''
+        const multiplier = body.multiplier === undefined ? undefined : Number(body.multiplier)
+        if (label === '' && multiplier === undefined) throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'label 必填')
+        if (label.length > 80) throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'label 不能超过 80 个字符')
+        if (multiplier !== undefined && !(Number.isFinite(multiplier) && multiplier > 0 && multiplier <= 100)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'multiplier 必须是 0 到 100 之间的正数')
+        await patchAccount(record, (account) => ({ ...account, ...(label === '' ? {} : { label }), ...(multiplier === undefined ? {} : { multiplier }) }))
+        break
+      }
+      case 'remove': {
+        const key = readingKey(record.provider, record.accountId)
+        await state.accounts.update((file) => ({
+          ...file,
+          accounts: file.accounts.filter((account) => !(account.provider === record.provider && account.accountId === record.accountId)),
+          removed: file.removed.includes(key) ? file.removed : [...file.removed, key],
+        }))
+        await state.readings.update((file) => {
+          if (!(key in file.readings)) return file
+          const { [key]: _dropped, ...rest } = file.readings
+          return { ...file, readings: rest }
+        })
+        selector.clearCooldown({ provider: record.provider, accountId: record.accountId })
+        break
+      }
+      case 'relogin':
+        return { ok: true, accountId: record.accountId, login: loginInstructions(record), inventory: snapshot() }
+      default:
+        break
+    }
+    return { ok: true, accountId: record.accountId, inventory: snapshot() }
+  }
+
+  /** @param {{ provider?: unknown, enabled?: unknown }} body */
+  async function setAutoSwitch(body) {
+    const provider = requireProvider(body?.provider)
+    if (typeof body?.enabled !== 'boolean') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'enabled 必须是布尔值')
+    await state.settings.update((file) => (file.autoSwitch[provider] === body.enabled ? file : { ...file, autoSwitch: { ...file.autoSwitch, [provider]: body.enabled } }))
+    return { ok: true, provider, autoSwitch: state.autoSwitch(provider), inventory: snapshot() }
+  }
+
+  /** @param {{ provider?: unknown, model?: unknown }} body @param {boolean} enabled */
+  async function setModel(body, enabled) {
+    const provider = requireProvider(body?.provider)
+    const model = typeof body?.model === 'string' ? body.model : ''
+    await state.settings.update((file) => {
+      const next = setModelEnabled(file.disabledModels, provider, model, enabled)
+      return JSON.stringify(next) === JSON.stringify(file.disabledModels) ? file : { ...file, disabledModels: next }
+    })
+    return { ok: true, provider, model, enabled, models: await models() }
+  }
+
+  /** @param {{ limits?: unknown, allowlist?: unknown }} body */
+  async function setPolicy(body) {
+    await state.settings.update((file) => ({
+      ...file,
+      ...(body?.limits === undefined ? {} : { limits: normalizeLimits(body.limits) }),
+      ...(body?.allowlist === undefined ? {} : { allowlist: normalizeAllowlist(body.allowlist) }),
+    }))
+    return { ok: true, limits: effectiveLimits(), allowlist: state.settings.get().allowlist }
+  }
+
+  /** @param {string} provider @param {string} model */
+  function isModelEnabled(provider, model) {
+    const id = canonicalProviderId(provider)
+    return id === null ? false : !(state.settings.get().disabledModels[id] ?? []).includes(model)
+  }
+
+  /** 把一家的账号拼成选号候选：窗口带上「此刻是否算用尽」的判定。 @param {string} provider */
+  function candidatesFor(provider) {
+    const at = now()
+    return allAccounts().filter((account) => account.provider === provider).map((account) => {
+      const stored = readingOf(account.provider, account.accountId)
+      const age = ageOf(stored?.fetchedAt, at)
+      const windows = (stored?.windows ?? []).map(normalizeWindow).map((window) => ({
+        kind: window.kind,
+        scope: window.scope ?? null,
+        usedPercent: window.usedPercent,
+        resetsAtMs: window.resetsAt === null ? null : Date.parse(window.resetsAt),
+        exhausted: isExhaustedEvidence(window, age, at),
+      }))
+      return { accountId: account.accountId, enabled: account.enabled, pinned: account.pinned, multiplier: account.multiplier, windows }
+    })
+  }
+
+  /**
+   * 为一次模型请求选号（给之后的模型桥用）。模型被停用时直接拒绝。
+   * @param {{ provider: string, model: string, sessionId?: string }} request
+   */
+  async function acquire(request) {
+    const provider = requireProvider(request?.provider)
+    if (typeof request?.model !== 'string' || request.model === '') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'model 必填')
+    if (!isModelEnabled(provider, request.model)) throw new ServiceError(ERROR_CODES.UNKNOWN_MODEL, '这个模型已被停用：' + request.model)
+    await discover()
+    return selector.begin({
+      provider,
+      model: request.model,
+      sessionId: request.sessionId,
+      candidates: candidatesFor(provider),
+      allowlist: state.settings.get().allowlist,
+      limits: effectiveLimits(),
+    })
+  }
+
+  function describe() {
+    return {
+      name: '@forge/subscription',
+      version: deps.version ?? null,
+      stateDir: state.dir,
+      providers: PROVIDERS.map((info) => ({
+        id: info.id,
+        name: info.name,
+        kind: info.kind,
+        capabilities: (keyProvider(info.id) ?? runtimeProvider(info.id))?.capabilities ?? null,
+        autoSwitch: state.autoSwitch(info.id),
+      })),
+      accountActions: ACCOUNT_ACTIONS,
+      warnings: state.warnings(),
+    }
+  }
+
+  /** 进程内服务（ctx.forgeSubscription）与 HTTP 路由共用的方法表。 */
+  const api = Object.freeze({
+    describe,
+    inventory,
+    refresh,
+    accountAction,
+    setAutoSwitch,
+    models,
+    setModel,
+    setPolicy,
+    isModelEnabled,
+    acquire,
+    /** @param {string} bindingId @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error */
+    failBeforeOutput: (bindingId, error) => selector.onFailureBeforeOutput(bindingId, error),
+    /** @param {string} bindingId @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error */
+    failAfterOutput: (bindingId, error) => selector.onFailureAfterOutput(bindingId, error),
+    /** @param {string} bindingId */
+    commit: (bindingId) => selector.commit(bindingId),
+    /** @param {string} bindingId */
+    release: (bindingId) => selector.release(bindingId),
+    /** @param {{ provider: string, accountId: string, model: string }} target @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error */
+    reportFailure: (target, error) => selector.reportFailure(target, error),
+    cooldowns: () => selector.cooldowns(),
+    /** @param {{ provider?: unknown, accountId?: unknown, model?: string | null }} body */
+    clearCooldown: (body) => {
+      const record = requireAccount(body ?? {})
+      return { ok: true, cleared: selector.clearCooldown({ provider: record.provider, accountId: record.accountId, model: body?.model ?? null }), inventory: snapshot() }
+    },
+  })
+
+  return { api, close: () => state.flush() }
+}

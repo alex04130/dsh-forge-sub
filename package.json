@@ -4,11 +4,21 @@
   "private": true,
   "type": "module",
   "description": "dsh-forge 的订阅模块：订阅与余额（账号、额度窗口、余额、冷却）与模型和供应商（目录、启停、allowlist）",
+  "exports": {
+    ".": "./plugin.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
   "scripts": {
     "test": "node --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=24.22.3",
     "dsh": ">=0.2.3-alpha.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
   }
 }

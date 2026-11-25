@@ -1,0 +1,151 @@
+// providers/runtime：三家 runtime 型供应商在第一阶段的形态。
+//
+// 这一阶段只做「不需要长驻会话」的部分：
+//   - agy：额度（agy -p "/usage"）与模型目录（agy models）都由官方 CLI 直接给出，零成本，所以已经是真实数据。
+//   - claude / chatgpt：额度要从官方 runtime 的会话里读（Agent SDK 事件、Codex app-server），尚未接入，
+//     如实标 runtime-not-connected，不去调任何带 token 的接口。
+// 真正的 RuntimeProvider（start / prompt / steer / close）在后续阶段实现，契约见 ./types.js。
+//
+// 每个账号对应一个「槽」（slot）：官方 runtime 的一份独立配置目录，登录状态在其中，由官方工具自己管理。
+//   claude  → CLAUDE_CONFIG_DIR         缺省槽 = ~/.claude
+//   chatgpt → CODEX_HOME                缺省槽 = ~/.codex
+//   agy     → --app-data-dir <相对名>   缺省槽 = antigravity-cli（相对于 ~/.gemini）
+// 本模块只看这些目录在不在，从不打开里面的任何文件。
+import { execFile } from 'node:child_process'
+import { access } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { delimiter, join } from 'node:path'
+import { parseAgyModels, parseAgyUsage } from './agy-usage.js'
+
+export const DEFAULT_SLOT = 'default'
+const AGY_DEFAULT_APP_DATA_DIR = 'antigravity-cli'
+
+/** @param {string} path */
+async function exists(path) {
+  try {
+    await access(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 在 PATH 与 ~/.local/bin 里找可执行文件（DSH 由非登录 shell 拉起时 PATH 里往往没有 ~/.local/bin）。
+ * @param {string} command 绝对路径或命令名
+ * @param {Record<string, string | undefined>} [env]
+ */
+export async function findExecutable(command, env = process.env) {
+  if (command.includes('/')) return (await exists(command)) ? command : null
+  const dirs = [...String(env.PATH ?? '').split(delimiter).filter((dir) => dir !== ''), join(homedir(), '.local', 'bin')]
+  for (const dir of dirs) {
+    const candidate = join(dir, command)
+    if (await exists(candidate)) return candidate
+  }
+  return null
+}
+
+/**
+ * 跑一次官方 CLI 并取标准输出。失败统一成带 code 的错误；从不把 stderr 原文透给调用方（可能含本机路径）。
+ * @param {string} file
+ * @param {string[]} args
+ * @param {{ timeoutMs: number, cwd?: string }} options
+ * @returns {Promise<string>}
+ */
+function run(file, args, options) {
+  return new Promise((resolve, reject) => {
+    execFile(file, args, { timeout: options.timeoutMs, maxBuffer: 4 * 1024 * 1024, cwd: options.cwd ?? homedir(), windowsHide: true }, (error, stdout) => {
+      if (error === null) return resolve(String(stdout))
+      const timedOut = /** @type {any} */ (error).killed === true
+      reject(Object.assign(new Error(timedOut ? '官方 CLI 没有在限定时间内返回' : '官方 CLI 以非零状态退出'), {
+        code: timedOut ? 'QUOTA_UPSTREAM_UNREACHABLE' : 'QUOTA_UPSTREAM_ERROR',
+      }))
+    })
+  })
+}
+
+/** @param {string} slot */
+function agyArgs(slot) {
+  return slot === DEFAULT_SLOT ? [] : ['--app-data-dir', slot]
+}
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   kind: 'runtime',
+ *   capabilities: { quota: 'live' | 'unknown', models: boolean, stream: boolean, steer: boolean, resume: boolean },
+ *   unavailable?: string,
+ *   discoverSlots: () => Promise<string[]>,
+ *   loginCommand: (slot: string) => { command: string, env?: Record<string, string>, note: string },
+ *   quota?: (slot: string, options: { timeoutMs: number }) => Promise<{ windows: any[], groups?: any[] }>,
+ *   models?: (slot: string, options: { timeoutMs: number }) => Promise<Array<{ id: string, label: string }>>,
+ * }} RuntimeProviderM1
+ */
+
+/**
+ * @param {{ commands?: { agy?: string, claude?: string, codex?: string }, env?: Record<string, string | undefined> }} [options]
+ * @returns {Record<string, RuntimeProviderM1>}
+ */
+export function createRuntimeProviders(options = {}) {
+  const env = options.env ?? process.env
+  const home = homedir()
+  const commands = { agy: 'agy', claude: 'claude', codex: 'codex', ...(options.commands ?? {}) }
+
+  /** @param {'agy'} name */
+  async function requireBinary(name) {
+    const file = await findExecutable(commands[name], env)
+    if (file === null) throw Object.assign(new Error('没有找到官方 CLI：' + commands[name]), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
+    return file
+  }
+
+  return {
+    claude: {
+      id: 'claude',
+      kind: 'runtime',
+      capabilities: { quota: 'unknown', models: false, stream: false, steer: false, resume: false },
+      unavailable: 'runtime-not-connected',
+      discoverSlots: async () => ((await exists(env.CLAUDE_CONFIG_DIR ?? join(home, '.claude'))) ? [DEFAULT_SLOT] : []),
+      loginCommand: (slot) => (slot === DEFAULT_SLOT
+        ? { command: 'claude auth login', note: '在终端里执行；登录由 Claude Code 自己完成并保存。' }
+        : { command: 'claude auth login', env: { CLAUDE_CONFIG_DIR: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
+    },
+    chatgpt: {
+      id: 'chatgpt',
+      kind: 'runtime',
+      capabilities: { quota: 'unknown', models: false, stream: false, steer: false, resume: false },
+      unavailable: 'runtime-not-connected',
+      discoverSlots: async () => ((await exists(env.CODEX_HOME ?? join(home, '.codex'))) ? [DEFAULT_SLOT] : []),
+      loginCommand: (slot) => (slot === DEFAULT_SLOT
+        ? { command: 'codex login', note: '在终端里执行；登录由 Codex 自己完成并保存。' }
+        : { command: 'codex login', env: { CODEX_HOME: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
+    },
+    agy: {
+      id: 'agy',
+      kind: 'runtime',
+      capabilities: { quota: 'live', models: true, stream: false, steer: false, resume: false },
+      discoverSlots: async () => {
+        if ((await findExecutable(commands.agy, env)) === null) return []
+        return (await exists(join(home, '.gemini', AGY_DEFAULT_APP_DATA_DIR))) ? [DEFAULT_SLOT] : []
+      },
+      loginCommand: (slot) => ({
+        command: ['agy', 'acp', '--login', ...agyArgs(slot)].join(' '),
+        note: '在终端里执行；用 Google 账号交互登录后自动退出。登录状态保存在 ~/.gemini/' + (slot === DEFAULT_SLOT ? AGY_DEFAULT_APP_DATA_DIR : slot) + ' 里。',
+      }),
+      quota: async (slot, { timeoutMs }) => {
+        const file = await requireBinary('agy')
+        const stdout = await run(file, [...agyArgs(slot), '-p', '/usage', '--output-format', 'json'], { timeoutMs })
+        let payload
+        try {
+          payload = JSON.parse(stdout)
+        } catch {
+          throw Object.assign(new Error('agy /usage 的输出不是 JSON（可能尚未登录）'), { code: 'QUOTA_AUTH_REQUIRED' })
+        }
+        return parseAgyUsage(payload)
+      },
+      models: async (slot, { timeoutMs }) => {
+        const file = await requireBinary('agy')
+        return parseAgyModels(await run(file, [...agyArgs(slot), 'models'], { timeoutMs }))
+      },
+    },
+  }
+}

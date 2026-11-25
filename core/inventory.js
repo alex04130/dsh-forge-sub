@@ -196,6 +196,9 @@ export function normalizeAccount(provider, account, context) {
     error = { code: text(reading?.lastError?.code) ?? 'refresh-failed', text: message ?? REASONS['refresh-failed'] }
   }
 
+  // 有旧读数、但现在已经没法再查（凭据没了、登录目录没了）：旧读数照常显示，原因必须带出来。
+  if (error === null && hasData && text(reading?.unavailable) !== null) error = reasonOf(/** @type {string} */ (text(reading?.unavailable)))
+
   const active = (context.cooldowns ?? []).filter((entry) => entry.provider === provider && entry.accountId === account.accountId && entry.untilMs > now)
   const accountLevel = active.filter((entry) => entry.scope === 'account').reduce((max, entry) => Math.max(max, entry.untilMs), 0)
   const multiplier = finite(account.multiplier)

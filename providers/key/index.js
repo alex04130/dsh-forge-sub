@@ -1,0 +1,209 @@
+// providers/key：四家 key 型供应商。每家只做一件事——拿用户自己的 API key 去问这家自己的用量/余额接口。
+//
+// 统一约定：
+//   - 只请求一次，不重试；带超时。
+//   - 成功返回 { windows, balances? }；失败抛带 code 的错误（QUOTA_AUTH_REQUIRED / QUOTA_RATE_LIMITED /
+//     QUOTA_UPSTREAM_UNREACHABLE / QUOTA_UPSTREAM_ERROR），429 时可带 retryAfterMs。
+//   - 查不了的供应商（grok）声明 quota: 'unknown'，不发任何请求，也不编数字。
+//   - 返回值与错误信息里都不带密钥。
+// 密钥由调用方经宿主的 credentials 服务按引用名解析后传入；本目录不读文件、不读环境变量。
+
+/** @param {string} code @param {string} message @param {Record<string, unknown>} [extra] */
+function quotaError(code, message, extra) {
+  return Object.assign(new Error(message), { code, ...(extra ?? {}) })
+}
+
+/** @param {{ get?: (name: string) => string | null } | undefined} headers */
+function retryAfterMs(headers) {
+  const raw = headers?.get?.('retry-after')
+  if (raw === null || raw === undefined || raw === '') return undefined
+  const seconds = Number(raw)
+  if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000
+  const date = Date.parse(raw)
+  return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now())
+}
+
+/**
+ * 发一次 GET 并把各种失败收敛成统一的错误码。
+ * @param {{ name: string, url: string, apiKey: string, fetch: typeof globalThis.fetch, timeoutMs: number }} input
+ * @returns {Promise<unknown>} 解析后的 JSON
+ */
+async function getJson(input) {
+  let response
+  try {
+    response = await input.fetch(input.url, {
+      method: 'GET',
+      headers: { authorization: 'Bearer ' + input.apiKey, accept: 'application/json' },
+      signal: AbortSignal.timeout(input.timeoutMs),
+    })
+  } catch (/** @type {any} */ error) {
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError'
+    throw quotaError('QUOTA_UPSTREAM_UNREACHABLE', input.name + '：' + (timedOut ? '请求超时' : '网络不可达'))
+  }
+  if (response.status === 401 || response.status === 403) throw quotaError('QUOTA_AUTH_REQUIRED', input.name + '：密钥无效或没有权限（HTTP ' + response.status + '）')
+  if (response.status === 429) throw quotaError('QUOTA_RATE_LIMITED', input.name + '：查询被限流（HTTP 429）', { retryAfterMs: retryAfterMs(response.headers) })
+  if (!response.ok) throw quotaError('QUOTA_UPSTREAM_ERROR', input.name + '：上游返回 HTTP ' + response.status)
+  try {
+    return await response.json()
+  } catch {
+    throw quotaError('QUOTA_UPSTREAM_ERROR', input.name + '：上游返回的不是 JSON')
+  }
+}
+
+/** @param {unknown} value */
+function amount(value) {
+  const number = typeof value === 'number' ? value : (typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN)
+  return Number.isFinite(number) ? number : null
+}
+
+// ── DeepSeek：余额（CNY / USD） ─────────────────────────────────────────────
+
+export const DEEPSEEK_BALANCE_URL = 'https://api.deepseek.com/user/balance'
+
+/**
+ * 官方响应 { is_available, balance_infos: [{ currency, total_balance, granted_balance, topped_up_balance }] } → 契约里的 balances。
+ * 多币种各一段，不合并、不相加。
+ * @param {unknown} payload
+ */
+export function parseDeepseekBalance(payload) {
+  const infos = /** @type {any} */ (payload)?.balance_infos
+  if (payload === null || typeof payload !== 'object' || !Array.isArray(infos)) throw quotaError('QUOTA_UPSTREAM_ERROR', 'DeepSeek：余额响应不是预期的结构')
+  /** @type {Record<string, { total: number, granted?: number, toppedUp?: number }>} */
+  const balances = {}
+  for (const info of infos) {
+    const currency = typeof info?.currency === 'string' ? info.currency.toUpperCase() : ''
+    const total = amount(info?.total_balance)
+    if (currency === '' || total === null) continue
+    const granted = amount(info?.granted_balance)
+    const toppedUp = amount(info?.topped_up_balance)
+    balances[currency] = { total, ...(granted === null ? {} : { granted }), ...(toppedUp === null ? {} : { toppedUp }) }
+  }
+  return { windows: [], balances }
+}
+
+// ── Kimi：5 小时与 7 天窗口 ────────────────────────────────────────────────
+
+export const KIMI_USAGE_URL = 'https://api.kimi.com/coding/v1/usages'
+const KIMI_SESSION_MINUTES = 300
+const KIMI_WEEKLY_MINUTES = 7 * 24 * 60
+
+/** @param {number} ratio */
+const percent = (ratio) => Math.round(Math.max(0, Math.min(1, ratio)) * 10000) / 100
+
+/**
+ * Kimi 的响应有两种写法，都认：
+ *   usages: { limit_5h: { used_ratio, reset_time }, limit_7d: {...} }
+ *   limits: [{ window: { timeUnit: 'TIME_UNIT_MINUTE', duration }, detail: { limit, used, resetTime } }]，另有顶层 usage 作周额度兜底
+ * @param {unknown} payload
+ */
+export function parseKimiUsage(payload) {
+  if (payload === null || typeof payload !== 'object') throw quotaError('QUOTA_UPSTREAM_ERROR', 'Kimi：用量响应不是预期的结构')
+  const body = /** @type {any} */ (payload)
+  const windows = []
+  const usages = body.usages
+  if (usages !== null && typeof usages === 'object') {
+    for (const [field, kind] of [['limit_5h', '5h'], ['limit_7d', 'weekly']]) {
+      const row = usages[field]
+      if (row !== null && typeof row === 'object' && typeof row.used_ratio === 'number' && Number.isFinite(row.used_ratio)) {
+        windows.push({ kind, usedPercent: percent(row.used_ratio), resetsAt: row.reset_time ?? null })
+      }
+    }
+  }
+  if (windows.length === 0) {
+    const ratioOf = (detail) => {
+      const limit = amount(detail?.limit)
+      const used = amount(detail?.used)
+      return limit === null || used === null || limit <= 0 ? null : used / limit
+    }
+    const seen = new Set()
+    for (const item of Array.isArray(body.limits) ? body.limits : []) {
+      const minutes = item?.window?.timeUnit === 'TIME_UNIT_MINUTE' ? amount(item.window.duration) : null
+      const ratio = ratioOf(item?.detail)
+      if (minutes === null || minutes <= 0 || ratio === null) continue
+      const kind = minutes === KIMI_SESSION_MINUTES ? '5h' : minutes === KIMI_WEEKLY_MINUTES ? 'weekly' : 'rolling'
+      if (kind !== 'rolling' && seen.has(kind)) continue
+      seen.add(kind)
+      windows.push({ kind, usedPercent: percent(ratio), resetsAt: item.detail?.resetTime ?? null, ...(kind === 'rolling' ? { scope: minutes + ' 分钟' } : {}) })
+    }
+    if (!seen.has('weekly')) {
+      const ratio = ratioOf(body.usage)
+      if (ratio !== null) windows.push({ kind: 'weekly', usedPercent: percent(ratio), resetsAt: body.usage?.resetTime ?? null })
+    }
+  }
+  // 结构认得出但一个窗口都没有：这是「查不到」，不是「没用过」。
+  if (windows.length === 0) throw quotaError('QUOTA_UPSTREAM_ERROR', 'Kimi：用量响应里没有可识别的额度窗口')
+  return { windows }
+}
+
+// ── OpenCode：rolling / weekly / monthly 三个窗口 ──────────────────────────
+
+export const OPENCODE_USAGE_URL = 'https://opencode.ai/zen/go/v1/usage'
+
+/**
+ * 响应 { usage?: { rolling: { percent, status, resetsAt }, weekly: {...}, monthly: {...} } }（percent 是 0–100）。
+ * status 是比 percent 更直接的判据（周额度耗尽时是 'rate-limited'），原样带出。
+ * @param {unknown} payload
+ */
+export function parseOpencodeUsage(payload) {
+  const usage = /** @type {any} */ (payload)?.usage ?? payload
+  if (usage === null || typeof usage !== 'object') throw quotaError('QUOTA_UPSTREAM_ERROR', 'OpenCode：用量响应不是预期的结构')
+  const order = { rolling: 0, weekly: 1, monthly: 2 }
+  const windows = []
+  for (const [name, row] of Object.entries(usage)) {
+    const used = amount(/** @type {any} */ (row)?.percent)
+    if (row === null || typeof row !== 'object' || used === null) continue
+    windows.push({
+      kind: name,
+      usedPercent: Math.max(0, Math.min(100, used)),
+      resetsAt: typeof /** @type {any} */ (row).resetsAt === 'string' ? /** @type {any} */ (row).resetsAt : null,
+      status: typeof /** @type {any} */ (row).status === 'string' ? /** @type {any} */ (row).status : null,
+    })
+  }
+  if (windows.length === 0) throw quotaError('QUOTA_UPSTREAM_ERROR', 'OpenCode：用量响应里没有可识别的额度窗口')
+  windows.sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9) || a.kind.localeCompare(b.kind))
+  return { windows }
+}
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   kind: 'key',
+ *   capabilities: { quota: 'live' | 'unknown' },
+ *   credentialRefs: string[],
+ *   unavailable?: string,
+ *   quota?: (input: { apiKey: string, fetch: typeof globalThis.fetch, timeoutMs: number }) => Promise<{ windows: any[], balances?: any }>,
+ * }} KeyProvider  credentialRefs：缺省去宿主凭据库里找的引用名（一把 key 一个账号）。
+ */
+
+/** @type {Readonly<Record<string, KeyProvider>>} */
+export const KEY_PROVIDERS = Object.freeze({
+  deepseek: {
+    id: 'deepseek',
+    kind: 'key',
+    capabilities: { quota: 'live' },
+    credentialRefs: ['DEEPSEEK_API_KEY'],
+    quota: async (input) => parseDeepseekBalance(await getJson({ name: 'DeepSeek', url: DEEPSEEK_BALANCE_URL, ...input })),
+  },
+  kimi: {
+    id: 'kimi',
+    kind: 'key',
+    capabilities: { quota: 'live' },
+    credentialRefs: ['KIMI_CODING_API_KEY'],
+    quota: async (input) => parseKimiUsage(await getJson({ name: 'Kimi', url: KIMI_USAGE_URL, ...input })),
+  },
+  opencode: {
+    id: 'opencode',
+    kind: 'key',
+    capabilities: { quota: 'live' },
+    credentialRefs: ['OPENCODE_API_KEY', 'OPENCODE_API_KEY_2'],
+    quota: async (input) => parseOpencodeUsage(await getJson({ name: 'OpenCode', url: OPENCODE_USAGE_URL, ...input })),
+  },
+  grok: {
+    id: 'grok',
+    kind: 'key',
+    // 没有可用 key 直接查询额度的公开接口：如实标「查不了」，不伪装客户端去探。
+    capabilities: { quota: 'unknown' },
+    credentialRefs: ['XAI_API_KEY', 'GROK_BUILD_ACCESS_TOKEN'],
+    unavailable: 'not-queryable',
+  },
+})

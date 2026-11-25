@@ -1,0 +1,62 @@
+// @forge/subscription 的宿主入口（Cordis 函数插件）。只做装配，业务全在 host/service.js。
+//
+// 导出形态：只能有具名导出 name / inject / Config / apply，不能有 default 导出
+// （Loader 先取 exports.default ?? exports，一旦有 default，具名导出全部丢失）。
+//
+// 依赖全部写成可选：没有 connection 的 profile（headless / sdk / acp）里只是不挂 HTTP 路由，
+// 进程内服务 ctx.forgeSubscription 照常提供；必需依赖缺失会让插件永远停在 PENDING。
+import { readFileSync } from 'node:fs'
+import { Config as ConfigSchema, DEFAULTS, normalizeConfig } from './host/config.js'
+import { API_METHODS, createService } from './host/service.js'
+import { registerRoutes } from './host/routes.js'
+import { KEY_PROVIDERS } from './providers/key/index.js'
+import { createRuntimeProviders } from './providers/runtime/index.js'
+import { openState, resolveStateDir } from './store/state.js'
+
+export const name = 'forge-subscription'
+export const inject = []
+export const Config = ConfigSchema
+
+function packageVersion() {
+  try {
+    return JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * @param {any} ctx
+ * @param {unknown} rawConfig
+ */
+export function apply(ctx, rawConfig) {
+  const logger = ctx.logger('forge-subscription')
+  // 宿主已经用 Config 校验过；这里再归一一次，保证拿到的是带缺省值的完整对象。
+  const normalized = normalizeConfig(rawConfig)
+  const config = 'value' in normalized ? normalized.value : { ...DEFAULTS, commands: { ...DEFAULTS.commands } }
+
+  /** 服务就绪前的调用一律等它；打开状态失败时每次调用都如实失败，不假装有数据。 */
+  const ready = openState({ stateDir: resolveStateDir({ stateDir: config.stateDir }) }).then((state) => {
+    for (const warning of state.warnings()) logger.warn('forge-subscription: ' + warning)
+    return createService({
+      state,
+      keyProviders: KEY_PROVIDERS,
+      runtimeProviders: createRuntimeProviders({ commands: config.commands }),
+      credentials: () => ctx.get('credentials'),
+      llm: () => ctx.get('llm'),
+      fetch: (...args) => globalThis.fetch(...args),
+      logger,
+      config,
+      version: packageVersion(),
+    })
+  })
+  // 打开失败不能变成未处理的 rejection（那会让整个进程退出）；失败原因留给每次调用时抛出。
+  ready.catch((error) => logger.warn('forge-subscription: 打开状态目录失败', error))
+
+  /** 进程内服务的外壳：一个普通对象，每个方法都先等就绪（因此全部是异步的）。 */
+  const api = Object.freeze(Object.fromEntries(API_METHODS.map((method) => [method, async (...args) => (await ready).api[method](...args)])))
+
+  ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')
+  ctx.provide('forgeSubscription', api)
+  ctx.inject(['connection'], (scoped) => { registerRoutes(scoped, api) })
+}
