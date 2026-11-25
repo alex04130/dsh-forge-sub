@@ -1,0 +1,206 @@
+// 契约测试：GET /subscription/inventory 的形状与「查不到就显示查不到」的各条硬规则。
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { PROVIDER_IDS, accountIdFor, canonicalProviderId, canonicalWindow, keyFingerprint } from '../core/ids.js'
+import { buildInventory, normalizeAccount, toIso, REASONS } from '../core/inventory.js'
+import { EVIDENCE_MAX_AGE_MS, DEFAULT_VALIDITY_MS } from '../core/freshness.js'
+
+const NOW = Date.parse('2026-11-25T10:00:00Z')
+const MIN = 60_000
+const future = (ms) => new Date(NOW + ms).toISOString()
+
+test('ids：供应商规范表与旧 id 映射', () => {
+  assert.deepEqual(PROVIDER_IDS, ['claude', 'chatgpt', 'agy', 'opencode', 'kimi', 'grok', 'deepseek'])
+  assert.equal(canonicalProviderId('openai-codex'), 'chatgpt')
+  assert.equal(canonicalProviderId('antigravity'), 'agy')
+  assert.equal(canonicalProviderId('kimi-coding'), 'kimi')
+  assert.equal(canonicalProviderId('deepseek-account'), 'deepseek')
+  assert.equal(canonicalProviderId('nope'), null)
+  assert.equal(canonicalProviderId(undefined), null)
+})
+
+test('ids：窗口 kind 归一，认不出的进 scope 而不是硬套周期', () => {
+  assert.deepEqual(canonicalWindow('session'), { kind: '5h' })
+  assert.deepEqual(canonicalWindow('weekly', 'Gemini Models'), { kind: 'weekly', scope: 'Gemini Models' })
+  assert.deepEqual(canonicalWindow('gemini-weekly'), { kind: 'weekly', scope: 'gemini' })
+  assert.deepEqual(canonicalWindow('7d_oi'), { kind: '7d_oi' })
+  assert.deepEqual(canonicalWindow('mystery'), { kind: 'unknown', scope: 'mystery' })
+  assert.deepEqual(canonicalWindow(undefined), { kind: 'unknown' })
+})
+
+test('ids：accountId 稳定、12 位十六进制，key 型用指纹而不是明文', () => {
+  const id = accountIdFor('claude', 'someone@example.com')
+  assert.match(id, /^[0-9a-f]{12}$/)
+  assert.equal(id, accountIdFor('claude', 'someone@example.com'))
+  assert.notEqual(id, accountIdFor('chatgpt', 'someone@example.com'))
+  const fingerprint = keyFingerprint('sk-secret-value')
+  assert.ok(!fingerprint.includes('secret'))
+  assert.match(accountIdFor('kimi', fingerprint), /^[0-9a-f]{12}$/)
+})
+
+test('toIso：毫秒、秒、文本都认；epoch 0 是占位，返回 null', () => {
+  assert.equal(toIso(NOW), '2026-11-25T10:00:00.000Z')
+  assert.equal(toIso(NOW / 1000), '2026-11-25T10:00:00.000Z')
+  assert.equal(toIso('2026-12-02T09:18:42Z'), '2026-12-02T09:18:42.000Z')
+  assert.equal(toIso('1970-01-01T00:00:00Z'), null)
+  assert.equal(toIso(''), null)
+  assert.equal(toIso('not a date'), null)
+})
+
+test('七家供应商永远都在；没数据是 unknown + reason，不是 blocked', () => {
+  const inventory = buildInventory({ now: NOW })
+  assert.deepEqual(inventory.providers.map((p) => p.id), PROVIDER_IDS)
+  for (const provider of inventory.providers) {
+    assert.equal(provider.state, 'unknown')
+    assert.equal(typeof provider.reason, 'string')
+    assert.ok(provider.reason.length > 0)
+    assert.deepEqual(provider.accounts, [])
+    assert.equal(provider.availableCount, 0)
+  }
+  assert.equal(inventory.at, '2026-11-25T10:00:00.000Z')
+  assert.equal(inventory.availableCount, 0)
+  assert.deepEqual(Object.keys(inventory.autoSwitch), PROVIDER_IDS)
+})
+
+test('账号契约字段齐全', () => {
+  const account = normalizeAccount('claude', {
+    accountId: 'aaaaaaaaaaaa', label: '主号', email: 'a@example.com', plan: 'max', multiplier: 5,
+    reading: { fetchedAt: NOW - MIN, windows: [{ kind: 'session', usedPercent: 40, resetsAt: future(60 * MIN), status: 'allowed' }] },
+  }, { now: NOW })
+  assert.deepEqual(Object.keys(account).sort(), [
+    'accountId', 'ageMs', 'cooldownUntil', 'email', 'enabled', 'label', 'multiplier', 'pinned', 'plan',
+    'quotaError', 'quotaErrorCode', 'quotaSource', 'state', 'windows',
+  ])
+  assert.equal(account.state, 'available')
+  assert.equal(account.quotaSource, 'live')
+  assert.equal(account.ageMs, MIN)
+  assert.equal(account.multiplier, 5)
+  assert.equal(account.cooldownUntil, null)
+  assert.equal(account.quotaError, null)
+  assert.deepEqual(account.windows, [{ kind: '5h', usedPercent: 40, resetsAt: future(60 * MIN), status: 'allowed' }])
+})
+
+test('没有读数：unknown，且必须带原因', () => {
+  const account = normalizeAccount('grok', { accountId: 'bbbbbbbbbbbb', reading: { unavailable: 'not-queryable' } }, { now: NOW })
+  assert.equal(account.state, 'unknown')
+  assert.equal(account.quotaSource, 'unavailable')
+  assert.equal(account.quotaErrorCode, 'not-queryable')
+  assert.equal(account.quotaError, REASONS['not-queryable'])
+  assert.equal(account.ageMs, null)
+  const bare = normalizeAccount('claude', { accountId: 'cccccccccccc' }, { now: NOW })
+  assert.equal(bare.state, 'unknown')
+  assert.equal(bare.quotaErrorCode, 'no-reading')
+})
+
+test('新鲜的 100% 才算打满；过期的 100% 退回 unknown', () => {
+  const full = [{ kind: 'weekly', usedPercent: 100, resetsAt: future(3 * 24 * 60 * MIN) }]
+  const fresh = normalizeAccount('claude', { accountId: 'a'.repeat(12), reading: { fetchedAt: NOW - MIN, windows: full } }, { now: NOW })
+  assert.equal(fresh.state, 'blocked')
+  const stale = normalizeAccount('claude', { accountId: 'a'.repeat(12), reading: { fetchedAt: NOW - EVIDENCE_MAX_AGE_MS - MIN, windows: full } }, { now: NOW })
+  assert.equal(stale.state, 'unknown')
+  assert.equal(stale.quotaErrorCode, 'stale-exhausted')
+  assert.equal(stale.quotaSource, 'stale')
+})
+
+test('已经过了重置时刻的「打满」不算数', () => {
+  const account = normalizeAccount('claude', {
+    accountId: 'a'.repeat(12),
+    reading: { fetchedAt: NOW - 10 * MIN, windows: [{ kind: '5h', usedPercent: 100, resetsAt: future(-MIN) }] },
+  }, { now: NOW })
+  assert.equal(account.state, 'unknown')
+  assert.equal(account.quotaErrorCode, 'stale-exhausted')
+})
+
+test('上游状态是 rejected 时即使百分比没到 100 也算打满', () => {
+  const account = normalizeAccount('claude', {
+    accountId: 'a'.repeat(12),
+    reading: { fetchedAt: NOW - MIN, windows: [{ kind: '7d_oi', usedPercent: 97, resetsAt: future(60 * MIN), status: 'rejected' }] },
+  }, { now: NOW })
+  assert.equal(account.state, 'blocked')
+})
+
+test('还有余量的旧读数：available，但来源标 stale、年龄如实', () => {
+  const age = DEFAULT_VALIDITY_MS + 2 * MIN
+  const account = normalizeAccount('claude', {
+    accountId: 'a'.repeat(12), reading: { fetchedAt: NOW - age, windows: [{ kind: '5h', usedPercent: 30 }] },
+  }, { now: NOW })
+  assert.equal(account.state, 'available')
+  assert.equal(account.quotaSource, 'stale')
+  assert.equal(account.ageMs, age)
+})
+
+test('余额：实时为零才算 blocked；有余额不会把来源强行改成 live', () => {
+  const zeroLive = normalizeAccount('deepseek', { accountId: 'd'.repeat(12), reading: { fetchedAt: NOW - MIN, balances: { CNY: { total: 0 } } } }, { now: NOW })
+  assert.equal(zeroLive.state, 'blocked')
+  const zeroStale = normalizeAccount('deepseek', { accountId: 'd'.repeat(12), reading: { fetchedAt: NOW - 60 * MIN, balances: { CNY: { total: 0 } } } }, { now: NOW })
+  assert.equal(zeroStale.state, 'unknown')
+  const positiveStale = normalizeAccount('deepseek', {
+    accountId: 'd'.repeat(12), reading: { fetchedAt: NOW - 60 * MIN, balances: { CNY: { total: 12.5, granted: 2, toppedUp: 10.5 }, EUR: { total: 9 } } },
+  }, { now: NOW })
+  assert.equal(positiveStale.state, 'available')
+  assert.equal(positiveStale.quotaSource, 'stale')
+  assert.deepEqual(positiveStale.balances, { CNY: { total: 12.5, granted: 2, toppedUp: 10.5 } })
+})
+
+test('上次刷新失败：保留旧读数，来源 stale，原因带出来', () => {
+  const account = normalizeAccount('kimi', {
+    accountId: 'e'.repeat(12),
+    reading: { fetchedAt: NOW - 2 * MIN, windows: [{ kind: 'weekly', usedPercent: 10 }], lastError: { code: 'QUOTA_RATE_LIMITED', message: '上游限流', at: NOW - MIN } },
+  }, { now: NOW })
+  assert.equal(account.state, 'available')
+  assert.equal(account.quotaSource, 'stale')
+  assert.equal(account.quotaErrorCode, 'QUOTA_RATE_LIMITED')
+  assert.equal(account.quotaError, '上游限流')
+})
+
+test('冷却投影：账号级给 cooldownUntil，模型级只进明细；过期的不出现', () => {
+  const cooldowns = [
+    { provider: 'chatgpt', accountId: 'f'.repeat(12), model: null, scope: 'account', untilMs: NOW + 5 * MIN, reason: 'RATE_LIMIT' },
+    { provider: 'chatgpt', accountId: 'f'.repeat(12), model: 'gpt-x', scope: 'member', untilMs: NOW + 9 * MIN, reason: 'SERVER' },
+    { provider: 'chatgpt', accountId: 'f'.repeat(12), model: null, scope: 'account', untilMs: NOW - MIN, reason: 'old' },
+  ]
+  const account = normalizeAccount('chatgpt', { accountId: 'f'.repeat(12), reading: { fetchedAt: NOW, windows: [{ kind: '5h', usedPercent: 1 }] } }, { now: NOW, cooldowns })
+  assert.equal(account.cooldownUntil, future(5 * MIN))
+  assert.equal(account.cooldowns.length, 2)
+  assert.deepEqual(account.cooldowns.map((c) => c.model), [null, 'gpt-x'])
+})
+
+test('供应商汇总：可用数只数「启用 + available + 不在账号级冷却」；停用的账号仍然显示', () => {
+  const ok = (id) => ({ accountId: id, reading: { fetchedAt: NOW, windows: [{ kind: '5h', usedPercent: 10 }] } })
+  const inventory = buildInventory({
+    now: NOW,
+    sources: {
+      claude: {
+        autoSwitch: false,
+        accounts: [
+          ok('1'.repeat(12)),
+          { ...ok('2'.repeat(12)), enabled: false },
+          ok('3'.repeat(12)),
+          { accountId: '4'.repeat(12) },
+        ],
+      },
+    },
+    cooldowns: [{ provider: 'claude', accountId: '3'.repeat(12), model: null, scope: 'account', untilMs: NOW + MIN }],
+  })
+  const claude = inventory.providers[0]
+  assert.equal(claude.accounts.length, 4)
+  assert.equal(claude.accounts[1].enabled, false)
+  assert.equal(claude.availableCount, 1)
+  assert.equal(claude.state, 'available')
+  assert.equal(claude.autoSwitch, false)
+  assert.equal(inventory.autoSwitch.claude, false)
+  assert.equal(inventory.autoSwitch.chatgpt, true)
+  assert.equal(inventory.availableCount, 1)
+})
+
+test('供应商汇总：全部打满才是 blocked；打满 + 查不到 混合时是 unknown', () => {
+  const full = (id) => ({ accountId: id, reading: { fetchedAt: NOW, windows: [{ kind: 'weekly', usedPercent: 100, resetsAt: future(60 * MIN) }] } })
+  const allFull = buildInventory({ now: NOW, sources: { chatgpt: { accounts: [full('1'.repeat(12)), full('2'.repeat(12))] } } }).providers[1]
+  assert.equal(allFull.state, 'blocked')
+  const mixed = buildInventory({ now: NOW, sources: { chatgpt: { accounts: [full('1'.repeat(12)), { accountId: '2'.repeat(12) }] } } }).providers[1]
+  assert.equal(mixed.state, 'unknown')
+  assert.ok(mixed.reason.length > 0)
+  const allDisabled = buildInventory({ now: NOW, sources: { chatgpt: { accounts: [{ ...full('1'.repeat(12)), enabled: false }] } } }).providers[1]
+  assert.equal(allDisabled.state, 'unknown')
+  assert.equal(allDisabled.reason, REASONS['all-disabled'])
+})

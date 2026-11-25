@@ -1,0 +1,120 @@
+// core/ids：供应商 id、窗口 kind、账号 id 的唯一出处。纯逻辑，不读文件、不发网络。
+//
+// 这里是「名字」的单一事实源：旧内核里 provider 有三套 id、accountKey 有三份实现，
+// 新代码一律从本文件取，别处不得再定义。
+import { createHash } from 'node:crypto'
+
+/**
+ * @typedef {'runtime' | 'key'} ProviderKind
+ * runtime：由插件自己持有长驻的官方 runtime 会话（Claude Agent SDK / Codex app-server / agy acp）。
+ * key：只有 API key，自己发 HTTP 读用量或余额。
+ */
+
+/** 固定顺序即面板展示顺序。每一家都必须出现在 inventory 里，查不到就 unknown + reason。 */
+export const PROVIDERS = Object.freeze([
+  Object.freeze({ id: 'claude', name: 'Claude', kind: 'runtime' }),
+  Object.freeze({ id: 'chatgpt', name: 'ChatGPT', kind: 'runtime' }),
+  Object.freeze({ id: 'agy', name: 'Antigravity', kind: 'runtime' }),
+  Object.freeze({ id: 'opencode', name: 'OpenCode', kind: 'key' }),
+  Object.freeze({ id: 'kimi', name: 'Kimi', kind: 'key' }),
+  Object.freeze({ id: 'grok', name: 'Grok', kind: 'key' }),
+  Object.freeze({ id: 'deepseek', name: 'DeepSeek', kind: 'key' }),
+])
+
+export const PROVIDER_IDS = Object.freeze(PROVIDERS.map((provider) => provider.id))
+
+/** 旧内核、旧 forge、DSH 路由名里出现过的写法 → 规范 id。只用于迁移与归一，不对外输出。 */
+const LEGACY_PROVIDER_IDS = Object.freeze({
+  'openai-codex': 'chatgpt',
+  codex: 'chatgpt',
+  'codex-subscription': 'chatgpt',
+  antigravity: 'agy',
+  'agy-link': 'agy',
+  'opencode-go': 'opencode',
+  'kimi-coding': 'kimi',
+  'grok-build': 'grok',
+  xai: 'grok',
+  'deepseek-account': 'deepseek',
+  'deepseek-api': 'deepseek',
+  'deepseek-official': 'deepseek',
+})
+
+/**
+ * 归一成规范 provider id；不认识就返回 null（不猜）。
+ * @param {unknown} id
+ * @returns {string | null}
+ */
+export function canonicalProviderId(id) {
+  if (typeof id !== 'string' || id === '') return null
+  if (PROVIDER_IDS.includes(id)) return id
+  return LEGACY_PROVIDER_IDS[id] ?? null
+}
+
+/** @param {string} id */
+export function providerInfo(id) {
+  return PROVIDERS.find((provider) => provider.id === id) ?? null
+}
+
+/** 对外契约里的窗口 kind。来源给不出周期时用 'unknown'，原始名称放进 scope。 */
+export const WINDOW_KINDS = Object.freeze(['5h', 'weekly', '7d_oi', 'monthly', 'rolling'])
+
+const LEGACY_WINDOW_KINDS = Object.freeze({
+  session: '5h',
+  five_hour: '5h',
+  '5h': '5h',
+  weekly: 'weekly',
+  seven_day: 'weekly',
+  '7d': 'weekly',
+  '7d_oi': '7d_oi',
+  seven_day_oi: '7d_oi',
+  monthly: 'monthly',
+  rolling: 'rolling',
+})
+
+/**
+ * 把来源的窗口名归一成 { kind, scope? }。
+ * 「<族>-weekly」这类按模型族分的窗口 → kind=weekly，族名进 scope；
+ * 其余不认识的 → kind=unknown，原名进 scope（面板照实显示，不硬套一个周期）。
+ * @param {unknown} rawKind
+ * @param {unknown} [rawScope]
+ * @returns {{ kind: string, scope?: string }}
+ */
+export function canonicalWindow(rawKind, rawScope) {
+  const scope = typeof rawScope === 'string' && rawScope !== '' ? rawScope : undefined
+  const name = typeof rawKind === 'string' ? rawKind : ''
+  const direct = LEGACY_WINDOW_KINDS[name]
+  if (direct !== undefined) return scope === undefined ? { kind: direct } : { kind: direct, scope }
+  const family = /^(.+)-weekly$/.exec(name)
+  if (family !== null) return { kind: 'weekly', scope: scope ?? family[1] }
+  if (name === '' || name === 'unknown') return scope === undefined ? { kind: 'unknown' } : { kind: 'unknown', scope }
+  return { kind: 'unknown', scope: scope ?? name }
+}
+
+/**
+ * 账号 id：sha256(provider:identity) 的前 12 位十六进制。全仓只此一份实现。
+ * identity 对 runtime 型是官方 runtime 报出的账号标识（邮箱或账号 id），
+ * 对 key 型是 keyFingerprint(密钥)——绝不用密钥明文。
+ * @param {string} provider 规范 provider id
+ * @param {string} identity
+ */
+export function accountIdFor(provider, identity) {
+  if (typeof provider !== 'string' || provider === '') throw new TypeError('accountIdFor: provider 必填')
+  if (typeof identity !== 'string' || identity === '') throw new TypeError('accountIdFor: identity 必填')
+  return createHash('sha256').update(provider + ':' + identity).digest('hex').slice(0, 12)
+}
+
+/**
+ * 密钥指纹：只用来当 key 型账号的 identity，不能还原出密钥。
+ * @param {string} secret
+ */
+export function keyFingerprint(secret) {
+  if (typeof secret !== 'string' || secret === '') throw new TypeError('keyFingerprint: secret 必填')
+  return 'key:' + createHash('sha256').update(secret).digest('hex').slice(0, 16)
+}
+
+const ACCOUNT_ID_PATTERN = /^[0-9a-f]{12}$/
+
+/** @param {unknown} value */
+export function isAccountId(value) {
+  return typeof value === 'string' && ACCOUNT_ID_PATTERN.test(value)
+}
