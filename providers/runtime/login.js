@@ -242,6 +242,116 @@ export function agyLogin(options, update) {
   }, update)
 }
 
+// ── 设备码式的两家：kimi login、grok login --device-auth ───────────────────────
+
+/**
+ * 通用形状：官方命令打出一个链接（码就在链接的 user_code 参数里），然后自己轮询；不需要往回写任何东西。
+ * 码过期时有的工具会再打一组新的链接——每出现一个新链接就再通知一次。
+ * @param {{
+ *   command: string, args: string[], env: Record<string, string | undefined>, cwd?: string,
+ *   urlPattern: RegExp, cancelSignal?: NodeJS.Signals,
+ *   judge: (exit: { code: number | null, output: string }) => LoginResult,
+ *   spawn?: typeof spawn,
+ * }} options urlPattern 必须带 g 标志
+ * @param {(patch: LoginPatch) => void} update
+ * @returns {LoginDriver}
+ */
+function deviceLogin(options, update) {
+  const { done, settle, isSettled } = settleOnce()
+  let cancelled = false
+  let output = ''
+  /** @type {string | null} */
+  let announced = null
+  let child
+  try {
+    child = (options.spawn ?? spawn)(options.command, options.args, { env: options.env, cwd: options.cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
+  } catch (/** @type {any} */ error) {
+    settle({ ok: false, state: 'failed', message: String(error?.message ?? error) })
+    return { done, cancel() {} }
+  }
+  child.on('error', (/** @type {any} */ error) => settle({ ok: false, state: 'failed', message: error?.code === 'ENOENT' ? '没有找到官方 CLI：' + options.command : String(error?.message ?? error) }))
+  const read = (/** @type {Buffer} */ chunk) => {
+    output = (output + stripTerminal(String(chunk))).slice(-20000)
+    const found = output.match(options.urlPattern)
+    const url = found === null ? null : httpsUrl(found[found.length - 1])
+    if (url === null || url === announced) return
+    announced = url
+    const code = new URL(url).searchParams.get('user_code')
+    update({ state: 'pending', url, ...(code === null || code === '' ? {} : { userCode: code }), needsCode: false, message: null })
+  }
+  child.stdout.on('data', read)
+  child.stderr.on('data', read)
+  child.on('exit', (/** @type {number | null} */ code) => {
+    if (cancelled) return settle({ ok: false, state: 'cancelled', message: '已取消' })
+    settle(options.judge({ code, output }))
+  })
+  return {
+    done,
+    cancel() {
+      if (isSettled()) return
+      cancelled = true
+      try { child.kill(options.cancelSignal ?? 'SIGTERM') } catch { /* 已经退出 */ }
+    },
+  }
+}
+
+/** 从输出里找官方工具自己说的失败原因；找不到就用最后一行。 @param {string} output @param {RegExp} pattern */
+const complaint = (output, pattern) => {
+  const lines = output.split('\n').map((line) => line.trim()).filter((line) => line !== '')
+  const hit = lines.filter((line) => pattern.test(line)).pop()
+  return (hit ?? lines.pop() ?? '登录没有完成').replace(/^Error:\s*/, '')
+}
+
+/**
+ * Kimi：`kimi login`（官方 Kimi Code CLI 的设备码登录）。每个账号一个 KIMI_CODE_HOME。
+ * 成功时它说 `Logged in to …` 并以 0 退出；失败是 `Login failed: …` / `Login cancelled…`，退出码 1。
+ * @param {{ command: string, env: Record<string, string | undefined>, home: string | null, region?: 'mainland-cn' | 'global', spawn?: typeof spawn }} options
+ * @param {(patch: LoginPatch) => void} update
+ */
+export function kimiLogin(options, update) {
+  return deviceLogin({
+    command: options.command,
+    args: ['login', ...(options.region === undefined ? [] : ['--region', options.region])],
+    env: withoutBrowser(kimiEnv(options.env, options.home)),
+    urlPattern: /https:\/\/(?:www\.)?kimi\.(?:com|ai)\/[^\s"'<>]+/g,
+    cancelSignal: 'SIGINT',
+    spawn: options.spawn,
+    judge: ({ code, output }) => (code === 0 ? { ok: true } : { ok: false, state: 'failed', message: complaint(output, /^Login (failed|cancelled)/) }),
+  }, update)
+}
+
+/** kimi 子进程的环境：非缺省账号用它自己的 KIMI_CODE_HOME；不让它自己升级或上报。 @param {Record<string, string | undefined>} base @param {string | null} home */
+export function kimiEnv(base, home) {
+  return { ...base, KIMI_CODE_NO_AUTO_UPDATE: '1', ...(home === null ? {} : { KIMI_CODE_HOME: home }) }
+}
+
+/**
+ * Grok：`grok login --device-auth`（xAI 官方 Grok Build CLI）。每个账号一个 GROK_HOME。
+ * 成功时 stderr 有 `✓ Signed in…` 且退出码 0；失败是 `Error: …`，退出码 1。
+ * @param {{ command: string, env: Record<string, string | undefined>, home: string | null, spawn?: typeof spawn }} options
+ * @param {(patch: LoginPatch) => void} update
+ */
+export function grokLogin(options, update) {
+  return deviceLogin({
+    command: options.command,
+    args: ['login', '--device-auth'],
+    env: grokEnv(options.env, options.home),
+    urlPattern: /https:\/\/(?:accounts|auth)\.x\.ai\/[^\s"'<>]+/g,
+    spawn: options.spawn,
+    judge: ({ code, output }) => (code === 0 ? { ok: true } : { ok: false, state: 'failed', message: complaint(output, /^Error:/) }),
+  }, update)
+}
+
+/**
+ * grok 子进程的环境：非缺省账号用它自己的 GROK_HOME。
+ * 它开浏览器用的库先看 BROWSER：给一个什么都不做的命令，免得它在运行 DSH 的机器上弹浏览器（面板会在用户那边开）。
+ * @param {Record<string, string | undefined>} base @param {string | null} home
+ */
+export function grokEnv(base, home) {
+  const env = withoutBrowser(base)
+  return { ...env, BROWSER: 'true', ...(home === null ? {} : { GROK_HOME: home }) }
+}
+
 /** agy 子进程的环境：非缺省账号换一个 HOME（Windows 上是 USERPROFILE）。 @param {Record<string, string | undefined>} base @param {string | null} home */
 export function agyEnv(base, home) {
   return home === null ? { ...base } : { ...base, HOME: home, USERPROFILE: home }

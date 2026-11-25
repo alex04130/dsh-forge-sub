@@ -94,7 +94,7 @@ export function sourceOf(reading, now) {
 /**
  * @param {{
  *   fetchQuota: (input: { provider: string, accountId: string }) => Promise<unknown>,
- *   canFetch?: (provider: string) => boolean,
+ *   canFetch?: (provider: string, accountId?: string) => boolean,
  *   now?: () => number,
  *   maxRetryAfterMs?: number,
  * }} options fetchQuota：拉一个账号的额度并写回读数表；失败就抛（带 code，可带 retryAfterMs）。
@@ -184,7 +184,7 @@ export function createQuotaFreshness(options) {
      */
     touch(reading) {
       const stale = isStale(reading)
-      if (stale && canFetch(reading.provider) && !inflight.has(keyOf(reading)) && !coolingDown(reading)) {
+      if (stale && canFetch(reading.provider, reading.accountId) && !inflight.has(keyOf(reading)) && !coolingDown(reading)) {
         startFetch(reading).catch(() => { /* 原因已记入 failed，由 lastError 给出 */ })
       }
       return { ageMs: ageOf(reading.fetchedAt, now()), stale, refreshing: inflight.has(keyOf(reading)) }
@@ -203,7 +203,7 @@ export function createQuotaFreshness(options) {
      * @param {ReadonlyArray<Reading>} readings
      */
     async ensureFresh(readings) {
-      const stale = readings.filter((reading) => canFetch(reading.provider) && isStale(reading))
+      const stale = readings.filter((reading) => canFetch(reading.provider, reading.accountId) && isStale(reading))
       const results = await Promise.allSettled(stale.map((reading) => startFetch(reading)))
       const failures = collectFailures(stale, results)
       if (failures.length > 0) throw refreshFailed(failures)
@@ -215,8 +215,8 @@ export function createQuotaFreshness(options) {
      * @returns {Promise<{ refreshed: Array<{ provider: string, accountId: string }>, skipped: Array<{ provider: string, accountId: string }> }>}
      */
     async forceFresh(accounts) {
-      const targets = accounts.filter((account) => canFetch(account.provider))
-      const skipped = accounts.filter((account) => !canFetch(account.provider))
+      const targets = accounts.filter((account) => canFetch(account.provider, account.accountId))
+      const skipped = accounts.filter((account) => !canFetch(account.provider, account.accountId))
       const results = await Promise.allSettled(targets.map((account) => startFetch(account)))
       const failures = collectFailures(targets, results)
       if (failures.length > 0) throw refreshFailed(failures)

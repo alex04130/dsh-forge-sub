@@ -77,12 +77,24 @@ export function createService(deps) {
   const keyProvider = (provider) => deps.keyProviders[provider]
   /** @param {string} provider */
   const runtimeProvider = (provider) => deps.runtimeProviders[provider]
-  /** 这家能不能按需现查额度。 @param {string} provider */
-  const canFetch = (provider) => typeof keyProvider(provider)?.quota === 'function' || typeof runtimeProvider(provider)?.quota === 'function'
-
   const allAccounts = () => state.accounts.get().accounts
   /** @param {string} provider @param {string} accountId */
   const findRecord = (provider, accountId) => allAccounts().find((account) => account.provider === provider && account.accountId === accountId)
+
+  /**
+   * 这家（给了 accountId 就是这个账号）能不能按需现查额度。
+   * 同一家可以既有 API key 账号又有官方登录的账号（kimi、grok），两种账号的读法不同：按账号的来源判断。
+   * @param {string} provider @param {string} [accountId]
+   */
+  const canFetch = (provider, accountId) => {
+    const byKey = typeof keyProvider(provider)?.quota === 'function'
+    const byRuntime = typeof runtimeProvider(provider)?.quota === 'function'
+    const record = accountId === undefined ? undefined : findRecord(provider, accountId)
+    if (record === undefined) return byKey || byRuntime
+    return record.source.kind === 'credential-ref' ? byKey : byRuntime
+  }
+  /** 各家官方 CLI 装了没有（发现时查一次；没装就不提供它的登录方式）。 @type {Map<string, boolean>} */
+  const loginReady = new Map()
 
   /** @param {unknown} provider */
   function requireProvider(provider) {
@@ -161,6 +173,10 @@ export function createService(deps) {
     discovering = (async () => {
       try {
         const found = [...await discoverKeyAccounts(), ...await discoverRuntimeAccounts()]
+        for (const provider of Object.values(deps.runtimeProviders)) {
+          if (provider.login === undefined) continue
+          loginReady.set(provider.id, typeof provider.login.ready === 'function' ? await provider.login.ready().catch(() => false) : true)
+        }
         const at = now()
         await state.accounts.update((file) => found.reduce((next, entry) => upsertDiscovered(next, entry, at), file))
         const seen = new Set(found.map((entry) => readingKey(entry.provider, entry.accountId)))
@@ -248,11 +264,11 @@ export function createService(deps) {
     const stored = readingOf(record.provider, record.accountId)
     const keyed = keyProvider(record.provider)
     const runtime = runtimeProvider(record.provider)
-    const unqueryable = keyed?.unavailable ?? runtime?.unavailable ?? null
+    const unqueryable = (record.source.kind === 'credential-ref' ? keyed?.unavailable : runtime?.unavailable) ?? null
     const missing = !present.has(readingKey(record.provider, record.accountId))
     const unavailable = missing
       ? (record.source.kind === 'credential-ref' ? '凭据库里找不到 ' + record.source.ref : '找不到这个账号的登录目录')
-      : (!canFetch(record.provider) ? (unqueryable ?? 'not-queryable') : null)
+      : (!canFetch(record.provider, record.accountId) ? (unqueryable ?? 'not-queryable') : null)
     const reading = stored === null
       ? (unavailable === null ? null : { unavailable })
       : { ...stored, ...(unavailable === null ? {} : { unavailable }) }
@@ -278,7 +294,7 @@ export function createService(deps) {
    */
   function actionsOf(record, exists) {
     const actions = []
-    if (exists && canFetch(record.provider)) actions.push('refresh')
+    if (exists && canFetch(record.provider, record.accountId)) actions.push('refresh')
     actions.push(record.pinned ? 'unpin' : 'pin', record.enabled ? 'disable' : 'enable', 'rename')
     if (record.source.kind === 'runtime-slot' && loginMethods(record.provider, record).length > 0) actions.push('relogin')
     if (record.source.kind === 'credential-ref' && typeof deps.credentials()?.set === 'function') actions.push('set-key')
@@ -288,15 +304,15 @@ export function createService(deps) {
   }
 
   /**
-   * 这家（或这个账号）此刻能用的登录方式。
-   * 长期 token 要宿主给终端、要凭据库能写；已有账号重新登录时只给和它原来同一类的方式
+   * 这家（或这个账号）此刻能走的官方登录流程。
+   * 官方 CLI 没装就没有；长期 token 要宿主给终端、要凭据库能写；已有账号重新登录时只给和它原来同一类的方式
    * （token 账号的目录是空的，往里做普通登录会让两种登录混在一起，反过来也一样）。
    * @param {string} provider
    * @param {import('../store/state.js').AccountRecord} [record]
    */
   function loginMethods(provider, record) {
     const runtime = runtimeProvider(provider)
-    if (runtime?.login === undefined) return []
+    if (runtime?.login === undefined || loginReady.get(provider) === false) return []
     const terminal = typeof deps.spawnTerminal?.() === 'function' && typeof deps.credentials()?.set === 'function'
     const isToken = record !== undefined && record.source.kind === 'runtime-slot' && typeof record.source.tokenRef === 'string'
     return runtime.login.methods
@@ -305,16 +321,16 @@ export function createService(deps) {
       .map((method) => ({ id: method.id, label: method.label }))
   }
 
-  /** @param {string} provider */
+  /**
+   * 这家能怎么加账号：官方登录流程，和 / 或在面板里填 API key。
+   * 一家两样都有时（kimi、grok），实验性的登录排在 API key 后面，其余排在前面。
+   * @param {string} provider
+   */
   function loginInfo(provider) {
-    if (runtimeProvider(provider)?.login !== undefined) {
-      const methods = loginMethods(provider)
-      return { methods, canAdd: methods.length > 0 }
-    }
-    if (keyProvider(provider) !== undefined && typeof deps.credentials()?.set === 'function') {
-      return { methods: [{ id: 'api-key', label: 'API key' }], canAdd: typeof freeRefs.get(provider) === 'string' }
-    }
-    return { methods: [], canAdd: false }
+    const flows = loginMethods(provider)
+    const key = keyProvider(provider) !== undefined && typeof deps.credentials()?.set === 'function' ? [{ id: 'api-key', label: 'API key' }] : []
+    const methods = runtimeProvider(provider)?.login?.experimental === true ? [...key, ...flows] : [...flows, ...key]
+    return { methods, canAdd: flows.length > 0 || (key.length > 0 && typeof freeRefs.get(provider) === 'string') }
   }
 
   /** @param {string} provider */
@@ -474,7 +490,7 @@ export function createService(deps) {
     const targets = single
       ? [requireAccount({ provider: provider ?? undefined, accountId: scope.accountId })]
       : allAccounts().filter((account) => (provider === null || account.provider === provider) && account.enabled)
-    const fetchable = targets.filter((account) => canFetch(account.provider) && present.has(readingKey(account.provider, account.accountId)))
+    const fetchable = targets.filter((account) => canFetch(account.provider, account.accountId) && present.has(readingKey(account.provider, account.accountId)))
     const skipped = targets.filter((account) => !fetchable.includes(account)).map((account) => ({ provider: account.provider, accountId: account.accountId }))
     if (single && fetchable.length === 0) {
       throw new ServiceError(ERROR_CODES.QUOTA_UNAVAILABLE, '这个账号的额度没有可以现查的官方接口', { provider: targets[0].provider, accountId: targets[0].accountId })
@@ -530,8 +546,9 @@ export function createService(deps) {
     const runtime = runtimeProvider(provider)
     if (runtime?.login === undefined) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这家用的是 API key，不走登录流程')
     if (existing !== undefined && existing.source.kind !== 'runtime-slot') throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个账号用的是 API key，不走登录流程')
+    if (body?.method === 'api-key') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'API key 不走登录流程，直接填 key')
     const methods = loginMethods(provider, existing)
-    if (methods.length === 0) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这家此刻没有可用的登录方式')
+    if (methods.length === 0) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, loginReady.get(provider) === false ? '这台机器上没有装这家的官方 CLI' : '这家此刻没有可用的登录方式')
     const method = body?.method === undefined || body.method === null ? methods[0].id : String(body.method)
     if (!methods.some((entry) => entry.id === method)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这里不能用这种登录方式：' + method, { methods: methods.map((entry) => entry.id) })
 
@@ -639,7 +656,7 @@ export function createService(deps) {
     await state.accounts.update((file) => (file.removed.includes(key) ? { ...file, removed: file.removed.filter((entry) => entry !== key) } : file))
     await discover()
     try {
-      if (canFetch(provider)) await fetchOne({ provider, accountId })
+      if (canFetch(provider, accountId)) await fetchOne({ provider, accountId })
     } catch (/** @type {any} */ error) {
       // 新填的 key 被这家明确拒绝：撤掉它，把这家的原话交回去。换 key 的情况撤不回旧值，只报错。
       if (error?.code === ERROR_CODES.QUOTA_AUTH_REQUIRED) {

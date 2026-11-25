@@ -13,7 +13,7 @@ export const DEFAULTS = Object.freeze({
   /** 官方 runtime 给出的模型目录缓存多久。 */
   catalogTtlMs: 10 * 60_000,
   /** 官方 CLI 的命令名或绝对路径。 */
-  commands: Object.freeze({ agy: 'agy', claude: 'claude', codex: 'codex' }),
+  commands: Object.freeze({ agy: 'agy', claude: 'claude', codex: 'codex', kimi: 'kimi', grok: 'grok' }),
 })
 
 /**
