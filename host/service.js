@@ -11,6 +11,10 @@ import { createSelector, windowKey } from '../core/selection.js'
 import { groupAgyModels } from '../providers/runtime/agy-usage.js'
 import { DEFAULT_SLOT } from '../providers/runtime/index.js'
 import { readingKey, upsertDiscovered } from '../store/state.js'
+import { createLoginManager } from './login.js'
+import { randomBytes } from 'node:crypto'
+import { mkdir, rm } from 'node:fs/promises'
+import { basename, join, resolve, sep } from 'node:path'
 
 export const ACCOUNT_ACTIONS = Object.freeze(['pin', 'unpin', 'rename', 'disable', 'enable', 'relogin', 'remove'])
 
@@ -18,24 +22,29 @@ export const ACCOUNT_ACTIONS = Object.freeze(['pin', 'unpin', 'rename', 'disable
 export const API_METHODS = Object.freeze([
   'describe', 'inventory', 'refresh', 'accountAction', 'setAutoSwitch', 'models', 'setModel', 'setPolicy', 'isModelEnabled',
   'acquire', 'failBeforeOutput', 'failAfterOutput', 'commit', 'release', 'reportFailure', 'cooldowns', 'clearCooldown',
+  'loginStart', 'loginStatus', 'loginSubmit', 'loginCancel', 'credentialsSet', 'credentialsUnset',
 ])
 
 const CREDENTIAL_REF = /^[A-Za-z_][A-Za-z0-9_]*$/
-const AGY_SLOT = /^[a-z0-9][a-z0-9._-]{0,63}$/
+/** 面板里填的 API key：一段不带空白与控制字符的文字。 */
+const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
 
 /**
  * @param {{
  *   state: Awaited<ReturnType<typeof import('../store/state.js').openState>>,
  *   keyProviders: Record<string, import('../providers/key/index.js').KeyProvider>,
  *   runtimeProviders: Record<string, import('../providers/runtime/index.js').RuntimeProviderM1>,
- *   credentials: () => ({ resolve: (ref: any) => Promise<{ value?: string } | undefined> } | undefined),
+ *   credentials: () => ({ resolve: (ref: any) => Promise<{ value?: string } | undefined>, set?: (ref: any, value: string) => Promise<void>, unset?: (ref: any) => Promise<void> } | undefined),
+ *   accountsDir: string,
+ *   spawnTerminal?: () => (Function | undefined),
  *   llm: () => ({ listProviders: () => Array<{ id: string, name: string }>, listModels: (route: string) => Promise<Array<{ id: string, name?: string }>> } | undefined),
  *   fetch: typeof globalThis.fetch,
  *   now?: () => number,
  *   logger?: { warn: (...args: unknown[]) => void },
  *   config: { requestTimeoutMs: number, cliTimeoutMs: number, catalogTtlMs: number },
  *   version?: string,
- * }} deps
+ * }} deps  accountsDir：面板登录时为每个新账号建目录的地方（各家官方工具把自己的登录状态存在里面）。
+ *           spawnTerminal：宿主提供的伪终端（只有 Claude 的长期 token 登录要用）；没有就不提供那种登录方式。
  */
 export function createService(deps) {
   const now = typeof deps.now === 'function' ? deps.now : Date.now
@@ -58,6 +67,11 @@ export function createService(deps) {
       state.selection.update(() => ({ version: 1, cooldowns: next.cooldowns, cursors: next.cursors })).catch((error) => warn('forge-subscription: 写冷却表失败', error))
     },
   })
+
+  const logins = createLoginManager({ now, logger: deps.logger })
+  const accountsDir = resolve(deps.accountsDir)
+  /** key 型供应商还有没有空着的凭据引用名可以用来加一把新 key（发现时算好）。 @type {Map<string, string | null>} */
+  const freeRefs = new Map()
 
   /** @param {string} provider */
   const keyProvider = (provider) => deps.keyProviders[provider]
@@ -99,6 +113,7 @@ export function createService(deps) {
     const credentials = deps.credentials()
     if (credentials === undefined) return found
     for (const provider of Object.values(deps.keyProviders)) {
+      freeRefs.set(provider.id, null)
       for (const ref of provider.credentialRefs) {
         if (!CREDENTIAL_REF.test(ref)) continue
         let value
@@ -108,7 +123,10 @@ export function createService(deps) {
           warn('forge-subscription: 解析凭据引用 ' + ref + ' 失败', error)
           continue
         }
-        if (typeof value !== 'string' || value === '') continue
+        if (typeof value !== 'string' || value === '') {
+          if (freeRefs.get(provider.id) === null && (provider.addableRefs ?? provider.credentialRefs).includes(ref)) freeRefs.set(provider.id, ref)
+          continue
+        }
         const identity = 'ref:' + ref
         found.push({ provider: provider.id, accountId: accountIdFor(provider.id, identity), identity, label: ref, source: { kind: 'credential-ref', ref } })
       }
@@ -146,7 +164,7 @@ export function createService(deps) {
         const at = now()
         await state.accounts.update((file) => found.reduce((next, entry) => upsertDiscovered(next, entry, at), file))
         const seen = new Set(found.map((entry) => readingKey(entry.provider, entry.accountId)))
-        // 用户手动加的槽（非缺省）不靠发现判断在不在：登记了就算在，登录没登录由现查结果说话。
+        // 面板登录加的账号（非缺省槽）不靠发现判断在不在：登记了就算在，登录没登录由现查结果说话。
         for (const account of allAccounts()) {
           if (account.source.kind === 'runtime-slot' && account.source.slot !== DEFAULT_SLOT) seen.add(readingKey(account.provider, account.accountId))
         }
@@ -183,7 +201,15 @@ export function createService(deps) {
         }
         result = await keyed.quota({ apiKey, fetch: deps.fetch, timeoutMs: deps.config.requestTimeoutMs })
       } else if (typeof runtime?.quota === 'function' && record.source.kind === 'runtime-slot') {
-        result = await runtime.quota(record.source.slot, { timeoutMs: deps.config.cliTimeoutMs })
+        /** @type {{ oauthToken?: string }} */
+        const secrets = {}
+        if (typeof record.source.tokenRef === 'string') {
+          // 用长期 token 登录的账号：token 只从凭据库现取，交给官方二进制，别处不留。
+          const token = (await deps.credentials()?.resolve(record.source.tokenRef))?.value
+          if (typeof token !== 'string' || token === '') throw Object.assign(new Error('凭据库里找不到这个账号的长期 token'), { code: ERROR_CODES.QUOTA_AUTH_REQUIRED })
+          secrets.oauthToken = token
+        }
+        result = await runtime.quota(record.source.slot, { timeoutMs: deps.config.cliTimeoutMs, ...secrets })
         if (target.provider === 'agy' && Array.isArray(result.groups)) agyGroups = result.groups
         // 有的官方 runtime 一次读取就顺带给出模型目录（Claude）：直接记进目录缓存，省一次子进程。
         if (Array.isArray(/** @type {any} */ (result).models)) catalogs.set(target.provider, { at: now(), models: /** @type {any} */ (result).models })
@@ -239,7 +265,56 @@ export function createService(deps) {
       pinned: record.pinned,
       multiplier: record.multiplier,
       reading,
+      origin: record.source.kind === 'credential-ref' ? 'credential' : (record.source.managed === true ? 'managed' : 'default'),
+      auth: record.source.kind === 'credential-ref' ? 'api-key' : (record.source.auth ?? null),
+      actions: actionsOf(record, !missing),
     }
+  }
+
+  /**
+   * 这个账号此刻能做的动作（面板只渲染这里列出的）。
+   * @param {import('../store/state.js').AccountRecord} record
+   * @param {boolean} exists 账号的凭据 / 登录目录还在
+   */
+  function actionsOf(record, exists) {
+    const actions = []
+    if (exists && canFetch(record.provider)) actions.push('refresh')
+    actions.push(record.pinned ? 'unpin' : 'pin', record.enabled ? 'disable' : 'enable', 'rename')
+    if (record.source.kind === 'runtime-slot' && loginMethods(record.provider, record).length > 0) actions.push('relogin')
+    if (record.source.kind === 'credential-ref' && typeof deps.credentials()?.set === 'function') actions.push('set-key')
+    if (selector.cooldowns().some((entry) => entry.provider === record.provider && entry.accountId === record.accountId && entry.untilMs > now())) actions.push('clear-cooldown')
+    actions.push('remove')
+    return actions
+  }
+
+  /**
+   * 这家（或这个账号）此刻能用的登录方式。
+   * 长期 token 要宿主给终端、要凭据库能写；已有账号重新登录时只给和它原来同一类的方式
+   * （token 账号的目录是空的，往里做普通登录会让两种登录混在一起，反过来也一样）。
+   * @param {string} provider
+   * @param {import('../store/state.js').AccountRecord} [record]
+   */
+  function loginMethods(provider, record) {
+    const runtime = runtimeProvider(provider)
+    if (runtime?.login === undefined) return []
+    const terminal = typeof deps.spawnTerminal?.() === 'function' && typeof deps.credentials()?.set === 'function'
+    const isToken = record !== undefined && record.source.kind === 'runtime-slot' && typeof record.source.tokenRef === 'string'
+    return runtime.login.methods
+      .filter((method) => method.needs !== 'terminal' || terminal)
+      .filter((method) => record === undefined || (method.needs === 'terminal') === isToken)
+      .map((method) => ({ id: method.id, label: method.label }))
+  }
+
+  /** @param {string} provider */
+  function loginInfo(provider) {
+    if (runtimeProvider(provider)?.login !== undefined) {
+      const methods = loginMethods(provider)
+      return { methods, canAdd: methods.length > 0 }
+    }
+    if (keyProvider(provider) !== undefined && typeof deps.credentials()?.set === 'function') {
+      return { methods: [{ id: 'api-key', label: 'API key' }], canAdd: typeof freeRefs.get(provider) === 'string' }
+    }
+    return { methods: [], canAdd: false }
   }
 
   /** @param {string} provider */
@@ -254,11 +329,11 @@ export function createService(deps) {
   }
 
   function buildSources() {
-    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean }>} */
+    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, login: { methods: Array<{ id: string, label: string }>, canAdd: boolean } }>} */
     const sources = {}
     for (const info of PROVIDERS) {
       const accounts = allAccounts().filter((account) => account.provider === info.id).map(rawAccount)
-      sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
+      sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), login: loginInfo(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
     }
     return sources
   }
@@ -431,43 +506,164 @@ export function createService(deps) {
     }))
   }
 
-  /** @param {import('../store/state.js').AccountRecord} record */
-  function loginInstructions(record) {
-    if (record.source.kind === 'credential-ref') {
-      return { kind: 'credential', ref: record.source.ref, note: '在 DSH 的凭据设置里更新 ' + record.source.ref + '（或更新同名环境变量后重启 DSH）。' }
-    }
-    const runtime = runtimeProvider(record.provider)
-    return { kind: 'official-login', ...(runtime === undefined ? { note: '这家没有可用的官方登录命令。' } : runtime.loginCommand(record.source.slot)) }
+  // ── 登录 ───────────────────────────────────────────────────────────────
+
+  /** 路径是不是在本插件为账号建目录的地方之内（删目录前必须确认）。 @param {string} path */
+  const insideAccountsDir = (path) => { const full = resolve(path); return full !== accountsDir && full.startsWith(accountsDir + sep) }
+
+  /** 一个新账号的缺省名字：「Claude 2」这样。 @param {string} provider */
+  function nextLabel(provider) {
+    const name = providerInfo(provider)?.name ?? provider
+    const taken = new Set(allAccounts().filter((account) => account.provider === provider).map((account) => account.label))
+    for (let n = taken.size + 1; ; n += 1) { const label = name + ' ' + n; if (!taken.has(label)) return label }
   }
 
   /**
-   * 新增一个 runtime 账号槽（契约扩展：relogin 不带 accountId）。只登记，不代为登录；返回应执行的官方登录命令。
-   * @param {{ provider?: unknown, slot?: unknown, label?: unknown }} body
+   * 发起一次登录：调起这家官方工具自己的登录流程，把链接、设备码交给面板，把面板贴回的代码交给官方工具。
+   * 带 accountId 是给已有账号重新登录；不带是新增一个账号（为它建一个专用目录）。
+   * @param {{ provider?: unknown, method?: unknown, accountId?: unknown, label?: unknown }} body
    */
-  async function addRuntimeAccount(body) {
-    const provider = requireProvider(body.provider)
+  async function loginStart(body) {
+    await discover()
+    const existing = typeof body?.accountId === 'string' && body.accountId !== '' ? requireAccount(body) : undefined
+    const provider = existing?.provider ?? requireProvider(body?.provider)
     const runtime = runtimeProvider(provider)
-    if (runtime === undefined) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, 'key 型供应商的账号来自 DSH 凭据库，不在这里新增')
-    const slot = typeof body.slot === 'string' ? body.slot.trim() : ''
-    const valid = provider === 'agy' ? AGY_SLOT.test(slot) : slot.startsWith('/') && !slot.includes('\0')
-    if (!valid || slot === DEFAULT_SLOT) {
-      throw new ServiceError(ERROR_CODES.BAD_REQUEST, provider === 'agy'
-        ? 'slot 必须是 ~/.gemini 下的相对目录名（小写字母、数字、点、横线、下划线）'
-        : 'slot 必须是这个账号专用配置目录的绝对路径')
+    if (runtime?.login === undefined) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这家用的是 API key，不走登录流程')
+    if (existing !== undefined && existing.source.kind !== 'runtime-slot') throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个账号用的是 API key，不走登录流程')
+    const methods = loginMethods(provider, existing)
+    if (methods.length === 0) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这家此刻没有可用的登录方式')
+    const method = body?.method === undefined || body.method === null ? methods[0].id : String(body.method)
+    if (!methods.some((entry) => entry.id === method)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这里不能用这种登录方式：' + method, { methods: methods.map((entry) => entry.id) })
+
+    // 新账号：先建它的专用目录；登录没成就删掉。
+    /** @type {string | null} */
+    let created = null
+    let registered = false
+    /** @type {string} */
+    let slot
+    if (existing !== undefined && existing.source.kind === 'runtime-slot') {
+      slot = existing.source.slot
+    } else {
+      slot = join(accountsDir, provider, randomBytes(4).toString('hex'))
+      await mkdir(slot, { recursive: true, mode: 0o700 })
+      created = slot
     }
+    const label = typeof body?.label === 'string' && body.label.trim() !== '' ? body.label.trim().slice(0, 80) : (existing?.label ?? nextLabel(provider))
     const identity = 'slot:' + slot
     const accountId = accountIdFor(provider, identity)
-    const name = providerInfo(provider)?.name ?? provider
-    const label = typeof body.label === 'string' && body.label.trim() !== '' ? body.label.trim() : name + ' · ' + slot
-    const at = now()
-    await state.accounts.update((file) => upsertDiscovered(
-      { ...file, removed: file.removed.filter((key) => key !== readingKey(provider, accountId)) },
-      { provider, accountId, identity, label, source: { kind: 'runtime-slot', slot } },
-      at,
-    ))
-    present.add(readingKey(provider, accountId))
-    const record = findRecord(provider, accountId)
-    return { ok: true, accountId, created: true, login: loginInstructions(/** @type {any} */ (record)), inventory: snapshot() }
+
+    const login = logins.start({
+      provider,
+      method,
+      accountId: existing?.accountId ?? null,
+      key: provider + ':' + (existing?.accountId ?? 'new'),
+      start: (update) => /** @type {NonNullable<typeof runtime.login>} */ (runtime.login).start(slot, method, update, { spawnTerminal: deps.spawnTerminal?.() }),
+      complete: async (result) => {
+        /** @type {string | undefined} */
+        let tokenRef = existing?.source.kind === 'runtime-slot' ? existing.source.tokenRef : undefined
+        if (method === 'token') {
+          if (typeof result.secret !== 'string' || result.secret === '') throw new Error('官方工具没有给出 token')
+          const credentials = deps.credentials()
+          if (typeof credentials?.set !== 'function') throw new Error('这个 DSH 的凭据库不能写')
+          tokenRef = tokenRef ?? 'FORGE_SUBSCRIPTION_CLAUDE_TOKEN_' + basename(slot).toUpperCase().replace(/[^A-Z0-9]/g, '_')
+          await credentials.set(tokenRef, result.secret)
+        }
+        /** @type {import('../store/state.js').AccountSource} */
+        const source = {
+          kind: 'runtime-slot', slot, auth: method,
+          ...(slot === DEFAULT_SLOT ? {} : { managed: existing === undefined ? true : (existing.source.kind === 'runtime-slot' && existing.source.managed === true) }),
+          ...(tokenRef === undefined ? {} : { tokenRef }),
+        }
+        const key = readingKey(provider, accountId)
+        await state.accounts.update((file) => upsertDiscovered(
+          { ...file, removed: file.removed.filter((entry) => entry !== key) },
+          { provider, accountId, identity, label, source, ...(result.account?.email === undefined ? {} : { email: result.account.email }), ...(result.account?.plan === undefined ? {} : { plan: result.account.plan }) },
+          now(),
+        ))
+        present.add(key)
+        registered = true
+        // 向官方工具再确认一次：读这个账号。它说没登录，这次登录就不算成。别的读取失败不算登录失败（比如长期 token 读不了额度）。
+        try {
+          await fetchOne({ provider, accountId })
+        } catch (/** @type {any} */ error) {
+          if (error?.code === ERROR_CODES.QUOTA_AUTH_REQUIRED) {
+            if (existing === undefined) { await dropAccount(provider, accountId); registered = false }
+            throw new Error('官方工具仍然说没有登录：' + String(error.message ?? error))
+          }
+        }
+        return { accountId, inventory: snapshot() }
+      },
+      abandon: async () => {
+        if (created !== null && !registered && insideAccountsDir(created)) await rm(created, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 })
+      },
+    })
+    return { ok: true, login }
+  }
+
+  /** 把一个账号从登记表、读数表、冷却表里拿掉。 @param {string} provider @param {string} accountId @param {boolean} [remember] 记进「已移除」名单，发现逻辑不再把它加回来 */
+  async function dropAccount(provider, accountId, remember = false) {
+    const key = readingKey(provider, accountId)
+    await state.accounts.update((file) => ({
+      ...file,
+      accounts: file.accounts.filter((account) => !(account.provider === provider && account.accountId === accountId)),
+      removed: !remember || file.removed.includes(key) ? file.removed : [...file.removed, key],
+    }))
+    await state.readings.update((file) => {
+      if (!(key in file.readings)) return file
+      const { [key]: _dropped, ...rest } = file.readings
+      return { ...file, readings: rest }
+    })
+    present.delete(key)
+    selector.clearCooldown({ provider, accountId })
+  }
+
+  /**
+   * 在面板里填一把 API key：写进 DSH 凭据库（本插件不保存它），然后读一次确认它能用。
+   * 带 accountId 是换掉那个账号的 key；不带是新增。
+   * @param {{ provider?: unknown, value?: unknown, accountId?: unknown }} body
+   */
+  async function credentialsSet(body) {
+    await discover()
+    const existing = typeof body?.accountId === 'string' && body.accountId !== '' ? requireAccount(body) : undefined
+    const provider = existing?.provider ?? requireProvider(body?.provider)
+    if (keyProvider(provider) === undefined || (existing !== undefined && existing.source.kind !== 'credential-ref')) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这家不用 API key')
+    const credentials = deps.credentials()
+    if (typeof credentials?.set !== 'function') throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个 DSH 的凭据库不能写')
+    const value = typeof body?.value === 'string' ? body.value.trim() : ''
+    if (!API_KEY_VALUE.test(value)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'key 不能为空，也不能带空白')
+    const ref = existing !== undefined && existing.source.kind === 'credential-ref' ? existing.source.ref : freeRefs.get(provider)
+    if (typeof ref !== 'string' || !CREDENTIAL_REF.test(ref)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这家能放的 key 已经放满了')
+    await credentials.set(ref, value)
+    const accountId = accountIdFor(provider, 'ref:' + ref)
+    const key = readingKey(provider, accountId)
+    await state.accounts.update((file) => (file.removed.includes(key) ? { ...file, removed: file.removed.filter((entry) => entry !== key) } : file))
+    await discover()
+    try {
+      if (canFetch(provider)) await fetchOne({ provider, accountId })
+    } catch (/** @type {any} */ error) {
+      // 新填的 key 被这家明确拒绝：撤掉它，把这家的原话交回去。换 key 的情况撤不回旧值，只报错。
+      if (error?.code === ERROR_CODES.QUOTA_AUTH_REQUIRED) {
+        if (existing === undefined && typeof credentials.unset === 'function') {
+          await credentials.unset(ref).catch((unsetError) => warn('forge-subscription: 撤销被拒绝的 key 失败', unsetError))
+          await dropAccount(provider, accountId)
+          await discover()
+        }
+        throw new ServiceError(ERROR_CODES.QUOTA_AUTH_REQUIRED, String(error.message ?? error))
+      }
+    }
+    return { ok: true, accountId, inventory: snapshot() }
+  }
+
+  /** 把一把 key 从 DSH 凭据库里删掉（环境变量里的同名值不归这里管）。 @param {{ accountId?: unknown, provider?: unknown }} body */
+  async function credentialsUnset(body) {
+    const record = requireAccount(body ?? {})
+    if (record.source.kind !== 'credential-ref') throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个账号不是 API key')
+    const credentials = deps.credentials()
+    if (typeof credentials?.unset !== 'function') throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个 DSH 的凭据库不能写')
+    await credentials.unset(record.source.ref)
+    await dropAccount(record.provider, record.accountId)
+    await discover()
+    return { ok: true, inventory: snapshot() }
   }
 
   /**
@@ -476,7 +672,8 @@ export function createService(deps) {
    */
   async function accountAction(action, body) {
     if (!ACCOUNT_ACTIONS.includes(action)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '不支持的账号动作：' + action)
-    if (action === 'relogin' && (body?.accountId === undefined || body.accountId === null || body.accountId === '')) return addRuntimeAccount(body ?? {})
+    // 重新登录与新增账号都是一次登录会话（不带 accountId 就是新增）。
+    if (action === 'relogin') return loginStart(body ?? {})
     const record = requireAccount(body ?? {})
     switch (action) {
       case 'pin':
@@ -505,22 +702,16 @@ export function createService(deps) {
         break
       }
       case 'remove': {
-        const key = readingKey(record.provider, record.accountId)
-        await state.accounts.update((file) => ({
-          ...file,
-          accounts: file.accounts.filter((account) => !(account.provider === record.provider && account.accountId === record.accountId)),
-          removed: file.removed.includes(key) ? file.removed : [...file.removed, key],
-        }))
-        await state.readings.update((file) => {
-          if (!(key in file.readings)) return file
-          const { [key]: _dropped, ...rest } = file.readings
-          return { ...file, readings: rest }
-        })
-        selector.clearCooldown({ provider: record.provider, accountId: record.accountId })
+        // 缺省登录与凭据库里的 key：只从面板里拿掉并记住，不动官方工具的登录、不删 key。
+        // 面板加的账号：连同它的专用目录、它的长期 token 一起删掉。
+        const managed = record.source.kind === 'runtime-slot' && record.source.managed === true
+        await dropAccount(record.provider, record.accountId, !managed)
+        if (record.source.kind === 'runtime-slot' && managed) {
+          if (typeof record.source.tokenRef === 'string') await deps.credentials()?.unset?.(record.source.tokenRef).catch((error) => warn('forge-subscription: 删除长期 token 失败', error))
+          if (insideAccountsDir(record.source.slot)) await rm(record.source.slot, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }).catch((error) => warn('forge-subscription: 删除账号目录失败', error))
+        }
         break
       }
-      case 'relogin':
-        return { ok: true, accountId: record.accountId, login: loginInstructions(record), inventory: snapshot() }
       default:
         break
     }
@@ -603,6 +794,7 @@ export function createService(deps) {
       name: '@forge/subscription',
       version: deps.version ?? null,
       stateDir: state.dir,
+      accountsDir,
       providers: PROVIDERS.map((info) => ({
         id: info.id,
         name: info.name,
@@ -626,6 +818,15 @@ export function createService(deps) {
     setModel,
     setPolicy,
     isModelEnabled,
+    loginStart,
+    /** @param {{ id?: unknown }} body */
+    loginStatus: (body) => ({ ok: true, login: logins.status(body?.id) }),
+    /** @param {{ id?: unknown, code?: unknown }} body */
+    loginSubmit: (body) => ({ ok: true, login: logins.submit(body?.id, body?.code) }),
+    /** @param {{ id?: unknown }} body */
+    loginCancel: (body) => ({ ok: true, login: logins.cancel(body?.id) }),
+    credentialsSet,
+    credentialsUnset,
     acquire,
     /** @param {string} bindingId @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error */
     failBeforeOutput: (bindingId, error) => selector.onFailureBeforeOutput(bindingId, error),
@@ -645,5 +846,5 @@ export function createService(deps) {
     },
   })
 
-  return { api, close: () => state.flush() }
+  return { api, close: () => { logins.close(); return state.flush() } }
 }

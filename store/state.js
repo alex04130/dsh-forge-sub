@@ -32,7 +32,11 @@ export function resolveStateDir(options = {}) {
 }
 
 /**
- * @typedef {{ kind: 'credential-ref', ref: string } | { kind: 'runtime-slot', slot: string }} AccountSource
+ * @typedef {{ kind: 'credential-ref', ref: string }
+ *   | { kind: 'runtime-slot', slot: string, managed?: boolean, auth?: string, tokenRef?: string }} AccountSource
+ *   runtime-slot：slot 是 'default'（官方工具的缺省登录）或这个账号专用目录的绝对路径。
+ *   managed：这个目录是面板登录时由本插件建的（移除账号时一并删掉）。auth：登录方式。
+ *   tokenRef：Claude 长期 token 在 DSH 凭据库里的引用名（token 本身不在这里）。
  * @typedef {{
  *   provider: string,
  *   accountId: string,

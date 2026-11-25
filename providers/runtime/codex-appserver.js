@@ -2,7 +2,8 @@
 //
 // 协议出处：`codex app-server generate-json-schema`（0.172.0 实测）。stdio 上逐行一条 JSON，
 // 请求 { id, method, params? }（没有 jsonrpc 字段），initialize 之后要发一条 initialized 通知。
-// 本文件只用只读方法：account/read、account/rateLimits/read、model/list——不发起对话回合，不消耗额度。
+// 读数只用只读方法：account/read、account/rateLimits/read、model/list——不发起对话回合，不消耗额度。
+// 登录用它自己的 account/login/start（设备码或浏览器）与 account/login/cancel：登录在 OpenAI 自己的流程里完成。
 // 登录状态由 codex 自己从 CODEX_HOME 里取；这里不读、不传任何 token，initialize 时如实报出自己的名字。
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -13,24 +14,33 @@ const CLIENT_INFO = Object.freeze({ name: 'forge-subscription', title: 'dsh-forg
 const fail = (code, message) => Object.assign(new Error(message), { code })
 
 /**
- * 起一个 app-server，完成握手，把 request 函数交给 fn；fn 结束（无论成败）后关掉进程。
- * @template T
- * @param {{ command: string, env?: Record<string, string | undefined>, timeoutMs: number }} options
- * @param {(request: (method: string, params?: unknown) => Promise<any>) => Promise<T>} fn
- * @returns {Promise<T>}
+ * 起一个长驻的 app-server 并完成握手。调用方负责 close()。
+ * 登录要用它：登录发起后进程必须一直活着，直到它发来 account/login/completed 通知。
+ * @param {{
+ *   command: string,
+ *   env?: Record<string, string | undefined>,
+ *   timeoutMs: number,
+ *   onNotification?: (method: string, params: any) => void,
+ *   onExit?: () => void,
+ *   spawn?: typeof spawn,
+ * }} options timeoutMs：单个请求的等待上限
+ * @returns {Promise<{ request: (method: string, params?: unknown) => Promise<any>, close: () => void }>}
  */
-export async function withCodexAppServer(options, fn) {
-  const child = spawn(options.command, ['app-server'], { stdio: ['pipe', 'pipe', 'ignore'], env: options.env ?? process.env, windowsHide: true })
+export async function openCodexAppServer(options) {
+  const child = (options.spawn ?? spawn)(options.command, ['app-server'], { stdio: ['pipe', 'pipe', 'ignore'], env: options.env ?? process.env, windowsHide: true })
   /** @type {Map<number, { resolve: (value: any) => void, reject: (error: Error) => void }>} */
   const pending = new Map()
   let seq = 0
   /** @type {Error | null} */
   let dead = null
+  let closed = false
 
   const die = (error) => {
-    dead = dead ?? error
+    if (dead !== null) return
+    dead = error
     for (const waiter of pending.values()) waiter.reject(dead)
     pending.clear()
+    if (!closed) { try { options.onExit?.() } catch { /* 回调出错不影响清理 */ } }
   }
   child.on('error', (error) => die(fail('QUOTA_UPSTREAM_UNREACHABLE', /** @type {any} */ (error).code === 'ENOENT' ? '没有找到官方 CLI：' + options.command : '启动 codex app-server 失败')))
   child.on('exit', () => die(fail('QUOTA_UPSTREAM_ERROR', 'codex app-server 提前退出')))
@@ -43,7 +53,12 @@ export async function withCodexAppServer(options, fn) {
     } catch {
       return
     }
-    const waiter = message?.id === undefined ? undefined : pending.get(message.id)
+    if (message?.id === undefined) {
+      // 通知：没有 id，有 method。
+      if (typeof message?.method === 'string' && !closed) { try { options.onNotification?.(message.method, message.params) } catch { /* 回调出错不影响读取 */ } }
+      return
+    }
+    const waiter = pending.get(message.id)
     if (waiter === undefined) return
     pending.delete(message.id)
     if (message.error !== undefined) waiter.reject(fail('QUOTA_UPSTREAM_ERROR', 'codex app-server：' + String(message.error?.message ?? '请求失败')))
@@ -62,14 +77,38 @@ export async function withCodexAppServer(options, fn) {
     child.stdin.write(JSON.stringify({ id, method, ...(params === undefined ? {} : { params }) }) + '\n')
   })
 
+  const close = () => {
+    if (closed) return
+    closed = true
+    child.removeAllListeners('exit')
+    try { child.stdin.end() } catch { /* 已经关了 */ }
+    try { child.kill() } catch { /* 已经退出 */ }
+    die(fail('QUOTA_UPSTREAM_ERROR', 'codex app-server 已关闭'))
+  }
+
   try {
     await request('initialize', { clientInfo: CLIENT_INFO })
     child.stdin.write(JSON.stringify({ method: 'initialized' }) + '\n')
-    return await fn(request)
+  } catch (error) {
+    close()
+    throw error
+  }
+  return { request, close }
+}
+
+/**
+ * 起一个 app-server，完成握手，把 request 函数交给 fn；fn 结束（无论成败）后关掉进程。
+ * @template T
+ * @param {{ command: string, env?: Record<string, string | undefined>, timeoutMs: number }} options
+ * @param {(request: (method: string, params?: unknown) => Promise<any>) => Promise<T>} fn
+ * @returns {Promise<T>}
+ */
+export async function withCodexAppServer(options, fn) {
+  const server = await openCodexAppServer(options)
+  try {
+    return await fn(server.request)
   } finally {
-    child.removeAllListeners('exit')
-    child.stdin.end()
-    child.kill()
+    server.close()
   }
 }
 

@@ -170,9 +170,11 @@ export function parseOpencodeUsage(payload) {
  *   kind: 'key',
  *   capabilities: { quota: 'live' | 'unknown' },
  *   credentialRefs: string[],
+ *   addableRefs?: string[],
  *   unavailable?: string,
  *   quota?: (input: { apiKey: string, fetch: typeof globalThis.fetch, timeoutMs: number }) => Promise<{ windows: any[], balances?: any }>,
  * }} KeyProvider  credentialRefs：缺省去宿主凭据库里找的引用名（一把 key 一个账号）。
+ *                addableRefs：面板里新填一把 key 时可以占用的引用名（缺省同 credentialRefs）。
  */
 
 /** @type {Readonly<Record<string, KeyProvider>>} */
@@ -195,7 +197,7 @@ export const KEY_PROVIDERS = Object.freeze({
     id: 'opencode',
     kind: 'key',
     capabilities: { quota: 'live' },
-    credentialRefs: ['OPENCODE_API_KEY', 'OPENCODE_API_KEY_2'],
+    credentialRefs: ['OPENCODE_API_KEY', 'OPENCODE_API_KEY_2', 'OPENCODE_API_KEY_3', 'OPENCODE_API_KEY_4', 'OPENCODE_API_KEY_5', 'OPENCODE_API_KEY_6'],
     quota: async (input) => parseOpencodeUsage(await getJson({ name: 'OpenCode', url: OPENCODE_USAGE_URL, ...input })),
   },
   grok: {
@@ -204,6 +206,8 @@ export const KEY_PROVIDERS = Object.freeze({
     // 没有可用 key 直接查询额度的公开接口：如实标「查不了」，不伪装客户端去探。
     capabilities: { quota: 'unknown' },
     credentialRefs: ['XAI_API_KEY', 'GROK_BUILD_ACCESS_TOKEN'],
+    // 面板里填的是 xAI 的 API key；另一个引用名是别处来的访问令牌，不让面板去填。
+    addableRefs: ['XAI_API_KEY'],
     unavailable: 'not-queryable',
   },
 })

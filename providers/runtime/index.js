@@ -10,10 +10,12 @@
 // 每个账号对应一个「槽」（slot）：官方 runtime 的一份独立配置目录，登录状态在其中，由官方工具自己管理。
 //   claude  → CLAUDE_CONFIG_DIR         缺省槽 = ~/.claude
 //   chatgpt → CODEX_HOME                缺省槽 = ~/.codex
-//   agy     → --app-data-dir <相对名>   缺省槽 = antigravity-cli（相对于 ~/.gemini）
-//             注意：只有 `agy acp` 认这个参数（1.5.17 实测）。顶层的 `agy -p "/usage"` 与 `agy models`
-//             只读缺省目录，而 ACP 里 /usage 不是命令——所以非缺省槽的额度目前读不到，如实报出。
-// 本模块只看这些目录在不在，从不打开里面的任何文件。
+//   agy     → HOME                      缺省槽 = 当前用户的家目录（登录状态在 ~/.gemini 里）
+//             agy 的 `--app-data-dir` 只有 `agy acp` 认（1.5.17 实测），顶层的 `agy -p "/usage"` 与 `agy models`
+//             只读缺省目录，而 ACP 里 /usage 不是命令；每个账号一个 HOME 才能让登录、会话、额度都读得到。
+// 非缺省槽是一个绝对路径的目录。本模块只看这些目录在不在，从不打开里面的任何文件。
+//
+// 登录：各家的 login.start 调起官方工具自己的登录流程（见 ./login.js）。
 import { execFile } from 'node:child_process'
 import { access, mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -21,6 +23,8 @@ import { delimiter, join } from 'node:path'
 import { parseAgyModels, parseAgyUsage } from './agy-usage.js'
 import { parseCodexAccount, parseCodexModels, parseCodexRateLimits, withCodexAppServer } from './codex-appserver.js'
 import { readClaudeSlot } from './claude-sdk.js'
+import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, codexLogin } from './login.js'
+import { openCodexAppServer } from './codex-appserver.js'
 
 export const DEFAULT_SLOT = 'default'
 const AGY_DEFAULT_APP_DATA_DIR = 'antigravity-cli'
@@ -54,30 +58,21 @@ export async function findExecutable(command, env = process.env) {
  * 跑一次官方 CLI 并取标准输出。失败统一成带 code 的错误；从不把 stderr 原文透给调用方（可能含本机路径）。
  * @param {string} file
  * @param {string[]} args
- * @param {{ timeoutMs: number, cwd?: string }} options
+ * @param {{ timeoutMs: number, cwd?: string, env?: Record<string, string | undefined>, tolerateExit?: boolean }} options
+ *   tolerateExit：非零退出时也把 stdout 交回（有的 CLI 用退出码表示「没登录」，说明在 stdout 里）
  * @returns {Promise<string>}
  */
 function run(file, args, options) {
   return new Promise((resolve, reject) => {
-    execFile(file, args, { timeout: options.timeoutMs, maxBuffer: 4 * 1024 * 1024, cwd: options.cwd ?? homedir(), windowsHide: true }, (error, stdout) => {
+    execFile(file, args, { timeout: options.timeoutMs, maxBuffer: 4 * 1024 * 1024, cwd: options.cwd ?? homedir(), windowsHide: true, ...(options.env === undefined ? {} : { env: options.env }) }, (error, stdout) => {
       if (error === null) return resolve(String(stdout))
       const timedOut = /** @type {any} */ (error).killed === true
+      if (!timedOut && options.tolerateExit === true && String(stdout).trim() !== '') return resolve(String(stdout))
       reject(Object.assign(new Error(timedOut ? '官方 CLI 没有在限定时间内返回' : '官方 CLI 以非零状态退出'), {
         code: timedOut ? 'QUOTA_UPSTREAM_UNREACHABLE' : 'QUOTA_UPSTREAM_ERROR',
       }))
     })
   })
-}
-
-/** `agy acp` 的账号目录参数（顶层命令不认它）。 @param {string} slot */
-function agyAcpArgs(slot) {
-  return slot === DEFAULT_SLOT ? [] : ['--app-data-dir', slot]
-}
-
-/** 顶层的 agy 命令只读缺省账号目录：别的槽不能拿缺省账号的数字顶替。 @param {string} slot */
-function requireDefaultAgySlot(slot) {
-  if (slot === DEFAULT_SLOT) return
-  throw Object.assign(new Error('agy 的用量与模型命令只读缺省账号目录，这个账号目录（--app-data-dir ' + slot + '）的读不到'), { code: 'QUOTA_UNAVAILABLE' })
 }
 
 /**
@@ -88,7 +83,11 @@ function requireDefaultAgySlot(slot) {
  *   unavailable?: string,
  *   discoverSlots: () => Promise<string[]>,
  *   loginCommand: (slot: string) => { command: string, env?: Record<string, string>, note: string },
- *   quota?: (slot: string, options: { timeoutMs: number }) => Promise<{ windows: any[], groups?: any[], account?: { email?: string, plan?: string }, resetCredits?: number, models?: Array<{ id: string, label: string, resolved?: string }> }>,
+ *   login?: {
+ *     methods: Array<{ id: string, label: string, needs?: 'terminal' | 'dedicated-dir' }>,
+ *     start: (slot: string, method: string, update: (patch: import('./login.js').LoginPatch) => void, extras: { spawnTerminal?: Function }) => Promise<import('./login.js').LoginDriver>,
+ *   },
+ *   quota?: (slot: string, options: { timeoutMs: number, oauthToken?: string }) => Promise<{ windows: any[], groups?: any[], account?: { email?: string, plan?: string }, resetCredits?: number, models?: Array<{ id: string, label: string, resolved?: string }> }>,
  *   models?: (slot: string, options: { timeoutMs: number }) => Promise<Array<{ id: string, label: string, resolved?: string }>>,
  * }} RuntimeProviderM1
  */
@@ -110,21 +109,30 @@ export function createRuntimeProviders(options = {}) {
   /** 非缺省槽用它自己的 CODEX_HOME；缺省槽沿用当前环境。 @param {string} slot */
   const codexEnv = (slot) => (slot === DEFAULT_SLOT ? { ...env } : { ...env, CODEX_HOME: slot })
 
-  /** 读 Claude 的一个槽。SDK 用它自带的 Claude Code 二进制，登录状态在槽目录里。 @param {string} slot @param {number} timeoutMs @param {boolean} usage */
-  async function readClaude(slot, timeoutMs, usage) {
-    const cwd = options.workDir ?? home
-    if (options.workDir !== undefined) await mkdir(cwd, { recursive: true })
+  /** 读 Claude 的一个槽。SDK 用它自带的 Claude Code 二进制，登录状态在槽目录里（或由长期 token 给出）。 @param {string} slot @param {number} timeoutMs @param {boolean} usage @param {string} [oauthToken] */
+  async function readClaude(slot, timeoutMs, usage, oauthToken) {
     return readClaudeSlot({
       configDir: slot === DEFAULT_SLOT ? null : slot,
       env,
-      cwd,
+      cwd: await workDir(),
       timeoutMs,
       want: { usage },
+      ...(oauthToken === undefined ? {} : { oauthToken }),
       ...(options.loadClaudeSdk === undefined ? {} : { loadSdk: options.loadClaudeSdk }),
     })
   }
 
-  /** @param {'agy' | 'codex'} name */
+  /** 官方 runtime 子进程的工作目录：一个空目录。 */
+  async function workDir() {
+    const cwd = options.workDir ?? home
+    if (options.workDir !== undefined) await mkdir(cwd, { recursive: true })
+    return cwd
+  }
+
+  /** agy 的一个槽对应的环境：非缺省槽换 HOME。 @param {string} slot */
+  const agySlotEnv = (slot) => agyEnv(env, slot === DEFAULT_SLOT ? null : slot)
+
+  /** @param {'agy' | 'codex' | 'claude'} name */
   async function requireBinary(name) {
     const file = await findExecutable(commands[name], env)
     if (file === null) throw Object.assign(new Error('没有找到官方 CLI：' + commands[name]), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
@@ -141,8 +149,24 @@ export function createRuntimeProviders(options = {}) {
       loginCommand: (slot) => (slot === DEFAULT_SLOT
         ? { command: 'claude auth login', note: '在终端里执行；登录由 Claude Code 自己完成并保存。' }
         : { command: 'claude auth login', env: { CLAUDE_CONFIG_DIR: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
-      quota: async (slot, { timeoutMs }) => {
-        const read = await readClaude(slot, timeoutMs, true)
+      login: {
+        methods: [
+          { id: 'oauth', label: '登录' },
+          // 长期 token 要一个终端界面，而且每个 token 账号用自己的空目录（免得和目录里已有的登录混在一起）。
+          { id: 'token', label: '长期 token', needs: 'terminal' },
+        ],
+        start: async (slot, method, update, extras) => {
+          const command = await requireBinary('claude')
+          if (method === 'token') {
+            if (typeof extras.spawnTerminal !== 'function') throw Object.assign(new Error('这个 DSH 没有提供终端，长期 token 登录用不了'), { code: 'ACTION_UNSUPPORTED' })
+            if (slot === DEFAULT_SLOT) throw Object.assign(new Error('长期 token 只能加成一个单独的账号'), { code: 'BAD_REQUEST' })
+            return claudeTokenLogin({ spawnTerminal: /** @type {any} */ (extras.spawnTerminal), command, env, configDir: slot, cwd: await workDir() }, update)
+          }
+          return claudeAuthLogin({ command, env, configDir: slot === DEFAULT_SLOT ? null : slot, cwd: await workDir() }, update)
+        },
+      },
+      quota: async (slot, { timeoutMs, oauthToken }) => {
+        const read = await readClaude(slot, timeoutMs, true, oauthToken)
         return { windows: read.windows ?? [], account: read.account, models: read.models }
       },
       models: async (slot, { timeoutMs }) => (await readClaude(slot, timeoutMs, false)).models,
@@ -159,6 +183,16 @@ export function createRuntimeProviders(options = {}) {
       loginCommand: (slot) => (slot === DEFAULT_SLOT
         ? { command: 'codex login --device-auth', note: '在终端里执行；按提示在浏览器里输入设备码。登录由 Codex 自己完成并保存。' }
         : { command: 'codex login --device-auth', env: { CODEX_HOME: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
+      login: {
+        methods: [{ id: 'device', label: '设备码' }, { id: 'browser', label: '浏览器' }],
+        start: async (slot, method, update) => {
+          const command = await requireBinary('codex')
+          return codexLogin({
+            method: method === 'browser' ? 'browser' : 'device',
+            open: (onNotification, onExit) => openCodexAppServer({ command, env: codexEnv(slot), timeoutMs: 30000, onNotification, onExit }),
+          }, update)
+        },
+      },
       quota: async (slot, { timeoutMs }) => {
         const file = await requireBinary('codex')
         return withCodexAppServer({ command: file, env: codexEnv(slot), timeoutMs }, async (request) => {
@@ -180,26 +214,31 @@ export function createRuntimeProviders(options = {}) {
         if ((await findExecutable(commands.agy, env)) === null) return []
         return (await exists(join(home, '.gemini', AGY_DEFAULT_APP_DATA_DIR))) ? [DEFAULT_SLOT] : []
       },
-      loginCommand: (slot) => ({
-        command: ['agy', 'acp', '--login', ...agyAcpArgs(slot)].join(' '),
-        note: '在终端里执行；用 Google 账号交互登录后自动退出。登录状态保存在 ~/.gemini/' + (slot === DEFAULT_SLOT ? AGY_DEFAULT_APP_DATA_DIR : slot) + ' 里。',
-      }),
+      loginCommand: (slot) => (slot === DEFAULT_SLOT
+        ? { command: 'agy acp --login', note: '在终端里执行；用 Google 账号登录，把授权码贴回终端。' }
+        : { command: 'agy acp --login', env: { HOME: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的 HOME。' }),
+      login: {
+        methods: [{ id: 'oauth', label: '登录' }],
+        start: async (slot, _method, update) => agyLogin({ command: await requireBinary('agy'), env, home: slot === DEFAULT_SLOT ? null : slot }, update),
+      },
       quota: async (slot, { timeoutMs }) => {
-        requireDefaultAgySlot(slot)
         const file = await requireBinary('agy')
-        const stdout = await run(file, ['-p', '/usage', '--output-format', 'json'], { timeoutMs })
+        // 没登录时 agy 以非零状态退出，并在 stdout 的 JSON 里说明原因。
+        const stdout = await run(file, ['-p', '/usage', '--output-format', 'json'], { timeoutMs, env: agySlotEnv(slot), tolerateExit: true })
         let payload
         try {
           payload = JSON.parse(stdout)
         } catch {
           throw Object.assign(new Error('agy /usage 的输出不是 JSON（可能尚未登录）'), { code: 'QUOTA_AUTH_REQUIRED' })
         }
+        if (payload?.status === 'ERROR' && /authenticat/i.test(String(payload.error ?? ''))) {
+          throw Object.assign(new Error('Antigravity 尚未登录'), { code: 'QUOTA_AUTH_REQUIRED' })
+        }
         return parseAgyUsage(payload)
       },
       models: async (slot, { timeoutMs }) => {
-        requireDefaultAgySlot(slot)
         const file = await requireBinary('agy')
-        return parseAgyModels(await run(file, ['models'], { timeoutMs }))
+        return parseAgyModels(await run(file, ['models'], { timeoutMs, env: agySlotEnv(slot) }))
       },
     },
   }

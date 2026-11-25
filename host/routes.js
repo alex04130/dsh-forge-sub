@@ -8,6 +8,9 @@
 // handler 里的异常必须自己收敛成响应——抛到外层会变成一个没有正文的 400。
 import { ACCOUNT_ACTIONS } from './service.js'
 import { toErrorResponse } from '../core/errors.js'
+import { readdirSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { extname, join } from 'node:path'
 
 export const BASE = '/api/subscription'
 const MAX_BODY_BYTES = 64 * 1024
@@ -54,6 +57,14 @@ export function routeTable(api) {
     { path: '/models', method: 'GET', handle: () => api.models() },
     { path: '/models/enable', method: 'POST', handle: (body) => api.setModel(body, true) },
     { path: '/models/disable', method: 'POST', handle: (body) => api.setModel(body, false) },
+    // 登录：一次登录是宿主里的一个会话，面板轮询它的状态、贴回代码、取消。
+    { path: '/login/start', method: 'POST', handle: (body) => api.loginStart(body) },
+    { path: '/login/status', method: 'POST', handle: (body) => api.loginStatus(body) },
+    { path: '/login/submit', method: 'POST', handle: (body) => api.loginSubmit(body) },
+    { path: '/login/cancel', method: 'POST', handle: (body) => api.loginCancel(body) },
+    // API key：写进 DSH 凭据库；任何路由都不回显它。
+    { path: '/credentials/set', method: 'POST', handle: (body) => api.credentialsSet(body) },
+    { path: '/credentials/unset', method: 'POST', handle: (body) => api.credentialsUnset(body) },
   ]
 }
 
@@ -91,6 +102,55 @@ export function registerRoutes(ctx, api) {
     ctx.effect(
       () => ctx.connection.fetch.register({ path: BASE + route.path, methods: [route.method], requestBody: 'buffered', fetch: toFetchHandler(route, logger) }),
       'forge-subscription: ' + route.method + ' ' + route.path,
+    )
+  }
+}
+
+const ASSET_TYPES = Object.freeze({ '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' })
+const ASSET_NAME = /^[a-z0-9][a-z0-9._-]{0,80}$/
+
+/**
+ * 素材（小人图片）的路由表：目录里每个认识的图片文件一条固定路径。
+ * 宿主的共享通道只有精确路径匹配，所以按文件逐条登记，而不是一条带通配的路由。
+ * @param {string} dir
+ * @returns {Array<{ path: string, file: string, type: string }>}
+ */
+export function assetTable(dir) {
+  let names = []
+  try {
+    names = readdirSync(dir)
+  } catch {
+    return []
+  }
+  return names
+    .filter((name) => ASSET_NAME.test(name) && ASSET_TYPES[extname(name)] !== undefined)
+    .sort()
+    .map((name) => ({ path: '/assets/' + name, file: join(dir, name), type: ASSET_TYPES[extname(name)] }))
+}
+
+/**
+ * 注册素材路由。和别的路由一样仅 owner；图片带一天的私有缓存。
+ * @param {any} ctx 已注入 connection 的上下文
+ * @param {string} dir
+ */
+export function registerAssets(ctx, dir) {
+  const logger = ctx.logger('forge-subscription')
+  for (const asset of assetTable(dir)) {
+    ctx.effect(
+      () => ctx.connection.fetch.register({
+        path: BASE + asset.path,
+        methods: ['GET'],
+        requestBody: 'buffered',
+        fetch: async () => {
+          try {
+            return new Response(await readFile(asset.file), { status: 200, headers: { 'content-type': asset.type, 'cache-control': 'private, max-age=86400' } })
+          } catch (error) {
+            logger.warn('forge-subscription: 读素材失败 ' + asset.path, error)
+            return fail(404, 'NOT_FOUND', '没有这个素材')
+          }
+        },
+      }),
+      'forge-subscription: GET ' + asset.path,
     )
   }
 }

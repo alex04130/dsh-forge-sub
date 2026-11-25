@@ -21,9 +21,10 @@ const fail = (code, message) => Object.assign(new Error(message), { code })
  * 那些变量描述的是别的会话或别的认证方式），只按槽位给出 CLAUDE_CONFIG_DIR。
  * @param {Record<string, string | undefined>} base
  * @param {string | null} configDir 这个槽的登录目录；null 表示沿用缺省目录
+ * @param {{ oauthToken?: string }} [auth] 用长期 token 登录的账号：token 只在这里交给官方二进制，别处不出现
  * @returns {Record<string, string>}
  */
-export function claudeChildEnv(base, configDir) {
+export function claudeChildEnv(base, configDir, auth = {}) {
   /** @type {Record<string, string>} */
   const env = {}
   for (const [key, value] of Object.entries(base)) {
@@ -34,6 +35,7 @@ export function claudeChildEnv(base, configDir) {
   env.CLAUDE_AGENT_SDK_CLIENT_APP = CLIENT_APP
   const dir = configDir ?? base.CLAUDE_CONFIG_DIR
   if (typeof dir === 'string' && dir !== '') env.CLAUDE_CONFIG_DIR = dir
+  if (typeof auth.oauthToken === 'string' && auth.oauthToken !== '') env.CLAUDE_CODE_OAUTH_TOKEN = auth.oauthToken
   return env
 }
 
@@ -50,6 +52,8 @@ export function parseClaudeAccount(account, subscriptionType) {
     : (typeof account?.subscriptionType === 'string' ? account.subscriptionType : '')
   const plan = raw.replace(/^claude\s+/i, '').trim().toLowerCase()
   if (email === undefined && plan === '') {
+    // 用长期 token 登录的会话：官方二进制认得这个 token，但它不带账号资料。算已登录，只是没有邮箱和套餐可报。
+    if (typeof account?.tokenSource === 'string' && account.tokenSource !== '' && account.tokenSource !== 'none') return {}
     // 用 API key 或第三方后端登录的会话没有订阅账号可言；其余情况就是没登录。
     if (typeof account?.apiKeySource === 'string' && account.apiKeySource !== '' && account.apiKeySource !== 'none') {
       throw fail('QUOTA_UNAVAILABLE', '这个目录用的是 API key，不是订阅登录，没有套餐额度')
@@ -193,6 +197,7 @@ export async function loadClaudeSdk() {
  *   executable?: string,
  *   loadSdk?: () => Promise<{ query: Function }>,
  *   want?: { usage?: boolean },
+ *   oauthToken?: string,
  * }} options
  * @returns {Promise<{ account: { email?: string, plan?: string }, models: Array<{ id: string, label: string, resolved?: string }>, windows?: any[] }>}
  */
@@ -204,7 +209,7 @@ export async function readClaudeSlot(options) {
     prompt: input,
     options: {
       cwd: options.cwd,
-      env: claudeChildEnv(options.env, options.configDir),
+      env: claudeChildEnv(options.env, options.configDir, { oauthToken: options.oauthToken }),
       // 只要账号级的信息：不读任何设置文件，不留会话记录，不带工具与 MCP。
       settingSources: [],
       persistSession: false,

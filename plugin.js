@@ -7,9 +7,10 @@
 // 进程内服务 ctx.forgeSubscription 照常提供；必需依赖缺失会让插件永远停在 PENDING。
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Config as ConfigSchema, DEFAULTS, normalizeConfig } from './host/config.js'
 import { API_METHODS, createService } from './host/service.js'
-import { registerRoutes } from './host/routes.js'
+import { registerAssets, registerRoutes } from './host/routes.js'
 import { KEY_PROVIDERS } from './providers/key/index.js'
 import { createRuntimeProviders } from './providers/runtime/index.js'
 import { openState, resolveStateDir } from './store/state.js'
@@ -46,6 +47,13 @@ export function apply(ctx, rawConfig) {
       // 官方 runtime 的子进程在状态目录下的一个空目录里起，免得它把别的目录当成项目。
       runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd') }),
       credentials: () => ctx.get('credentials'),
+      // 面板登录时为每个新账号建目录的地方：各家官方工具把自己的登录状态存在里面，由它们自己管理。
+      accountsDir: join(stateDir, 'accounts'),
+      // 宿主的伪终端（只有 Claude 的长期 token 登录要用）；这个 profile 没有就不提供那种登录方式。
+      spawnTerminal: () => {
+        const subprocess = ctx.get('subprocess')
+        return typeof subprocess?.spawnTerminal === 'function' ? (spec) => subprocess.spawnTerminal(spec) : undefined
+      },
       llm: () => ctx.get('llm'),
       fetch: (...args) => globalThis.fetch(...args),
       logger,
@@ -61,5 +69,5 @@ export function apply(ctx, rawConfig) {
 
   ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')
   ctx.provide('forgeSubscription', api)
-  ctx.inject(['connection'], (scoped) => { registerRoutes(scoped, api) })
+  ctx.inject(['connection'], (scoped) => { registerRoutes(scoped, api); registerAssets(scoped, fileURLToPath(new URL('./client/assets/', import.meta.url))) })
 }

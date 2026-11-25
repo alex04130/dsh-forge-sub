@@ -20,14 +20,24 @@ test('三家都声明能现查额度与模型目录', () => {
   }
 })
 
-test('agy：非缺省账号目录的额度与目录读不到，如实拒绝而不是拿缺省账号的数字顶替', async () => {
+test('agy：每个账号一个 HOME；登录命令与登录方式', async () => {
   const { agy } = createRuntimeProviders({ commands: { agy: '/nonexistent/agy' } })
-  await assert.rejects(agy.quota('second', { timeoutMs: 1000 }), { code: 'QUOTA_UNAVAILABLE' })
-  await assert.rejects(agy.models('second', { timeoutMs: 1000 }), { code: 'QUOTA_UNAVAILABLE' })
-  // 缺省槽会去找官方 CLI：找不到就是「上游不可达」，不是「查不了」。
+  // 缺省槽与别的槽都会去找官方 CLI：找不到就是「上游不可达」。
+  await assert.rejects(agy.quota('/accounts/agy/b', { timeoutMs: 1000 }), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
   await assert.rejects(agy.quota(DEFAULT_SLOT, { timeoutMs: 1000 }), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
-  // 登录命令仍然给得出：agy acp 认这个参数。
-  assert.equal(agy.loginCommand('second').command, 'agy acp --login --app-data-dir second')
+  assert.deepEqual(agy.loginCommand('/accounts/agy/b').env, { HOME: '/accounts/agy/b' })
+  assert.equal(agy.loginCommand(DEFAULT_SLOT).env, undefined)
+  assert.deepEqual(agy.login.methods.map((m) => m.id), ['oauth'])
+  await assert.rejects(agy.login.start('/accounts/agy/b', 'oauth', () => {}, {}), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
+})
+
+test('登录方式：chatgpt 是设备码与浏览器；claude 是登录与长期 token（后者要终端，且只能是单独的账号）', async () => {
+  const { chatgpt, claude } = createRuntimeProviders({ commands: { claude: process.execPath, codex: '/nonexistent/codex' } })
+  assert.deepEqual(chatgpt.login.methods.map((m) => m.id), ['device', 'browser'])
+  assert.deepEqual(claude.login.methods.map((m) => [m.id, m.needs ?? null]), [['oauth', null], ['token', 'terminal']])
+  await assert.rejects(claude.login.start('/accounts/claude/t', 'token', () => {}, {}), { code: 'ACTION_UNSUPPORTED' })
+  await assert.rejects(claude.login.start(DEFAULT_SLOT, 'token', () => {}, { spawnTerminal: async () => ({}) }), { code: 'BAD_REQUEST' })
+  await assert.rejects(chatgpt.login.start(DEFAULT_SLOT, 'device', () => {}, {}), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
 })
 
 test('claude：经 SDK 读取；非缺省槽把登录目录交给子进程，工作目录按需建出', async (t) => {

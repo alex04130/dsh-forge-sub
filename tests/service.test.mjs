@@ -1,7 +1,7 @@
 // 服务层贯通测试：真实的状态文件（临时目录）+ 假的凭据、fetch、官方 CLI。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
@@ -57,7 +57,15 @@ async function harness(t, overrides = {}) {
       },
       ...(overrides.runtime ?? {}),
     },
-    credentials: () => (overrides.noCredentials ? undefined : { resolve: async (ref) => (secrets[ref] === undefined ? undefined : { value: secrets[ref], source: 'test' }) }),
+    credentials: () => (overrides.noCredentials ? undefined : {
+      resolve: async (ref) => (secrets[ref] === undefined ? undefined : { value: secrets[ref], source: 'test' }),
+      ...(overrides.readOnlyCredentials ? {} : {
+        set: async (ref, value) => { calls.push('credentials.set:' + ref); secrets[ref] = value },
+        unset: async (ref) => { calls.push('credentials.unset:' + ref); delete secrets[ref] },
+      }),
+    }),
+    accountsDir: join(dir, 'accounts'),
+    ...(overrides.spawnTerminal ? { spawnTerminal: () => overrides.spawnTerminal } : {}),
     llm: () => overrides.llm,
     fetch: async (url, init) => {
       calls.push(String(url))
@@ -188,23 +196,213 @@ test('账号动作：置顶每家唯一、停用仍显示、改名与倍数、�
   await assert.rejects(h.api.accountAction('explode', { accountId: a }), { code: 'BAD_REQUEST' })
 })
 
-test('relogin：只给官方登录命令，不代办；不带 accountId 时新增一个 runtime 账号槽', async (t) => {
-  const h = await harness(t)
+/** 一个受测试控制的登录驱动：测试决定它何时给出链接、何时结束。 */
+function fakeLogin() {
+  const log = []
+  let finish = () => {}
+  let announce = () => {}
+  const login = {
+    methods: [{ id: 'oauth', label: '登录' }, { id: 'token', label: '长期 token', needs: 'terminal' }],
+    start: async (slot, method, update, extras) => {
+      log.push({ slot, method, terminal: typeof extras.spawnTerminal })
+      announce = update
+      return {
+        done: new Promise((resolve) => { finish = resolve }),
+        submit: (code) => { log.push({ submit: code }); update({ state: 'verifying', message: null }) },
+        cancel: () => { log.push('cancel'); finish({ ok: false, state: 'cancelled', message: '已取消' }) },
+      }
+    },
+  }
+  return { login, log, finish: (result) => finish(result), announce: (patch) => announce(patch), last: () => log.filter((entry) => typeof entry === 'object' && 'slot' in entry).pop() }
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 15))
+
+test('面板登录：新增账号走官方流程，成功后登记账号、读一次确认；目录由插件自己建', async (t) => {
+  const fake = fakeLogin()
+  const quota = { windows: [{ kind: '5h', usedPercent: 10, resetsAt: START + 60 * MIN }], account: { email: 'second@example.com', plan: 'max' } }
+  const h = await harness(t, { runtime: { claude: { id: 'claude', kind: 'runtime', capabilities: { quota: 'live' }, discoverSlots: async () => ['default'], loginCommand: () => ({ command: 'claude auth login', note: 'n' }), login: fake.login, quota: async (slot) => { h.calls.push('claude:quota:' + slot); return quota } } } })
+  const first = await h.api.inventory()
+  // 没有宿主终端时，不提供长期 token 这种方式。
+  assert.deepEqual(byId(first, 'claude').login, { methods: [{ id: 'oauth', label: '登录' }], canAdd: true })
+  assert.ok(byId(first, 'claude').accounts[0].actions.includes('relogin'))
+
+  const started = await h.api.loginStart({ provider: 'claude' })
+  assert.equal(started.login.state, 'starting')
+  assert.equal(started.login.accountId, null)
+  await settle()
+  const slot = fake.last().slot
+  assert.ok(slot.startsWith(join(h.dir, 'accounts', 'claude') + '/'))
+  assert.equal((await stat(slot)).isDirectory(), true)
+  // 链接还没出来：贴代码被拒绝。
+  await assert.rejects(async () => h.api.loginSubmit({ id: started.login.id, code: 'abc' }), { code: 'BAD_REQUEST' })
+  // 官方工具给出链接：面板轮询时看到它，并知道要贴回代码。
+  fake.announce({ state: 'pending', url: 'https://claude.ai/oauth/authorize?x', needsCode: true })
+  const pending = (await h.api.loginStatus({ id: started.login.id })).login
+  assert.deepEqual([pending.state, pending.url, pending.needsCode, pending.inventory], ['pending', 'https://claude.ai/oauth/authorize?x', true, null])
+  await assert.rejects(async () => h.api.loginSubmit({ id: started.login.id, code: 'two\nlines' }), { code: 'BAD_REQUEST' })
+  const verifying = await h.api.loginSubmit({ id: started.login.id, code: '  code#state  ' })
+  assert.equal(verifying.login.state, 'verifying')
+  assert.deepEqual(fake.log.at(-1), { submit: 'code#state' })
+  // 官方工具说代码不对并继续等：回到 pending，带上它的原话。
+  fake.announce({ state: 'pending', message: 'That does not look like the full code.' })
+  assert.deepEqual([(await h.api.loginStatus({ id: started.login.id })).login.state, (await h.api.loginStatus({ id: started.login.id })).login.message], ['pending', 'That does not look like the full code.'])
+
+  // 成功：账号被登记，并立刻读了一次。
+  fake.log.length = 0
+  const again = await h.api.loginStart({ provider: 'claude', label: '副号' })
+  await settle()
+  const slot2 = fake.last().slot
+  fake.finish({ ok: true })
+  await settle()
+  const done = (await h.api.loginStatus({ id: again.login.id })).login
+  assert.equal(done.state, 'authorized')
+  const accounts = byId(done.inventory, 'claude').accounts
+  const added = accounts.find((account) => account.accountId === done.accountId)
+  assert.deepEqual([added.label, added.email, added.plan, added.origin, added.auth, added.quotaSource], ['副号', 'second@example.com', 'max', 'managed', 'oauth', 'live'])
+  assert.ok(h.calls.includes('claude:quota:' + slot2))
+  // 同一家再发起「新增」会先取消上一次；被取消的那次，它的空目录被删掉。
+  await settle()
+  await assert.rejects(stat(slot), { code: 'ENOENT' })
+  assert.equal((await h.api.loginStatus({ id: started.login.id })).login.state, 'cancelled')
+  // 状态文件里没有任何秘密，只有目录与登录方式。
+  await h.state.flush()
+  const saved = JSON.parse(await readFile(join(h.dir, 'accounts.json'), 'utf8')).accounts.find((account) => account.accountId === done.accountId)
+  assert.deepEqual(saved.source, { kind: 'runtime-slot', slot: slot2, auth: 'oauth', managed: true })
+
+  // 移除面板加的账号：连目录一起删。
+  await h.api.accountAction('remove', { accountId: done.accountId })
+  await assert.rejects(stat(slot2), { code: 'ENOENT' })
+})
+
+test('面板登录：官方工具说失败就原话交回；说成功但随后仍说没登录也算失败；都不留下账号和目录', async (t) => {
+  const fake = fakeLogin()
+  let quota = async () => { throw Object.assign(new Error('Claude Code 尚未登录'), { code: 'QUOTA_AUTH_REQUIRED' }) }
+  const h = await harness(t, { runtime: { claude: { id: 'claude', kind: 'runtime', capabilities: { quota: 'live' }, discoverSlots: async () => [], loginCommand: () => ({ command: 'x', note: 'n' }), login: fake.login, quota: (slot) => quota(slot) } } })
+  const failed = await h.api.loginStart({ provider: 'claude' })
+  await settle()
+  const slot = fake.last().slot
+  fake.finish({ ok: false, state: 'failed', message: 'Invalid authorization code' })
+  await settle()
+  assert.deepEqual([(await h.api.loginStatus({ id: failed.login.id })).login.state, (await h.api.loginStatus({ id: failed.login.id })).login.message], ['failed', 'Invalid authorization code'])
+  await assert.rejects(stat(slot), { code: 'ENOENT' })
+
+  const lied = await h.api.loginStart({ provider: 'claude' })
+  await settle()
+  const slot2 = fake.last().slot
+  fake.finish({ ok: true })
+  await settle()
+  const status = (await h.api.loginStatus({ id: lied.login.id })).login
+  assert.equal(status.state, 'failed')
+  assert.match(status.message, /仍然说没有登录/)
+  assert.equal(byId(await h.api.inventory(), 'claude').accounts.length, 0)
+  await assert.rejects(stat(slot2), { code: 'ENOENT' })
+
+  // 读得到账号、只是额度读不了（长期 token 就是这样）：登录算成功。
+  quota = async () => { throw Object.assign(new Error('这个登录没有套餐额度可读'), { code: 'QUOTA_UNAVAILABLE' }) }
+  const ok = await h.api.loginStart({ provider: 'claude' })
+  await settle()
+  fake.finish({ ok: true })
+  await settle()
+  const authorized = (await h.api.loginStatus({ id: ok.login.id })).login
+  assert.equal(authorized.state, 'authorized')
+  const account = byId(authorized.inventory, 'claude').accounts[0]
+  assert.equal(account.quotaError, '这个登录没有套餐额度可读')
+  assert.equal(account.needsLogin, false)
+})
+
+test('面板登录：长期 token 只在宿主有终端时提供；token 进凭据库，状态里只有引用名；读取时现取', async (t) => {
+  const fake = fakeLogin()
+  const tokens = []
+  const h = await harness(t, {
+    spawnTerminal: async () => ({}),
+    runtime: { claude: { id: 'claude', kind: 'runtime', capabilities: { quota: 'live' }, discoverSlots: async () => ['default'], loginCommand: () => ({ command: 'x', note: 'n' }), login: fake.login, quota: async (slot, options) => { tokens.push(options.oauthToken); if (options.oauthToken) throw Object.assign(new Error('这个登录没有套餐额度可读'), { code: 'QUOTA_UNAVAILABLE' }); return { windows: [{ kind: '5h', usedPercent: 1 }] } } } },
+  })
+  const inventory = await h.api.inventory()
+  assert.deepEqual(byId(inventory, 'claude').login.methods.map((m) => m.id), ['oauth', 'token'])
+  // 缺省账号重新登录时不给长期 token（那会让两种登录混在一个目录里）。
+  const defaultId = accountIdFor('claude', 'slot:default')
+  await assert.rejects(h.api.loginStart({ accountId: defaultId, method: 'token' }), { code: 'BAD_REQUEST' })
+
+  const started = await h.api.loginStart({ provider: 'claude', method: 'token' })
+  await settle()
+  assert.equal(fake.last().terminal, 'function')
+  fake.finish({ ok: true, secret: 'sk-ant-oat01-' + 'x'.repeat(40) })
+  await settle()
+  const done = (await h.api.loginStatus({ id: started.login.id })).login
+  assert.equal(done.state, 'authorized')
+  // 返回给面板的东西里没有 token。
+  assert.ok(!JSON.stringify(done).includes('sk-ant-oat01'))
+  const ref = h.calls.find((call) => call.startsWith('credentials.set:FORGE_SUBSCRIPTION_CLAUDE_TOKEN_')).slice('credentials.set:'.length)
+  assert.match(ref, /^[A-Za-z_][A-Za-z0-9_]*$/)
+  assert.equal(h.secrets[ref], 'sk-ant-oat01-' + 'x'.repeat(40))
+  assert.equal(tokens.at(-1), h.secrets[ref])
+  await h.state.flush()
+  const text = await readFile(join(h.dir, 'accounts.json'), 'utf8')
+  assert.ok(!text.includes('sk-ant-oat01'))
+  assert.equal(JSON.parse(text).accounts.find((account) => account.accountId === done.accountId).source.tokenRef, ref)
+  const account = byId(done.inventory, 'claude').accounts.find((entry) => entry.accountId === done.accountId)
+  assert.deepEqual([account.auth, account.origin], ['token', 'managed'])
+  // token 账号重新登录只能再用 token。
+  await assert.rejects(h.api.loginStart({ accountId: done.accountId, method: 'oauth' }), { code: 'BAD_REQUEST' })
+  // 移除：token 也从凭据库里删掉。
+  await h.api.accountAction('remove', { accountId: done.accountId })
+  assert.equal(h.secrets[ref], undefined)
+})
+
+test('面板登录：key 型供应商不走登录流程；relogin 动作就是发起登录', async (t) => {
+  const fake = fakeLogin()
+  const h = await harness(t, { runtime: { claude: { id: 'claude', kind: 'runtime', capabilities: { quota: 'live' }, discoverSlots: async () => ['default'], loginCommand: () => ({ command: 'x', note: 'n' }), login: fake.login, quota: async () => ({ windows: [{ kind: '5h', usedPercent: 1 }] }) } } })
   await h.api.inventory()
-  const agyId = accountIdFor('agy', 'slot:default')
-  const existing = await h.api.accountAction('relogin', { accountId: agyId })
-  assert.equal(existing.login.kind, 'official-login')
-  assert.equal(existing.login.command, 'agy acp --login')
-  const key = await h.api.accountAction('relogin', { accountId: accountIdFor('deepseek', 'ref:DEEPSEEK_API_KEY') })
-  assert.deepEqual([key.login.kind, key.login.ref], ['credential', 'DEEPSEEK_API_KEY'])
-  const added = await h.api.accountAction('relogin', { provider: 'agy', slot: 'antigravity-cli-2', label: '副号' })
-  assert.equal(added.created, true)
-  assert.equal(added.login.command, 'agy acp --login --app-data-dir antigravity-cli-2')
-  const accounts = byId(await h.api.inventory(), 'agy').accounts
-  assert.deepEqual(accounts.map((account) => account.label), ['Antigravity', '副号'])
-  await assert.rejects(h.api.accountAction('relogin', { provider: 'agy', slot: '../escape' }), { code: 'BAD_REQUEST' })
-  await assert.rejects(h.api.accountAction('relogin', { provider: 'deepseek', slot: 'x' }), { code: 'ACTION_UNSUPPORTED' })
-  await assert.rejects(h.api.accountAction('relogin', { provider: 'claude', slot: 'relative/dir' }), { code: 'BAD_REQUEST' })
+  await assert.rejects(h.api.loginStart({ provider: 'deepseek' }), { code: 'ACTION_UNSUPPORTED' })
+  await assert.rejects(h.api.loginStart({ accountId: accountIdFor('deepseek', 'ref:DEEPSEEK_API_KEY') }), { code: 'ACTION_UNSUPPORTED' })
+  await assert.rejects(h.api.loginStart({ provider: 'claude', method: 'nope' }), { code: 'BAD_REQUEST' })
+  const defaultId = accountIdFor('claude', 'slot:default')
+  const relogin = await h.api.accountAction('relogin', { accountId: defaultId })
+  assert.equal(relogin.login.accountId, defaultId)
+  await settle()
+  // 缺省账号重新登录用官方工具的缺省目录，不新建目录。
+  assert.equal(fake.last().slot, 'default')
+  const cancelled = await h.api.loginCancel({ id: relogin.login.id })
+  assert.equal(cancelled.login.state, 'cancelled')
+  assert.ok(fake.log.includes('cancel'))
+  await assert.rejects(async () => h.api.loginStatus({ id: 'lg_missing' }), { code: 'NOT_FOUND' })
+})
+
+test('API key：面板里填的 key 进 DSH 凭据库并读一次确认；被拒绝的新 key 撤掉；没有空位或凭据库只读时如实拒绝', async (t) => {
+  const h = await harness(t, { secrets: { KIMI_CODING_API_KEY: undefined, DEEPSEEK_API_KEY: undefined } })
+  delete h.secrets.KIMI_CODING_API_KEY
+  delete h.secrets.DEEPSEEK_API_KEY
+  const before = await h.api.inventory()
+  assert.deepEqual(byId(before, 'kimi').login, { methods: [{ id: 'api-key', label: 'API key' }], canAdd: true })
+  assert.equal(byId(before, 'kimi').accounts.length, 0)
+
+  const added = await h.api.credentialsSet({ provider: 'kimi', value: '  sk-kimi-new-key  ' })
+  assert.equal(h.secrets.KIMI_CODING_API_KEY, 'sk-kimi-new-key')
+  const account = byId(added.inventory, 'kimi').accounts[0]
+  assert.deepEqual([account.accountId, account.origin, account.auth, account.quotaSource], [added.accountId, 'credential', 'api-key', 'live'])
+  assert.ok(account.actions.includes('set-key'))
+  // 返回里没有 key。
+  assert.ok(!JSON.stringify(added).includes('sk-kimi-new-key'))
+  // kimi 只有一个位置：放满了。
+  assert.equal(byId(added.inventory, 'kimi').login.canAdd, false)
+  await assert.rejects(h.api.credentialsSet({ provider: 'kimi', value: 'sk-kimi-another' }), { code: 'BAD_REQUEST' })
+  await assert.rejects(h.api.credentialsSet({ provider: 'kimi', value: 'has space' }), { code: 'BAD_REQUEST' })
+  await assert.rejects(h.api.credentialsSet({ provider: 'claude', value: 'sk-whatever-1' }), { code: 'ACTION_UNSUPPORTED' })
+
+  // 这家明确拒绝的新 key：撤掉，不留账号。
+  h.upstream['https://api.deepseek.com/user/balance'] = () => Response.json({ error: { message: 'Authentication Fails' } }, { status: 401 })
+  await assert.rejects(h.api.credentialsSet({ provider: 'deepseek', value: 'sk-deepseek-bad' }), { code: 'QUOTA_AUTH_REQUIRED' })
+  assert.equal(h.secrets.DEEPSEEK_API_KEY, undefined)
+  assert.equal(byId(await h.api.inventory(), 'deepseek').accounts.length, 0)
+
+  // 删掉 key。
+  const removed = await h.api.credentialsUnset({ accountId: added.accountId })
+  assert.equal(h.secrets.KIMI_CODING_API_KEY, undefined)
+  assert.equal(byId(removed.inventory, 'kimi').accounts.length, 0)
+
+  const readOnly = await harness(t, { readOnlyCredentials: true })
+  assert.deepEqual(byId(await readOnly.api.inventory(), 'kimi').login, { methods: [], canAdd: false })
+  await assert.rejects(readOnly.api.credentialsSet({ provider: 'kimi', value: 'sk-kimi-new-key' }), { code: 'ACTION_UNSUPPORTED' })
 })
 
 test('自动切换按供应商开关，并且落盘', async (t) => {
@@ -274,6 +472,7 @@ test('选号贯通：按读数选号 → 出内容前失败换号 → 冷却进�
   const reopened = createService({
     state: await openState({ stateDir: h.dir, now: () => h.clock.now }), now: () => h.clock.now, keyProviders: KEY_PROVIDERS, runtimeProviders: {},
     credentials: () => ({ resolve: async (ref) => ({ value: h.secrets[ref] }) }), llm: () => undefined, fetch: async () => { throw new Error('unused') }, config: normalizeConfig({}).value,
+    accountsDir: join(h.dir, 'accounts'),
   })
   assert.equal((await reopened.api.acquire({ provider: 'opencode', model: 'm', sessionId: 's1' })).accountId, binding.candidates[1])
   const cleared = await reopened.api.clearCooldown({ accountId: binding.candidates[0] })
@@ -288,6 +487,7 @@ test('路由：表里的地址与方法；JSON 往返；错误收敛成 { ok:fal
     'GET /describe', 'GET /inventory', 'POST /refresh',
     'POST /accounts/pin', 'POST /accounts/unpin', 'POST /accounts/rename', 'POST /accounts/disable', 'POST /accounts/enable', 'POST /accounts/relogin', 'POST /accounts/remove',
     'POST /providers/auto-switch', 'POST /cooldown/clear', 'POST /models/policy', 'GET /models', 'POST /models/enable', 'POST /models/disable',
+    'POST /login/start', 'POST /login/status', 'POST /login/submit', 'POST /login/cancel', 'POST /credentials/set', 'POST /credentials/unset',
   ])
   const logger = { warn: () => {} }
   const call = async (path, method, body, headers = { 'content-type': 'application/json' }) => {
