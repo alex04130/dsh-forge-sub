@@ -167,7 +167,7 @@ test('agy /usage → inventory：窗口带上模型组，归一后是可用', ()
   const account = normalizeAccount('agy', { accountId: 'a'.repeat(12), reading: { fetchedAt: NOW, windows: parsed.windows } }, { now: NOW })
   assert.equal(account.state, 'available')
   assert.equal(account.quotaSource, 'live')
-  assert.deepEqual(account.windows[0], { kind: 'weekly', usedPercent: 0, resetsAt: parsed.windows[0].resetsAt, status: null, scope: 'Gemini Models' })
+  assert.deepEqual(account.windows[0], { kind: 'weekly', usedPercent: 0, remainingPercent: 100, resetsAt: parsed.windows[0].resetsAt, status: null, scope: 'Gemini Models' })
 })
 
 test('agy models：解析「id<TAB>显示名」，并按额度组归类', () => {

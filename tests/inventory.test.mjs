@@ -2,11 +2,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PROVIDER_IDS, accountIdFor, canonicalProviderId, canonicalWindow, keyFingerprint } from '../core/ids.js'
-import { buildInventory, normalizeAccount, toIso, REASONS } from '../core/inventory.js'
+import { buildInventory, normalizeAccount, normalizeProvider, toIso, REASONS } from '../core/inventory.js'
 import { EVIDENCE_MAX_AGE_MS, DEFAULT_VALIDITY_MS } from '../core/freshness.js'
 
 const NOW = Date.parse('2026-11-25T10:00:00Z')
 const MIN = 60_000
+const DAY = 24 * 60 * MIN
 const future = (ms) => new Date(NOW + ms).toISOString()
 
 test('ids：供应商规范表与旧 id 映射', () => {
@@ -74,16 +75,21 @@ test('账号契约字段齐全', () => {
     reading: { fetchedAt: NOW - MIN, windows: [{ kind: 'session', usedPercent: 40, resetsAt: future(60 * MIN), status: 'allowed' }] },
   }, { now: NOW })
   assert.deepEqual(Object.keys(account).sort(), [
-    'accountId', 'ageMs', 'cooldownUntil', 'email', 'enabled', 'label', 'multiplier', 'pinned', 'plan',
+    'accountId', 'actions', 'ageMs', 'auth', 'cooldownUntil', 'email', 'enabled', 'label', 'multiplier', 'needsLogin', 'origin', 'pinned', 'plan',
     'quotaError', 'quotaErrorCode', 'quotaSource', 'state', 'windows',
   ])
+  // 服务层没给的时候的缺省值：缺省登录、不知道怎么登录的、没有可做的动作。
+  assert.equal(account.origin, 'default')
+  assert.equal(account.needsLogin, false)
+  assert.equal(account.auth, null)
+  assert.deepEqual(account.actions, [])
   assert.equal(account.state, 'available')
   assert.equal(account.quotaSource, 'live')
   assert.equal(account.ageMs, MIN)
   assert.equal(account.multiplier, 5)
   assert.equal(account.cooldownUntil, null)
   assert.equal(account.quotaError, null)
-  assert.deepEqual(account.windows, [{ kind: '5h', usedPercent: 40, resetsAt: future(60 * MIN), status: 'allowed' }])
+  assert.deepEqual(account.windows, [{ kind: '5h', usedPercent: 40, remainingPercent: 60, resetsAt: future(60 * MIN), status: 'allowed' }])
 })
 
 test('没有读数：unknown，且必须带原因', () => {
@@ -209,4 +215,66 @@ test('供应商汇总：全部打满才是 blocked；打满 + 查不到 混合�
   const allDisabled = buildInventory({ now: NOW, sources: { chatgpt: { accounts: [{ ...full('1'.repeat(12)), enabled: false }] } } }).providers[1]
   assert.equal(allDisabled.state, 'unknown')
   assert.equal(allDisabled.reason, REASONS['all-disabled'])
+})
+
+test('剩余百分比：读得到才有；读不到是 null，不是 0', () => {
+  const account = normalizeAccount('claude', {
+    accountId: 'aaaaaaaaaaaa',
+    reading: { fetchedAt: NOW - MIN, windows: [
+      { kind: 'session', usedPercent: 12.34, resetsAt: future(60 * MIN) },
+      { kind: 'weekly', usedPercent: null, resetsAt: null },
+      { kind: 'weekly', scope: 'fable', usedPercent: 130, resetsAt: future(DAY) },
+    ] },
+  }, { now: NOW })
+  assert.deepEqual(account.windows.map((w) => [w.kind, w.scope ?? null, w.remainingPercent]), [['5h', null, 87.7], ['weekly', null, null], ['weekly', 'fable', 0]])
+})
+
+test('需要重新登录：官方工具最近一次明确说没登录', () => {
+  const failed = { code: 'QUOTA_AUTH_REQUIRED', message: 'Claude Code 尚未登录', at: NOW - MIN }
+  assert.equal(normalizeAccount('claude', { accountId: 'a', reading: { fetchedAt: null, windows: [], lastError: failed } }, { now: NOW }).needsLogin, true)
+  // 之后又读成功了：不再算。
+  assert.equal(normalizeAccount('claude', { accountId: 'a', reading: { fetchedAt: NOW, windows: [{ kind: '5h', usedPercent: 1 }], lastError: failed } }, { now: NOW }).needsLogin, false)
+  // 别的失败不算没登录。
+  assert.equal(normalizeAccount('claude', { accountId: 'a', reading: { fetchedAt: null, windows: [], lastError: { ...failed, code: 'QUOTA_UPSTREAM_UNREACHABLE' } } }, { now: NOW }).needsLogin, false)
+})
+
+test('一家的汇总：按倍数加权、取最近的未来重置、按币种相加、给出最紧的一条', () => {
+  const reading = (windows, balances) => ({ fetchedAt: NOW - MIN, windows, ...(balances ? { balances } : {}) })
+  const provider = normalizeProvider({
+    id: 'claude',
+    accounts: [
+      { accountId: 'a', multiplier: 1, reading: reading([{ kind: '5h', usedPercent: 80, resetsAt: future(60 * MIN) }, { kind: 'weekly', usedPercent: 10, resetsAt: future(3 * DAY) }, { kind: 'weekly', scope: 'fable', usedPercent: 50, resetsAt: future(3 * DAY) }]) },
+      { accountId: 'b', multiplier: 3, reading: reading([{ kind: '5h', usedPercent: 20, resetsAt: future(30 * MIN) }, { kind: 'weekly', usedPercent: null, resetsAt: future(DAY) }]) },
+      // 停用的不算；已经过了重置时刻的读数说的是上一个周期，也不算。
+      { accountId: 'c', enabled: false, reading: reading([{ kind: '5h', usedPercent: 100, resetsAt: future(10 * MIN) }]) },
+      { accountId: 'd', reading: reading([{ kind: '5h', usedPercent: 100, resetsAt: new Date(NOW - MIN).toISOString() }]) },
+    ],
+    login: { methods: [{ id: 'oauth', label: '登录', extra: 'x' }], canAdd: true },
+  }, { now: NOW })
+  assert.equal(provider.mascot, 'xiaoke')
+  assert.equal(provider.attributedTo, null)
+  assert.deepEqual(provider.login, { methods: [{ id: 'oauth', label: '登录' }], canAdd: true })
+  assert.deepEqual(provider.aggregate.windows, [
+    // 5h：(80×1 + 20×3) / 4 = 35 已用 → 剩余 65；重置取更近的那次。
+    { kind: '5h', scope: null, remainingPercent: 65, resetsAt: future(30 * MIN) },
+    // 每周：只有 a 有读数。
+    { kind: 'weekly', scope: null, remainingPercent: 90, resetsAt: future(3 * DAY) },
+    { kind: 'weekly', scope: 'fable', remainingPercent: 50, resetsAt: future(3 * DAY) },
+  ])
+  assert.deepEqual(provider.aggregate.tightest, { kind: 'weekly', scope: 'fable', remainingPercent: 50 })
+  assert.equal(provider.aggregate.totalCount, 4)
+  assert.equal(provider.aggregate.stale, false)
+})
+
+test('一家的汇总：没有任何读数时窗口为空、最紧为 null；余额按币种相加', () => {
+  const empty = normalizeProvider({ id: 'grok', accounts: [{ accountId: 'a', reading: { unavailable: 'not-queryable' } }] }, { now: NOW })
+  assert.deepEqual(empty.aggregate, { windows: [], balances: [], tightest: null, totalCount: 1, availableCount: 0, stale: false })
+  const money = normalizeProvider({ id: 'deepseek', accounts: [
+    { accountId: 'a', reading: { fetchedAt: NOW - MIN, windows: [], balances: { CNY: { total: 12.5 }, USD: { total: 1.006 } } } },
+    { accountId: 'b', reading: { fetchedAt: NOW - MIN, windows: [], balances: { CNY: { total: 0.25 } } } },
+  ] }, { now: NOW })
+  assert.deepEqual(money.aggregate.balances, [{ unit: 'CNY', amount: 12.75 }, { unit: 'USD', amount: 1.01 }])
+  assert.equal(money.mascot, 'whale')
+  assert.equal(normalizeProvider({ id: 'opencode' }, { now: NOW }).attributedTo, 'whale')
+  assert.deepEqual(normalizeProvider({ id: 'opencode' }, { now: NOW }).login, { methods: [], canAdd: false })
 })

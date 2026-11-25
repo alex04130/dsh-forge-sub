@@ -11,14 +11,18 @@ import { createHash } from 'node:crypto'
  */
 
 /** 固定顺序即面板展示顺序。每一家都必须出现在 inventory 里，查不到就 unknown + reason。 */
+// mascot：面板上代表这家的小人；没有小人的（聚合商 opencode）为 null，改用 attributedTo 归到某个小人名下显示。
+// 小人共七个：whale kimi gpt xiaoke gemini grok，外加没有供应商的 fox（GLM，未接入）。
+export const MASCOTS = Object.freeze(['whale', 'kimi', 'gpt', 'xiaoke', 'gemini', 'fox', 'grok'])
+
 export const PROVIDERS = Object.freeze([
-  Object.freeze({ id: 'claude', name: 'Claude', kind: 'runtime' }),
-  Object.freeze({ id: 'chatgpt', name: 'ChatGPT', kind: 'runtime' }),
-  Object.freeze({ id: 'agy', name: 'Antigravity', kind: 'runtime' }),
-  Object.freeze({ id: 'opencode', name: 'OpenCode', kind: 'key' }),
-  Object.freeze({ id: 'kimi', name: 'Kimi', kind: 'key' }),
-  Object.freeze({ id: 'grok', name: 'Grok', kind: 'key' }),
-  Object.freeze({ id: 'deepseek', name: 'DeepSeek', kind: 'key' }),
+  Object.freeze({ id: 'claude', name: 'Claude', kind: 'runtime', mascot: 'xiaoke', attributedTo: null }),
+  Object.freeze({ id: 'chatgpt', name: 'ChatGPT', kind: 'runtime', mascot: 'gpt', attributedTo: null }),
+  Object.freeze({ id: 'agy', name: 'Antigravity', kind: 'runtime', mascot: 'gemini', attributedTo: null }),
+  Object.freeze({ id: 'opencode', name: 'OpenCode', kind: 'key', mascot: null, attributedTo: 'whale' }),
+  Object.freeze({ id: 'kimi', name: 'Kimi', kind: 'key', mascot: 'kimi', attributedTo: null }),
+  Object.freeze({ id: 'grok', name: 'Grok', kind: 'key', mascot: 'grok', attributedTo: null }),
+  Object.freeze({ id: 'deepseek', name: 'DeepSeek', kind: 'key', mascot: 'whale', attributedTo: null }),
 ])
 
 export const PROVIDER_IDS = Object.freeze(PROVIDERS.map((provider) => provider.id))

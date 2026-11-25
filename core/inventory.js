@@ -42,6 +42,9 @@ function text(value) {
   return typeof value === 'string' && value !== '' ? value : null
 }
 
+/** 保留一位小数。 @param {number} value */
+const round1 = (value) => Math.round(value * 10) / 10
+
 /**
  * 时刻归一成 ISO 文本。数字按毫秒 epoch；明显是秒（小于 1e11）的按秒。读不懂就是 null（不编）。
  * @param {unknown} value
@@ -71,6 +74,8 @@ export function normalizeWindow(window) {
   return {
     kind,
     usedPercent: usedPercent === null ? null : Math.max(0, usedPercent),
+    // 面板显示的是「剩余」。读不到就是 null——读不到不等于剩余 0%。
+    remainingPercent: usedPercent === null ? null : round1(Math.max(0, 100 - Math.max(0, usedPercent))),
     resetsAt: toIso(window?.resetsAt),
     status: text(window?.status),
     ...(scope === undefined ? {} : { scope }),
@@ -138,7 +143,10 @@ function isUnconfirmedExhaustion(window, ageMs, now) {
  *   pinned?: boolean,
  *   multiplier?: number | null,
  *   reading?: RawReading | null,
- * }} RawAccount
+ *   origin?: 'default' | 'managed' | 'credential',
+ *   auth?: string | null,
+ *   actions?: string[],
+ * }} RawAccount  origin / auth / actions 由服务层给出，原样带到契约里。
  *
  * @typedef {{ provider: string, accountId: string, model?: string | null, scope: 'account' | 'member', untilMs: number, reason?: string }} Cooldown
  */
@@ -199,6 +207,10 @@ export function normalizeAccount(provider, account, context) {
   // 有旧读数、但现在已经没法再查（凭据没了、登录目录没了）：旧读数照常显示，原因必须带出来。
   if (error === null && hasData && text(reading?.unavailable) !== null) error = reasonOf(/** @type {string} */ (text(reading?.unavailable)))
 
+  // 官方工具明确说「没登录 / 登录失效」，且这是最近一次读取的结果。
+  const needsLogin = text(reading?.lastError?.code) === 'QUOTA_AUTH_REQUIRED'
+    && lastErrorAt !== null && (finite(reading?.fetchedAt) === null || lastErrorAt > Number(reading?.fetchedAt))
+
   const active = (context.cooldowns ?? []).filter((entry) => entry.provider === provider && entry.accountId === account.accountId && entry.untilMs > now)
   const accountLevel = active.filter((entry) => entry.scope === 'account').reduce((max, entry) => Math.max(max, entry.untilMs), 0)
   const multiplier = finite(account.multiplier)
@@ -211,6 +223,10 @@ export function normalizeAccount(provider, account, context) {
     state,
     enabled: account.enabled !== false,
     pinned: account.pinned === true,
+    origin: account.origin ?? 'default',
+    needsLogin,
+    auth: text(account.auth),
+    actions: Array.isArray(account.actions) ? [...account.actions] : [],
     windows,
     ...(balances === null ? {} : { balances }),
     multiplier: multiplier !== null && multiplier > 0 ? multiplier : 1,
@@ -237,10 +253,64 @@ export function countsAsAvailable(account) {
   return account.enabled && account.state === 'available' && account.cooldownUntil === null
 }
 
+const KIND_ORDER = Object.freeze(['5h', 'weekly', '7d_oi', 'monthly', 'rolling', 'unknown'])
+
+/**
+ * 一家的汇总（面板的大卡与汇总卡直接用它，面板自己不做求和或加权）。
+ *   windows：同一 kind+scope 合成一条，剩余 = 100 − 按倍数加权的已用百分比。
+ *            只算启用的、这条窗口有读数的账号；已经过了重置时刻的读数说的是上一个周期，不计入。
+ *            重置时刻取其中最近的一次未来重置。
+ *   balances：按币种相加。
+ *   tightest：剩余最少的那条。
+ * @param {ReturnType<typeof normalizeAccount>[]} accounts
+ * @param {number} now
+ */
+export function aggregateAccounts(accounts, now) {
+  /** @type {Map<string, { kind: string, scope: string | null, used: number, weight: number, resetMs: number | null, order: number }>} */
+  const groups = new Map()
+  /** @type {Map<string, number>} */
+  const money = new Map()
+  let order = 0
+  for (const account of accounts) {
+    if (!account.enabled) continue
+    for (const window of account.windows) {
+      if (window.usedPercent === null) continue
+      const resetMs = window.resetsAt === null ? null : Date.parse(window.resetsAt)
+      if (resetMs !== null && resetMs <= now) continue
+      const scope = window.scope ?? null
+      const key = window.kind + '@' + (scope ?? '')
+      const group = groups.get(key) ?? { kind: window.kind, scope, used: 0, weight: 0, resetMs: null, order: order++ }
+      group.used += Math.min(100, window.usedPercent) * account.multiplier
+      group.weight += account.multiplier
+      if (resetMs !== null && (group.resetMs === null || resetMs < group.resetMs)) group.resetMs = resetMs
+      groups.set(key, group)
+    }
+    for (const [unit, entry] of Object.entries(account.balances ?? {})) money.set(unit, (money.get(unit) ?? 0) + entry.total)
+  }
+  const rank = (/** @type {string} */ kind) => { const index = KIND_ORDER.indexOf(kind); return index === -1 ? KIND_ORDER.length : index }
+  const windows = [...groups.values()]
+    .sort((a, b) => (a.scope === null ? 0 : 1) - (b.scope === null ? 0 : 1) || (a.scope ?? '').localeCompare(b.scope ?? '') || rank(a.kind) - rank(b.kind) || a.order - b.order)
+    .map((group) => ({
+      kind: group.kind,
+      scope: group.scope,
+      remainingPercent: round1(Math.max(0, 100 - group.used / group.weight)),
+      resetsAt: group.resetMs === null ? null : new Date(group.resetMs).toISOString(),
+    }))
+  const tightest = windows.reduce((/** @type {typeof windows[number] | null} */ low, window) => (low === null || window.remainingPercent < low.remainingPercent ? window : low), null)
+  return {
+    windows,
+    balances: CURRENCIES.filter((unit) => money.has(unit)).map((unit) => ({ unit, amount: Math.round(/** @type {number} */ (money.get(unit)) * 100) / 100 })),
+    tightest: tightest === null ? null : { kind: tightest.kind, scope: tightest.scope, remainingPercent: tightest.remainingPercent },
+    totalCount: accounts.length,
+    availableCount: accounts.filter(countsAsAvailable).length,
+    stale: accounts.some((account) => account.enabled && account.quotaSource === 'stale'),
+  }
+}
+
 /**
  * 供应商归一。供应商级状态是「已启用账号」的汇总：
  * 有任何可用 → available；已启用的账号全部 blocked → blocked；其余 → unknown（必须带 reason）。
- * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean }} provider
+ * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, login?: { methods: Array<{ id: string, label: string }>, canAdd: boolean } }} provider
  * @param {{ now: number, cooldowns?: ReadonlyArray<Cooldown> }} context
  */
 export function normalizeProvider(provider, context) {
@@ -268,11 +338,15 @@ export function normalizeProvider(provider, context) {
     id: provider.id,
     name: info?.name ?? provider.id,
     kind: info?.kind ?? 'key',
+    mascot: info?.mascot ?? null,
+    attributedTo: info?.attributedTo ?? null,
     state,
     ...(reason === null ? {} : { reason }),
     autoSwitch: provider.autoSwitch !== false,
     availableCount,
     accounts,
+    aggregate: aggregateAccounts(accounts, context.now),
+    login: { methods: (provider.login?.methods ?? []).map((method) => ({ id: method.id, label: method.label })), canAdd: provider.login?.canAdd === true },
   }
 }
 
@@ -280,7 +354,7 @@ export function normalizeProvider(provider, context) {
  * 聚合成对外契约。sources 没给的供应商按 unknown 补上（不许消失）。
  * @param {{
  *   now: number,
- *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean } | undefined>,
+ *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, login?: { methods: Array<{ id: string, label: string }>, canAdd: boolean } } | undefined>,
  *   cooldowns?: ReadonlyArray<Cooldown>,
  * }} input
  */
