@@ -218,7 +218,7 @@ test('自动切换按供应商开关，并且落盘', async (t) => {
 test('模型目录：key 型取自 DSH 路由、agy 取自官方 CLI、未接入的如实说明；启停只是登记', async (t) => {
   const llm = {
     listProviders: () => [{ id: 'deepseek-official', name: 'DeepSeek' }, { id: 'kimi-coding', name: 'Kimi' }, { id: 'anthropic', name: 'Anthropic' }],
-    listModels: async (route) => (route === 'deepseek-official' ? [{ id: 'deepseek-chat', name: 'DeepSeek Chat' }] : route === 'kimi-coding' ? [{ id: 'kimi-k3', name: 'Kimi K3' }] : [{ id: 'should-not-appear' }]),
+    listModels: async (route) => (route === 'deepseek-official' ? [{ id: 'deepseek-chat', name: 'DeepSeek Chat' }] : route === 'kimi-coding' ? [] : [{ id: 'should-not-appear' }]),
   }
   const h = await harness(t, { llm })
   await h.api.refresh()
@@ -229,8 +229,11 @@ test('模型目录：key 型取自 DSH 路由、agy 取自官方 CLI、未接入
   assert.equal(of('agy').models.length, 27)
   assert.equal(of('agy').state, 'available')
   assert.equal(of('claude').state, 'unknown')
-  assert.equal(of('claude').reason, '官方 runtime 尚未接入，暂时读不到额度')
+  assert.equal(of('claude').reason, '官方 runtime 尚未接入，暂时读不到模型目录')
   assert.equal(of('grok').reason, 'DSH 里没有配置这家的模型路由')
+  // 路由在但目录是空的：是「查不到」并说明原因，不是「可用但没有模型」。
+  assert.equal(of('kimi').state, 'unknown')
+  assert.match(of('kimi').reason, /没有列出任何模型/)
   // agy 的额度池由官方输出推导：Claude 模型吃「Claude and GPT models」的池，不吃 Gemini 的。
   assert.ok(models.limits['weekly@Claude and GPT models'].models.includes('claude-opus-5-5-high'))
   assert.ok(!models.limits['weekly@Gemini Models'].models.includes('claude-opus-5-5-high'))

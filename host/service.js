@@ -281,13 +281,17 @@ export function createService(deps) {
         errors.push(route.id + '：' + String(error?.message ?? error))
       }
     }
-    return models.length === 0 && errors.length > 0 ? { error: '读取模型目录失败（' + errors.join('；') + '）' } : { models }
+    if (models.length === 0) {
+      // 路由在、但一个模型都没列出来：这是「查不到」，不是「这家没有模型」。
+      return { error: errors.length > 0 ? '读取模型目录失败（' + errors.join('；') + '）' : 'DSH 的这条模型路由没有列出任何模型（可能还没有配置密钥）' }
+    }
+    return { models }
   }
 
   /** runtime 型的目录来自官方 runtime 自己（目前只有 agy 给得出）。结果带时间缓存；失败不拿旧目录顶替。 */
   async function runtimeCatalog(provider) {
     const runtime = runtimeProvider(provider)
-    if (typeof runtime?.models !== 'function') return { error: REASONS[runtime?.unavailable ?? 'runtime-not-connected'] ?? REASONS['runtime-not-connected'] }
+    if (typeof runtime?.models !== 'function') return { error: '官方 runtime 尚未接入，暂时读不到模型目录' }
     const cached = catalogs.get(provider)
     if (cached !== undefined && now() - cached.at <= deps.config.catalogTtlMs && cached.models !== undefined) return { models: cached.models }
     const account = allAccounts().find((entry) => entry.provider === provider && entry.enabled && entry.source.kind === 'runtime-slot')
