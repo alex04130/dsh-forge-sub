@@ -45,7 +45,7 @@ export function apply(ctx, rawConfig) {
       state,
       keyProviders: KEY_PROVIDERS,
       // 官方 runtime 的子进程在状态目录下的一个空目录里起，免得它把别的目录当成项目。
-      runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd') }),
+      runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), kimiRegion: config.kimiRegion }),
       credentials: () => ctx.get('credentials'),
       // 面板登录时为每个新账号建目录的地方：各家官方工具把自己的登录状态存在里面，由它们自己管理。
       accountsDir: join(stateDir, 'accounts'),

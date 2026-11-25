@@ -108,15 +108,17 @@ export function parseKimiManagedUsage(data) {
 }
 
 /**
- * /oauth/userinfo 的 data → 账号信息（套餐名、昵称）。读不出就是空对象。
+ * /oauth/userinfo 的 data → 账号信息。这个接口还会带手机号等个人资料：只取套餐名、邮箱与昵称，别的不碰。
+ * 读不出就是空对象。
  * @param {any} data
- * @returns {{ plan?: string, nickname?: string }}
+ * @returns {{ plan?: string, email?: string, nickname?: string }}
  */
 export function parseKimiUserinfo(data) {
   const info = data?.kind === 'ok' && data.userinfo !== undefined ? data.userinfo : (data?.user ?? data)
   const plan = [info?.userLevelName, info?.userLevel, info?.goodsVersion].find((value) => typeof value === 'string' && value !== '')
   const nickname = typeof info?.nickname === 'string' && info.nickname !== '' ? info.nickname : undefined
-  return { ...(plan === undefined ? {} : { plan: String(plan) }), ...(nickname === undefined ? {} : { nickname }) }
+  const email = typeof info?.email === 'string' && /^[^@\s]+@[^@\s]+$/.test(info.email) ? info.email : undefined
+  return { ...(plan === undefined ? {} : { plan: String(plan) }), ...(email === undefined ? {} : { email }), ...(nickname === undefined ? {} : { nickname }) }
 }
 
 /**

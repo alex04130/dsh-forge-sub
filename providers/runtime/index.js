@@ -105,6 +105,7 @@ function run(file, args, options) {
  *   commands?: { agy?: string, claude?: string, codex?: string, kimi?: string, grok?: string },
  *   env?: Record<string, string | undefined>,
  *   workDir?: string,
+ *   kimiRegion?: 'mainland-cn' | 'global',
  *   loadClaudeSdk?: () => Promise<{ query: Function }>,
  * }} [options] workDir：官方 runtime 子进程的工作目录（一个空目录，免得它把别的目录当成项目）
  * @returns {Record<string, RuntimeProviderM1>}
@@ -271,7 +272,7 @@ export function createRuntimeProviders(options = {}) {
         experimental: true,
         ready: () => installed('kimi'),
         methods: [{ id: 'device', label: 'OAuth（实验性）' }],
-        start: async (slot, _method, update) => kimiLogin({ command: await requireBinary('kimi'), env, home: slot === DEFAULT_SLOT ? null : slot }, update),
+        start: async (slot, _method, update) => kimiLogin({ command: await requireBinary('kimi'), env, home: slot === DEFAULT_SLOT ? null : slot, region: options.kimiRegion ?? 'mainland-cn' }, update),
       },
       quota: async (slot, { timeoutMs }) => {
         const command = await requireBinary('kimi')
@@ -280,7 +281,7 @@ export function createRuntimeProviders(options = {}) {
           // 套餐名与模型目录是顺带的：读不到不影响额度。
           const info = await call('GET', '/oauth/userinfo').then(parseKimiUserinfo, () => ({}))
           const models = await call('GET', '/models').then(parseKimiModels, () => undefined)
-          return { windows: usage.windows, ...(usage.balances === undefined ? {} : { balances: usage.balances }), account: { ...(info.plan === undefined ? {} : { plan: info.plan }) }, ...(models === undefined || models.length === 0 ? {} : { models }) }
+          return { windows: usage.windows, ...(usage.balances === undefined ? {} : { balances: usage.balances }), account: { ...(info.email === undefined ? {} : { email: info.email }), ...(info.plan === undefined ? {} : { plan: info.plan }) }, ...(models === undefined || models.length === 0 ? {} : { models }) }
         })
       },
       models: async (slot, { timeoutMs }) => {

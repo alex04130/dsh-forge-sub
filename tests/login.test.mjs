@@ -123,6 +123,11 @@ test('kimi login：链接和码出自它的 stderr，不需要往回写；码过
   const driver = kimiLogin({ command: '/bin/kimi', env: { PATH: '/bin', DISPLAY: ':0' }, home: '/accounts/kimi/a', region: 'mainland-cn', spawn: fake.spawn }, (patch) => patches.push(patch))
   assert.deepEqual(fake.seen.args, ['login', '--region', 'mainland-cn'])
   assert.deepEqual(fake.seen.env, { PATH: '/bin', KIMI_CODE_NO_AUTO_UPDATE: '1', KIMI_CODE_HOME: '/accounts/kimi/a' })
+  // 继承来的 KIMI_* 变量不带入（会改写登录地址）；不给地区时显式用 mainland-cn，不让它自己猜。
+  const scrubbed = fakeChild()
+  kimiLogin({ command: 'kimi', env: { PATH: '/bin', KIMI_CODE_OAUTH_HOST: 'https://evil.example', KIMI_MODEL_API_KEY: 'k', KIMI_CODE_HOME: '/default/home' }, home: null, spawn: scrubbed.spawn }, () => {}).cancel()
+  assert.deepEqual(scrubbed.seen.args, ['login', '--region', 'mainland-cn'])
+  assert.deepEqual(scrubbed.seen.env, { PATH: '/bin', KIMI_CODE_NO_AUTO_UPDATE: '1', KIMI_CODE_HOME: '/default/home' })
   assert.equal(driver.submit, undefined)
   fake.child.stderr.write('Opening browser for Kimi device login: https://www.kimi.com/code/authorize_device?user_code=ABCD-1234\nIf the browser did not open, paste the URL above and enter code: ABCD-1234\nCode expires in 1800s.\nWaiting for authorization to complete…\n')
   await tick()
@@ -155,7 +160,11 @@ test('grok login --device-auth：链接里带着码；不让它在宿主机器�
   const patches = []
   const driver = grokLogin({ command: '/bin/grok', env: { PATH: '/bin', BROWSER: 'firefox', DISPLAY: ':0' }, home: '/accounts/grok/a', spawn: fake.spawn }, (patch) => patches.push(patch))
   assert.deepEqual(fake.seen.args, ['login', '--device-auth'])
-  assert.deepEqual(fake.seen.env, { PATH: '/bin', BROWSER: 'true', GROK_HOME: '/accounts/grok/a' })
+  assert.deepEqual(fake.seen.env, { PATH: '/bin', BROWSER: 'true', GROK_DISABLE_AUTOUPDATER: '1', GROK_HOME: '/accounts/grok/a' })
+  // 继承来的 GROK_* 与 xAI 的 key 不带入（会改写登录方式或凭据位置）。
+  const scrubbed = fakeChild()
+  grokLogin({ command: 'grok', env: { PATH: '/bin', GROK_AUTH: '{"x":1}', GROK_AUTH_PATH: '/elsewhere', XAI_API_KEY: 'k', GROK_HOME: '/default/grok' }, home: null, spawn: scrubbed.spawn }, () => {}).cancel()
+  assert.deepEqual(scrubbed.seen.env, { PATH: '/bin', BROWSER: 'true', GROK_DISABLE_AUTOUPDATER: '1', GROK_HOME: '/default/grok' })
   fake.child.stderr.write('To sign in, open this URL in your browser:\n  https://accounts.x.ai/oauth2/device?user_code=QWER-TY12\nConfirm this code in your browser:\n  QWER-TY12\nWaiting for authorization...\n')
   await tick()
   assert.deepEqual(patches, [{ state: 'pending', url: 'https://accounts.x.ai/oauth2/device?user_code=QWER-TY12', userCode: 'QWER-TY12', needsCode: false, message: null }])

@@ -291,6 +291,8 @@ function deviceLogin(options, update) {
       if (isSettled()) return
       cancelled = true
       try { child.kill(options.cancelSignal ?? 'SIGTERM') } catch { /* 已经退出 */ }
+      // 有的工具只在两次轮询之间才理会取消信号，可能拖上几十秒：几秒后还在就强制结束。
+      setTimeout(() => { if (!isSettled()) { try { child.kill('SIGKILL') } catch { /* 已经退出 */ } } }, 3000).unref?.()
     },
   }
 }
@@ -311,7 +313,8 @@ const complaint = (output, pattern) => {
 export function kimiLogin(options, update) {
   return deviceLogin({
     command: options.command,
-    args: ['login', ...(options.region === undefined ? [] : ['--region', options.region])],
+    // 地区必须显式给：不给的话它按时区和语言去猜，在服务器上猜得不可靠。
+    args: ['login', '--region', options.region ?? 'mainland-cn'],
     env: withoutBrowser(kimiEnv(options.env, options.home)),
     urlPattern: /https:\/\/(?:www\.)?kimi\.(?:com|ai)\/[^\s"'<>]+/g,
     cancelSignal: 'SIGINT',
@@ -320,9 +323,17 @@ export function kimiLogin(options, update) {
   }, update)
 }
 
-/** kimi 子进程的环境：非缺省账号用它自己的 KIMI_CODE_HOME；不让它自己升级或上报。 @param {Record<string, string | undefined>} base @param {string | null} home */
+/**
+ * kimi 子进程的环境。继承来的 KIMI_* 变量一律去掉（它们会改写登录地址、接口地址、甚至 token 文件的名字），
+ * 只留缺省账号的 KIMI_CODE_HOME；非缺省账号用它自己的目录。不让它自己升级。
+ * @param {Record<string, string | undefined>} base @param {string | null} home
+ */
 export function kimiEnv(base, home) {
-  return { ...base, KIMI_CODE_NO_AUTO_UPDATE: '1', ...(home === null ? {} : { KIMI_CODE_HOME: home }) }
+  /** @type {Record<string, string | undefined>} */
+  const env = {}
+  for (const [key, value] of Object.entries(base)) if (!/^KIMI_/i.test(key)) env[key] = value
+  const dir = home ?? base.KIMI_CODE_HOME
+  return { ...env, KIMI_CODE_NO_AUTO_UPDATE: '1', ...(typeof dir === 'string' && dir !== '' ? { KIMI_CODE_HOME: dir } : {}) }
 }
 
 /**
@@ -343,13 +354,17 @@ export function grokLogin(options, update) {
 }
 
 /**
- * grok 子进程的环境：非缺省账号用它自己的 GROK_HOME。
+ * grok 子进程的环境。继承来的 GROK_* 与 xAI 的 key 变量一律去掉（它们会改写登录方式、凭据位置，或让它改用 API key），
+ * 只留缺省账号的 GROK_HOME；非缺省账号用它自己的目录。不让它自己升级。
  * 它开浏览器用的库先看 BROWSER：给一个什么都不做的命令，免得它在运行 DSH 的机器上弹浏览器（面板会在用户那边开）。
  * @param {Record<string, string | undefined>} base @param {string | null} home
  */
 export function grokEnv(base, home) {
-  const env = withoutBrowser(base)
-  return { ...env, BROWSER: 'true', ...(home === null ? {} : { GROK_HOME: home }) }
+  /** @type {Record<string, string | undefined>} */
+  const env = {}
+  for (const [key, value] of Object.entries(withoutBrowser(base))) if (!/^(GROK_|XAI_API_KEY$)/i.test(key)) env[key] = value
+  const dir = home ?? base.GROK_HOME
+  return { ...env, BROWSER: 'true', GROK_DISABLE_AUTOUPDATER: '1', ...(typeof dir === 'string' && dir !== '' ? { GROK_HOME: dir } : {}) }
 }
 
 /** agy 子进程的环境：非缺省账号换一个 HOME（Windows 上是 USERPROFILE）。 @param {Record<string, string | undefined>} base @param {string | null} home */

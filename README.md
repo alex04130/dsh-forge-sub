@@ -37,8 +37,8 @@ npm test        # node --test tests/*.test.mjs，不联网、不需要任何账�
 | `chatgpt` | runtime | `codex app-server` 的只读接口 `account/rateLimits/read`（不发起对话回合） | 缺省登录目录 `~/.codex`，或另加的 `CODEX_HOME` |
 | `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度） | 缺省是当前用户的家目录，或另加的每账号一个 `HOME`（agy 的 `--app-data-dir` 只有 `agy acp` 认，换 `HOME` 才能让额度也读得到） |
 | `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` |
-| `kimi` | key | `GET https://api.kimi.com/coding/v1/usages` | 凭据引用 `KIMI_CODING_API_KEY` |
-| `grok` | key | 查不了（没有可用 key 直接查询的接口），如实显示 | 凭据引用 `XAI_API_KEY`、`GROK_BUILD_ACCESS_TOKEN` |
+| `kimi` | key + 官方登录 | key：`GET https://api.kimi.com/coding/v1/usages`；登录账号：官方 CLI 的本地接口 | 凭据引用 `KIMI_CODING_API_KEY`；或经 `kimi login` 登录的 `KIMI_CODE_HOME` |
+| `grok` | key + 官方登录 | key：查不了，如实显示；登录账号：官方 CLI 的 ACP 接口 | 凭据引用 `XAI_API_KEY`、`GROK_BUILD_ACCESS_TOKEN`；或经 `grok login` 登录的 `GROK_HOME` |
 | `deepseek` | key | `GET https://api.deepseek.com/user/balance` | 凭据引用 `DEEPSEEK_API_KEY` |
 
 key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存密钥；状态文件里只有引用名。在面板里填的 key 也是写进 DSH 凭据库。
@@ -54,9 +54,13 @@ key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存�
 | claude | 登录 | `claude auth login` | 链接；授权页给一段代码，贴回面板 |
 | claude | 长期 token | `claude setup-token`（经宿主的伪终端） | 同上；token 存进 DSH 凭据库。这种 token 只有推理权限，**额度读不到** |
 | agy | 登录 | `agy acp --login` | Google 链接；贴回授权码 |
+| kimi | OAuth（实验性） | `kimi login`（官方 Kimi Code CLI 的设备码登录） | 链接 + 码，等它自己轮询完成。Kimi 正规的接入方式是 API key，这种登录排在 API key 之后 |
+| grok | 登录 | `grok login --device-auth`（xAI 官方 Grok Build CLI） | 链接 + 码，等它自己轮询完成 |
 | opencode / kimi / grok / deepseek | API key | — | 填 key，写进 DSH 凭据库，随即读一次确认 |
 
-- 新增的账号各有一个专用目录，在状态目录的 `accounts/<供应商>/<随机名>/` 下：Claude 用作 `CLAUDE_CONFIG_DIR`，ChatGPT 用作 `CODEX_HOME`，Antigravity 用作 `HOME`。里面的登录状态由官方工具自己读写，本插件从不打开。登录没成，目录会被删掉；移除面板加的账号时也一并删掉。
+- 各家的登录方式只在它的官方 CLI 装了的时候才提供（`claude`、`codex`、`agy`、`kimi`、`grok`；在 `PATH`、`~/.local/bin`、`~/.grok/bin` 里找，也可以用配置项 `commands` 指到别处）。kimi 和 grok 没装 CLI 时只有 API key。
+- kimi 与 grok 可以同时有两种账号：API key 账号，和经官方 CLI 登录的账号。后者的套餐与额度经 CLI 自带的本地接口读（`kimi web --json` 的 `/oauth/usage`；`grok agent stdio` 的 `_x.ai/billing`），前者 kimi 走公开的用量接口，grok 没有可查的接口。grok 的那几个 ACP 方法是它内部用的，随版本可能变。
+- 新增的账号各有一个专用目录，在状态目录的 `accounts/<供应商>/<随机名>/` 下：Claude 用作 `CLAUDE_CONFIG_DIR`，ChatGPT 用作 `CODEX_HOME`，Antigravity 用作 `HOME`，Kimi 用作 `KIMI_CODE_HOME`，Grok 用作 `GROK_HOME`。里面的登录状态由官方工具自己读写，本插件从不打开。登录没成，目录会被删掉；移除面板加的账号时也一并删掉。
 - 官方工具说登录成功之后，插件还会向它再读一次这个账号；它仍然说没登录，这次登录就算失败。
 - 成功路径（贴回代码之后）在这台机器上还没有用真账号走过一遍：发起、拿到链接或设备码、取消、超时都实测过，贴回代码之后的判断依据的是官方工具的源码与输出文字（见 `docs/reference/login-flows.md`）。
 

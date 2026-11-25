@@ -14,6 +14,8 @@ export const DEFAULTS = Object.freeze({
   catalogTtlMs: 10 * 60_000,
   /** 官方 CLI 的命令名或绝对路径。 */
   commands: Object.freeze({ agy: 'agy', claude: 'claude', codex: 'codex', kimi: 'kimi', grok: 'grok' }),
+  /** Kimi 官方 CLI 登录的地区：mainland-cn（kimi.com）或 global（kimi.ai）。 */
+  kimiRegion: 'mainland-cn',
 })
 
 /**
@@ -32,6 +34,10 @@ export function normalizeConfig(input) {
   if (raw.stateDir !== undefined) {
     if (typeof raw.stateDir !== 'string') issues.push({ message: 'stateDir 必须是字符串', path: ['stateDir'] })
     else value.stateDir = raw.stateDir
+  }
+  if (raw.kimiRegion !== undefined) {
+    if (raw.kimiRegion !== 'mainland-cn' && raw.kimiRegion !== 'global') issues.push({ message: 'kimiRegion 必须是 mainland-cn 或 global', path: ['kimiRegion'] })
+    else value.kimiRegion = raw.kimiRegion
   }
   for (const key of /** @type {const} */ (['requestTimeoutMs', 'cliTimeoutMs', 'catalogTtlMs'])) {
     if (raw[key] === undefined) continue
