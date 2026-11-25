@@ -31,7 +31,7 @@ npm test        # node --test tests/*.test.mjs，不联网、不需要任何账�
 
 | id | 类型 | 额度从哪里读 | 账号从哪里来 |
 |---|---|---|---|
-| `claude` | runtime | 尚未接入（等官方 runtime 接入后从 Agent SDK 读） | 缺省登录目录 `~/.claude`，或另加的 `CLAUDE_CONFIG_DIR` |
+| `claude` | runtime | 官方 Agent SDK 的结构化用量（不发消息、不发起对话回合、不消耗额度） | 缺省登录目录 `~/.claude`，或另加的 `CLAUDE_CONFIG_DIR` |
 | `chatgpt` | runtime | `codex app-server` 的只读接口 `account/rateLimits/read`（不发起对话回合） | 缺省登录目录 `~/.codex`，或另加的 `CODEX_HOME` |
 | `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度） | 缺省 `~/.gemini/antigravity-cli`，或另加的 `--app-data-dir <名字>` |
 | `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` |
@@ -40,6 +40,8 @@ npm test        # node --test tests/*.test.mjs，不联网、不需要任何账�
 | `deepseek` | key | `GET https://api.deepseek.com/user/balance` | 凭据引用 `DEEPSEEK_API_KEY` |
 
 key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存密钥；状态文件里只有引用名。
+
+Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3.332）。它是按需加载的：Node 从本插件目录向上找得到就用，找不到时 Claude 一栏如实显示「没有安装」。在本目录执行 `npm install` 即可装上；SDK 自带对应版本的 Claude Code 二进制，登录状态与终端里的 `claude` 共用。
 
 ## HTTP 路由（面板用，仅 owner）
 
@@ -94,11 +96,12 @@ ctx.inject(['forgeSubscription'], (c) => c.forgeSubscription.inventory())
 plugin.js              宿主入口（Cordis 函数插件）
 core/                  纯逻辑：ids、inventory、models、freshness、selection、errors
 providers/key/         四家 key 型
-providers/runtime/     三家 runtime 型在本阶段的形态；agy 的官方输出解析
+providers/runtime/     三家 runtime 型在本阶段的形态：agy 的官方输出解析、codex app-server 客户端、Claude Agent SDK 读取
 store/                 状态文件
 host/                  配置、服务、路由
 client/index.js        两个面板
 poc/FINDINGS.md        官方 runtime 的实测记录
 poc/codex-probe.mjs    Codex app-server 的只读探针
+poc/claude-probe.mjs   Claude Agent SDK 的探针（info / usage 不消耗额度；turn / steer / session 各发一两条极短的消息）
 tests/
 ```

@@ -39,24 +39,52 @@
 
 ## Claude（Agent SDK）
 
-### 已确认（读安装版 0.3.332 的类型声明 `sdk.d.ts`，没有运行）
+探针：`poc/claude-probe.mjs`。用的是 SDK 自带的 Claude Code 二进制（2.1.332）；登录是终端里 `claude` 做的，SDK 的二进制直接用得上同一份登录。子进程环境里去掉了所有继承来的 `CLAUDE*` / `ANTHROPIC*` 变量，并按官方文档用 `CLAUDE_AGENT_SDK_CLIENT_APP` 如实标识自己。
 
-- `SDKRateLimitEvent`：`{ type: 'rate_limit_event', rate_limit_info: SDKRateLimitInfo, uuid, session_id }`。
-- `SDKRateLimitInfo` 比官方文档多出窗口类型：
-  - `status`: `allowed` | `allowed_warning` | `rejected`
-  - `rateLimitType?`: `five_hour` | `seven_day` | `seven_day_opus` | `seven_day_sonnet` | `seven_day_overage_included` | `overage`
-  - `utilization?`、`resetsAt?`（数字）
-  - 超额相关：`overageStatus?`、`overageResetsAt?`、`overageDisabledReason?`、`isUsingOverage?`、`overageInUse?`、`overageEnabled?`、`surpassedThreshold?`、`limitScope?`
-  - 额度耗尽：`errorCode?: 'credits_required'`、`canUserPurchaseCredits?`、`hasChargeableSavedPaymentMethod?`
-- 一个事件只描述一个窗口，没有「一次给出多个窗口」的字段。契约里的 `7d_oi` 对应 `seven_day_overage_included`（已写进 `core/ids.js` 的映射）。
+### 不发消息就能拿到的（不消耗额度）
+
+以长驻输入方式起一个会话、一条消息都不发：
+
+- `initializationResult()` → `account`（`email`、`organization`、`subscriptionType`（实测 `Claude Team`）、`apiProvider`）与 `models`。`accountInfo()`、`supportedModels()` 返回相同内容。
+- `models` 实测 14 行：`default`、`opus`、`fable`、`sonnet`、`haiku` 五个别名，加 9 个带版本的 id；每行有 `value`、`resolvedModel`、`displayName`、`description`、可用的 effort 档位等。
+- 命令表里有 `usage`、`usage-credits`、`extra-usage`。
+
+### 套餐额度：两条结构化通道，都不消耗额度
+
+| | 怎么取 | 实测 |
+|---|---|---|
+| A | `query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true })`（类型声明里公开，名字写明是实验性的；`skipBehaviors` 跳过对本机会话记录的扫描，注释说明它是给「只要套餐额度」的调用方用的） | 20–160 ms |
+| B | 把 `/usage` 当作一条用户消息发入。回来一条 `model: "<synthetic>"` 的 assistant 消息，文本是人读的用量说明，同时带结构化的 `usage_report` 字段 | `num_turns: 0`、token 全 0、`total_cost_usd: 0`、约 220 ms |
+
+- 两者的 `rate_limits.limits[]` 相同，每行：`kind`（实测 `session`、`weekly_all`、`weekly_scoped`）、`group`、`percent`（0–100）、`resets_at`（ISO）、`scope.model.display_name`（实测 `Fable`）、`severity`、`is_active`。
+- A 另有按窗口命名的旧式字段（`five_hour`、`seven_day`、`seven_day_opus`、`seven_day_sonnet`、`model_scoped[]`，`utilization` 同样是 0–100）、`subscription_type`（实测 `team`）、`rate_limits_available`、`extra_usage`。
+- 两条通道读到的数随用量同步变化（连续几次读数从 2% 走到 6%），不是启动时的旧缓存。
+- B 的文本里重置时刻不带年份、带括号时区（`resets Nov 25, 7:49pm (UTC)`），不适合解析；本仓库只用结构化字段，没有结构化字段就报读不到。
+- 插件的取法：先 A，A 不存在或失败时用 B（`providers/runtime/claude-sdk.js`）。
+
+### 账号隔离
+
+- `CLAUDE_CONFIG_DIR` 指向一个空目录时：`account` 只有 `tokenSource: "none"`，没有邮箱，模型只剩 5 个别名——缺省目录的登录没有串过去（Linux 实测；macOS 的钥匙串未测）。
+- 即使 `persistSession: false`，二进制仍会在该目录下建 `.claude.json`、`sessions/`、`plugins/`、`backups/`。
+- 未测：在非缺省目录里实际登录第二个账号。
+
+### 会话里的额度事件（一条极短的 haiku 消息）
+
+- 普通回合也会发 `rate_limit_event`，不是只在撞限流时；它在第一条 assistant 消息之前到达。同一会话的后续请求（工具循环里的 4 次、第二个回合）没有再发，看起来是首次响应或状态变化时才发。
+- `resetsAt` 是 **epoch 秒**。
+- 事件带类型声明里没有的 `unifiedWindows`：`{ five_hour: { utilization, resetsAt, status }, seven_day: { … } }`，一次给出多个窗口；这里的 `utilization` 是 **0–1 的小数**（与 A/B 的 0–100 不同）。用 haiku 时没有出现按模型分项的窗口。
+- 代价：自定义的一句话系统提示、不带工具时，一条消息约 650 个缓存写入 token + 个位数的输入输出 token。
+
+### 长驻会话与中途注入
+
+- `prompt` 传 `AsyncIterable<SDKUserMessage>` 即长驻输入。同一会话里第二个回合能用到第一个回合的内容，`session_id` 不变；每个回合各有一条 `result`，其 `user_message_uuids` 是该回合消化掉的用户消息。
+- 中途注入：回合正在跑工具时推入一条 `priority: 'next'` 的消息，它被并进**当前回合**（模型按新指令改了最终回答），`result.user_message_uuids` 同时含两条消息的 uuid，没有另起回合，`queued_turn_count` 为 0。
+- 流里还有类型声明之外的 `command_lifecycle` 消息：每条用户消息依次 `queued` → `started` → `completed`，按 `command_uuid` 对应。没有文档，只记录，不依赖。
 
 ### 未测
 
-- 这个事件何时发出（文档写的是「会话遇到限流时」）；`utilization` 是 0–1 还是百分比；`resetsAt` 是秒还是毫秒。
-- 把 `/usage` 当作 prompt 发入时的输出格式与代价（文档写明输出会作为一条 assistant 消息返回）。
-- `accountInfo()`、`supportedModels()` 的实际返回。
-- 长驻输入队列 + `priority: 'next'` 的中途注入，以及 result 里 `user_message_uuids` 的对账。
-- 每账号一个 `CLAUDE_CONFIG_DIR` 的隔离是否干净。注意 `options.env` 是整体替换子进程环境。
+- 额度打满时事件的样子（`status: 'rejected'`、`errorCode`），以及用 Fable 时事件里是否带分项窗口。
+- `interrupt()`、`resume`（需要落盘的会话）、`priority: 'now'`。
 - `claude setup-token`（长期 token）的流程与产物。
 
 ## ChatGPT（Codex app-server）

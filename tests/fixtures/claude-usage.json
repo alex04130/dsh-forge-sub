@@ -1,0 +1,251 @@
+{
+  "usageMethod": {
+    "subscription_type": "team",
+    "rate_limits_available": true,
+    "rate_limits": {
+      "five_hour": {
+        "utilization": 4,
+        "resets_at": "2026-11-25T19:49:59.906429+00:00",
+        "limit_dollars": null,
+        "used_dollars": null,
+        "remaining_dollars": null,
+        "locked_reason": null
+      },
+      "seven_day": {
+        "utilization": 27,
+        "resets_at": "2026-12-01T12:59:59.906455+00:00",
+        "limit_dollars": null,
+        "used_dollars": null,
+        "remaining_dollars": null,
+        "locked_reason": null
+      },
+      "seven_day_oauth_apps": null,
+      "seven_day_opus": null,
+      "seven_day_sonnet": null,
+      "extra_usage": {
+        "is_enabled": false,
+        "monthly_limit": null,
+        "used_credits": null,
+        "utilization": null,
+        "currency": "USD",
+        "disabled_reason": "out_of_credits",
+        "decimal_places": 2,
+        "user_disabled": false,
+        "spend_limit_reached": false,
+        "credits_can_pay": "no",
+        "credits_ever_enabled": true,
+        "daily": null,
+        "weekly": null
+      },
+      "limits": [
+        {
+          "kind": "session",
+          "group": "session",
+          "percent": 4,
+          "resets_at": "2026-11-25T19:49:59.906429+00:00",
+          "severity": "normal",
+          "is_active": false,
+          "scope": null
+        },
+        {
+          "kind": "weekly_all",
+          "group": "weekly",
+          "percent": 27,
+          "resets_at": "2026-12-01T12:59:59.906455+00:00",
+          "severity": "normal",
+          "is_active": true,
+          "scope": null
+        },
+        {
+          "kind": "weekly_scoped",
+          "group": "weekly",
+          "percent": 16,
+          "resets_at": "2026-12-01T12:59:59.906700+00:00",
+          "severity": "normal",
+          "is_active": false,
+          "scope": {
+            "model": {
+              "display_name": "Fable",
+              "id": null
+            },
+            "surface": null
+          }
+        }
+      ],
+      "model_scoped": [
+        {
+          "display_name": "Fable",
+          "utilization": 16,
+          "resets_at": "2026-12-01T12:59:59.906700+00:00"
+        }
+      ],
+      "weekly_scoped_shares": [
+        {
+          "limit_index": 2,
+          "used_percent_of_weekly": 8,
+          "allowance_percent_of_weekly": 50
+        }
+      ]
+    },
+    "behaviors": null
+  },
+  "usageReport": {
+    "rate_limits": {
+      "limits": [
+        {
+          "kind": "session",
+          "group": "session",
+          "percent": 4,
+          "resets_at": "2026-11-25T19:49:59.906429+00:00",
+          "scope": null,
+          "severity": "normal",
+          "is_active": false
+        },
+        {
+          "kind": "weekly_all",
+          "group": "weekly",
+          "percent": 27,
+          "resets_at": "2026-12-01T12:59:59.906455+00:00",
+          "scope": null,
+          "severity": "normal",
+          "is_active": true
+        },
+        {
+          "kind": "weekly_scoped",
+          "group": "weekly",
+          "percent": 16,
+          "resets_at": "2026-12-01T12:59:59.906700+00:00",
+          "scope": {
+            "model": {
+              "display_name": "Fable"
+            },
+            "surface": null
+          },
+          "severity": "normal",
+          "is_active": false
+        }
+      ],
+      "extra_usage": {
+        "is_enabled": false,
+        "monthly_limit": null,
+        "used_credits": null,
+        "utilization": null,
+        "currency": "USD"
+      }
+    }
+  },
+  "init": {
+    "account": {
+      "email": "someone@example.com",
+      "organization": "Example Org",
+      "subscriptionType": "Claude Team",
+      "apiProvider": "firstParty"
+    },
+    "models": [
+      {
+        "value": "default",
+        "resolvedModel": "claude-opus-5-5",
+        "displayName": "Default (recommended)",
+        "description": "Opus 5.5 · Best for everyday, complex tasks"
+      },
+      {
+        "value": "opus",
+        "resolvedModel": "claude-opus-5-5",
+        "displayName": "Opus 5.5",
+        "description": "For complex work and everyday tasks"
+      },
+      {
+        "value": "fable",
+        "resolvedModel": "claude-fable-5-2",
+        "displayName": "Fable 5.2",
+        "description": "For your toughest challenges"
+      },
+      {
+        "value": "sonnet",
+        "resolvedModel": "claude-sonnet-5-5",
+        "displayName": "Sonnet 5.5",
+        "description": "Most efficient for simpler tasks"
+      },
+      {
+        "value": "haiku",
+        "resolvedModel": "claude-haiku-5-5",
+        "displayName": "Haiku 5.5",
+        "description": "Fastest for quick answers"
+      },
+      {
+        "value": "claude-fable-5-1",
+        "resolvedModel": "claude-fable-5-1",
+        "displayName": "Fable 5.1",
+        "description": "Most capable for your hardest and longest-running tasks"
+      },
+      {
+        "value": "claude-haiku-4-5-20251001",
+        "resolvedModel": "claude-haiku-4-5-20251001",
+        "displayName": "Haiku 4.5",
+        "description": "Fastest for quick answers"
+      },
+      {
+        "value": "claude-sonnet-5",
+        "resolvedModel": "claude-sonnet-5",
+        "displayName": "Sonnet 5",
+        "description": "Efficient for routine tasks"
+      },
+      {
+        "value": "claude-opus-5",
+        "resolvedModel": "claude-opus-5",
+        "displayName": "Opus 5",
+        "description": "Best for everyday, complex tasks"
+      },
+      {
+        "value": "claude-fable-5",
+        "resolvedModel": "claude-fable-5",
+        "displayName": "Fable 5",
+        "description": "Most capable for your hardest and longest-running tasks"
+      },
+      {
+        "value": "claude-opus-4-8",
+        "resolvedModel": "claude-opus-4-8",
+        "displayName": "Opus 4.8",
+        "description": "Best for everyday, complex tasks"
+      },
+      {
+        "value": "claude-opus-4-7",
+        "resolvedModel": "claude-opus-4-7",
+        "displayName": "Opus 4.7",
+        "description": "Best for everyday, complex tasks"
+      },
+      {
+        "value": "claude-opus-4-6",
+        "resolvedModel": "claude-opus-4-6",
+        "displayName": "Opus 4.6",
+        "description": "Best for everyday, complex tasks"
+      },
+      {
+        "value": "claude-sonnet-4-6",
+        "resolvedModel": "claude-sonnet-4-6",
+        "displayName": "Sonnet 4.6",
+        "description": "Efficient for routine tasks"
+      }
+    ]
+  },
+  "rateLimitEvent": {
+    "status": "allowed",
+    "resetsAt": 1795636200,
+    "rateLimitType": "five_hour",
+    "overageStatus": "rejected",
+    "overageDisabledReason": "out_of_credits",
+    "isUsingOverage": false,
+    "unifiedWindows": {
+      "five_hour": {
+        "utilization": 0.03,
+        "resetsAt": 1795636200,
+        "status": "allowed"
+      },
+      "seven_day": {
+        "utilization": 0.26,
+        "resetsAt": 1796130000,
+        "status": "allowed"
+      }
+    }
+  }
+}

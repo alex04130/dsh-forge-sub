@@ -11,6 +11,7 @@ import { BASE, routeTable, toFetchHandler } from '../host/routes.js'
 import { normalizeConfig } from '../host/config.js'
 import { KEY_PROVIDERS, parseDeepseekBalance, parseKimiUsage, parseOpencodeUsage } from '../providers/key/index.js'
 import { parseAgyModels, parseAgyUsage } from '../providers/runtime/agy-usage.js'
+import { parseClaudeAccount, parseClaudeModels, parseClaudeRateLimits } from '../providers/runtime/claude-sdk.js'
 import { openState, resolveStateDir, dshHome } from '../store/state.js'
 import { openJsonStore } from '../store/json-store.js'
 import { accountIdFor, PROVIDER_IDS } from '../core/ids.js'
@@ -54,6 +55,7 @@ async function harness(t, overrides = {}) {
         quota: async (slot) => { calls.push('agy:usage:' + slot); if (agy.usageError) throw agy.usageError; return parseAgyUsage(agy.usage) },
         models: async (slot) => { calls.push('agy:models:' + slot); return parseAgyModels(agy.models) },
       },
+      ...(overrides.runtime ?? {}),
     },
     credentials: () => (overrides.noCredentials ? undefined : { resolve: async (ref) => (secrets[ref] === undefined ? undefined : { value: secrets[ref], source: 'test' }) }),
     llm: () => overrides.llm,
@@ -349,4 +351,46 @@ test('状态文件：原子写入；损坏时改名留底并告警，不静默�
   assert.deepEqual(reopened.get(), { n: 0 })
   assert.equal(reopened.warnings.length, 1)
   assert.ok((await readdir(dir)).includes('x.json.corrupt-42'))
+})
+
+test('Claude：一次读取给出账号、窗口与模型目录；按模型分项的周额度只约束对应的模型', async (t) => {
+  const recorded = JSON.parse(fixture('claude-usage.json'))
+  const reads = []
+  const h = await harness(t, {
+    runtime: {
+      claude: {
+        id: 'claude', kind: 'runtime', capabilities: { quota: 'live', models: true },
+        discoverSlots: async () => ['default'],
+        loginCommand: () => ({ command: 'claude auth login', note: 'n' }),
+        quota: async (slot) => {
+          reads.push('quota:' + slot)
+          return {
+            windows: parseClaudeRateLimits(recorded.usageMethod.rate_limits),
+            account: parseClaudeAccount(recorded.init.account, recorded.usageMethod.subscription_type),
+            models: parseClaudeModels(recorded.init.models),
+          }
+        },
+        models: async (slot) => { reads.push('models:' + slot); return parseClaudeModels(recorded.init.models) },
+      },
+    },
+  })
+  const refreshed = await h.api.refresh({ provider: 'claude' })
+  assert.equal(refreshed.ok, true)
+  const account = byId(refreshed.inventory, 'claude').accounts[0]
+  assert.equal(account.quotaSource, 'live')
+  assert.equal(account.email, 'someone@example.com')
+  assert.equal(account.plan, 'team')
+  assert.deepEqual(account.windows.map((w) => [w.kind, w.scope ?? null, w.usedPercent]), [['5h', null, 4], ['weekly', null, 27], ['weekly', 'fable', 16]])
+  assert.equal(account.windows[0].resetsAt, '2026-11-25T19:49:59.906Z')
+
+  const models = await h.api.models()
+  // 额度读取已经顺带拿到目录：不再为目录另起一次读取。
+  assert.deepEqual(reads, ['quota:default'])
+  const claude = models.providers.find((provider) => provider.id === 'claude')
+  assert.equal(claude.state, 'available')
+  assert.ok(!claude.models.some((model) => model.id === 'default'))
+  assert.deepEqual([...models.limits['weekly@fable'].models].sort(), ['claude-fable-5', 'claude-fable-5-1', 'fable'])
+  // 5 小时与全模型周额度没有被点名：约束所有模型。
+  assert.equal(models.limits['5h'], undefined)
+  assert.equal(models.limits.weekly, undefined)
 })

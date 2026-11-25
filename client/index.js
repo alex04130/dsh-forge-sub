@@ -248,6 +248,17 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = React.useState(false)
       const [notice, setNotice] = React.useState(null)
       React.useEffect(() => { load() }, [load])
+      // 盘点时宿主会在后台重读已过期的读数。过几秒再取一次，把刚读到的新数显示出来；
+      // 每次打开面板最多跟进三次，上次读取失败的账号不跟进（原因已经显示在那一行）。
+      const followUps = React.useRef(0)
+      React.useEffect(() => {
+        const data = snapshot.status === 'ready' ? snapshot.data : null
+        if (!data || followUps.current >= 3) return undefined
+        const pending = data.providers.some((provider) => provider.accounts.some((account) => account.enabled && account.quotaSource === 'stale' && !account.quotaError))
+        if (!pending) return undefined
+        const timer = setTimeout(() => { followUps.current += 1; load() }, 3000)
+        return () => clearTimeout(timer)
+      }, [snapshot, load])
       const title = t('inventory.title')
       if (!snapshot.data) return h(Fallback, { t, snapshot, load, title })
 

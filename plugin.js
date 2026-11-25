@@ -6,6 +6,7 @@
 // 依赖全部写成可选：没有 connection 的 profile（headless / sdk / acp）里只是不挂 HTTP 路由，
 // 进程内服务 ctx.forgeSubscription 照常提供；必需依赖缺失会让插件永远停在 PENDING。
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { Config as ConfigSchema, DEFAULTS, normalizeConfig } from './host/config.js'
 import { API_METHODS, createService } from './host/service.js'
 import { registerRoutes } from './host/routes.js'
@@ -36,12 +37,14 @@ export function apply(ctx, rawConfig) {
   const config = 'value' in normalized ? normalized.value : { ...DEFAULTS, commands: { ...DEFAULTS.commands } }
 
   /** 服务就绪前的调用一律等它；打开状态失败时每次调用都如实失败，不假装有数据。 */
-  const ready = openState({ stateDir: resolveStateDir({ stateDir: config.stateDir }) }).then((state) => {
+  const stateDir = resolveStateDir({ stateDir: config.stateDir })
+  const ready = openState({ stateDir }).then((state) => {
     for (const warning of state.warnings()) logger.warn('forge-subscription: ' + warning)
     return createService({
       state,
       keyProviders: KEY_PROVIDERS,
-      runtimeProviders: createRuntimeProviders({ commands: config.commands }),
+      // 官方 runtime 的子进程在状态目录下的一个空目录里起，免得它把别的目录当成项目。
+      runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd') }),
       credentials: () => ctx.get('credentials'),
       llm: () => ctx.get('llm'),
       fetch: (...args) => globalThis.fetch(...args),

@@ -185,6 +185,8 @@ export function createService(deps) {
       } else if (typeof runtime?.quota === 'function' && record.source.kind === 'runtime-slot') {
         result = await runtime.quota(record.source.slot, { timeoutMs: deps.config.cliTimeoutMs })
         if (target.provider === 'agy' && Array.isArray(result.groups)) agyGroups = result.groups
+        // 有的官方 runtime 一次读取就顺带给出模型目录（Claude）：直接记进目录缓存，省一次子进程。
+        if (Array.isArray(/** @type {any} */ (result).models)) catalogs.set(target.provider, { at: now(), models: /** @type {any} */ (result).models })
         // 官方 runtime 顺带报出的账号信息（邮箱、套餐）记进登记表，只补这两项，不动用户改过的别名。
         const info = /** @type {any} */ (result).account
         if (info !== undefined && (info.email !== undefined || info.plan !== undefined) && (info.email !== record.email || info.plan !== record.plan)) {
@@ -293,7 +295,7 @@ export function createService(deps) {
     return { models }
   }
 
-  /** runtime 型的目录来自官方 runtime 自己（目前只有 agy 给得出）。结果带时间缓存；失败不拿旧目录顶替。 */
+  /** runtime 型的目录来自官方 runtime 自己。结果带时间缓存；失败不拿旧目录顶替。 */
   async function runtimeCatalog(provider) {
     const runtime = runtimeProvider(provider)
     if (typeof runtime?.models !== 'function') return { error: '官方 runtime 尚未接入，暂时读不到模型目录' }
@@ -312,15 +314,35 @@ export function createService(deps) {
     }
   }
 
-  /** agy 的额度按模型组分池：把「组 → 模型」推导成 limits，用户自己配的同名条目优先。 */
+  /**
+   * 从官方 runtime 的输出推导「哪个模型吃哪个池」，用户自己配的同名条目优先。
+   *   agy：额度按模型组分池，组的说明里列了组内模型。
+   *   claude：按模型分项的周额度带模型族的显示名（如 Fable），对上目录里名字含这个族名的模型。
+   */
   function derivedLimits() {
-    const models = catalogs.get('agy')?.models
-    if (models === undefined || agyGroups.length === 0) return {}
-    const { byGroup } = groupAgyModels(models, agyGroups)
     /** @type {Record<string, { models: string[] }>} */
     const limits = {}
-    for (const [group, ids] of Object.entries(byGroup)) {
-      for (const kind of ['5h', 'weekly']) limits[windowKey({ kind, scope: group })] = { models: ids }
+    const agyModels = catalogs.get('agy')?.models
+    if (agyModels !== undefined && agyGroups.length > 0) {
+      const { byGroup } = groupAgyModels(agyModels, agyGroups)
+      for (const [group, ids] of Object.entries(byGroup)) {
+        for (const kind of ['5h', 'weekly']) limits[windowKey({ kind, scope: group })] = { models: ids }
+      }
+    }
+    const claudeModels = catalogs.get('claude')?.models
+    if (claudeModels !== undefined) {
+      for (const account of allAccounts()) {
+        if (account.provider !== 'claude') continue
+        for (const window of readingOf('claude', account.accountId)?.windows ?? []) {
+          const scope = typeof window?.scope === 'string' ? window.scope : ''
+          if (scope === '') continue
+          const ids = claudeModels
+            .filter((model) => model.id.toLowerCase().includes(scope) || String(/** @type {any} */ (model).resolved ?? '').toLowerCase().includes(scope))
+            .map((model) => model.id)
+          // 一个都对不上时不登记：没被点名的窗口按「约束所有模型」处理，宁可保守。
+          if (ids.length > 0) limits[windowKey({ kind: window.kind, scope })] = { models: ids }
+        }
+      }
     }
     return limits
   }

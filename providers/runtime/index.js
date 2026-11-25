@@ -3,8 +3,8 @@
 // 这一阶段只做「不需要长驻会话」的部分：
 //   - agy：额度（agy -p "/usage"）与模型目录（agy models）都由官方 CLI 直接给出，零成本，所以已经是真实数据。
 //   - chatgpt：额度与模型目录由官方 codex app-server 的只读接口给出，不发起对话回合，所以也已经是真实数据。
-//   - claude：额度要从官方 runtime 的会话里读（Agent SDK 事件），尚未接入，
-//     如实标 runtime-not-connected，不去调任何带 token 的接口。
+//   - claude：账号信息、模型目录与套餐额度由官方 Agent SDK 给出（不发消息、不发起对话回合），
+//     所以也已经是真实数据。额度由 SDK 自带的 Claude Code 二进制自己去取，这里不碰任何 token。
 // 真正的 RuntimeProvider（start / prompt / steer / close）在后续阶段实现，契约见 ./types.js。
 //
 // 每个账号对应一个「槽」（slot）：官方 runtime 的一份独立配置目录，登录状态在其中，由官方工具自己管理。
@@ -13,11 +13,12 @@
 //   agy     → --app-data-dir <相对名>   缺省槽 = antigravity-cli（相对于 ~/.gemini）
 // 本模块只看这些目录在不在，从不打开里面的任何文件。
 import { execFile } from 'node:child_process'
-import { access } from 'node:fs/promises'
+import { access, mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { parseAgyModels, parseAgyUsage } from './agy-usage.js'
 import { parseCodexAccount, parseCodexModels, parseCodexRateLimits, withCodexAppServer } from './codex-appserver.js'
+import { readClaudeSlot } from './claude-sdk.js'
 
 export const DEFAULT_SLOT = 'default'
 const AGY_DEFAULT_APP_DATA_DIR = 'antigravity-cli'
@@ -79,13 +80,18 @@ function agyArgs(slot) {
  *   unavailable?: string,
  *   discoverSlots: () => Promise<string[]>,
  *   loginCommand: (slot: string) => { command: string, env?: Record<string, string>, note: string },
- *   quota?: (slot: string, options: { timeoutMs: number }) => Promise<{ windows: any[], groups?: any[], account?: { email?: string, plan?: string }, resetCredits?: number }>,
- *   models?: (slot: string, options: { timeoutMs: number }) => Promise<Array<{ id: string, label: string }>>,
+ *   quota?: (slot: string, options: { timeoutMs: number }) => Promise<{ windows: any[], groups?: any[], account?: { email?: string, plan?: string }, resetCredits?: number, models?: Array<{ id: string, label: string, resolved?: string }> }>,
+ *   models?: (slot: string, options: { timeoutMs: number }) => Promise<Array<{ id: string, label: string, resolved?: string }>>,
  * }} RuntimeProviderM1
  */
 
 /**
- * @param {{ commands?: { agy?: string, claude?: string, codex?: string }, env?: Record<string, string | undefined> }} [options]
+ * @param {{
+ *   commands?: { agy?: string, claude?: string, codex?: string },
+ *   env?: Record<string, string | undefined>,
+ *   workDir?: string,
+ *   loadClaudeSdk?: () => Promise<{ query: Function }>,
+ * }} [options] workDir：官方 runtime 子进程的工作目录（一个空目录，免得它把别的目录当成项目）
  * @returns {Record<string, RuntimeProviderM1>}
  */
 export function createRuntimeProviders(options = {}) {
@@ -95,6 +101,20 @@ export function createRuntimeProviders(options = {}) {
 
   /** 非缺省槽用它自己的 CODEX_HOME；缺省槽沿用当前环境。 @param {string} slot */
   const codexEnv = (slot) => (slot === DEFAULT_SLOT ? { ...env } : { ...env, CODEX_HOME: slot })
+
+  /** 读 Claude 的一个槽。SDK 用它自带的 Claude Code 二进制，登录状态在槽目录里。 @param {string} slot @param {number} timeoutMs @param {boolean} usage */
+  async function readClaude(slot, timeoutMs, usage) {
+    const cwd = options.workDir ?? home
+    if (options.workDir !== undefined) await mkdir(cwd, { recursive: true })
+    return readClaudeSlot({
+      configDir: slot === DEFAULT_SLOT ? null : slot,
+      env,
+      cwd,
+      timeoutMs,
+      want: { usage },
+      ...(options.loadClaudeSdk === undefined ? {} : { loadSdk: options.loadClaudeSdk }),
+    })
+  }
 
   /** @param {'agy' | 'codex'} name */
   async function requireBinary(name) {
@@ -107,12 +127,17 @@ export function createRuntimeProviders(options = {}) {
     claude: {
       id: 'claude',
       kind: 'runtime',
-      capabilities: { quota: 'unknown', models: false, stream: false, steer: false, resume: false },
-      unavailable: 'runtime-not-connected',
+      // 账号、模型目录、套餐额度都经官方 Agent SDK 读，不发起对话回合。
+      capabilities: { quota: 'live', models: true, stream: false, steer: false, resume: false },
       discoverSlots: async () => ((await exists(env.CLAUDE_CONFIG_DIR ?? join(home, '.claude'))) ? [DEFAULT_SLOT] : []),
       loginCommand: (slot) => (slot === DEFAULT_SLOT
         ? { command: 'claude auth login', note: '在终端里执行；登录由 Claude Code 自己完成并保存。' }
         : { command: 'claude auth login', env: { CLAUDE_CONFIG_DIR: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
+      quota: async (slot, { timeoutMs }) => {
+        const read = await readClaude(slot, timeoutMs, true)
+        return { windows: read.windows ?? [], account: read.account, models: read.models }
+      },
+      models: async (slot, { timeoutMs }) => (await readClaude(slot, timeoutMs, false)).models,
     },
     chatgpt: {
       id: 'chatgpt',
