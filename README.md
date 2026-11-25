@@ -33,7 +33,7 @@ npm test        # node --test tests/*.test.mjs，不联网、不需要任何账�
 |---|---|---|---|
 | `claude` | runtime | 官方 Agent SDK 的结构化用量（不发消息、不发起对话回合、不消耗额度） | 缺省登录目录 `~/.claude`，或另加的 `CLAUDE_CONFIG_DIR` |
 | `chatgpt` | runtime | `codex app-server` 的只读接口 `account/rateLimits/read`（不发起对话回合） | 缺省登录目录 `~/.codex`，或另加的 `CODEX_HOME` |
-| `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度） | 缺省 `~/.gemini/antigravity-cli`，或另加的 `--app-data-dir <名字>` |
+| `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度）。只读得到缺省账号目录；另加的目录如实显示读不到 | 缺省 `~/.gemini/antigravity-cli`，或另加的 `--app-data-dir <名字>`（只有 `agy acp` 认） |
 | `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` |
 | `kimi` | key | `GET https://api.kimi.com/coding/v1/usages` | 凭据引用 `KIMI_CODING_API_KEY` |
 | `grok` | key | 查不了（没有可用 key 直接查询的接口），如实显示 | 凭据引用 `XAI_API_KEY`、`GROK_BUILD_ACCESS_TOKEN` |
@@ -103,5 +103,6 @@ client/index.js        两个面板
 poc/FINDINGS.md        官方 runtime 的实测记录
 poc/codex-probe.mjs    Codex app-server 的只读探针
 poc/claude-probe.mjs   Claude Agent SDK 的探针（info / usage 不消耗额度；turn / steer / session 各发一两条极短的消息）
+poc/agy-acp-probe.mjs  agy acp 的探针（handshake 不消耗额度；prompt / steer 会发消息）
 tests/
 ```

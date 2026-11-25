@@ -11,6 +11,8 @@
 //   claude  → CLAUDE_CONFIG_DIR         缺省槽 = ~/.claude
 //   chatgpt → CODEX_HOME                缺省槽 = ~/.codex
 //   agy     → --app-data-dir <相对名>   缺省槽 = antigravity-cli（相对于 ~/.gemini）
+//             注意：只有 `agy acp` 认这个参数（1.5.17 实测）。顶层的 `agy -p "/usage"` 与 `agy models`
+//             只读缺省目录，而 ACP 里 /usage 不是命令——所以非缺省槽的额度目前读不到，如实报出。
 // 本模块只看这些目录在不在，从不打开里面的任何文件。
 import { execFile } from 'node:child_process'
 import { access, mkdir } from 'node:fs/promises'
@@ -67,9 +69,15 @@ function run(file, args, options) {
   })
 }
 
-/** @param {string} slot */
-function agyArgs(slot) {
+/** `agy acp` 的账号目录参数（顶层命令不认它）。 @param {string} slot */
+function agyAcpArgs(slot) {
   return slot === DEFAULT_SLOT ? [] : ['--app-data-dir', slot]
+}
+
+/** 顶层的 agy 命令只读缺省账号目录：别的槽不能拿缺省账号的数字顶替。 @param {string} slot */
+function requireDefaultAgySlot(slot) {
+  if (slot === DEFAULT_SLOT) return
+  throw Object.assign(new Error('agy 的用量与模型命令只读缺省账号目录，这个账号目录（--app-data-dir ' + slot + '）的读不到'), { code: 'QUOTA_UNAVAILABLE' })
 }
 
 /**
@@ -173,12 +181,13 @@ export function createRuntimeProviders(options = {}) {
         return (await exists(join(home, '.gemini', AGY_DEFAULT_APP_DATA_DIR))) ? [DEFAULT_SLOT] : []
       },
       loginCommand: (slot) => ({
-        command: ['agy', 'acp', '--login', ...agyArgs(slot)].join(' '),
+        command: ['agy', 'acp', '--login', ...agyAcpArgs(slot)].join(' '),
         note: '在终端里执行；用 Google 账号交互登录后自动退出。登录状态保存在 ~/.gemini/' + (slot === DEFAULT_SLOT ? AGY_DEFAULT_APP_DATA_DIR : slot) + ' 里。',
       }),
       quota: async (slot, { timeoutMs }) => {
+        requireDefaultAgySlot(slot)
         const file = await requireBinary('agy')
-        const stdout = await run(file, [...agyArgs(slot), '-p', '/usage', '--output-format', 'json'], { timeoutMs })
+        const stdout = await run(file, ['-p', '/usage', '--output-format', 'json'], { timeoutMs })
         let payload
         try {
           payload = JSON.parse(stdout)
@@ -188,8 +197,9 @@ export function createRuntimeProviders(options = {}) {
         return parseAgyUsage(payload)
       },
       models: async (slot, { timeoutMs }) => {
+        requireDefaultAgySlot(slot)
         const file = await requireBinary('agy')
-        return parseAgyModels(await run(file, [...agyArgs(slot), 'models'], { timeoutMs }))
+        return parseAgyModels(await run(file, ['models'], { timeoutMs }))
       },
     },
   }
