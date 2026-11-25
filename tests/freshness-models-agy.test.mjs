@@ -185,3 +185,28 @@ test('agy models：解析「id<TAB>显示名」，并按额度组归类', () => 
   assert.equal(grouped.byGroup['Gemini Models'].length + grouped.byGroup['Claude and GPT models'].length + grouped.ungrouped.length, 27)
   assert.deepEqual(grouped.ungrouped, [])
 })
+
+test('codex app-server：额度、账号、模型列表的解析（样例为 0.172.0 实测结构）', async () => {
+  const { parseCodexAccount, parseCodexModels, parseCodexRateLimits } = await import('../providers/runtime/codex-appserver.js')
+  const limits = parseCodexRateLimits(JSON.parse(fixture('codex-rate-limits.json')))
+  assert.deepEqual(limits.windows, [
+    { kind: '5h', usedPercent: 3, resetsAt: 1795602889, status: null },
+    { kind: 'weekly', usedPercent: 87, resetsAt: 1796057956, status: null },
+  ])
+  assert.equal(limits.plan, 'plus')
+  assert.equal(limits.resetCredits, 2)
+  // resetsAt 是 epoch 秒：归一后是 ISO，且读数够新时是「可用」。
+  const account = normalizeAccount('chatgpt', { accountId: 'c'.repeat(12), reading: { fetchedAt: NOW, windows: limits.windows } }, { now: NOW })
+  assert.equal(account.state, 'available')
+  assert.match(account.windows[0].resetsAt, /^2026-11-25T/)
+  assert.throws(() => parseCodexRateLimits({}), { code: 'QUOTA_UPSTREAM_ERROR' })
+  assert.throws(() => parseCodexRateLimits({ rateLimits: { primary: null, secondary: null } }), { code: 'QUOTA_UPSTREAM_ERROR' })
+  const reached = parseCodexRateLimits({ rateLimits: { rateLimitReachedType: 'rate_limit_reached', primary: { usedPercent: 100, windowDurationMins: 90 } } })
+  assert.deepEqual(reached.windows, [{ kind: 'rolling', scope: '90 分钟', usedPercent: 100, resetsAt: null, status: 'rejected' }])
+  assert.deepEqual(parseCodexAccount({ account: { type: 'chatgpt', email: 'a@example.com', planType: 'plus' } }), { email: 'a@example.com', plan: 'plus' })
+  assert.throws(() => parseCodexAccount({ account: null, requiresOpenaiAuth: true }), { code: 'QUOTA_AUTH_REQUIRED' })
+  assert.deepEqual(parseCodexModels({ data: [{ id: 'gpt-x', displayName: 'GPT X' }, { id: 'hidden-one', hidden: true }, { model: 'by-model-field' }] }), [
+    { id: 'gpt-x', label: 'GPT X' }, { id: 'by-model-field', label: 'by-model-field' },
+  ])
+  assert.throws(() => parseCodexModels({}), { code: 'QUOTA_UPSTREAM_ERROR' })
+})

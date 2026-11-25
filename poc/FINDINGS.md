@@ -39,10 +39,20 @@
 
 ## Claude（Agent SDK）
 
-未测。待确认：
+### 已确认（读安装版 0.3.332 的类型声明 `sdk.d.ts`，没有运行）
 
-- 安装版类型声明里 `SDKRateLimitEvent.rate_limit_info` 的真实字段。官方文档只列了 `status`（`allowed` / `allowed_warning` / `rejected`）、`resetsAt`、`utilization` 和额度耗尽时的几个字段，没有窗口类型，也没有多窗口。
-- 这个事件何时发出（文档写的是「会话遇到限流时」）。
+- `SDKRateLimitEvent`：`{ type: 'rate_limit_event', rate_limit_info: SDKRateLimitInfo, uuid, session_id }`。
+- `SDKRateLimitInfo` 比官方文档多出窗口类型：
+  - `status`: `allowed` | `allowed_warning` | `rejected`
+  - `rateLimitType?`: `five_hour` | `seven_day` | `seven_day_opus` | `seven_day_sonnet` | `seven_day_overage_included` | `overage`
+  - `utilization?`、`resetsAt?`（数字）
+  - 超额相关：`overageStatus?`、`overageResetsAt?`、`overageDisabledReason?`、`isUsingOverage?`、`overageInUse?`、`overageEnabled?`、`surpassedThreshold?`、`limitScope?`
+  - 额度耗尽：`errorCode?: 'credits_required'`、`canUserPurchaseCredits?`、`hasChargeableSavedPaymentMethod?`
+- 一个事件只描述一个窗口，没有「一次给出多个窗口」的字段。契约里的 `7d_oi` 对应 `seven_day_overage_included`（已写进 `core/ids.js` 的映射）。
+
+### 未测
+
+- 这个事件何时发出（文档写的是「会话遇到限流时」）；`utilization` 是 0–1 还是百分比；`resetsAt` 是秒还是毫秒。
 - 把 `/usage` 当作 prompt 发入时的输出格式与代价（文档写明输出会作为一条 assistant 消息返回）。
 - `accountInfo()`、`supportedModels()` 的实际返回。
 - 长驻输入队列 + `priority: 'next'` 的中途注入，以及 result 里 `user_message_uuids` 的对账。
@@ -51,12 +61,25 @@
 
 ## ChatGPT（Codex app-server）
 
-未测。待确认：
+协议出处：`codex app-server generate-json-schema --out <目录>`（官方命令，生成 331 个 schema 文件）。stdio 上逐行一条 JSON，请求 `{ id, method, params? }`，没有 `jsonrpc` 字段；`initialize`（`clientInfo: { name, version, title? }`）之后要发一条 `initialized` 通知。
 
-- `codex app-server` 的握手与线程 / 回合协议。
-- `account/rateLimits/read` 的响应结构与 `/updated` 通知。
-- `turn/steer`、`thread/resume`、`model/list`。
-- 每账号一个 `CODEX_HOME` 的隔离；`codex login` 的设备码登录流程。
+### 已确认（`poc/codex-probe.mjs` 实测，只调只读方法，不发起对话回合）
+
+- `account/read`（参数 `{ refreshToken: false }`）→ `{ account: { type: 'chatgpt', email, planType, workspaceName? } | null, requiresOpenaiAuth }`。
+- `account/rateLimits/read`（无参数）→
+  - `rateLimits.primary` / `rateLimits.secondary`：`{ usedPercent（整数）, resetsAt（epoch 秒）, windowDurationMins }`。实测 `300`（5 小时）与 `10080`（每周）。
+  - `rateLimits.planType`、`limitId`（实测 `codex`）、`credits: { hasCredits, unlimited, balance }`、`rateLimitReachedType`（到上限时才有值）。
+  - 顶层还有 `rateLimitsByLimitId`、`rateLimitResetCredits: { availableCount }`（可用的额度重置卡数量）、`ordinaryUsageAllowed`、`accountId`。
+- `model/list`（参数 `{ includeHidden: false }`）→ `{ data: Model[], nextCursor }`；`Model` 有 `id`、`model`、`displayName`、`isDefault`、`hidden`、`supportedReasoningEfforts`、`defaultReasoningEffort` 等。实测 10 个模型。
+- 另有推送通知 `account/rateLimits/updated`（内容同 `rateLimits`）。
+- `initialize` 的返回有 `userAgent`、`codexHome`、`platformFamily`、`platformOs`。
+
+### 从 schema 读到、尚未实测
+
+- `turn/start`、`turn/steer`（`{ threadId, expectedTurnId, input[], clientUserMessageId? }` → `{ turnId }`）、`turn/interrupt`；`thread/start`、`thread/resume`、`thread/fork`。
+- `account/login/start` 的登录方式：`apiKey`、`chatgpt`（浏览器）、`chatgptDeviceCode`（设备码）、`chatgptAuthTokens`（由客户端传入 token——按本仓库的规则不使用）。
+- `account/rateLimitResetCredit/consume`（消耗一张重置卡）。
+- 每账号一个 `CODEX_HOME` 的隔离。
 
 ## DSH 侧（已在真机确认）
 

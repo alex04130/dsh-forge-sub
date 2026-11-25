@@ -32,7 +32,7 @@ npm test        # node --test tests/*.test.mjs，不联网、不需要任何账�
 | id | 类型 | 额度从哪里读 | 账号从哪里来 |
 |---|---|---|---|
 | `claude` | runtime | 尚未接入（等官方 runtime 接入后从 Agent SDK 读） | 缺省登录目录 `~/.claude`，或另加的 `CLAUDE_CONFIG_DIR` |
-| `chatgpt` | runtime | 尚未接入（等 Codex app-server 接入） | 缺省登录目录 `~/.codex`，或另加的 `CODEX_HOME` |
+| `chatgpt` | runtime | `codex app-server` 的只读接口 `account/rateLimits/read`（不发起对话回合） | 缺省登录目录 `~/.codex`，或另加的 `CODEX_HOME` |
 | `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度） | 缺省 `~/.gemini/antigravity-cli`，或另加的 `--app-data-dir <名字>` |
 | `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` |
 | `kimi` | key | `GET https://api.kimi.com/coding/v1/usages` | 凭据引用 `KIMI_CODING_API_KEY` |
@@ -99,5 +99,6 @@ store/                 状态文件
 host/                  配置、服务、路由
 client/index.js        两个面板
 poc/FINDINGS.md        官方 runtime 的实测记录
+poc/codex-probe.mjs    Codex app-server 的只读探针
 tests/
 ```

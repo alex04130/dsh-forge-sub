@@ -67,8 +67,16 @@ const LEGACY_WINDOW_KINDS = Object.freeze({
   '7d': 'weekly',
   '7d_oi': '7d_oi',
   seven_day_oi: '7d_oi',
+  // Claude Agent SDK 的 rateLimitType 写法（0.3.332 的类型声明）：oi = overage included。
+  seven_day_overage_included: '7d_oi',
   monthly: 'monthly',
   rolling: 'rolling',
+})
+
+/** 带模型族的窗口写法 → [kind, scope]。 */
+const SCOPED_WINDOW_KINDS = Object.freeze({
+  seven_day_opus: ['weekly', 'opus'],
+  seven_day_sonnet: ['weekly', 'sonnet'],
 })
 
 /**
@@ -84,6 +92,8 @@ export function canonicalWindow(rawKind, rawScope) {
   const name = typeof rawKind === 'string' ? rawKind : ''
   const direct = LEGACY_WINDOW_KINDS[name]
   if (direct !== undefined) return scope === undefined ? { kind: direct } : { kind: direct, scope }
+  const scoped = SCOPED_WINDOW_KINDS[name]
+  if (scoped !== undefined) return { kind: scoped[0], scope: scope ?? scoped[1] }
   const family = /^(.+)-weekly$/.exec(name)
   if (family !== null) return { kind: 'weekly', scope: scope ?? family[1] }
   if (name === '' || name === 'unknown') return scope === undefined ? { kind: 'unknown' } : { kind: 'unknown', scope }

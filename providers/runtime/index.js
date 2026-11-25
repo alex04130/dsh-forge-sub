@@ -2,7 +2,8 @@
 //
 // 这一阶段只做「不需要长驻会话」的部分：
 //   - agy：额度（agy -p "/usage"）与模型目录（agy models）都由官方 CLI 直接给出，零成本，所以已经是真实数据。
-//   - claude / chatgpt：额度要从官方 runtime 的会话里读（Agent SDK 事件、Codex app-server），尚未接入，
+//   - chatgpt：额度与模型目录由官方 codex app-server 的只读接口给出，不发起对话回合，所以也已经是真实数据。
+//   - claude：额度要从官方 runtime 的会话里读（Agent SDK 事件），尚未接入，
 //     如实标 runtime-not-connected，不去调任何带 token 的接口。
 // 真正的 RuntimeProvider（start / prompt / steer / close）在后续阶段实现，契约见 ./types.js。
 //
@@ -16,6 +17,7 @@ import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { parseAgyModels, parseAgyUsage } from './agy-usage.js'
+import { parseCodexAccount, parseCodexModels, parseCodexRateLimits, withCodexAppServer } from './codex-appserver.js'
 
 export const DEFAULT_SLOT = 'default'
 const AGY_DEFAULT_APP_DATA_DIR = 'antigravity-cli'
@@ -77,7 +79,7 @@ function agyArgs(slot) {
  *   unavailable?: string,
  *   discoverSlots: () => Promise<string[]>,
  *   loginCommand: (slot: string) => { command: string, env?: Record<string, string>, note: string },
- *   quota?: (slot: string, options: { timeoutMs: number }) => Promise<{ windows: any[], groups?: any[] }>,
+ *   quota?: (slot: string, options: { timeoutMs: number }) => Promise<{ windows: any[], groups?: any[], account?: { email?: string, plan?: string }, resetCredits?: number }>,
  *   models?: (slot: string, options: { timeoutMs: number }) => Promise<Array<{ id: string, label: string }>>,
  * }} RuntimeProviderM1
  */
@@ -91,7 +93,10 @@ export function createRuntimeProviders(options = {}) {
   const home = homedir()
   const commands = { agy: 'agy', claude: 'claude', codex: 'codex', ...(options.commands ?? {}) }
 
-  /** @param {'agy'} name */
+  /** 非缺省槽用它自己的 CODEX_HOME；缺省槽沿用当前环境。 @param {string} slot */
+  const codexEnv = (slot) => (slot === DEFAULT_SLOT ? { ...env } : { ...env, CODEX_HOME: slot })
+
+  /** @param {'agy' | 'codex'} name */
   async function requireBinary(name) {
     const file = await findExecutable(commands[name], env)
     if (file === null) throw Object.assign(new Error('没有找到官方 CLI：' + commands[name]), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
@@ -112,12 +117,27 @@ export function createRuntimeProviders(options = {}) {
     chatgpt: {
       id: 'chatgpt',
       kind: 'runtime',
-      capabilities: { quota: 'unknown', models: false, stream: false, steer: false, resume: false },
-      unavailable: 'runtime-not-connected',
-      discoverSlots: async () => ((await exists(env.CODEX_HOME ?? join(home, '.codex'))) ? [DEFAULT_SLOT] : []),
+      // 额度与模型目录由官方 app-server 的只读接口给出（account/rateLimits/read、model/list），不发起对话回合。
+      capabilities: { quota: 'live', models: true, stream: false, steer: false, resume: false },
+      discoverSlots: async () => {
+        if ((await findExecutable(commands.codex, env)) === null) return []
+        return (await exists(env.CODEX_HOME ?? join(home, '.codex'))) ? [DEFAULT_SLOT] : []
+      },
       loginCommand: (slot) => (slot === DEFAULT_SLOT
-        ? { command: 'codex login', note: '在终端里执行；登录由 Codex 自己完成并保存。' }
-        : { command: 'codex login', env: { CODEX_HOME: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
+        ? { command: 'codex login --device-auth', note: '在终端里执行；按提示在浏览器里输入设备码。登录由 Codex 自己完成并保存。' }
+        : { command: 'codex login --device-auth', env: { CODEX_HOME: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
+      quota: async (slot, { timeoutMs }) => {
+        const file = await requireBinary('codex')
+        return withCodexAppServer({ command: file, env: codexEnv(slot), timeoutMs }, async (request) => {
+          const account = parseCodexAccount(await request('account/read', { refreshToken: false }))
+          const limits = parseCodexRateLimits(await request('account/rateLimits/read'))
+          return { windows: limits.windows, account: { ...account, ...(limits.plan === undefined ? {} : { plan: limits.plan }) }, ...(limits.resetCredits === undefined ? {} : { resetCredits: limits.resetCredits }) }
+        })
+      },
+      models: async (slot, { timeoutMs }) => {
+        const file = await requireBinary('codex')
+        return withCodexAppServer({ command: file, env: codexEnv(slot), timeoutMs }, async (request) => parseCodexModels(await request('model/list', { includeHidden: false })))
+      },
     },
     agy: {
       id: 'agy',

@@ -185,6 +185,11 @@ export function createService(deps) {
       } else if (typeof runtime?.quota === 'function' && record.source.kind === 'runtime-slot') {
         result = await runtime.quota(record.source.slot, { timeoutMs: deps.config.cliTimeoutMs })
         if (target.provider === 'agy' && Array.isArray(result.groups)) agyGroups = result.groups
+        // 官方 runtime 顺带报出的账号信息（邮箱、套餐）记进登记表，只补这两项，不动用户改过的别名。
+        const info = /** @type {any} */ (result).account
+        if (info !== undefined && (info.email !== undefined || info.plan !== undefined) && (info.email !== record.email || info.plan !== record.plan)) {
+          await patchAccount(record, (account) => ({ ...account, ...(info.email === undefined ? {} : { email: info.email }), ...(info.plan === undefined ? {} : { plan: info.plan }) }))
+        }
       } else {
         throw new ServiceError(ERROR_CODES.QUOTA_UNAVAILABLE, '这家的额度没有可以现查的官方接口')
       }
@@ -397,10 +402,12 @@ export function createService(deps) {
    * @param {import('../store/state.js').AccountRecord} record
    * @param {(account: import('../store/state.js').AccountRecord) => import('../store/state.js').AccountRecord} patch
    */
-  const patchAccount = (record, patch) => state.accounts.update((file) => ({
-    ...file,
-    accounts: file.accounts.map((account) => (account.provider === record.provider && account.accountId === record.accountId ? patch(account) : account)),
-  }))
+  function patchAccount(record, patch) {
+    return state.accounts.update((file) => ({
+      ...file,
+      accounts: file.accounts.map((account) => (account.provider === record.provider && account.accountId === record.accountId ? patch(account) : account)),
+    }))
+  }
 
   /** @param {import('../store/state.js').AccountRecord} record */
   function loginInstructions(record) {

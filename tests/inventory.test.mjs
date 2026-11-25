@@ -24,6 +24,12 @@ test('ids：窗口 kind 归一，认不出的进 scope 而不是硬套周期', (
   assert.deepEqual(canonicalWindow('weekly', 'Gemini Models'), { kind: 'weekly', scope: 'Gemini Models' })
   assert.deepEqual(canonicalWindow('gemini-weekly'), { kind: 'weekly', scope: 'gemini' })
   assert.deepEqual(canonicalWindow('7d_oi'), { kind: '7d_oi' })
+  // Claude Agent SDK 的 rateLimitType
+  assert.deepEqual(canonicalWindow('five_hour'), { kind: '5h' })
+  assert.deepEqual(canonicalWindow('seven_day'), { kind: 'weekly' })
+  assert.deepEqual(canonicalWindow('seven_day_overage_included'), { kind: '7d_oi' })
+  assert.deepEqual(canonicalWindow('seven_day_opus'), { kind: 'weekly', scope: 'opus' })
+  assert.deepEqual(canonicalWindow('overage'), { kind: 'unknown', scope: 'overage' })
   assert.deepEqual(canonicalWindow('mystery'), { kind: 'unknown', scope: 'mystery' })
   assert.deepEqual(canonicalWindow(undefined), { kind: 'unknown' })
 })
