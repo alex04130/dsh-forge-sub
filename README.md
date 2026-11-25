@@ -2,8 +2,10 @@
 
 dsh-forge 的订阅模块。只管两件事：
 
-- **订阅与余额**：供应商 → 账号 → 额度窗口 / 余额 / 冷却。
-- **模型与供应商**：各家的模型目录、启用 / 停用、额度池与 allowlist。
+- **订阅与余额**：供应商 → 账号 → 额度窗口 / 余额 / 冷却，以及在面板里登录和管理账号。
+- **模型与供应商**：各家的模型目录、启用 / 停用、额度池与 allowlist（宿主接口在；页面等模型桥做完再做）。
+
+面板长什么样、为什么这样做，依据在 `docs/reference/`：`prototype-spec.md`（用户给的原型的逐元素规格）、`user-intent.md`（用户自己的话）、`login-flows.md`（各家官方登录流程的实测）。宿主与面板之间的接口约定在 `docs/panel-contract.md`。
 
 它不碰会话、消息和 forge 的面板；forge 通过进程内服务 `ctx.forgeSubscription` 使用它。
 
@@ -17,7 +19,7 @@ dsh plugin --profile web add ~/.dsh/forge-subscription   # 以链接方式装入
 dsh web --no-open                                         # 打印带 token 的地址
 ```
 
-左栏会多出「订阅与余额」「模型与供应商」两个入口。改了宿主半部要重启 `dsh web`；改 `client/index.js` 页面会自动重载。
+左栏会多出「订阅与余额」入口。改了宿主半部要重启 `dsh web`；改 `client/index.js` 页面会自动重载。
 
 卸载：`dsh plugin --profile web remove @forge/subscription`。状态目录不会被删除。
 
@@ -33,13 +35,30 @@ npm test        # node --test tests/*.test.mjs，不联网、不需要任何账�
 |---|---|---|---|
 | `claude` | runtime | 官方 Agent SDK 的结构化用量（不发消息、不发起对话回合、不消耗额度） | 缺省登录目录 `~/.claude`，或另加的 `CLAUDE_CONFIG_DIR` |
 | `chatgpt` | runtime | `codex app-server` 的只读接口 `account/rateLimits/read`（不发起对话回合） | 缺省登录目录 `~/.codex`，或另加的 `CODEX_HOME` |
-| `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度）。只读得到缺省账号目录；另加的目录如实显示读不到 | 缺省 `~/.gemini/antigravity-cli`，或另加的 `--app-data-dir <名字>`（只有 `agy acp` 认） |
+| `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度） | 缺省是当前用户的家目录，或另加的每账号一个 `HOME`（agy 的 `--app-data-dir` 只有 `agy acp` 认，换 `HOME` 才能让额度也读得到） |
 | `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` |
 | `kimi` | key | `GET https://api.kimi.com/coding/v1/usages` | 凭据引用 `KIMI_CODING_API_KEY` |
 | `grok` | key | 查不了（没有可用 key 直接查询的接口），如实显示 | 凭据引用 `XAI_API_KEY`、`GROK_BUILD_ACCESS_TOKEN` |
 | `deepseek` | key | `GET https://api.deepseek.com/user/balance` | 凭据引用 `DEEPSEEK_API_KEY` |
 
-key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存密钥；状态文件里只有引用名。
+key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存密钥；状态文件里只有引用名。在面板里填的 key 也是写进 DSH 凭据库。
+
+## 登录
+
+面板里的「新登录」「重新登录」调起的是各家官方工具自己的登录流程；本插件只在官方工具和面板之间转手三样东西：官方工具给出的链接与设备码，以及用户贴回的代码。
+
+| 供应商 | 方式 | 调起的官方流程 | 面板里 |
+|---|---|---|---|
+| chatgpt | 设备码 | `codex app-server` 的 `account/login/start`（`chatgptDeviceCode`） | 链接 + 设备码，等它通知完成 |
+| chatgpt | 浏览器 | 同上（`chatgpt`） | 授权链接；回调落在运行 DSH 的机器的 `127.0.0.1:1455` 上，浏览器不在同一台机器时走不通 |
+| claude | 登录 | `claude auth login` | 链接；授权页给一段代码，贴回面板 |
+| claude | 长期 token | `claude setup-token`（经宿主的伪终端） | 同上；token 存进 DSH 凭据库。这种 token 只有推理权限，**额度读不到** |
+| agy | 登录 | `agy acp --login` | Google 链接；贴回授权码 |
+| opencode / kimi / grok / deepseek | API key | — | 填 key，写进 DSH 凭据库，随即读一次确认 |
+
+- 新增的账号各有一个专用目录，在状态目录的 `accounts/<供应商>/<随机名>/` 下：Claude 用作 `CLAUDE_CONFIG_DIR`，ChatGPT 用作 `CODEX_HOME`，Antigravity 用作 `HOME`。里面的登录状态由官方工具自己读写，本插件从不打开。登录没成，目录会被删掉；移除面板加的账号时也一并删掉。
+- 官方工具说登录成功之后，插件还会向它再读一次这个账号；它仍然说没登录，这次登录就算失败。
+- 成功路径（贴回代码之后）在这台机器上还没有用真账号走过一遍：发起、拿到链接或设备码、取消、超时都实测过，贴回代码之后的判断依据的是官方工具的源码与输出文字（见 `docs/reference/login-flows.md`）。
 
 Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3.332）。它是按需加载的：Node 从本插件目录向上找得到就用，找不到时 Claude 一栏如实显示「没有安装」。在本目录执行 `npm install` 即可装上；SDK 自带对应版本的 Claude Code 二进制，登录状态与终端里的 `claude` 共用。
 
@@ -53,7 +72,12 @@ Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3
 | `POST /refresh` | `{provider?, accountId?}` | 强制刷新。指定单个账号而没拿到实时读数时直接失败；批量时逐个上报 `refreshed` / `skipped` / `failures` |
 | `POST /accounts/{pin,unpin,enable,disable,remove}` | `{accountId, provider?}` | 账号动作；每家只有一个置顶 |
 | `POST /accounts/rename` | `{accountId, label?, multiplier?}` | 改名与倍数 |
-| `POST /accounts/relogin` | `{accountId}` 或 `{provider, slot, label?}` | 返回应执行的官方登录命令；不带 `accountId` 时新增一个 runtime 账号槽 |
+| `POST /accounts/relogin` | `{accountId, method?}` | 等同于 `POST /login/start` |
+| `POST /login/start` | `{provider, method?, accountId?, label?}` | 发起一次登录；不带 `accountId` 是新增账号。返回登录会话 |
+| `POST /login/status` `submit` `cancel` | `{id}`，`submit` 另带 `{code}` | 轮询、贴回代码、取消 |
+| `POST /credentials/set` | `{provider, value, accountId?}` | 填一把 API key（不回显）；被这家明确拒绝的新 key 会撤掉 |
+| `POST /credentials/unset` | `{accountId}` | 从 DSH 凭据库删掉这把 key |
+| `GET /assets/<文件>` | | 小人图片 |
 | `POST /providers/auto-switch` | `{provider, enabled}` | 按供应商开关自动切换（契约扩展） |
 | `POST /cooldown/clear` | `{accountId, provider?, model?}` | 清除冷却（契约扩展） |
 | `GET /models` | | 模型目录。`source` 为 `catalog` / `local` / `fallback` |
@@ -69,7 +93,7 @@ Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3
 ctx.inject(['forgeSubscription'], (c) => c.forgeSubscription.inventory())
 ```
 
-方法：`describe` `inventory` `refresh` `accountAction` `setAutoSwitch` `models` `setModel` `setPolicy` `isModelEnabled`，以及给模型桥用的选号接口 `acquire` `failBeforeOutput` `failAfterOutput` `commit` `release` `reportFailure` `cooldowns` `clearCooldown`。全部是异步的。
+方法：`describe` `inventory` `refresh` `accountAction` `setAutoSwitch` `models` `setModel` `setPolicy` `isModelEnabled`、登录与凭据（`loginStart` `loginStatus` `loginSubmit` `loginCancel` `credentialsSet` `credentialsUnset`），以及给模型桥用的选号接口 `acquire` `failBeforeOutput` `failAfterOutput` `commit` `release` `reportFailure` `cooldowns` `clearCooldown`。全部是异步的。
 
 ## 状态
 
@@ -81,10 +105,14 @@ ctx.inject(['forgeSubscription'], (c) => c.forgeSubscription.inventory())
 | `readings.json` | 额度读数与上次刷新失败的原因 |
 | `settings.json` | 每供应商的自动切换、模型启停、额度池、allowlist |
 | `selection.json` | 冷却表与会话游标 |
+| `accounts/` | 面板加的账号各自的专用目录（官方工具的登录状态在里面，由官方工具自己管理） |
+| `runtime-cwd/` | 官方 runtime 子进程的工作目录（空目录） |
+
+四个 JSON 文件里没有任何密钥或 token：key 与 Claude 长期 token 只在 DSH 凭据库里，这里只记引用名。
 
 ## 不变的规则
 
-1. 只走官方 runtime 与官方登录。不自建 OAuth，不自己刷新 token，不拿 token 直连订阅后端或用量接口，不伪造客户端标识，不从厂商的配置文件里读 token。
+1. 只走官方 runtime 与官方登录。不自建 OAuth，不自己刷新 token，不拿 token 直连订阅后端或用量接口，不伪造客户端标识，不从厂商的配置文件里读 token。面板登录调起的是官方工具自己的流程；唯一经手的秘密是 `claude setup-token` 打在终端上的长期 token，它只进 DSH 凭据库、只作为 `CLAUDE_CODE_OAUTH_TOKEN` 交给官方二进制，不进日志、不进状态文件、不发给浏览器。
 2. 查不到就显示查不到。失败不拿旧值顶替；过期的「已用尽」读数不算证据；旧读数标出来源和年龄。
 3. 不重复投、不假装成功。换号只发生在本次请求尚未产出任何内容之前。
 4. 状态全部落盘，只有一个状态目录；不写宿主会话日志，不读其它插件的私有文件。
@@ -98,8 +126,12 @@ core/                  纯逻辑：ids、inventory、models、freshness、select
 providers/key/         四家 key 型
 providers/runtime/     三家 runtime 型在本阶段的形态：agy 的官方输出解析、codex app-server 客户端、Claude Agent SDK 读取
 store/                 状态文件
-host/                  配置、服务、路由
-client/index.js        两个面板
+host/                  配置、服务、路由、登录会话
+client/index.js        面板（订阅与余额、详情页、登录、浮动小人）
+client/assets/         小人图片
+docs/panel-contract.md 宿主与面板之间的接口约定
+docs/reference/        原型规格、用户意图、登录流程实测、DSH 模型接缝
+tools/panel-harness/   面板的渲染验证（jsdom，自带依赖）
 poc/FINDINGS.md        官方 runtime 的实测记录
 poc/codex-probe.mjs    Codex app-server 的只读探针
 poc/claude-probe.mjs   Claude Agent SDK 的探针（info / usage 不消耗额度；turn / steer / session 各发一两条极短的消息）

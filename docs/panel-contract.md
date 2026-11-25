@@ -61,7 +61,7 @@
 
 - `remainingPercent` = 100 − 按倍数加权的已用百分比，只算启用且有读数的账号，范围 0–100。
 - `resetsAt` 取这些账号里**最近的一次未来重置**；都没有时为 `null`。
-- `scope` 是 `null` 或一个小写名字（如 `fable`、`gemini models`），面板原样显示在窗口名前面。
+- `scope` 是 `null` 或一个名字（如 `fable`、`Gemini Models`），面板原样显示在窗口名前面。账号自己的窗口里，没有 scope 时这个字段可能缺省而不是 `null`，两种写法等价。
 
 ### Account
 
@@ -87,6 +87,12 @@
   "ageMs": 2100,                       // 读数年龄；没有读数时 null
   "actions": ["refresh", "pin", "disable", "rename", "relogin", "remove"]   // 这个账号此刻能做的动作；面板只渲染这里列出的
 }
+```
+
+`actions` 里可能出现的值：`refresh`、`pin` / `unpin`、`enable` / `disable`、`rename`、`relogin`（走 `/login/start`，带 `accountId`）、`set-key`（走 `/credentials/set`，带 `accountId`，换掉这把 key）、`clear-cooldown`（走 `/cooldown/clear`）、`remove`。
+
+```jsonc
+// （上面是 Account）
 ```
 
 「查不到」的表达：窗口的 `usedPercent` / `remainingPercent` 为 `null` 表示这条读不到，面板画空条、不写百分比；`quotaSource: "unavailable"` 时 `windows` 可能为空，`quotaError` 给原因。**读不到不等于剩余 0%。**
