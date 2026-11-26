@@ -1,0 +1,16 @@
+{
+  "name": "forge-subscription-panel-harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "在 jsdom 里渲染 client/index.js 的每个状态，按规则断言，并导出文本大纲。只在本目录安装依赖。",
+  "scripts": {
+    "start": "node run.mjs",
+    "selftest": "node selftest.mjs"
+  },
+  "dependencies": {
+    "jsdom": "^26.1.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

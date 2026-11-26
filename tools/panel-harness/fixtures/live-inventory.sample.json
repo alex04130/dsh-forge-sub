@@ -1,0 +1,433 @@
+{
+  "at": "2026-11-25T20:48:16.176Z",
+  "providers": [
+    {
+      "id": "claude",
+      "name": "Claude",
+      "kind": "runtime",
+      "mascot": "xiaoke",
+      "attributedTo": null,
+      "state": "available",
+      "autoSwitch": true,
+      "availableCount": 1,
+      "accounts": [
+        {
+          "accountId": "9cbfbaef0bb9",
+          "label": "Claude",
+          "email": "someone@example.com",
+          "plan": "team",
+          "state": "available",
+          "enabled": true,
+          "pinned": false,
+          "origin": "default",
+          "needsLogin": false,
+          "auth": null,
+          "actions": [
+            "refresh",
+            "pin",
+            "disable",
+            "rename",
+            "relogin",
+            "remove"
+          ],
+          "windows": [
+            {
+              "kind": "5h",
+              "usedPercent": 7,
+              "remainingPercent": 93,
+              "resetsAt": "2026-11-26T01:40:00.191Z",
+              "status": null
+            },
+            {
+              "kind": "weekly",
+              "usedPercent": 44,
+              "remainingPercent": 56,
+              "resetsAt": "2026-12-01T13:00:00.191Z",
+              "status": null
+            },
+            {
+              "kind": "weekly",
+              "usedPercent": 41,
+              "remainingPercent": 59,
+              "resetsAt": "2026-12-01T13:00:00.191Z",
+              "status": null,
+              "scope": "fable"
+            }
+          ],
+          "multiplier": 1,
+          "cooldownUntil": null,
+          "quotaSource": "live",
+          "quotaError": null,
+          "quotaErrorCode": null,
+          "ageMs": 19946
+        }
+      ],
+      "aggregate": {
+        "windows": [
+          {
+            "kind": "5h",
+            "scope": null,
+            "remainingPercent": 93,
+            "resetsAt": "2026-11-26T01:40:00.191Z"
+          },
+          {
+            "kind": "weekly",
+            "scope": null,
+            "remainingPercent": 56,
+            "resetsAt": "2026-12-01T13:00:00.191Z"
+          },
+          {
+            "kind": "weekly",
+            "scope": "fable",
+            "remainingPercent": 59,
+            "resetsAt": "2026-12-01T13:00:00.191Z"
+          }
+        ],
+        "balances": [],
+        "tightest": {
+          "kind": "weekly",
+          "scope": null,
+          "remainingPercent": 56
+        },
+        "totalCount": 1,
+        "availableCount": 1,
+        "stale": false
+      },
+      "login": {
+        "methods": [
+          {
+            "id": "oauth",
+            "label": "登录"
+          },
+          {
+            "id": "token",
+            "label": "长期 token"
+          }
+        ],
+        "canAdd": true
+      }
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "kind": "runtime",
+      "mascot": "gpt",
+      "attributedTo": null,
+      "state": "available",
+      "autoSwitch": true,
+      "availableCount": 1,
+      "accounts": [
+        {
+          "accountId": "e7ef0c3ee6f8",
+          "label": "ChatGPT",
+          "email": "someone@example.com",
+          "plan": "plus",
+          "state": "available",
+          "enabled": true,
+          "pinned": false,
+          "origin": "default",
+          "needsLogin": false,
+          "auth": null,
+          "actions": [
+            "refresh",
+            "pin",
+            "disable",
+            "rename",
+            "relogin",
+            "remove"
+          ],
+          "windows": [
+            {
+              "kind": "5h",
+              "usedPercent": 0,
+              "remainingPercent": 100,
+              "resetsAt": "2026-11-25T20:16:26.000Z",
+              "status": null
+            },
+            {
+              "kind": "weekly",
+              "usedPercent": 87,
+              "remainingPercent": 13,
+              "resetsAt": "2026-11-30T16:59:16.000Z",
+              "status": null
+            }
+          ],
+          "multiplier": 1,
+          "cooldownUntil": null,
+          "quotaSource": "stale",
+          "quotaError": null,
+          "quotaErrorCode": null,
+          "ageMs": 15086595
+        }
+      ],
+      "aggregate": {
+        "windows": [
+          {
+            "kind": "weekly",
+            "scope": null,
+            "remainingPercent": 13,
+            "resetsAt": "2026-11-30T16:59:16.000Z"
+          }
+        ],
+        "balances": [],
+        "tightest": {
+          "kind": "weekly",
+          "scope": null,
+          "remainingPercent": 13
+        },
+        "totalCount": 1,
+        "availableCount": 1,
+        "stale": true
+      },
+      "login": {
+        "methods": [
+          {
+            "id": "device",
+            "label": "设备码"
+          },
+          {
+            "id": "browser",
+            "label": "浏览器"
+          }
+        ],
+        "canAdd": true
+      }
+    },
+    {
+      "id": "agy",
+      "name": "Antigravity",
+      "kind": "runtime",
+      "mascot": "gemini",
+      "attributedTo": null,
+      "state": "available",
+      "autoSwitch": true,
+      "availableCount": 1,
+      "accounts": [
+        {
+          "accountId": "7a4bcc5283c9",
+          "label": "Antigravity",
+          "state": "available",
+          "enabled": true,
+          "pinned": false,
+          "origin": "default",
+          "needsLogin": false,
+          "auth": null,
+          "actions": [
+            "refresh",
+            "pin",
+            "disable",
+            "rename",
+            "relogin",
+            "remove"
+          ],
+          "windows": [
+            {
+              "kind": "weekly",
+              "usedPercent": 0.06,
+              "remainingPercent": 99.9,
+              "resetsAt": "2026-12-02T15:07:23.000Z",
+              "status": null,
+              "scope": "Gemini Models"
+            },
+            {
+              "kind": "5h",
+              "usedPercent": 0.24,
+              "remainingPercent": 99.8,
+              "resetsAt": "2026-11-25T20:07:23.000Z",
+              "status": null,
+              "scope": "Gemini Models"
+            },
+            {
+              "kind": "weekly",
+              "usedPercent": 0,
+              "remainingPercent": 100,
+              "resetsAt": null,
+              "status": null,
+              "scope": "Claude and GPT models"
+            },
+            {
+              "kind": "5h",
+              "usedPercent": 0,
+              "remainingPercent": 100,
+              "resetsAt": null,
+              "status": null,
+              "scope": "Claude and GPT models"
+            }
+          ],
+          "multiplier": 1,
+          "cooldownUntil": null,
+          "quotaSource": "stale",
+          "quotaError": null,
+          "quotaErrorCode": null,
+          "ageMs": 15151549
+        }
+      ],
+      "aggregate": {
+        "windows": [
+          {
+            "kind": "5h",
+            "scope": "Claude and GPT models",
+            "remainingPercent": 100,
+            "resetsAt": null
+          },
+          {
+            "kind": "weekly",
+            "scope": "Claude and GPT models",
+            "remainingPercent": 100,
+            "resetsAt": null
+          },
+          {
+            "kind": "weekly",
+            "scope": "Gemini Models",
+            "remainingPercent": 99.9,
+            "resetsAt": "2026-12-02T15:07:23.000Z"
+          }
+        ],
+        "balances": [],
+        "tightest": {
+          "kind": "weekly",
+          "scope": "Gemini Models",
+          "remainingPercent": 99.9
+        },
+        "totalCount": 1,
+        "availableCount": 1,
+        "stale": true
+      },
+      "login": {
+        "methods": [
+          {
+            "id": "oauth",
+            "label": "登录"
+          }
+        ],
+        "canAdd": true
+      }
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "kind": "key",
+      "mascot": null,
+      "attributedTo": "whale",
+      "state": "unknown",
+      "reason": "凭据库里没有配置 OPENCODE_API_KEY / OPENCODE_API_KEY_2 / OPENCODE_API_KEY_3 / OPENCODE_API_KEY_4 / OPENCODE_API_KEY_5 / OPENCODE_API_KEY_6",
+      "autoSwitch": true,
+      "availableCount": 0,
+      "accounts": [],
+      "aggregate": {
+        "windows": [],
+        "balances": [],
+        "tightest": null,
+        "totalCount": 0,
+        "availableCount": 0,
+        "stale": false
+      },
+      "login": {
+        "methods": [
+          {
+            "id": "api-key",
+            "label": "API key"
+          }
+        ],
+        "canAdd": true
+      }
+    },
+    {
+      "id": "kimi",
+      "name": "Kimi",
+      "kind": "key",
+      "mascot": "kimi",
+      "attributedTo": null,
+      "state": "unknown",
+      "reason": "凭据库里没有配置 KIMI_CODING_API_KEY",
+      "autoSwitch": true,
+      "availableCount": 0,
+      "accounts": [],
+      "aggregate": {
+        "windows": [],
+        "balances": [],
+        "tightest": null,
+        "totalCount": 0,
+        "availableCount": 0,
+        "stale": false
+      },
+      "login": {
+        "methods": [
+          {
+            "id": "api-key",
+            "label": "API key"
+          }
+        ],
+        "canAdd": true
+      }
+    },
+    {
+      "id": "grok",
+      "name": "Grok",
+      "kind": "key",
+      "mascot": "grok",
+      "attributedTo": null,
+      "state": "unknown",
+      "reason": "凭据库里没有配置 XAI_API_KEY / GROK_BUILD_ACCESS_TOKEN",
+      "autoSwitch": true,
+      "availableCount": 0,
+      "accounts": [],
+      "aggregate": {
+        "windows": [],
+        "balances": [],
+        "tightest": null,
+        "totalCount": 0,
+        "availableCount": 0,
+        "stale": false
+      },
+      "login": {
+        "methods": [
+          {
+            "id": "api-key",
+            "label": "API key"
+          }
+        ],
+        "canAdd": true
+      }
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "kind": "key",
+      "mascot": "whale",
+      "attributedTo": null,
+      "state": "unknown",
+      "reason": "凭据库里没有配置 DEEPSEEK_API_KEY",
+      "autoSwitch": true,
+      "availableCount": 0,
+      "accounts": [],
+      "aggregate": {
+        "windows": [],
+        "balances": [],
+        "tightest": null,
+        "totalCount": 0,
+        "availableCount": 0,
+        "stale": false
+      },
+      "login": {
+        "methods": [
+          {
+            "id": "api-key",
+            "label": "API key"
+          }
+        ],
+        "canAdd": true
+      }
+    }
+  ],
+  "autoSwitch": {
+    "claude": true,
+    "chatgpt": true,
+    "agy": true,
+    "opencode": true,
+    "kimi": true,
+    "grok": true,
+    "deepseek": true
+  },
+  "availableCount": 3
+}
