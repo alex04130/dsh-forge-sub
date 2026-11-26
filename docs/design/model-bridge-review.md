@@ -549,3 +549,209 @@ Label the 2.5 thinking claim 〔推断〕 until then.
 - **evidence**：sdk.d.ts:2632-2639: 'title?: string … When provided, the session uses this title instead of auto-generating one from the first user message.'
 
 - **suggestion**：Pass a fixed `title` and check result.modelUsage in V4 to see whether the two ~1.2k-token requests disappear.
+
+---
+
+# 第二版的挑错意见（2026-11-26）
+
+两名评审各自审了提案第二版（v2）。下面用中文转述两人的结论，再逐条记下意见和处置。修订者先回到 DSH 源码、探针日志和评审补测日志，逐条核对了每条意见，核对结果写在每条的「核对」里。核对后 20 条新意见全部成立，提案已按它们改成 v3（`model-bridge.md`），处置汇总在 v3 的 8.3 节。
+
+标记：〔读〕读过源码那一行；〔实测〕跑过或读过运行日志；〔推断〕推理。
+
+## 视角：seam（对照 DSH 源码）
+
+**结论：暂不能批准，但 v2 是实打实的进步。**
+- 单一的重建路径堵上了 v1 seam #2、#4、#5、#10、#11、#13 的结构性漏洞。评审逐条对过源码：克隆版和安装版 10 个包的 `src` 逐字节相同，安装版 `lib` 在 agent-loop `lib/index.js:801-805`、compaction-basic `lib:980,1004` 处也一致。
+- v2 仍然出问题的地方是代价和频率，两者都直接影响 D1。
+- 评审按源码走了 7 个场景：
+  1. **40 步工具循环：** 压力越线后，每个 pre-step 都把超过 8192 字符的结果裁短，包括原生已经收到的。每次都是前缀改写，也就是一次重建。只裁剪不新增 user 消息，尾部停在 `t_N`，所以都是带续跑话的 C-resume。按评审的模型，30–50 KB 结果时首次重建在第 10–16 步，之后间隔缩到 2 步，100 步里只有一次摘要。v2 的「每 20–35 步一次」是错的；P-D1 用 10 KB 结果，会把这个现象基本藏住。摘要之后运行时上下文会重新放入，所以摘要那次的重建通常以 user 结尾。
+  2. **挂起时切到别的路由再切回：** 能用。`request/header` 事件关掉原生，切回时以换模型通知为尾部重建。
+  3. **DSH 重启：** 会补上收尾结果，下一请求以 user 结尾，是重建；有没有额外的行取决于 P-C1(c)。
+  4. **停止落在结束块上：** 安全，但 v2 给的一条理由错了：中断消息保留 `replayState`，nonce 能认领。安全靠的是规则 4。
+  5. **分叉子代理：** 子会话只种父会话已完成的回合，重建干净。但子会话和它的标题调用会把进程数推过软上限，上限随即挤掉挂起的父会话。
+  6. **auto-review：** 正确地走一次性路径；但一步里每个并行调用各一次（最多 10 个），这一阵同样会挤掉挂起的主会话。
+  7. **销毁：** `session/disposed` 能到达插件根 ctx 时路径是对的，但这一点没验证；之前靠闲置计时兜底。
+- 必须改一条：重建频率模型，并让 D1 和第 1 期停止条件用它。应改四条：溢出路径以 retain 0 清掉历史、ChatGPT 跨采样相加 usage、上限挤掉自己所服务的会话、P-D1 的设置不对。
+- 没验证：P-C1、P-X 的任何行为；根 ctx 能否收到 `session/disposed`；auto-review 的审查是否真的并发。模拟脚本：`<scratch>/seam-v2/prune_sim.py`。
+
+**v1 问题的复核**
+
+| v1 # | 评审判定 | 评审说明（缩写） | 处置 |
+|---|---|---|---|
+| seam #1 | 部分解决 | 机制对了；频率模型错了：越线时裁剪器改写已投递的结果，只裁剪的重建每 2–12 步一次、都带续跑话；C-resume 本身（多结果、续跑采样里 MCP 已连上）仍待 P-C1 | 改设计：4.2 改为按越线计并给出模拟表；新增 D6；D1 后果重写；P-D1 和停止条件改（见 S1） |
+| seam #6 | 部分解决 | 重试当重建、`maxRetries:2` 与 llm-retry 一致；但 500000 字符的溢出路径其实是 retain 0 的整段摘要，K 行说「多半有提示行」也不对 | 改设计（见 S2） |
+| seam #7 | 部分解决 | 重启重新规划对了；但种子以工具结果结尾再推 user 时模型看到什么，仍待 P-C1(c)，2.5 和 D1 不该写「无」 | 改设计：evidence E1 已实测出这种形状会有 NRR，2.5 改为逐行标注，列入 D3 |
+| seam #8 | 部分解决 | 调用方字段都处理对了，auto-review 的 `readDecision` 也接受推理加一个文本块；但一次性调用计入上限后，软上限的挤掉规则会杀掉它们所服务的主会话 | 改设计（见 S4） |
+| seam #9 | 部分解决 | Claude、agy 修好了；ChatGPT 跨两次采样相加 usage，又把读数抬高约一倍 | 改设计（见 S3） |
+| seam #12 | 部分解决 | 监听写明了；但事件经 `ctx.events.dispatch('emit', [carrier, …])` 发出，根 ctx 能否收到取决于 cordis 的 carrier 过滤，未测 | 保持：仍列在 P-D1，计时和上限兜底；v3 在 P-D1 里写明了 carrier 这一点 |
+
+**新问题**
+
+#### S1（必须改）重建频率只按摘要算
+
+- **位置：** 摘要 #4、#12；4.2 频率段与 A 行；4.3；D1；第 7 节第 1 期停止条件；P-D1。
+- **问题：** 缺省档案下，每次压力越线，裁剪器都把超过 8192 字符的结果原地改写，包括原生已经原样收到的，这就是前缀不符，必须重建。只裁剪时不新增 user 消息，尾部是 `t_N`，每次都是带续跑话的 C-resume。裁剪后读数降掉裁下的量，下一次越线在「裁下的量 ÷ 每步增长」步之后；裁下的比例小于增长时，间隔收敛到 2 步，直到摘要终于发生。摘要本身也比 v2 设想的少。
+- **证据（评审）：** `compaction-basic/src/index.ts:362-367`；`compaction-tool-result-pruner/src/index.ts:139-183`；安装版 `dsh-base/cordis.patch.yml:446-451`、`:435-438`；`runtime-context.ts:58-63,73-76`；模拟 `prune_sim.py`：30 KB 时第 16、28、37、44、50、55、59、62、64、66 步重建，第 70 步唯一一次摘要；50 KB 每 8 步降到每 2 步；10 KB 第 42 步前没有重建。
+- **建议：** 换掉 20–35 步的数；按真实频率重写 D1；P-D1 量 10、30、50 KB 下每 40、100 步的重建次数；考虑「按裁剪器格式预先投递」并交主人决定；重写「每 5 步以内就停」的停止条件。
+- **核对：** 成立。〔读〕`compaction-basic/src/index.ts:343-381`：越线才调 `pruneSession`，再测，低于阈值返回 null；`pruner/index.ts:136-183`：遍历表面上全部 `tool/result`，超限的以 `surfaceOp replace` 原地替换，不区分是否已投递；裁剪器只被 compaction-basic 的 `:321`、`:365` 两处调用；安装版配置 8192/4096/1024、spill-policy 12500 与评审一致；`runtime-context.ts:57-66`：只有替换事件引用了保留快照的 seq 才清空，裁剪的替换引用的是工具结果，不会触发。安装版与克隆版这几个包 `src` 一致（我另做了 `diff -rq`）。〔推断〕我扩展了模拟（`<scratch>/seam-v3/prune_sim3.py`，150 步，三种策略），评审的数字复现了；稳定后每约 47 步一轮，10/20/30/50 KB 分别 5/8/9/12 次重建；摘要总在第 70、117 步。
+- **处置（改设计）：** 4.2 改为「重建频率 = 越线次数」，给出机制、模拟表和稳定后的频率；A 行写明每次约 13 万 token 缓存写入（Claude）或约 19 万 token 不走缓存的输入（ChatGPT）；新增主人决定 D6（原样投递 / 首次裁剪后预先按裁剪器格式投递），并写明预先裁剪的代价：模型第一次看到全文的比例从 73–93% 降到 14–67%，且违反「模型看到的 = DSH 记下的」；建议 D1 接受、D6 原样，D1 不接受时 D6 必须选预先裁剪；4.5 补一条理由（原生留全文会先撑爆窗口）；P-D1 改在 200000 窗口下测 10/30/50 KB 各 150 步并逐次越线对照模拟；停止条件改为「重建多于越线次数 + 头部变化 + 回收」。
+
+#### S2（应改）超大结果的溢出路径会清空历史
+
+- **位置：** 3.1「单个结果超过 500000 字符」；4.2 K；第 7 节真账号验证第 11 项。
+- **问题：** 溢出触发不只是裁剪后重发，还会以 retain 0 把除最后一组平衡调用和结果之外的整段历史摘要掉，哪怕会话远低于阈值；Claude 路由上还多一次一次性摘要。缺省 spill-policy 下结果到不了 50 万字符，场景 11 也没法用普通 DSH 工具驱动。
+- **证据（评审）：** `compaction-basic/src/index.ts:320-326`；`region.ts:118-150`；`index.ts:228-271`、`config.ts:106`；`cordis.patch.yml:435-438`。
+- **核对：** 成立。〔读〕`index.ts:320-326` 的 `context-overflow` 分支：`pruneSession` → `measure` → `selectCompactableRange(…, 0)` → `compactRegion`；`config.ts:106` `maxOverflowRetries ?? 1`；spill-policy README「What the model sees」。另〔推断〕：即使去掉 spill-policy，50 万字符约 12.5 万 token，加上系统提示和工具表，下一个 pre-step 已越过 Claude 阈值 134464，DSH 会先裁剪，桥根本收不到。
+- **处置（改设计）：** 3.1 改写为「安全网，平常走不到」，写明对 spill-policy 的依赖和上面的推断；走到时接受 retain 0 的整段摘要并写进 `describe`（另一选择是报不可重试的错，但那个结果不会从请求里消失，会话会永远卡住，所以不采用）；K 行更正为「retain 0 摘要后重建，尾部多半是运行时上下文 user」；场景 11 改在去掉 spill-policy 的测试档案里跑，600k 只核对 DSH 在请求前已裁剪；安全网只在离线测试第 8 项里走。
+
+#### S3（应改）ChatGPT 跨两次采样相加 usage
+
+- **位置：** 3.2 usage。
+- **问题：** 每次采样的输入都含完整上下文，相加约等于把提示算两遍。DSH 以它为压力基线，会提前裁剪和摘要，在桥上就是多余的重建和不走缓存的整段输入。v1 seam #9 的抬高换了个地方又出现。
+- **证据（评审）：** `token-meter/src/index.ts:57-61,163-176`；`compaction-basic/src/index.ts:343-381`。
+- **核对：** 成立。〔读〕`usageTokens = input + cacheRead + cacheWrite + output`；最近一次调用的 usage 不小于估价时就当基线。Codex 探针报告自己也写过「把 n 加进 n+1 会让基线翻倍」（`bridge-codex-v2.md`）。
+- **处置（改设计）：** 3.2 改为只报最后一次采样的输入、缓存、输出；前一次的输出 token 只记进桥诊断（DSH 没有单独的计费通道）；离线验证第 2 项加 token-meter 断言。
+
+#### S4（应改）进程上限挤掉辅助请求所服务的会话
+
+- **位置：** 6.1 上限行；2.6；4.2 H。
+- **问题：** auto-review 一步最多 10 个一次性调用；分叉或 spawn 子会话各占一个 CLI 加一个标题调用，而父会话挂在委派调用上。两种突发都会超过 8，按 v2 的顺序挤掉的正是它们所服务的会话，结果回来时要 J 类重建加续跑话。v2 也没写主请求遇到硬上限 16 时怎么办。
+- **证据（评审）：** `agent-loop/src/constants.ts:6`；`auto-review/src/index.ts:756-762`（并发是推断）；`subagent-fork-in-process/src/index.ts:66-75`；v2 6.1 原文。
+- **核对：** 成立。〔读〕并行上限 10；auto-review 在 `tools/pre-execute` 里对每个执行各调一次 `classifyRisk`（`:740-762`）；另外读到辅助请求都带它所服务的会话的 `sessionId`（`summarizer.ts:157`，`auto-review/src/index.ts:688`），所以桥能知道一次性调用属于哪个会话。
+- **处置（改设计）：** 6.1 新增「Claude 进程上限」规则：按 `sessionId` 保护有排队或进行中一次性调用的会话；保护挂在委派调用上的会话（工具名表 `delegatingTools`，P-D1 核对 DSH 的实际名字）；保护正在流式的会话；一次性调用不因软上限触发挤掉；硬上限时先挤不受保护的会话，没有可挤的：摘要调用关掉它所服务的会话的原生让出名额，其它一次性调用排队最多 2 分钟后挤掉它所服务的会话，主请求最多等 30 s，再不行以 `SERVER` 失败并带 `providerRetryAfterMs`，不经 selection、不给账号记冷却。**部分不采纳：** 评审建议用 `RATE_LIMIT`；本路由的重试名单里没有 `RATE_LIMIT`（额度类由桥自己换号），DSH 不会重试它，所以用 `SERVER`。两种突发加进 6.4。
+
+#### S5（备注）摘要后的空 system 变成光秃秃的 `[system]` 行
+
+- **问题：** 摘要后 DSH 重写头部，并把中途每条 system 换成空 system；v2 只删空 user，空 system 会被转成没有内容的 `[system]` user 行。
+- **证据（评审）：** `system-prompt/src/index.ts:842-859`；`projection.ts:39-42`；`llm-streaming.md:819`。
+- **核对：** 成立。〔读〕`system-prompt/src/index.ts:842-859` 把非空的中途 system 换成 `content: []`。请求里会不会真带着空 system（`llm-streaming.md:819` 说不产生模型消息）我没核对，P-D1 记录。
+- **处置（改设计）：** 2.3 的 M 删掉没有非空文本的 system 消息，指纹和种子里都不出现。
+
+#### S6（备注）「DSH 拉到 done 后中止，占位认领不了」的理由错了
+
+- **问题：** DSH 记下的中断消息带着这次的 `replayState`，只含文本和推理，nonce 认领会成功；会话仍是 `suspended`，R 里没有结果，规则 4 会重建，结果安全，但账本记下的指纹与 DSH 的内容不符。
+- **证据（评审）：** `agent.ts:484-488,492-509`；`assembler.ts:141-148,164-180`。
+- **核对：** 成立。〔读〕`agent.ts` 中断分支用 `live.interruptedBlocks()` 做内容、`live.replayState` 做 `replayState`；`interruptedBlocks()` 只留文本和推理。
+- **处置（改设计）：** 认领要求 nonce **且**工具调用 id 集合相等（2.3）；6.2 的理由改正；对账表测试加这一例。
+
+#### S7（备注）P-D1 用 `modelPolicies` 压窗口做不到
+
+- **证据（评审）：** `compaction-basic/src/config.ts:26-36`；`index.ts:349-358`。
+- **核对：** 成立。〔读〕策略键只有 `thresholdRatio`、`headroomTokens`、`retainRatio`、`retainTokens`、`summarization*`、`maxTokens`、`compactionRetries`、`maxOverflowRetries`；窗口来自 `ctx.llm.resolveModelInfo` 的 `info.context.contextWindow`。
+- **处置（改设计）：** P-D1 的窗口由测试路由的 `resolveModel` 报；主测用 200000（与 E6 一并），辅测 100000 核对阈值 34464。
+
+## 视角：evidence（对照探针）
+
+**结论：按这一视角，还不能批准，但已没有挡住设计的问题。**
+- v1 的阻塞项 evidence #1 已由真实运行解决：v2 的 9/9 次采样里 `rawResponse/completed` 都先于回答（`bridge-codex-v2.md:29,80-83`），评审自己 420 s 的直连临时 thread 也是如此（`codex-verify.log:4,21-24`）。
+- 大多数〔实测〕都对得上运行，例外有四：环境白名单标「同 v2 探针」，探针其实用黑名单；「种入的 thinking 不进模型输入」在探针里是推断；max_tokens 路径标〔实测 §F3〕，但那次工具在 `message_stop` 之前就答了；ChatGPT「续跑不加话」只在持久 thread 上跑过，3.2 写了，摘要没写。
+- 评审补测 5 次 haiku/low 采样（`bridge-probe-v2/verify/out-{ab,c,c2}.json`）：P-C1(a)(b) 各过一次，两个结果倒序的 C-resume 都用上了，续跑采样还经进程内 MCP 调成了 DSH 工具（MCP 584 ms 已连上，587 ms 才开始采样）；P-C1(c) 发现 v2 漏了的东西：种子以工具结果结尾再推用户消息，没有续跑话，但 CLI 写了一条 DSH 不记的助手行「No response requested.」，而这是最常见的重建形状；第三次意外撞上 `stop_reason:'refusal'`，v2 没映射，CLI 会自己再采样并报 `success`。
+- 对照泄漏复盘：规则 3 满足；规则 1 由有界信箱代替，可以接受；规则 2 在 6.2 草图里有缺口；规则 4 的压力测试直接调桥的迭代器，测不出探针 E 的那种失败。
+- 有几道门槛抓不到它们要抓的东西：P-D1 和场景 7 用缩小的窗口；P-X1 用 inject 回显核对大结果；ChatGPT 启动自检测的是 `rawResponseItem` 回显而不是 `rawResponse/completed`；P-X4 只有 5 次且没有阈值；Claude 证据和真账号验证全是 haiku/low。
+- 第 1 期前需要：公开新的合成行（或种法绕开它）、补上 6.2 的缺口、压力测试走 DSH 真实包装层、校准频率门槛。
+
+**v1 问题的复核**
+
+| v1 # | 评审判定 | 评审说明（缩写） | 处置 |
+|---|---|---|---|
+| evidence #2 | 部分解决 | Claude 解决；ChatGPT 的 P-X1 用 inject 回显核对，可能假通过，实际回答路径也不是 inject；要末尾暗号 | 改设计：P-X1 改为经 `item/tool/call` 的回答交回 60k token 结果、末尾暗号要模型复述，回显不作依据；第 2 期真账号第 11 项同样带暗号 |
+| evidence #3 | 部分解决 | 设计对了，但 3.1 标「v2 探针同样做法」，探针是黑名单（`bridge-claude-v2.mjs:72-77`），白名单从没跑过 | 改标注：改为〔未测〕并写明探针的做法；P-C1、P-C2 用确切白名单跑。〔读〕核对了 `:72-77` 的正则 |
+| evidence #4 | 部分解决 | 文字一次性调用已实测并计入上限；但压力测试没有一次性份额；FIFO 可能死锁；ChatGPT 一次性 thread 没设卸载延迟 | 改设计：6.4 加 10% 一次性调用和三个专项；死锁见 E9；卸载见 E8 |
+| evidence #5 | 部分解决 | 显式迭代器有探针 E 支撑；立即收尾依赖 DSH 每次都 abort（P-D1）；压力测试没走包装层；6.2 有缺口 | 改设计：见 E2、E3 |
+| evidence #6 | 部分解决 | 约 3 MB 只针对零回合 thread；带回合的单 thread 94–106 MB；一次性 thread 没设卸载延迟；浸泡只测零回合 | 改设计：数字加限定；进程级卸载延迟；第 2 期加带回合、完整工具表的浸泡后再定阈值（见 E8、E11） |
+| evidence #9 | 部分解决 | 临时 thread 上 inject 加空 input 在 3.2 已标未测，但摘要第 3 条没写；1.2「种入保真」引的是持久 thread 加 `thread/resume` 的结果，桥不走这条路 | 改标注：摘要第 3 条和 1.2 都写明只在持久 thread 上实测；P-X1 加临时 thread 上的种入保真；P-X1 不成立时改用非临时 thread（仍不 resume），先报主人 |
+| evidence #10 | 部分解决 | 种入证据已广；但「种入的 thinking 不进模型输入」探针里是 [inf]（`bridge-claude-v2.md` B(i)）；全是 haiku/low | 改标注并改设计：1.2、2.3 改为〔推断〕；生产模型见 E10。〔实测〕我读了 `out-ab.json`，结果「A=ALPHA-101 B=gamma C=GAMMA-303」、`resume_reason interrupted_turn` 属实 |
+| evidence #15 | 未解决 | P-X4 只 5 次、没有阈值；5 次分不清 0% 和约 20%，唯一一次就重复了；要么定阈值和样本量，要么现在就定 ChatGPT 带 system/user 尾巴的 continue 改走重建 | 改设计：现在就定 ChatGPT 挂起时不 steer，尾巴里有 system/user 就重建（模型看到的顺序与 DSH 一致）；P-X4 改为 30 次、0 次重复才把 steer 当优化打开，不再是门槛 |
+
+**新问题**
+
+#### E1（必须改）CLI 在工具结果和用户消息之间写「No response requested.」
+
+- **位置：** 2.5 表最后一列（重启、分叉、换模型、切回、带 user 尾巴的中途压缩都写「无」）；4.2 A/F/G/H；4.4；D1/D3；P-C1(c)。
+- **问题：** 最常见的重建形状（S 以工具结果结尾、T 是用户消息）下，CLI 在两者之间写一条 DSH 从不记录的合成助手行。v2 说这些重建什么都不加，桥提示块也就不会出；D1/D3 没列；P-C1(c) 只找续跑话，会通过而漏掉它。
+- **证据（评审）：** `verify/out-c.json`：种子 u1、a1、t1，不设续跑开关，设了暗号，推用户消息；store 追加 NRR、用户消息、回答「SEEN=OTTER-7731」；没有暗号词，所以没注入续跑话。SIGKILL 后和 A3 里也有同一行。模型看得到是推断，直接核对的那次（c2）被分类器挡了。
+- **核对：** 成立。〔实测〕我读了 `out-c.json`：`appended` 依次是 assistant「No response requested.」、user、thinking、「SEEN=OTTER-7731」；`bridge-claude-v2.md` A3 行也写着同一行。
+- **处置（改设计）：** 列入 D3（D1 不接受也躲不开：让用户发一句话正好是这个形状）；2.5 表最后一列改为逐行标「续跑话 / NRR / 无」；4.3 新写一节说明两种原生行；4.4 的桥提示块覆盖 NRR；P-C1(c) 改为逐行比对 CLI 追加的行与种子、用暗号核对 NRR 是否进了模型输入，并试一种可能躲开它的种法（T 的文字和最后的 tool_result 放在同一个 user 行）。
+
+#### E2（必须改）压力测试不走 DSH 的包装层
+
+- **问题：** 设计要防的失败只在包装层后面出现：包装层停在 `await iterator.next()` 上、原生又安静时，外层的 `return()` 进不到桥。按 v2 写法测试会通过，而桥在 DSH 里照样会卡。还缺两类：下一条的中止窗口和一次性调用。
+- **证据（评审）：** `llm/llm/src/index.ts:1111-1136`〔读〕；`bridge-claude-v2.md:135-137`〔实测〕：同形状的包装层后只 `return()` 要等下一个原生事件（2 s），`return()` 加 abort 立即结束。
+- **核对：** 成立。〔读〕`llm/index.ts:1111-1136`：`await iterator.next()` 不与 signal 赛跑，`iterator.return()` 只在 `finally` 且未完成时调。
+- **处置（改设计）：** 6.4 改为经安装版 DSH 的 llm `stream()` 跑，桥作为已注册适配器；直接调迭代器只算单元测试；加「只 return、不 abort、原生沉默」用例并断言在停滞计时加 1 s 内收尾；加「已中止的 signal」「采样完但 finish 没取走」「卡死子进程」用例和 10% 一次性调用；第 1 期离线验证第 3 项同步改。
+
+#### E3（应改）6.2 草图的三个缺口
+
+- **问题：** (a) `return()` 或 abort 落在原生已采样完（`suspended`，finish 还在信箱）而 DSH 还没取 finish 时，草图什么都不做：原生挂着 DSH 不知道的调用，210 MB 进程留到下一请求或 30 分钟回收。(b) 对已中止的 signal 加监听永远不会触发，草图不查 `signal.aborted`。(c) `return()` 无限期等 `interruptAndKill`，卡死的子进程会卡住 DSH 包装层的 `finally`。
+- **核对：** 成立。〔读〕v2 草图第三步只在 `finishYielded` 或 `streaming` 时动作；(b) 是 EventTarget 的标准行为（读，没在这里跑）。
+- **处置（改设计）：** 6.2 改为：进来先查 `signal.aborted`，已中止就不起任何原生工作；除 done 之外的任何结束，无论状态，一律 `killNative`（作废 pending、中断、关闭）；收尾每步有时限（缺省 5 s），子进程超时不退就 SIGKILL 并上报；三种情形都进 6.4。
+
+#### E4（应改）`stop_reason:'refusal'` 没映射
+
+- **问题：** 出现 refusal 时，CLI 写一条 `isMeta`「Your response above was stopped by a safety classifier…」并在同一次运行里再采样，然后写一条不经流式文本块的合成助手「API Error: … can't help with this」，`result` 却是 `success`。按 v2 会把两次采样和模型看得到的 meta 文字并成一步，或者以错误的码 `EMPTY_RESPONSE` 结束。
+- **证据（评审）：** `verify/out-c2.json`：1421 ms 第一次 refusal，2329 ms 第二次 `message_start`，2333 ms 第二次 refusal，`result success`、`num_turns 2`。
+- **核对：** 成立。〔实测〕我读了 `out-c2.json` 的事件和追加行，与评审一致；那次被拒的原因是 `[reasoning_extraction]`（提示要模型逐字复述上一条助手消息）。〔读〕DSH 有 `CONTENT_REFUSED` 码（`llm/llm/src/error.ts`），finish 种类有 `error`（`types.ts:163-169`）。
+- **处置（改设计）：** 3.1 映射表加一行：第一次见到 refusal 就停止转发、中断、`dead`，以 `finish {kind:'error', failure:{code:'CONTENT_REFUSED'}}` 结束，绝不转发 CLI 的重试采样；5.1 Claude 表加一行；离线失败映射测试覆盖。
+
+#### E5（应改）max_tokens 时挂着的调用标了实测
+
+- **问题：** F3 里假工具 1066 ms 就答了，早于 1336 ms 的 `message_stop`。没观察到的有两件：`message_stop` 时调用仍挂着 CLI 怎么做；长时间挂起后续跑是否干净。
+- **核对：** 成立。〔实测〕我读了 `v2-maxtok.json`：`tool-call-arrived` 和 `tool-call-answered` 都在 1066 ms，`message_stop` 在 1336 ms，1344 ms CLI 自己开始下一次采样。
+- **处置（改标注）：** 3.1 那一行改为〔推断〕并写明原因；新增 P-C1(g)：`CLAUDE_CODE_MAX_OUTPUT_TOKENS` 设小，第一个调用在 `message_stop` 后再挂约 10 s，记录回答前 CLI 发了什么。
+
+#### E6（应改）缩小窗口的门槛验证不了频率
+
+- **问题：** P-D1 把窗口压到 100k，阈值 34464、保留尾部 16000，摘要后历史约 2 万，10 KB 结果时按构造约每 5 步越线一次；场景 7 也缩窗口，「5 步以内就停」要么必然触发，要么没有意义。
+- **证据（评审）：** `dsh-step-loop.md:75-78` 和算术。
+- **核对：** 成立（算术）。与 S1、S7 是同一处。
+- **处置（改设计）：** P-D1 主测用 200000、10/30/50 KB 各 150 步并逐次越线记录；场景 7 改为真实窗口、30 KB、80 步；停止条件按越线计。
+
+#### E7（应改）启动自检测错了信号，ChatGPT 没有停滞计时
+
+- **问题：** 自检看的是 inject 的 `rawResponseItem/completed` 回显，设计依赖的是 `rawResponse/completed`，前者通过不代表后者在；万一后者不来，工具步就挂住。停滞计时只写在 Claude 表里。
+- **证据（评审）：** `bridge-codex-v2.md:124` 对照 `:29,80-81`。
+- **核对：** 成立。〔实测〕读了这几行：回显是 `rawResponseItem/completed`；结束信号是每次上游完成才发的 `rawResponse/completed`（schema 注释「Internal-only notification containing the exact usage from one upstream Responses API completion」），零成本证明不了。
+- **处置（改设计）：** 3.2 写明自检只证明 raw 事件开着；加运行时守卫（首个调用后 2 s 没有 `rawResponse/completed` → `UNKNOWN`、`dead`、本进程停跑工具回合、报告主人）和 5 分钟停滞计时；5.1 ChatGPT 表加两行；守卫在真账号验证里触发过是第 2 期停止条件。
+
+#### E8（应改）一次性 thread 不卸载；回收规则会饿死
+
+- **问题：** 一次性 `thread/start` 没设卸载延迟，unsubscribe 后仍加载，推着进程走向 64 的上限；回收又会把进程上所有会话丢回 `none`，各自要一次不走缓存的重建；「没有进行中的回合」才回收，并发时可能永远等不到。
+- **证据（评审）：** `bridge-codex-v2.md:167-172`。
+- **核对：** 成立。〔实测〕读了这几行：默认 unsubscribe 30 s 后 20/20 仍加载；进程级 `-c` 或逐 thread `config` 都能卸载。
+- **处置（改设计）：** 改为进程级 `-c thread_unload_delay_secs=60`，覆盖一次性 thread；回收改为排空：旧进程不再开新 thread，回合各自结束后会话变 `none`，最后一个 thread 卸载后关掉。
+
+#### E9（应改）硬上限下一次性摘要与挂起会话互相等
+
+- **问题：** 摘要在两步之间来，此时主会话挂起并占着名额；挂起和流式的会话占满 16 时，摘要在 FIFO 里等，而那些会话要等 DSH 做完摘要才能往下走。
+- **核对：** 成立（推断，与 S4 同源）。
+- **处置（改设计）：** 与 S4 合并处理：一次性调用到硬上限时先挤不受保护的会话。若全部名额都被受保护的会话占着，仍可能互相等，所以再加两条：摘要一次性调用到硬上限时直接关掉它所服务的那个会话的原生（摘要成功后那个会话本来就要重建，不多花什么）；其它一次性调用排队最多 2 分钟，仍无名额就挤掉它所服务的会话（代价一次 J 类重建）。6.4 加「硬上限被挂起会话占满时来一个摘要」专项。
+
+#### E10（应改）Claude 证据全是 haiku/low
+
+- **问题：** 种入不带 thinking、C-resume、注入的 meta 文字、max_tokens，全在 haiku/low 上观察；生产会用 sonnet、opus 加自适应 thinking，API 对「没有 thinking 块的助手 tool_use」的校验可能因模型而异。
+- **证据（评审）：** `bridge-claude-v2.md:7`；v2 第 7 节「haiku/low」。
+- **核对：** 成立。〔实测〕探针报告第 7 行写着全部 18 次采样都是 haiku。
+- **处置（改设计）：** 新增 P-C1(f)：sonnet、opus 用 DSH 缺省档位各跑一次 C-resume、一次「种子以工具结果结尾 + 用户消息」、一次 31 行种入；真账号第 1、7 项另在生产模型上跑；P-C1(f) 不过是第 1 期停止条件。
+
+#### E11（备注）「每 thread 约 3 MB」需要限定
+
+- **核对：** 成立。〔实测〕`bridge-codex-v2.md` D 节：零回合 1 thread 90 MB，1–4 个短回合后 94–106 MB。
+- **处置（改标注）：** 摘要第 9 条、1.2、6.1 都限定为「零回合空闲 thread」；64 个和 400 MB 标为暂定，第 2 期带回合、完整工具表的浸泡后再定。
+
+#### E12（备注）P-C1(b) 的风险比写的小
+
+- **证据（评审）：** `v2-cresume-auto-*.json` 4/4 次 `system/init` 先报 connected（567–708 ms），2–3 ms 后才 requesting；`verify/out-ab.json` 续跑采样调成了 DSH 工具。
+- **核对：** 成立。〔实测〕我从这 5 个日志里取了时间：init 591/708/567/572/584 ms，requesting 594/710/570/575/587 ms；`out-ab.json` 2099 ms 有工具调用。
+- **处置（改标注）：** 3.1 风险段引用这些证据并说明都是黑名单环境、haiku、次数少；P-C1(b) 保留，白名单环境下重复 5 次。
+
+#### E13（备注）模型会读账号邮箱提醒并就此推理
+
+- **核对：** 成立。〔实测〕`out-ab.json` 的思考里有「the user email note is just a reminder that doesn't ask for any action」，`v2-cresume-auto-unsigned.json` 里有「The email reminder is just context」。
+- **处置（改设计）：** D3 明写「模型会读到并就此推理」。
+
+## 修订者的小结
+
+- **没有整条驳回的意见。** 部分不采纳一处：S4 建议硬上限时以 `RATE_LIMIT` 失败，改用 `SERVER`，理由是 `RATE_LIMIT` 不在本路由的重试名单里。
+- **两条评审之间的建议有冲突，已合并：** S4 说一次性调用只排队、不触发挤掉；E9 说一次性调用入场时要挤掉别的会话。v3 的做法是：软上限时不挤；硬上限时先挤不受保护的会话；摘要调用直接让它所服务的会话让出名额；其它一次性调用排队有上限，到点后同样让它所服务的会话让出名额。
+- **新增主人决定 D6**（大结果按原样投递还是预先裁剪），因为 S1 改变了 D1 的分量。
+- **仍挡在第 1 期前的，** 都是第 0 步要跑的探针和主人的决定，见 v3 第 7 节「第 1 期开工的条件」和第 10 节。
