@@ -296,7 +296,7 @@ test('会话管理器：状态走向、面板看到的样子里没有驱动与�
   const one = controlled()
   let update = () => {}
   const started = manager.start({ provider: 'claude', method: 'oauth', accountId: null, key: 'claude:new', start: (u) => { update = u; return one.driver }, complete: async (result) => ({ accountId: 'acc1', inventory: { secretFree: true, got: result.secret } }) })
-  assert.deepEqual(Object.keys(started).sort(), ['accountId', 'expiresAt', 'id', 'inventory', 'message', 'method', 'needsCode', 'provider', 'state'])
+  assert.deepEqual(Object.keys(started).sort(), ['acceptsCallback', 'accountId', 'expiresAt', 'id', 'inventory', 'message', 'method', 'needsCode', 'provider', 'state'])
   assert.equal(started.state, 'starting')
   await tick()
   update({ state: 'pending', url: 'https://claude.ai/x', needsCode: true })

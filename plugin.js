@@ -6,6 +6,7 @@
 // 依赖全部写成可选：没有 connection 的 profile（headless / sdk / acp）里只是不挂 HTTP 路由，
 // 进程内服务 ctx.forgeSubscription 照常提供；必需依赖缺失会让插件永远停在 PENDING。
 // DSH 的模型服务（llm）在时，再登记原生接入的 Grok 路由 forge-grok，随插件一起卸载。
+// DSH 的 DeepSeek 账号服务（deepseekAccount）同样是可选的：每次用时 ctx.get 现取，不在（headless）就没有那一行。
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,6 +16,7 @@ import { registerAssets, registerRoutes } from './host/routes.js'
 import { KEY_PROVIDERS } from './providers/key/index.js'
 import { createRuntimeProviders } from './providers/runtime/index.js'
 import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/index.js'
+import { DSH_ACCOUNT_CREDENTIAL_KEY, accountClientMetadata, dshVersionFrom } from './providers/deepseek-account/index.js'
 import { openState, resolveStateDir } from './store/state.js'
 
 export const name = 'forge-subscription'
@@ -47,6 +49,10 @@ export function apply(ctx, rawConfig) {
     ctx.emit('llm/models-updated', GROK_ROUTE)
   }
 
+  // 读 DeepSeek 账号余额时交给 DSH 的 client 参数：版本号用正在运行的 DSH 自己的（和它的网页发的一样）。
+  const version = packageVersion()
+  const dshVersion = dshVersionFrom(process.argv[1])
+
   /** 服务就绪前的调用一律等它；打开状态失败时每次调用都如实失败，不假装有数据。 */
   const stateDir = resolveStateDir({ stateDir: config.stateDir })
   const ready = openState({ stateDir }).then((state) => {
@@ -65,10 +71,13 @@ export function apply(ctx, rawConfig) {
         return typeof subprocess?.spawnTerminal === 'function' ? (spec) => subprocess.spawnTerminal(spec) : undefined
       },
       llm: () => ctx.get('llm'),
+      // DSH 自己登录的 DeepSeek 账号：只用它的 getState / getProfile / getBalance，不发起、不退出登录。
+      deepseekAccount: () => ctx.get('deepseekAccount'),
+      deepseekAccountClient: () => accountClientMetadata({ dshVersion, pluginVersion: version }),
       fetch: (...args) => globalThis.fetch(...args),
       logger,
       config,
-      version: packageVersion(),
+      version,
       onAccountsChanged,
     })
   })
@@ -93,6 +102,13 @@ export function apply(ctx, rawConfig) {
   })
 
   ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')
+
+  // DSH 的 DeepSeek 账号登录变了（登录、退出、被平台拒绝）：丢掉旧读数，下一次读盘点重新读。
+  // 只当作「去重新看一眼」的信号；没有账号服务的 profile 里这两个事件只是不会来。
+  const dshAccountChanged = () => { ready.then((service) => service.deepseekAccountChanged(), () => {}) }
+  ctx.on('credentials/record-updated', (/** @type {unknown} */ key) => { if (key === DSH_ACCOUNT_CREDENTIAL_KEY) dshAccountChanged() })
+  ctx.on('deepseek-account/signed-out', dshAccountChanged)
+
   ctx.provide('forgeSubscription', api)
   ctx.inject(['connection'], (scoped) => { registerRoutes(scoped, api); registerAssets(scoped, fileURLToPath(new URL('./client/assets/', import.meta.url))) })
   ctx.inject(['llm'], (scoped) => {

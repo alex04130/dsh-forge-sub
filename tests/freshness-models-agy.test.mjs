@@ -75,6 +75,37 @@ test('touch：过期才拉，同账号同时只有一次拉取，失败后进入
   assert.equal(freshness.lastError(stale), null)
 })
 
+test('失败冷却的两个例外：原因不在账号本身（retryNow）不进冷却；forget 忘掉旧的冷却', async () => {
+  const now = NOW
+  let fails = /** @type {any} */ (null)
+  let calls = 0
+  const freshness = createQuotaFreshness({ now: () => now, fetchQuota: async () => { calls += 1; if (fails !== null) throw fails } })
+  const reading = { provider: 'deepseek', accountId: 'acc', fetchedAt: null, windows: [] }
+  const drain = () => new Promise((resolve) => setTimeout(resolve, 5))
+  // 读到一半账号变了：不进冷却，下一次 touch 照常拉。
+  fails = Object.assign(new Error('changed'), { code: 'QUOTA_REFRESH_FAILED', retryNow: true })
+  freshness.touch(reading)
+  await drain()
+  assert.equal(freshness.lastError(reading), null)
+  freshness.touch(reading)
+  await drain()
+  assert.equal(calls, 2)
+  // 普通失败进冷却；forget 之后下一次 touch 又去拉。
+  fails = Object.assign(new Error('down'), { code: 'QUOTA_UPSTREAM_ERROR' })
+  freshness.touch(reading)
+  await drain()
+  freshness.touch(reading)
+  await drain()
+  assert.equal(calls, 3)
+  assert.equal(freshness.lastError(reading).code, 'QUOTA_UPSTREAM_ERROR')
+  freshness.forget(reading)
+  assert.equal(freshness.lastError(reading), null)
+  fails = null
+  freshness.touch(reading)
+  await drain()
+  assert.equal(calls, 4)
+})
+
 test('forceFresh：不能按需拉的供应商被如实列进 skipped，而不是当成刷新成功', async () => {
   const fetched = []
   const freshness = createQuotaFreshness({

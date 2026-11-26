@@ -11,6 +11,8 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 const iso = (ms) => new Date(ms).toISOString()
+/** 宿主汇总余额时的币种先后（core/inventory.js 的 CURRENCIES）。 */
+const CURRENCY_ORDER = ['CNY', 'USD']
 const RESET_5H = iso(BASE + 2 * HOUR)
 const RESET_WEEK = iso(BASE + 3 * DAY)
 const RESET_MONTH = iso(BASE + 12 * DAY)
@@ -82,7 +84,8 @@ export function aggregate(accounts, now = BASE) {
   const tightest = windows.reduce((best, window) => (best === null || window.remainingPercent < best.remainingPercent ? window : best), null)
   return {
     windows,
-    balances: [...totals].map(([unit, amount]) => ({ unit, amount })),
+    // 和宿主一样（core/inventory 的 CURRENCIES）：人民币在前、美元在后。面板自己再按原型把金额最大的正数排到第一。
+    balances: [...totals].sort(([a], [b]) => CURRENCY_ORDER.indexOf(a) - CURRENCY_ORDER.indexOf(b)).map(([unit, amount]) => ({ unit, amount })),
     tightest: tightest === null ? null : { kind: tightest.kind, scope: tightest.scope, remainingPercent: tightest.remainingPercent },
     totalCount: accounts.length,
     availableCount: enabled.filter((entry) => entry.state === 'available' && entry.cooldownUntil === null).length,
@@ -93,14 +96,15 @@ export function aggregate(accounts, now = BASE) {
 const NAMES = { claude: 'Claude', chatgpt: 'ChatGPT', agy: 'Antigravity', opencode: 'OpenCode', kimi: 'Kimi', grok: 'Grok', deepseek: 'DeepSeek' }
 const KINDS = { claude: 'runtime', chatgpt: 'runtime', agy: 'runtime', opencode: 'key', kimi: 'key', grok: 'key', deepseek: 'key' }
 const MASCOTS = { claude: 'xiaoke', chatgpt: 'gpt', agy: 'gemini', opencode: null, kimi: 'kimi', grok: 'grok', deepseek: 'whale' }
+/** 各家的登录方式：契约 §1 的 { id, label, kind, experimental? }（照 host/service.js 与 providers/runtime/index.js 现在交出的样子）。 */
 export const LOGIN = {
-  claude: { methods: [{ id: 'oauth', label: '登录' }, { id: 'token', label: '长期 token' }], canAdd: true },
-  chatgpt: { methods: [{ id: 'device', label: '设备码' }, { id: 'browser', label: '浏览器' }], canAdd: true },
-  agy: { methods: [{ id: 'oauth', label: '登录' }], canAdd: true },
-  opencode: { methods: [{ id: 'api-key', label: 'API key' }], canAdd: true },
-  kimi: { methods: [{ id: 'api-key', label: 'API key' }, { id: 'device', label: 'OAuth（实验性）' }], canAdd: true },
-  grok: { methods: [{ id: 'device', label: '登录' }, { id: 'api-key', label: 'API key' }], canAdd: true },
-  deepseek: { methods: [{ id: 'api-key', label: 'API key' }], canAdd: true },
+  claude: { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }, { id: 'token', label: '长期 token', kind: 'token' }], canAdd: true },
+  chatgpt: { methods: [{ id: 'browser', label: '浏览器', kind: 'oauth' }, { id: 'device', label: '设备码', kind: 'device' }], canAdd: true },
+  agy: { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }], canAdd: true },
+  opencode: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
+  kimi: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }, { id: 'device', label: 'OAuth（实验性）', kind: 'device', experimental: true }], canAdd: true },
+  grok: { methods: [{ id: 'device', label: '登录', kind: 'device' }, { id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
+  deepseek: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
 }
 
 /** 一家供应商；state / reason 按宿主的规则从账号推出来，除非夹具另外指定。 */
@@ -206,10 +210,10 @@ export function full() {
 /**
  * states() —— 主页上容易被画成「正常」或「空白」的几种状态（照 core/inventory.js 归一出来的样子手写）：
  *   claude   账号全停用（主页写「已停用」，不写「查不到」）
- *   chatgpt  一个账号「上次读数显示已用尽，但读数已过期」（stale-exhausted，状态 unknown）：它的 0% 不许标红；
- *            5h 这条汇总只由它撑着，汇总卡上同样不标红
- *   agy      状态可用，但读数都过了重置时刻（宿主的汇总里不计）：主页写「待刷新」并标旧读数，大卡不空着
- *   kimi     要重新登录，却还留着一份旧的正读数：主页标出「旧读数」和「要重新登录」，不能和正常的一样
+ *   chatgpt  一个账号「上次读数显示已用尽，但读数已过期」（stale-exhausted，状态 unknown，一天前的读数）：
+ *            0% 一律红（owner-decisions 2026-11-26 第二轮：过期的 0% 也是红色）；5h 这条汇总只由它撑着，汇总卡上同样是红的
+ *   agy      状态可用，但读数都过了重置时刻（宿主的汇总里不计）：主页写「待刷新」并标出读数多旧，大卡不空着
+ *   kimi     要重新登录，却还留着一份旧的正读数：主页标出读数多旧和红字「Kimi · 重新登录」，不能和正常的一样
  *   grok     宿主没认出来的窗口种类（kind 为 unknown，原名在 scope）：主页、气泡、详情页都写「其他窗口」
  *   opencode 按模型的冷却（只有 cooldowns[]，没有账号级的 cooldownUntil）：到点后「清除冷却」收起
  *   deepseek 余额为零（气泡里变淡）
@@ -360,4 +364,72 @@ export function edge() {
       }),
     ]),
   ])
+}
+
+// ── DSH 自己登录的 DeepSeek 账号（契约 §1「DSH 自己登录的 DeepSeek 账号（origin: "dsh"）」） ──
+
+/** 宿主给这一行的固定 accountId（accountIdFor('deepseek', 'dsh-account:deepseek-account-platform/default')）。 */
+export const DSH_ACCOUNT_ID = '7048b184f128'
+export const DSH_REASONS = {
+  balance: 'DSH 没有从 DeepSeek 平台读到余额',
+  noReading: '还没有读到过额度',
+}
+/** 平台打码后的联系方式（假的）：原样显示。 */
+export const DSH_CONTACT = '138****5678'
+
+/** 这一行的常见样子：调研里那份真实读数的形状（美元有充值和赠金；人民币是负数，只有充值那一部分）。 */
+export function dshAccount(fields = {}) {
+  return account(DSH_ACCOUNT_ID, 'DeepSeek 账号', {
+    email: DSH_CONTACT, origin: 'dsh', auth: 'dsh',
+    // 键的先后和宿主（walletBalances）一样：人民币在前。
+    balances: { CNY: { total: -0.04422524, toppedUp: -0.04422524 }, USD: { total: 3.41191642, toppedUp: 3.41191642, granted: 0 } },
+    actions: ['refresh'],
+    ...fields,
+  })
+}
+
+/**
+ * dsh(variant) —— full() 的盘点，DeepSeek 一栏最前面多了 DSH 自己登录的 DeepSeek 账号（API key 账号照旧在后面）：
+ *   contact    带平台打码后的手机号，余额读到了（含负数）
+ *   noContact  资料读不到：没有 email 这个字段，只写名字
+ *   failed     余额读不到：行照常在，原因是 DSH 的原话，没有余额
+ *   pending    DSH 重启后还没读过（no-reading）：宿主读盘点时会在后台读，面板过几秒再取
+ *   absent     DSH 没登录 DeepSeek 账号：没有这一行，也没有任何「去登录」
+ *   only       只有这一行、没有 API key：主页的余额全来自它（人民币是负数）
+ */
+export function dsh(variant) {
+  const base = full()
+  const keyAccount = base.providers.find((entry) => entry.id === 'deepseek').accounts[0]
+  const unread = { state: 'unknown', balances: null, quotaSource: 'unavailable', ageMs: null }
+  const rows = {
+    contact: () => dshAccount(),
+    noContact: () => { const row = dshAccount(); delete row.email; return row },
+    failed: () => dshAccount({ ...unread, quotaError: DSH_REASONS.balance, quotaErrorCode: 'QUOTA_REFRESH_FAILED' }),
+    pending: () => dshAccount({ ...unread, quotaError: DSH_REASONS.noReading, quotaErrorCode: 'no-reading' }),
+    absent: () => null,
+    only: () => dshAccount(),
+  }
+  const row = rows[variant]()
+  const accounts = row === null ? [keyAccount] : variant === 'only' ? [row] : [row, keyAccount]
+  return inventory(base.providers.map((entry) => (entry.id !== 'deepseek' ? entry : provider('deepseek', accounts))))
+}
+
+/** methods3() —— full() 的盘点，Grok 列了三种方式（设备码、OAuth、API key）：工具条上三个按钮，各开各的。 */
+export function methods3() {
+  const base = full()
+  const login = { methods: [{ id: 'device', label: '登录', kind: 'device' }, { id: 'oauth', label: '浏览器', kind: 'oauth' }, { id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true }
+  return inventory(base.providers.map((entry) => (entry.id !== 'grok' ? entry : provider('grok', entry.accounts, { login }))))
+}
+
+/**
+ * staleZero() —— full() 的盘点，Grok 只有一个账号，读数是一分钟前的、本周剩余 0%（宿主标成 stale-exhausted，状态 unknown）。
+ * 0% 一律红：主页的条和数字、汇总卡、详情页、气泡都是红的；提醒只写「1 分钟前」。
+ */
+export function staleZero() {
+  const base = full()
+  const old = account('grok-old', 'Grok', {
+    email: 'personal@example.com', auth: 'device', state: 'unknown', quotaSource: 'stale', ageMs: 61_000,
+    quotaError: STATE_REASONS.staleExhausted, quotaErrorCode: 'stale-exhausted', windows: [win('weekly', 0)],
+  })
+  return inventory(base.providers.map((entry) => (entry.id !== 'grok' ? entry : provider('grok', [old]))))
 }

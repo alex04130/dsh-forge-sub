@@ -1,8 +1,10 @@
 // host/login：登录会话。一次登录 = 一个会话：宿主调起官方工具的登录流程（驱动在 providers/runtime/login.js），
 // 面板轮询会话状态、贴回代码、取消。会话只活在内存里——登录中途 DSH 重启，就重新发起。
 //
-// 状态：starting →（拿到链接）pending →（贴回代码）verifying → authorized | failed
+// 状态：starting →（拿到链接）pending →（贴回代码或回调地址）verifying → authorized | failed
 //       任何未结束的状态都可以 → cancelled | expired。结束后保留一段时间供面板读取结果，然后丢弃。
+//       贴回的回调地址没被官方进程收下时，回到 pending 并带一句原因（可以再贴）。
+// 贴回的代码与回调地址都只经过这里交给驱动：不存进会话、不进视图、不进错误信息。
 import { randomBytes } from 'node:crypto'
 import { ERROR_CODES, ServiceError } from '../core/errors.js'
 import { cleanCode } from '../providers/runtime/login.js'
@@ -19,7 +21,7 @@ const ENDED = new Set(['authorized', 'failed', 'cancelled', 'expired'])
  * @typedef {{
  *   id: string, provider: string, method: string, accountId: string | null, key: string,
  *   state: 'starting' | 'pending' | 'verifying' | 'authorized' | 'failed' | 'cancelled' | 'expired',
- *   url: string | null, userCode: string | null, needsCode: boolean, message: string | null,
+ *   url: string | null, userCode: string | null, needsCode: boolean, acceptsCallback: boolean, message: string | null,
  *   expiresAt: number, endedAt: number | null, inventory: unknown,
  *   driver: LoginDriver | null, timer: ReturnType<typeof setTimeout> | null,
  * }} LoginSession
@@ -59,6 +61,7 @@ export function createLoginManager(options = {}) {
     ...(session.url === null ? {} : { url: session.url }),
     ...(session.userCode === null ? {} : { userCode: session.userCode }),
     needsCode: session.needsCode && !ENDED.has(session.state),
+    acceptsCallback: session.acceptsCallback && !ENDED.has(session.state),
     message: session.message,
     expiresAt: new Date(session.expiresAt).toISOString(),
     inventory: session.state === 'authorized' ? session.inventory : null,
@@ -98,7 +101,7 @@ export function createLoginManager(options = {}) {
     const session = {
       id: 'lg_' + randomBytes(6).toString('hex'),
       provider: spec.provider, method: spec.method, accountId: spec.accountId, key: spec.key,
-      state: 'starting', url: null, userCode: null, needsCode: false, message: null,
+      state: 'starting', url: null, userCode: null, needsCode: false, acceptsCallback: false, message: null,
       expiresAt: now() + ttlMs, endedAt: null, inventory: null, driver: null, timer: null,
     }
     sessions.set(session.id, session)
@@ -108,6 +111,7 @@ export function createLoginManager(options = {}) {
       if (patch.url !== undefined) session.url = patch.url
       if (patch.userCode !== undefined) session.userCode = patch.userCode
       if (patch.needsCode !== undefined) session.needsCode = patch.needsCode
+      if (patch.acceptsCallback !== undefined) session.acceptsCallback = patch.acceptsCallback
       if (patch.message !== undefined) session.message = patch.message
       if (patch.state !== undefined) session.state = patch.state
     }
@@ -166,6 +170,22 @@ export function createLoginManager(options = {}) {
     return view(session)
   }
 
+  /**
+   * 贴回浏览器最后停在的本机回调地址（浏览器方式、回调落在 DSH 这台机器的回环端口上时）。
+   * 驱动校验它对不对得上这次登录的回调地址，对得上就交给官方登录进程；成败等官方进程自己的完成通知。
+   * 地址里有授权码：只交给驱动，不存、不回显，拒绝的原因里也不带它的任何部分。
+   * @param {unknown} id @param {unknown} callbackUrl
+   */
+  function relay(id, callbackUrl) {
+    const session = requireSession(id)
+    if (ENDED.has(session.state)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这次登录已经结束')
+    if (!session.acceptsCallback || typeof session.driver?.relay !== 'function') throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这次登录不接受贴回地址')
+    if (session.state !== 'pending') throw new ServiceError(ERROR_CODES.BAD_REQUEST, session.state === 'verifying' ? '上一次贴回的地址还在等官方登录进程的结果' : '登录链接还没准备好')
+    const answer = session.driver.relay(callbackUrl)
+    if (answer?.ok !== true) throw new ServiceError(ERROR_CODES.BAD_REQUEST, typeof answer?.message === 'string' && answer.message !== '' ? answer.message : '贴回的不是这次登录的回调地址')
+    return view(session)
+  }
+
   /** @param {unknown} id */
   function cancel(id) {
     const session = requireSession(id)
@@ -185,5 +205,5 @@ export function createLoginManager(options = {}) {
     }
   }
 
-  return { start, status, submit, cancel, close, active: () => [...sessions.values()].filter((session) => !ENDED.has(session.state)).map(view) }
+  return { start, status, submit, relay, cancel, close, active: () => [...sessions.values()].filter((session) => !ENDED.has(session.state)).map(view) }
 }

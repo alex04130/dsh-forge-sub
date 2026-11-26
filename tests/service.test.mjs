@@ -224,7 +224,7 @@ test('面板登录：新增账号走官方流程，成功后登记账号、读�
   const h = await harness(t, { runtime: { claude: { id: 'claude', kind: 'runtime', capabilities: { quota: 'live' }, discoverSlots: async () => ['default'], loginCommand: () => ({ command: 'claude auth login', note: 'n' }), login: fake.login, quota: async (slot) => { h.calls.push('claude:quota:' + slot); return quota } } } })
   const first = await h.api.inventory()
   // 没有宿主终端时，不提供长期 token 这种方式。
-  assert.deepEqual(byId(first, 'claude').login, { methods: [{ id: 'oauth', label: '登录' }], canAdd: true })
+  assert.deepEqual(byId(first, 'claude').login, { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }], canAdd: true })
   assert.ok(byId(first, 'claude').accounts[0].actions.includes('relogin'))
 
   const started = await h.api.loginStart({ provider: 'claude' })
@@ -374,7 +374,7 @@ test('API key：面板里填的 key 进 DSH 凭据库并读一次确认；被拒
   delete h.secrets.KIMI_CODING_API_KEY
   delete h.secrets.DEEPSEEK_API_KEY
   const before = await h.api.inventory()
-  assert.deepEqual(byId(before, 'kimi').login, { methods: [{ id: 'api-key', label: 'API key' }], canAdd: true })
+  assert.deepEqual(byId(before, 'kimi').login, { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true })
   assert.equal(byId(before, 'kimi').accounts.length, 0)
 
   const added = await h.api.credentialsSet({ provider: 'kimi', value: '  sk-kimi-new-key  ' })

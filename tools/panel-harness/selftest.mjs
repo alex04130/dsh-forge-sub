@@ -21,16 +21,16 @@ const MUTATIONS = [
   },
   {
     name: 'null-as-zero-detail', rule: '读不到不等于剩余 0%（详情页）', expect: '读不到的额度写了数字',
-    from: "const known = isNum(value)\n      const tone = muted && known ? 'unknown' : detailTone(value)", to: "value = isNum(value) ? value : 0\n      const known = true\n      const tone = detailTone(value)",
+    from: "const known = isNum(value)\n      const tone = detailTone(value)", to: "value = isNum(value) ? value : 0\n      const known = true\n      const tone = detailTone(value)",
   },
   {
     name: 'unlisted-action', rule: '只画盘点列出的账号动作', expect: '盘点列的是',
     from: "const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)))", to: "const actions = ACTION_ORDER.filter((id) => id !== 'unpin' && id !== 'enable')",
   },
   {
-    name: 'unlisted-login-method', rule: '弹窗里只给盘点列出的登录方式', expect: '弹窗里的登录方式是',
-    from: 'openDialog({ provider, title, choices: methods },',
-    to: "openDialog({ provider, title, choices: [...methods, { id: 'bogus', label: 'X' }] },",
+    name: 'unlisted-login-method', rule: '工具条上只给盘点列出的登录方式', expect: '工具条上应有',
+    from: 'methods.map((method, index) => h(\'button\', {',
+    to: "[...methods, { id: 'bogus', kind: 'oauth' }].map((method, index) => h('button', {",
   },
   {
     name: 'linear-animation', rule: '动画一律非线性', expect: 'linear',
@@ -66,7 +66,7 @@ const MUTATIONS = [
   },
   {
     name: 'code-left-in-field', rule: '贴回的代码提交后清空', expect: '不该还留着贴进来的内容',
-    from: "if (code === '' || state.sending) return\n        input.value = ''", to: "if (code === '' || state.sending) return",
+    from: "if (value === '' || sending) return\n        element.value = ''", to: "if (value === '' || sending) return",
   },
   {
     name: 'key-left-in-field', rule: 'key 提交后清空', expect: '不该还留着贴进来的内容',
@@ -313,7 +313,7 @@ const MUTATIONS = [
   },
   {
     name: 'bubble-aggregate-missing', rule: '气泡上半是这一家的汇总', expect: '汇总画了 0 条',
-    from: "        summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now, muted: unconfirmedAggregate(provider, window, now) })),\n        blank && reason === null", to: '        blank && reason === null',
+    from: "        summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now })),\n        blank && reason === null", to: '        blank && reason === null',
   },
   {
     name: 'bubble-account-rows-missing', rule: '展开后是每个账号自己的额度', expect: '画了 0 条窗口',
@@ -329,11 +329,11 @@ const MUTATIONS = [
   },
   {
     name: 'bubble-null-as-zero', rule: '读不到不等于剩余 0%（气泡里的账号窗口）', expect: '账号 gpt-null 第 1 条：读不到的窗口写了数字',
-    from: "            const value = remainingOf(window)\n            const tone = unconfirmedWindow", to: "            const value = remainingOf(window) === null ? 0 : remainingOf(window)\n            const tone = unconfirmedWindow",
+    from: "            const value = remainingOf(window)\n            const tone = toneOf(value)", to: "            const value = remainingOf(window) === null ? 0 : remainingOf(window)\n            const tone = toneOf(value)",
   },
   {
-    name: 'bubble-summary-null-as-zero', rule: '读不到不等于剩余 0%（气泡里的汇总）', expect: '气泡 whale 汇总第 3 条：读不到的额度写了数字',
-    from: "value: window.remainingPercent, reset: window.resetsAt, now, muted: unconfirmedAggregate(provider, window, now) })),\n        blank && reason === null", to: "value: isNum(window.remainingPercent) ? window.remainingPercent : 0, reset: window.resetsAt, now, muted: unconfirmedAggregate(provider, window, now) })),\n        blank && reason === null",
+    name: 'bubble-summary-null-as-zero', rule: '读不到不等于剩余 0%（气泡里的汇总）', expect: '气泡 whale 汇总第 3 条（opencode）：读不到的额度写了数字',
+    from: "value: window.remainingPercent, reset: window.resetsAt, now })),\n        blank && reason === null", to: "value: isNum(window.remainingPercent) ? window.remainingPercent : 0, reset: window.resetsAt, now })),\n        blank && reason === null",
   },
   {
     name: 'bubble-title-null-as-zero', rule: '读不到不等于 0%（气泡里账号标题行）', expect: '标题行写了',
@@ -425,16 +425,145 @@ const MUTATIONS = [
     from: 'const settle = (error) => setAccount(key, error === \'\' ? null : { ...target, pending: null, error, unseen: !mounted.has(key) })', to: 'const settle = (error) => setAccount(key, error === \'\' || !mounted.has(key) ? null : { ...target, pending: null, error, unseen: false })',
   },
   {
-    name: 'stale-looks-fresh', rule: '旧读数、要重新登录在主页上标出来', expect: '旧读数 / 要重新登录的提醒画了',
-    from: 'flagsOf(t, provider).map((flag, index) => h(\'span\', { className: \'p-summary-sub\', \'data-tone\': \'warn\', key: \'flag\' + index }, flag)),', to: 'null,',
+    name: 'stale-looks-fresh', rule: '读数旧了、要重新登录在主页上标出来', expect: '读数旧了的提醒画了',
+    from: 'flagsOf(t, provider).map((flag, index) => h(\'span\', { className: \'p-summary-sub\', \'data-tone\': flag.tone, key: \'flag\' + index }, flag.text)),', to: 'null,',
   },
   {
-    name: 'bubble-stale-unbadged', rule: '气泡里旧读数带徽章', expect: '枚警示徽章',
-    from: '          account.quotaSource === \'stale\' ? h(\'span\', { className: \'sbh-badge warn\' }, isNum(account.ageMs) ? t(\'badge.stale\', { age: ago(t, account.ageMs) }) : t(\'badge.staleUnknown\')) : null,\n          h(\'span\', { className: \'p-bubble-account-metrics\' }', to: '          h(\'span\', { className: \'p-bubble-account-metrics\' }',
+    name: 'bubble-stale-unbadged', rule: '气泡里读数旧了带徽章', expect: '枚警示徽章',
+    from: '          account.quotaSource === \'stale\' ? h(\'span\', { className: \'sbh-badge warn\' }, isNum(account.ageMs) ? ago(t, account.ageMs) : t(\'badge.staleUnknown\')) : null,\n          h(\'span\', { className: \'p-bubble-account-metrics\' }', to: '          h(\'span\', { className: \'p-bubble-account-metrics\' }',
+  },
+  // ── 0% 一律红（owner-decisions 2026-11-26 第二轮）：把以前「过期的 0% 画灰」的做法各放回一处 ──
+  {
+    name: 'stale-zero-grey-main', rule: '主页的 0% 一律红', expect: '色调应为 danger',
+    from: '      const value = isNum(row.remainingPercent) ? row.remainingPercent : null\n      const tone = toneOf(value)', to: '      const value = isNum(row.remainingPercent) ? row.remainingPercent : null\n      const tone = value === 0 ? \'unknown\' : toneOf(value)',
   },
   {
-    name: 'unconfirmed-as-danger', rule: '没法确认的用尽不标红', expect: '色调应为 unknown',
-    from: 'const unconfirmed = (account) => account.state !== \'blocked\' && account.quotaErrorCode === \'stale-exhausted\'', to: 'const unconfirmed = () => false',
+    name: 'stale-zero-grey-detail', rule: '详情页与气泡上半的 0% 一律红', expect: '色调应为 danger',
+    from: '      const known = isNum(value)\n      const tone = detailTone(value)', to: '      const known = isNum(value)\n      const tone = value === 0 ? \'unknown\' : detailTone(value)',
+  },
+  {
+    name: 'stale-zero-grey-summary', rule: '汇总卡的 0% 一律红', expect: '色调应为 danger，实际 unknown',
+    from: '        tone = toneOf(head.remainingPercent)', to: '        tone = head.remainingPercent === 0 ? \'unknown\' : toneOf(head.remainingPercent)',
+  },
+  {
+    name: 'stale-zero-grey-bubble', rule: '气泡里账号窗口的 0% 一律红', expect: '色调应为 danger',
+    from: '            const value = remainingOf(window)\n            const tone = toneOf(value)', to: '            const value = remainingOf(window)\n            const tone = value === 0 ? \'unknown\' : toneOf(value)',
+  },
+  {
+    name: 'grey-fill-css', rule: '样式表里没有灰色的填充', expect: '条的填充有一条灰色的规则',
+    from: '          \'.fsub-root .p-track i[data-tone=danger]{background:var(--p-danger)}\',\n', to: '          \'.fsub-root .p-track i[data-tone=danger]{background:var(--p-danger)}\',\n          \'.fsub-root .p-track i[data-tone=unknown]{background:var(--dsw-alias-label-tertiary)}\',\n',
+  },
+  {
+    name: 'zero-fill-not-red', rule: '用尽的条真是红的', expect: '用尽 / 偏低的条不是红色',
+    from: '          \'.fsub-root .p-track i[data-tone=danger]{background:var(--p-danger)}\',\n', to: '',
+  },
+  // ── 一种登录方式一个按钮 ──
+  {
+    name: 'single-login-button', rule: '一种方式一个按钮', expect: '工具条上应有',
+    from: 'methods.map((method, index) => h(\'button\', {', to: 'methods.slice(0, 1).map((method, index) => h(\'button\', {',
+  },
+  {
+    name: 'all-buttons-primary', rule: '只有第一个是主按钮', expect: '只有第一个登录按钮是主按钮',
+    from: 'className: \'sbh-btn\' + (index === 0 ? \' p-action-primary\' : \'\'),', to: 'className: \'sbh-btn p-action-primary\',',
+  },
+  {
+    name: 'button-label-from-host', rule: '按钮按种类称呼（不用宿主的 label）', expect: '登录按钮应按种类写',
+    from: 'const label = kind === null ? text(method.label) || method.id : t(\'login.kind.\' + kind)', to: 'const label = text(method.label) || method.id',
+  },
+  {
+    name: 'experimental-unmarked', rule: '实验性的方式标出来', expect: '是实验性的，没有标出来',
+    from: 'return method.experimental === true ? t(\'login.experimental\', { label }) : label', to: 'return label',
+  },
+  {
+    name: 'new-login-wording', rule: '「新登录」不再出现', expect: '用户改掉了的说法',
+    from: "'login.kind.oauth': 'OAuth 登录',", to: "'login.kind.oauth': '新登录',",
+  },
+  {
+    name: 'method-switch-back', rule: '弹窗里没有切换方式的地方', expect: '弹窗里不该有切换登录方式的地方',
+    from: '      mode.kind === \'login\'\n        ? h(LoginBody,', to: '      h(\'div\', { className: \'sbh-seg\', role: \'group\' }, methodsOf(dialog.provider).map((method) => h(\'button\', { key: method.id, type: \'button\', \'data-method\': method.id, \'aria-pressed\': false }, methodName(t, method)))),\n      mode.kind === \'login\'\n        ? h(LoginBody,',
+  },
+  {
+    name: 'add-opens-first-method', rule: '每个按钮开的是它自己那一种', expect: '直接按设备码发起',
+    from: 'onClick: () => onAdd(provider, method),', to: 'onClick: () => onAdd(provider, methods[0]),',
+  },
+  {
+    name: 'relogin-first-method', rule: '重新登录沿用账号原来的方式', expect: '重新登录沿用',
+    from: 'relogin: () => onRelogin(provider, flows.find((method) => method.id === account.auth) || null, account),', to: 'relogin: () => onRelogin(provider, flows[0] || null, account),',
+  },
+  {
+    name: 'toolbar-buttons-squeeze', rule: '工具条上的按钮不收缩、不折行', expect: '工具条上的登录按钮会被压窄',
+    from: '          \'.fsub-root .p-quota-actions>.sbh-btn{flex:none;white-space:nowrap}\',\n', to: '',
+  },
+  // ── 贴回回调地址 ──
+  {
+    name: 'callback-row-missing', rule: '浏览器方式可以贴回回调地址', expect: '有贴回地址的那一行',
+    from: 'acceptsCallback ? h(PasteRow, {', to: 'false ? h(PasteRow, {',
+  },
+  {
+    name: 'callback-sent-as-code', rule: '回调地址按 callbackUrl 交给宿主', expect: '字段是 callbackUrl',
+    from: 'relay: (callbackUrl) => send({ callbackUrl }),', to: 'relay: (callbackUrl) => send({ code: callbackUrl }),',
+  },
+  {
+    name: 'callback-refusal-hidden', rule: '宿主拒绝贴回时原话写在输入框下面', expect: '宿主拒绝的原话',
+    from: "        state.submitError === '' ? null : h('div', { className: 'sbh-err', role: 'alert' }, state.submitError),\n", to: '',
+  },
+  {
+    name: 'callback-row-while-verifying', rule: '转交期间不能再贴', expect: '却有贴代码的输入框',
+    from: "const acceptsCallback = !ended && login !== null && login.acceptsCallback === true && phase === 'pending'", to: 'const acceptsCallback = !ended && login !== null && login.acceptsCallback === true',
+  },
+  {
+    name: 'callback-placeholder-missing', rule: '贴回的输入框说明要贴什么', expect: '贴回的输入框没有占位文字',
+    from: "placeholder: t('login.callbackPlaceholder'),", to: "placeholder: '',",
+  },
+  // ── 提醒：「重新登录」红字；读数旧了只写「N 前」 ──
+  {
+    name: 'relogin-flag-warn', rule: '主页的「重新登录」是红字', expect: '要重新登录的红字提醒画了',
+    from: "state: t(loginBadge(account)) }), tone: 'danger' })", to: "state: t(loginBadge(account)) }), tone: 'warn' })",
+  },
+  {
+    name: 'relogin-old-wording', rule: '写「重新登录」，不是「需重新登录」', expect: '没有红字写出',
+    from: "'badge.needsLogin': '重新登录',", to: "'badge.needsLogin': '需重新登录',",
+  },
+  {
+    name: 'stale-old-wording', rule: '读数旧了只写多久之前', expect: '读数旧了的提醒应只写多久之前',
+    from: "flags.push({ text: Number.isNaN(age) ? t('badge.staleUnknown') : ago(t, age), tone: 'warn' })", to: "flags.push({ text: Number.isNaN(age) ? t('badge.staleUnknown') : '旧读数 · ' + ago(t, age), tone: 'warn' })",
+  },
+  {
+    name: 'relogin-badge-warn', rule: '账号卡上「重新登录」是红色徽章', expect: '账号 cl-expired：红色徽章是',
+    from: "account.needsLogin === true ? badge('login', 'danger', t(loginBadge(account))) : null,", to: "account.needsLogin === true ? badge('login', 'warn', t(loginBadge(account))) : null,",
+  },
+  {
+    name: 'bubble-relogin-warn', rule: '气泡里「重新登录」是红色徽章', expect: '气泡 xiaoke 账号 cl-expired：红色徽章是',
+    from: "account.needsLogin === true ? h('span', { className: 'sbh-badge danger' }, t(loginBadge(account))) : null,", to: "account.needsLogin === true ? h('span', { className: 'sbh-badge warn' }, t(loginBadge(account))) : null,",
+  },
+  {
+    name: 'danger-badge-css-missing', rule: '红色徽章的字是红的', expect: '红色徽章的字不是红的',
+    from: "          '.fsub-root .sbh-badge.danger{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}',\n", to: '',
+  },
+  // ── DSH 自己登录的 DeepSeek 账号 ──
+  {
+    name: 'dsh-label-name', rule: 'DSH 账号用本插件词典里的固定名字', expect: '英文的固定名字',
+    from: "(account.origin === 'dsh' ? t('dsh.name') : text(account.label) || account.accountId)", to: '(text(account.label) || account.accountId)',
+  },
+  {
+    name: 'dsh-split-missing', rule: '账号卡写出充值 · 赠金', expect: '的充值 / 赠金应写出',
+    from: 'const lines = balances.map((entry) => (t === undefined ? null : splitText(t, entry)))', to: 'const lines = balances.map(() => null)',
+  },
+  {
+    name: 'dsh-contact-hidden', rule: 'DSH 账号的打码联系方式写在第二行', expect: '联系方式应为',
+    from: 'text(account.email) !== null && account.email !== nameOf(t, account) ?', to: "text(account.email) !== null && account.origin !== 'dsh' && account.email !== nameOf(t, account) ?",
+  },
+  {
+    name: 'no-reading-not-followed', rule: '还没读过的读数几秒后再取', expect: '三秒后再取一次盘点',
+    from: "&& ((account.quotaSource === 'stale' && text(account.quotaError) === null) || account.quotaErrorCode === 'no-reading')))", to: "&& account.quotaSource === 'stale' && text(account.quotaError) === null))",
+  },
+  {
+    name: 'dsh-counted-as-api', rule: '有 DSH 账号时 DeepSeek 的数叫「N 个账号」', expect: '大卡的账号数：DSH 账号和 key 算在同一个数里',
+    from: "(series.provider.kind !== 'key' || accountsOf(series.provider).some((account) => account.origin === 'dsh'))", to: "series.provider.kind !== 'key'",
+  },
+  {
+    name: 'negative-money-sign', rule: '负数的金额负号在符号前', expect: '余额写成了',
+    from: "(amount < 0 ? '-' : '') + (unit === 'USD' ? '$' : unit === 'CNY' ? '¥' : '') + Math.abs(amount).toFixed(2)", to: "(unit === 'USD' ? '$' : unit === 'CNY' ? '¥' : '') + amount.toFixed(2)",
   },
   {
     name: 'clear-cooldown-stuck', rule: '冷却到点后「清除冷却」收起', expect: '冷却结束后「清除冷却」也跟着收起',
@@ -481,7 +610,7 @@ const MUTATIONS = [
     from: 'const phase = state.detached ? \'failed\' : login !== null ? login.state : \'starting\'', to: 'const phase = login !== null ? login.state : state.detached ? \'failed\' : \'starting\'',
   },
   {
-    name: 'inert-in-effect', rule: '弹窗关掉后焦点回到打开它的按钮', expect: '弹窗关掉：焦点回到「新登录」',
+    name: 'inert-in-effect', rule: '弹窗关掉后焦点回到打开它的按钮', expect: '弹窗关掉：焦点回到打开它的那个按钮',
     edits: [{ from: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller, inert: dialog !== null ? \'\' : undefined },', to: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller },' }, { from: '      const view = lingering.value\n', to: '      useEffect(() => { if (scroller.current) scroller.current.toggleAttribute(\'inert\', dialog !== null) }, [dialog])\n      const view = lingering.value\n' }],
   },
   {
@@ -517,6 +646,30 @@ const MUTATIONS = [
     from: '          floatMemory = null\n          sync()', to: '          sync()',
   },
   {
+    name: 'bubble-window-zero-not-red', rule: '气泡里展开的账号：0% 的字是红的', expect: '标成用尽 / 偏低的字不是红的',
+    from: "          '.fsub-root .p-bubble-window [data-tone=danger]{color:var(--dsw-alias-state-error-primary)}',\n", to: '',
+  },
+  {
+    name: 'bubble-window-low-not-warn', rule: '气泡里展开的账号：偏低的字是警示色', expect: '标成警示的字不是警示色',
+    from: "          '.fsub-root .p-bubble-window [data-tone=warn]{color:var(--dsw-alias-state-warn-primary)}',\n", to: '',
+  },
+  {
+    name: 'callback-row-always', rule: '贴回地址那一行只在宿主说接受时出现', expect: '不接受贴回地址的登录：没有贴回地址那一行',
+    from: "login.acceptsCallback === true && phase === 'pending'", to: "phase === 'pending' && login.needsCode !== true && text(login.userCode) === null",
+  },
+  {
+    name: 'stale-under-a-minute', rule: '读数旧了的提醒至少写「1 分钟前」', expect: '读数旧了的提醒应只写多久之前',
+    from: "      const minutes = Math.max(1, Math.floor(ms / 60000))\n      if (minutes < 60)", to: "      const minutes = Math.floor(ms / 60000)\n      if (minutes < 1) return t('ago.minute', { n: 0 })\n      if (minutes < 60)",
+  },
+  {
+    name: 'money-host-order', rule: '汇总的余额照原型：金额最大的正数排第一', expect: '大字应为',
+    from: '      return primary === null ? list : [primary, ...list.filter((entry) => entry !== primary)]\n    }\n\n    function aggregateOf', to: '      return list\n    }\n\n    function aggregateOf',
+  },
+  {
+    name: 'account-money-host-order', rule: '账号卡的余额照原型：金额最大的正数排第一', expect: '余额第 1 笔应为',
+    from: '      return moneyRows(Object.keys(raw).map((unit) => {', to: '      return (Object.keys(raw).map((unit) => {',
+  },
+  {
     name: 'reason-for-not-connected', rule: '还没有账号只写「未接入」', expect: '还没有账号，却写了原因',
     from: 'if (headline.kind === \'none\' && blank) return h(\'div\', { className: \'p-empty\' }, headline.value)', to: 'if (headline.kind === \'none\' && blank) return h(React.Fragment, null, h(\'div\', { className: \'p-empty\' }, headline.value), h(\'div\', { className: \'fsub-reason\' }, text(provider.reason)))',
   },
@@ -533,7 +686,8 @@ for (const mutation of MUTATIONS) {
     continue
   }
   const file = join(variantsDir, mutation.name + '.js')
-  writeFileSync(file, edits.reduce((text, edit) => text.replace(edit.from, edit.to), source))
+  // 用函数给出替换内容：改坏的那一段里可能有 $' 一类的字样，按字面放进去，不当作替换模式。
+  writeFileSync(file, edits.reduce((text, edit) => text.replace(edit.from, () => edit.to), source))
   const run = spawnSync(process.execPath, [join(here, 'run.mjs')], { env: { ...process.env, PANEL_CLIENT: file, PANEL_VARIANT: mutation.name }, encoding: 'utf8' })
   const caught = run.status !== 0 && (run.stdout + run.stderr).includes(mutation.expect)
   if (!caught) survived += 1

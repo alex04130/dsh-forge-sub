@@ -2,13 +2,21 @@
 //
 //   node tools/panel-shots/shot.mjs <场景>[,<场景>…]
 //
-// 场景：main picker claude login zero floatmenu bubbles drag idle
+// 场景：main picker claude login zero floatmenu bubbles drag idle toolbars dsh
 // 环境变量：
 //   DSH_BASE         正在运行的 DSH 地址，默认 http://127.0.0.1:3080
 //   DSH_COOKIE_JAR   curl 格式的 cookie 文件（用启动链接换来的那份会话）；只交给浏览器，不打印
 //   SHOTS_OUT        截图目录，默认 tools/panel-shots/out
 //   W / H / SCHEME   视口宽高、light | dark
 //   PICK             claude 场景里点第几个小人（默认 3）
+//   METHOD           login 场景点哪一种方式的按钮（data-method，比如 browser）；不给就点工具条上的第一个
+//   FAKE=1           只在这个无头浏览器里改宿主的回答，用来在还跑着旧宿主的 DSH 上看新契约的样子（宿主不受影响）：
+//                    DeepSeek 一栏加一行假的「DSH 自己登录的 DeepSeek 账号」（数是假的，联系方式是假的打码手机号）；
+//                    Grok 的工具条列三种方式；登录方式补上 kind；ChatGPT 的 OAuth（浏览器）排在设备码前面，
+//                    它的登录带 acceptsCallback。
+//                    贴回的回调地址在浏览器里就回一个拒绝，从不发给宿主。
+//   FAKE_STATES=1    （配合 FAKE=1，reminders 场景用）再把 Claude 的第二个账号改成「要重新登录、读数一分钟前」，
+//                    Grok 的读数改成「一分钟前、剩余 0%」：看红字「重新登录」、只写「N 前」、过期的 0% 是红的。
 //
 // login 场景会真的调起一次官方登录流程（在托管的临时账号目录里），截完图就取消，不会完成登录。
 import { mkdirSync, readFileSync } from 'node:fs'
@@ -39,6 +47,71 @@ const { browser, context, page, problems } = await launch({
   scheme: process.env.SCHEME === 'dark' ? 'dark' : 'light',
 })
 if (process.env.DSH_COOKIE_JAR) await context.addCookies(readJar(process.env.DSH_COOKIE_JAR))
+
+// ── FAKE=1：在浏览器里把宿主的回答改成新契约的样子（见文件头） ──
+const KIND_BY_ID = { oauth: 'oauth', browser: 'oauth', device: 'device', token: 'token', 'api-key': 'api-key' }
+const DSH_ROW = {
+  accountId: '7048b184f128', label: 'DeepSeek 账号', email: '138****5678', plan: null, state: 'available', enabled: true, pinned: false,
+  origin: 'dsh', needsLogin: false, auth: 'dsh', windows: [], multiplier: 1, cooldownUntil: null,
+  balances: { USD: { total: 3.41191642, toppedUp: 3.41191642, granted: 0 }, CNY: { total: -0.04422524, toppedUp: -0.04422524 } },
+  quotaSource: 'live', quotaError: null, quotaErrorCode: null, ageMs: 1200, actions: ['refresh'],
+}
+function fakeInventory(inventory) {
+  for (const provider of inventory.providers ?? []) {
+    const methods = provider.login?.methods ?? []
+    for (const method of methods) {
+      if (method.kind === undefined && KIND_BY_ID[method.id]) method.kind = KIND_BY_ID[method.id]
+      if (provider.id === 'kimi' && method.id === 'device') method.experimental = true
+    }
+    if (provider.id === 'grok' && provider.login) provider.login.methods = [{ id: 'device', label: '登录', kind: 'device' }, { id: 'oauth', label: '浏览器', kind: 'oauth' }, { id: 'api-key', label: 'API key', kind: 'api-key' }]
+    // 新宿主里 ChatGPT 的浏览器方式（OAuth）排在设备码前面，是主按钮。
+    if (provider.id === 'chatgpt') methods.sort((a, b) => (a.id === 'browser' ? -1 : b.id === 'browser' ? 1 : 0))
+    if (process.env.FAKE_STATES === '1' && provider.id === 'claude' && provider.accounts?.[1]) {
+      Object.assign(provider.accounts[1], { needsLogin: true, quotaSource: 'stale', ageMs: 61_000 })
+      provider.aggregate.stale = true
+    }
+    if (process.env.FAKE_STATES === '1' && provider.id === 'grok' && provider.accounts?.[0]) {
+      const zero = (window) => ({ ...window, usedPercent: 100, remainingPercent: 0 })
+      Object.assign(provider.accounts[0], { quotaSource: 'stale', ageMs: 61_000, state: 'unknown', quotaErrorCode: 'stale-exhausted', windows: provider.accounts[0].windows.map(zero) })
+      provider.aggregate.windows = provider.aggregate.windows.map(zero)
+      if (provider.aggregate.tightest) provider.aggregate.tightest.remainingPercent = 0
+      provider.aggregate.stale = true
+    }
+    // 宿主已经给了这一行（新宿主）：只补一个假的打码联系方式，看第二行的样子（DSH 读资料 403 时真的没有）。
+    for (const account of provider.accounts ?? []) if (account.origin === 'dsh' && typeof account.email !== 'string') account.email = DSH_ROW.email
+    if (provider.id === 'deepseek' && !provider.accounts.some((account) => account.origin === 'dsh')) {
+      provider.accounts = [structuredClone(DSH_ROW), ...provider.accounts]
+      const sums = new Map((provider.aggregate.balances ?? []).map((entry) => [entry.unit, entry.amount]))
+      for (const [unit, entry] of Object.entries(DSH_ROW.balances)) sums.set(unit, (sums.get(unit) ?? 0) + entry.total)
+      provider.aggregate.balances = [...sums].map(([unit, amount]) => ({ unit, amount }))
+      provider.aggregate.totalCount += 1
+    }
+  }
+  return inventory
+}
+function fakeLogin(login) {
+  if (login && login.provider === 'chatgpt' && login.method === 'browser' && !['authorized', 'failed', 'cancelled', 'expired'].includes(login.state)) login.acceptsCallback = typeof login.url === 'string'
+  return login
+}
+if (process.env.FAKE === '1') {
+  await page.route('**/api/subscription/**', async (route) => {
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (path.endsWith('/assets/') || path.includes('/assets/')) return route.continue()
+    // 贴回的回调地址：在浏览器里就拒绝，从不交给宿主（旧宿主也不认它）。
+    if (path.endsWith('/login/submit') && (request.postData() ?? '').includes('"callbackUrl"')) {
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'BAD_REQUEST', message: '贴回的不是这次登录的回调地址' } }) })
+    }
+    const response = await route.fetch()
+    let body
+    try { body = await response.json() } catch { return route.fulfill({ response }) }
+    if (Array.isArray(body?.providers)) fakeInventory(body)
+    if (Array.isArray(body?.inventory?.providers)) fakeInventory(body.inventory)
+    if (body?.login) fakeLogin(body.login)
+    const headers = Object.fromEntries(Object.entries(response.headers()).filter(([name]) => !['content-length', 'content-encoding'].includes(name.toLowerCase())))
+    return route.fulfill({ status: response.status(), body: JSON.stringify(body), headers: { ...headers, 'content-type': 'application/json' } })
+  })
+}
 
 const shot = async (name, options = {}) => {
   await page.screenshot({ path: join(out, name + '.png'), ...options })
@@ -110,9 +183,14 @@ const scenes = {
     say('详情：', await panelText())
     console.log('按钮：', await panelButtons())
   },
-  /** 接在 claude 之后：停在详情页上时点登录。 */
+  /**
+   * 接在 claude 之后（PICK=2 是 ChatGPT）：停在详情页上时点工具条上的登录按钮（METHOD 指定哪一种）。
+   * 有贴回地址那一行时（FAKE=1 下 ChatGPT 的浏览器方式），贴一段假的地址看拒绝的样子（浏览器里就回了，不到宿主）。最后取消。
+   */
   async login() {
-    const start = page.locator('.fsub-root button').filter({ hasText: /登录/ }).first()
+    const start = process.env.METHOD
+      ? page.locator('.fsub-root .p-quota-actions button[data-method="' + process.env.METHOD + '"]').first()
+      : page.locator('.fsub-root .p-quota-actions button').first()
     await start.click()
     await page.waitForTimeout(700)
     await shot('login-0')
@@ -120,9 +198,96 @@ const scenes = {
     await shot('login-1')
     const modal = page.locator('.fsub-root [role=dialog]').first()
     if (await modal.count()) say('登录弹窗：', await modal.innerText())
+    const callback = page.locator('.fsub-root [role=dialog] [data-paste="callback"] input').first()
+    if (await callback.count()) {
+      await callback.fill('http://localhost:1455/auth/callback?code=not-a-real-code&state=not-a-real-state')
+      await page.waitForTimeout(300)
+      await shot('login-callback-filled')
+      await page.locator('.fsub-root [role=dialog] [data-paste="callback"] button').first().click()
+      await page.waitForTimeout(900)
+      await shot('login-callback-refused')
+      say('贴回被拒之后：', await modal.innerText())
+    }
     const cancel = page.locator('.fsub-root [role=dialog] button').filter({ hasText: /^取消$/ }).first()
     if (await cancel.count()) { await cancel.click(); await page.waitForTimeout(1500) }
     await shot('login-cancelled')
+  },
+  /**
+   * 几家详情页的工具条：每家一张（视口截图），并量每个登录按钮——文字有没有折成两行（按钮高度）、有没有被挤（scrollWidth）。
+   * 顺序：Claude、ChatGPT、Grok、DeepSeek、Kimi。
+   */
+  async toolbars() {
+    await home()
+    for (const [index, name] of [[3, 'claude'], [2, 'chatgpt'], [6, 'grok'], [0, 'deepseek'], [1, 'kimi']]) {
+      await page.locator('.fsub-root .p-choice').nth(index).click()
+      await page.waitForTimeout(700)
+      await page.locator('.fsub-root .p-hero').first().click()
+      await page.waitForTimeout(1200)
+      await shot('toolbar-' + name)
+      const sizes = await page.locator('.fsub-root .p-quota-toolbar').evaluateAll((bars) => bars.map((bar) => ({
+        provider: bar.getAttribute('data-provider'),
+        width: Math.round(bar.getBoundingClientRect().width),
+        buttons: [...bar.querySelectorAll('.p-quota-actions button')].map((button) => {
+          const box = button.getBoundingClientRect()
+          return { text: button.textContent, w: Math.round(box.width), h: Math.round(box.height), squeezed: button.scrollWidth > button.clientWidth + 1, top: Math.round(box.top) }
+        }),
+      })))
+      console.log('工具条', name, JSON.stringify(sizes))
+      await back()
+    }
+  },
+  /** 提醒与颜色（FAKE=1 FAKE_STATES=1）：主页、Claude 与 Grok 的大卡和详情页、两只小人的气泡（展开）。 */
+  async reminders() {
+    await home()
+    await shot('reminders-main-full', { fullPage: true })
+    for (const [index, name] of [[3, 'claude'], [6, 'grok']]) {
+      await page.locator('.fsub-root .p-choice').nth(index).click()
+      await page.waitForTimeout(700)
+      await shot('reminders-hero-' + name)
+      await page.locator('.fsub-root .p-hero').first().click()
+      await page.waitForTimeout(1200)
+      await shot('reminders-detail-' + name)
+      await back()
+    }
+    // 这个无头浏览器自己的存储（不是用户的）：开着 Claude 与 Grok 两只小人。
+    await page.evaluate(() => {
+      localStorage.setItem('forge-subscription.float.v1', JSON.stringify({ enabled: ['xiaoke', 'grok'], pos: {} }))
+      window.dispatchEvent(new Event('forge-subscription:float'))
+    })
+    await byLabel('插件').click()
+    await page.waitForTimeout(2500)
+    const pets = page.locator('.fsub-float-layer .sbh-float')
+    for (let index = 0; index < await pets.count(); index += 1) {
+      const id = await pets.nth(index).getAttribute('data-mascot')
+      await pets.nth(index).locator('.sbh-pet-hit').click()
+      await page.waitForTimeout(1200)
+      const toggle = pets.nth(index).locator('.sbh-bubble .p-bubble-toggle').first()
+      if (await toggle.count()) { await toggle.click(); await page.waitForTimeout(900) }
+      await shot('reminders-bubble-' + id)
+      const bubble = pets.nth(index).locator('.sbh-bubble')
+      if (await bubble.count()) say(id + ' 气泡：', await bubble.innerText())
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(500)
+    }
+  },
+  /** DeepSeek 详情页上「DSH 自己登录的 DeepSeek 账号」那张卡（FAKE=1 时是假数据）。 */
+  async dsh() {
+    await home()
+    await page.locator('.fsub-root .p-choice').nth(0).click()
+    await page.waitForTimeout(700)
+    await shot('dsh-main')
+    await page.locator('.fsub-root .p-hero').first().click()
+    await page.waitForTimeout(1200)
+    const card = page.locator('.fsub-root [data-account="7048b184f128"]').first()
+    if (await card.count()) {
+      await card.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(300)
+      await shot('dsh-detail')
+      await card.screenshot({ path: join(out, 'dsh-card.png') })
+      console.log('shot', join(out, 'dsh-card.png'))
+      say('DSH 账号卡：', await card.innerText())
+    } else console.log('没有 DSH 账号那一行')
+    await back()
   },
   /** 没有账号的几家：主卡片、详情页、添加 key 的弹窗。 */
   async zero() {

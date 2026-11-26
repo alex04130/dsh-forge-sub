@@ -9,7 +9,10 @@
 //           每次调用供应商（额度、目录），都交给它绑定到那一条的 accessor { read, write }。目前只有原生接入的 Grok 是这种。
 // 原生接入的模型路由要的东西（某家的账号表、某个账号的 accessor、只在这些账号里选号）由 native 给出，只在进程内用：
 // 不进 ctx.forgeSubscription，也不进任何路由。
-import { PROVIDERS, accountIdFor, canonicalProviderId, providerInfo } from '../core/ids.js'
+//
+// DeepSeek 一栏另有一行「DSH 自己登录的 DeepSeek 账号」（host/dsh-account.js）：只读，不进登记表、不进选号，
+// 只能刷新；DSH 没登录或没有账号服务时没有这一行。
+import { PROVIDERS, accountIdFor, canonicalProviderId, loginKindOf, providerInfo } from '../core/ids.js'
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
 import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS } from '../core/inventory.js'
 import { buildModels, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
@@ -18,6 +21,8 @@ import { FAILURE, createSelector, windowKey } from '../core/selection.js'
 import { groupAgyModels } from '../providers/runtime/agy-usage.js'
 import { DEFAULT_SLOT } from '../providers/runtime/index.js'
 import { readingKey, upsertDiscovered } from '../store/state.js'
+import { DSH_ACCOUNT_ID, accountClientMetadata } from '../providers/deepseek-account/index.js'
+import { createDshAccountRow } from './dsh-account.js'
 import { createLoginManager } from './login.js'
 import { randomBytes } from 'node:crypto'
 import { mkdir, rm } from 'node:fs/promises'
@@ -51,10 +56,15 @@ const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
  *   config: { requestTimeoutMs: number, cliTimeoutMs: number, catalogTtlMs: number },
  *   version?: string,
  *   onAccountsChanged?: (provider: string) => void,
+ *   deepseekAccount?: () => unknown,
+ *   deepseekAccountClient?: () => import('../providers/deepseek-account/index.js').AccountClient,
+ *   dshCallTimeoutMs?: number,
  * }} deps  accountsDir：面板登录时为每个新账号建目录的地方（各家官方工具把自己的登录状态存在里面）。
  *           spawnTerminal：宿主提供的伪终端（只有 Claude 的长期 token 登录要用）；没有就不提供那种登录方式。
  *           onAccountsChanged：某家的账号（登录、移除、启停、置顶）或模型设置（启停、allowlist）变了之后调用
  *           （插件入口据此通知 DSH 重新列原生路由的模型：那份目录取决于启用了哪些账号、哪些模型）。
+ *           deepseekAccount：现取 DSH 的 deepseekAccount 服务（可选依赖：headless 里没有，那时就没有那一行）。
+ *           deepseekAccountClient：读余额与资料时交给它的 client 参数（缺省用本插件自己的版本号）。
  */
 export function createService(deps) {
   const now = typeof deps.now === 'function' ? deps.now : Date.now
@@ -80,6 +90,19 @@ export function createService(deps) {
 
   const logins = createLoginManager({ now, logger: deps.logger })
   const accountsDir = resolve(deps.accountsDir)
+
+  /** DeepSeek 一栏里 DSH 自己登录的那一行（只读、只在内存里）。 */
+  const DSH_TARGET = Object.freeze({ provider: 'deepseek', accountId: DSH_ACCOUNT_ID })
+  /** @param {string} provider @param {string | undefined} accountId */
+  const isDshTarget = (provider, accountId) => provider === DSH_TARGET.provider && accountId === DSH_TARGET.accountId
+  const dshAccount = createDshAccountRow({
+    service: () => (typeof deps.deepseekAccount === 'function' ? deps.deepseekAccount() : undefined),
+    client: () => (typeof deps.deepseekAccountClient === 'function' ? deps.deepseekAccountClient() : accountClientMetadata({ pluginVersion: deps.version ?? null, now: now() })),
+    now,
+    // 换了登录：上一个登录留下的失败冷却不再算数，下一次读盘点照常去读。
+    onChanged: () => freshness.forget(DSH_TARGET),
+    ...(typeof deps.dshCallTimeoutMs === 'number' ? { timeoutMs: deps.dshCallTimeoutMs } : {}),
+  })
   /** key 型供应商还有没有空着的凭据引用名可以用来加一把新 key（发现时算好）。 @type {Map<string, string | null>} */
   const freeRefs = new Map()
 
@@ -174,6 +197,7 @@ export function createService(deps) {
    * @param {string} provider @param {string} [accountId]
    */
   const canFetch = (provider, accountId) => {
+    if (isDshTarget(provider, accountId)) return dshAccount.available()
     const byKey = typeof keyProvider(provider)?.quota === 'function'
     const byRuntime = typeof runtimeProvider(provider)?.quota === 'function'
     const record = accountId === undefined ? undefined : findRecord(provider, accountId)
@@ -197,6 +221,10 @@ export function createService(deps) {
   function requireAccount(body) {
     if (typeof body?.accountId !== 'string' || body.accountId === '') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'accountId 必填')
     const provider = body.provider === undefined || body.provider === null ? null : requireProvider(body.provider)
+    // DSH 自己登录的那一行不在登记表里：面板对它只能刷新（refresh 自己先认出它，不走这里）。
+    if (body.accountId === DSH_ACCOUNT_ID && (provider === null || provider === DSH_TARGET.provider)) {
+      throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这一行是 DSH 自己登录的 DeepSeek 账号，面板里只能刷新')
+    }
     const matches = allAccounts().filter((account) => account.accountId === body.accountId && (provider === null || account.provider === provider))
     if (matches.length === 0) throw new ServiceError(ERROR_CODES.UNKNOWN_ACCOUNT, '没有这个账号：' + body.accountId)
     if (matches.length > 1) throw new ServiceError(ERROR_CODES.AMBIGUOUS_ACCOUNT, '多个供应商下都有这个账号 id，请带上 provider', { providers: matches.map((account) => account.provider) })
@@ -260,6 +288,8 @@ export function createService(deps) {
     discovering = (async () => {
       try {
         const found = [...await discoverKeyAccounts(), ...await discoverRuntimeAccounts()]
+        // DSH 自己的 DeepSeek 账号：只问它此刻登没登录（只读本地，不联网），不进登记表。
+        await dshAccount.discover()
         for (const provider of Object.values(deps.runtimeProviders)) {
           if (provider.login === undefined) continue
           loginReady.set(provider.id, typeof provider.login.ready === 'function' ? await provider.login.ready().catch(() => false) : true)
@@ -289,6 +319,8 @@ export function createService(deps) {
    * @param {{ provider: string, accountId: string }} target
    */
   async function fetchOne(target) {
+    // DSH 自己登录的那一行：读数只在内存里，由它自己记（不写读数表）。
+    if (isDshTarget(target.provider, target.accountId)) return dshAccount.fetch()
     const record = findRecord(target.provider, target.accountId)
     if (record === undefined) throw new ServiceError(ERROR_CODES.UNKNOWN_ACCOUNT, '没有这个账号：' + target.accountId)
     const key = readingKey(target.provider, target.accountId)
@@ -412,10 +444,18 @@ export function createService(deps) {
     if (runtime.storage === 'secret' && !writable) return []
     const terminal = typeof deps.spawnTerminal?.() === 'function' && writable
     const isToken = runtime.storage !== 'secret' && record !== undefined && record.source.kind === 'runtime-slot' && typeof record.source.tokenRef === 'string'
+    const experimental = runtime.login.experimental === true
     return runtime.login.methods
       .filter((method) => method.needs !== 'terminal' || terminal)
       .filter((method) => record === undefined || (method.needs === 'terminal') === isToken)
-      .map((method) => ({ id: method.id, label: method.label }))
+      // kind：方式的种类，面板按它给每种方式一个按钮（条目没声明时按 id 认，grok 的条目就是这样）。
+      .map((method) => ({ id: method.id, label: method.label, ...kindOf(method), ...(experimental ? { experimental: true } : {}) }))
+  }
+
+  /** @param {{ id: string, kind?: string }} method */
+  function kindOf(method) {
+    const kind = loginKindOf(method)
+    return kind === null ? {} : { kind }
   }
 
   /**
@@ -425,7 +465,7 @@ export function createService(deps) {
    */
   function loginInfo(provider) {
     const flows = loginMethods(provider)
-    const key = keyProvider(provider) !== undefined && typeof deps.credentials()?.set === 'function' ? [{ id: 'api-key', label: 'API key' }] : []
+    const key = keyProvider(provider) !== undefined && typeof deps.credentials()?.set === 'function' ? [{ id: 'api-key', label: 'API key', kind: 'api-key' }] : []
     const methods = runtimeProvider(provider)?.login?.experimental === true ? [...key, ...flows] : [...flows, ...key]
     return { methods, canAdd: flows.length > 0 || (key.length > 0 && typeof freeRefs.get(provider) === 'string') }
   }
@@ -443,10 +483,12 @@ export function createService(deps) {
   }
 
   function buildSources() {
-    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, login: { methods: Array<{ id: string, label: string }>, canAdd: boolean } }>} */
+    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, login: { methods: Array<{ id: string, label: string, kind?: string, experimental?: boolean }>, canAdd: boolean } }>} */
     const sources = {}
     for (const info of PROVIDERS) {
       const accounts = allAccounts().filter((account) => account.provider === info.id).map(rawAccount)
+      // DSH 自己登录的 DeepSeek 账号排在这一栏最前面（它是 DSH 缺省模型用的那个登录）。
+      if (info.id === DSH_TARGET.provider && dshAccount.present()) accounts.unshift(dshAccount.raw())
       sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), login: loginInfo(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
     }
     return sources
@@ -577,6 +619,7 @@ export function createService(deps) {
       const stored = readingOf(account.provider, account.accountId)
       freshness.touch({ provider: account.provider, accountId: account.accountId, fetchedAt: stored?.fetchedAt ?? null, windows: stored?.windows ?? [] })
     }
+    if (dshAccount.present()) freshness.touch({ ...DSH_TARGET, fetchedAt: dshAccount.fetchedAt(), windows: [] })
     return snapshot()
   }
 
@@ -589,10 +632,21 @@ export function createService(deps) {
     await discover()
     const provider = scope?.provider === undefined || scope.provider === null ? null : requireProvider(scope.provider)
     const single = typeof scope?.accountId === 'string' && scope.accountId !== ''
-    const targets = single
-      ? [requireAccount({ provider: provider ?? undefined, accountId: scope.accountId })]
-      : allAccounts().filter((account) => (provider === null || account.provider === provider) && account.enabled)
-    const fetchable = targets.filter((account) => canFetch(account.provider, account.accountId) && present.has(readingKey(account.provider, account.accountId)))
+    // DSH 自己登录的那一行不在登记表里：单独认出来。
+    const dshOnly = single && isDshTarget(provider ?? DSH_TARGET.provider, /** @type {string} */ (scope.accountId))
+    if (dshOnly && !dshAccount.present()) throw new ServiceError(ERROR_CODES.UNKNOWN_ACCOUNT, '没有这个账号：' + scope.accountId)
+    const withDsh = dshAccount.present() && (dshOnly || (!single && (provider === null || provider === DSH_TARGET.provider)))
+    /** @type {Array<{ provider: string, accountId: string }>} */
+    const targets = [
+      ...(withDsh ? [DSH_TARGET] : []),
+      ...(dshOnly ? [] : single
+        ? [requireAccount({ provider: provider ?? undefined, accountId: scope.accountId })]
+        : allAccounts().filter((account) => (provider === null || account.provider === provider) && account.enabled)),
+    ].map((account) => ({ provider: account.provider, accountId: account.accountId }))
+    // 显式刷新时连资料（联系方式）也重读一次。
+    if (withDsh) dshAccount.wantProfile()
+    const presentNow = (/** @type {{ provider: string, accountId: string }} */ target) => isDshTarget(target.provider, target.accountId) || present.has(readingKey(target.provider, target.accountId))
+    const fetchable = targets.filter((account) => canFetch(account.provider, account.accountId) && presentNow(account))
     const skipped = targets.filter((account) => !fetchable.includes(account)).map((account) => ({ provider: account.provider, accountId: account.accountId }))
     if (single && fetchable.length === 0) {
       throw new ServiceError(ERROR_CODES.QUOTA_UNAVAILABLE, '这个账号的额度没有可以现查的官方接口', { provider: targets[0].provider, accountId: targets[0].accountId })
@@ -1067,8 +1121,12 @@ export function createService(deps) {
     loginStart,
     /** @param {{ id?: unknown }} body */
     loginStatus: (body) => ({ ok: true, login: logins.status(body?.id) }),
-    /** @param {{ id?: unknown, code?: unknown }} body */
-    loginSubmit: (body) => ({ ok: true, login: logins.submit(body?.id, body?.code) }),
+    /**
+     * 贴回：授权页给的代码（code），或浏览器最后停在的那个本机回调地址（callbackUrl，转交给官方登录进程）。
+     * callbackUrl 含授权码，是秘密：不记日志、不存、不回显，错误信息里也不带它的任何部分。
+     * @param {{ id?: unknown, code?: unknown, callbackUrl?: unknown }} body
+     */
+    loginSubmit: (body) => ({ ok: true, login: body?.callbackUrl !== undefined ? logins.relay(body?.id, body.callbackUrl) : logins.submit(body?.id, body?.code) }),
     /** @param {{ id?: unknown }} body */
     loginCancel: (body) => ({ ok: true, login: logins.cancel(body?.id) }),
     credentialsSet,
@@ -1092,5 +1150,11 @@ export function createService(deps) {
     },
   })
 
-  return { api, native, close: () => { logins.close(); return state.flush() } }
+  return {
+    api,
+    native,
+    /** DSH 的 DeepSeek 账号登录变了（插件入口在 credentials/record-updated 与 deepseek-account/signed-out 上调用）。 */
+    deepseekAccountChanged: () => dshAccount.changed(),
+    close: () => { logins.close(); return state.flush() },
+  }
 }

@@ -1,5 +1,7 @@
 // 假宿主：按 docs/panel-contract.md 从夹具回答 /api/subscription/* 的请求，并实现登录会话的状态机
 // （starting → pending → verifying → authorized | failed，任何未结束的状态 → cancelled | expired）。
+// 贴回分两种（契约 §3）：{ id, code } 是授权页给的代码；{ id, callbackUrl } 是浏览器最后停在的本机回调地址，
+// 宿主核对它和这次登录的 redirect_uri 对得上，再转给官方登录进程（这里用 setRelayOutcome 排好官方进程的反应）。
 // 报错的形状和文案照 host/ 里的实现：{ ok: false, error: { code, message } } 加状态码。
 import { account as makeAccount, recompute, win } from '../fixtures/inventory.mjs'
 
@@ -9,7 +11,7 @@ const clone = (value) => JSON.parse(JSON.stringify(value))
 /** 各种登录方式在官方工具给出链接之后的样子。 */
 const FIRST_STEP = {
   device: { state: 'pending', url: 'https://auth.openai.com/codex/device', userCode: '2D9Y-GOCOH', needsCode: false },
-  browser: { state: 'pending', url: 'https://auth.openai.com/oauth/authorize?response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback', needsCode: false },
+  browser: { state: 'pending', url: 'https://auth.openai.com/oauth/authorize?response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback', needsCode: false, acceptsCallback: true },
   oauth: { state: 'pending', url: 'https://claude.ai/oauth/authorize?code=true&client_id=9d1c250a&response_type=code', needsCode: true },
   token: { state: 'pending', url: 'https://claude.ai/oauth/authorize?code=true&scope=user%3Ainference', needsCode: true },
 }
@@ -30,6 +32,8 @@ export function createHost({ inventory, clock, events }) {
   let sequence = 0
   let correctCode = 'CORRECT-CODE'
   let firstStep = null
+  /** 回调地址转交给官方登录进程之后，它的反应（下一次查询状态时生效）。缺省：登录成了。 */
+  let relayOutcome = { state: 'authorized' }
 
   class HttpError extends Error {
     constructor(status, code, message) { super(message); this.status = status; this.code = code }
@@ -61,13 +65,14 @@ export function createHost({ inventory, clock, events }) {
     ...(session.url === null ? {} : { url: session.url }),
     ...(session.userCode === null ? {} : { userCode: session.userCode }),
     needsCode: session.needsCode && !ENDED.has(session.state),
+    acceptsCallback: session.acceptsCallback && !ENDED.has(session.state),
     message: session.message,
     expiresAt: iso(session.expiresAt),
     inventory: session.state === 'authorized' ? snapshot() : null,
   })
   const applyPatch = (session, patch) => {
     if (ENDED.has(session.state)) return
-    for (const key of ['url', 'userCode', 'needsCode', 'message', 'state']) if (patch[key] !== undefined) session[key] = patch[key]
+    for (const key of ['url', 'userCode', 'needsCode', 'acceptsCallback', 'message', 'state']) if (patch[key] !== undefined) session[key] = patch[key]
     if (session.state === 'authorized') authorize(session)
   }
   /** 官方工具说成了：新增的登记一个账号，重新登录的把「要登录」清掉。 */
@@ -145,8 +150,8 @@ export function createHost({ inventory, clock, events }) {
       sequence += 1
       const session = {
         id: 'lg_' + String(sequence).padStart(6, '0'), key, provider: entry.id, method, accountId: existing === null ? null : existing.account.accountId,
-        state: 'starting', url: null, userCode: null, needsCode: false, message: null, expiresAt: clock.now + 15 * 60_000,
-        steps: [firstStep ?? FIRST_STEP[method] ?? FIRST_STEP.oauth], codes: [],
+        state: 'starting', url: null, userCode: null, needsCode: false, acceptsCallback: false, message: null, expiresAt: clock.now + 15 * 60_000,
+        steps: [firstStep ?? FIRST_STEP[method] ?? FIRST_STEP.oauth], codes: [], relayed: 0,
       }
       sessions.set(session.id, session)
       return { ok: true, login: view(session) }
@@ -159,6 +164,7 @@ export function createHost({ inventory, clock, events }) {
     },
     'POST login/submit': (body) => {
       const session = sessionOf(body.id)
+      if (body.callbackUrl !== undefined) return relay(session, body.callbackUrl)
       if (ENDED.has(session.state)) throw new HttpError(400, 'BAD_REQUEST', '这次登录已经结束')
       if (!session.needsCode) throw new HttpError(400, 'BAD_REQUEST', '这次登录不需要贴回代码')
       if (session.state !== 'pending') throw new HttpError(400, 'BAD_REQUEST', session.state === 'verifying' ? '上一段代码还在校验' : '登录链接还没准备好')
@@ -202,6 +208,28 @@ export function createHost({ inventory, clock, events }) {
       replaceProvider(entry)
       return { ok: true, accountId, inventory: snapshot() }
     },
+  }
+
+  /**
+   * 贴回的回调地址（照 host/login.js 的 relay 与 providers/runtime/login.js 的 callbackPath）：只认 http、本机回环主机、
+   * 端口和路径都和授权链接里的 redirect_uri 相同的地址。拒绝的原因从不带贴回内容的任何部分。
+   */
+  function relay(session, pasted) {
+    if (ENDED.has(session.state)) throw new HttpError(400, 'BAD_REQUEST', '这次登录已经结束')
+    if (!session.acceptsCallback) throw new HttpError(400, 'BAD_REQUEST', '这次登录不接受贴回地址')
+    if (session.state !== 'pending') throw new HttpError(400, 'BAD_REQUEST', session.state === 'verifying' ? '上一次贴回的地址还在等官方登录进程的结果' : '登录链接还没准备好')
+    let redirect = null
+    try { redirect = new URL(new URL(session.url).searchParams.get('redirect_uri')) } catch { redirect = null }
+    if (redirect === null) throw new HttpError(400, 'BAD_REQUEST', '登录链接还没准备好')
+    let url = null
+    try { url = new URL(String(pasted).trim()) } catch { url = null }
+    const loopback = url !== null && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    if (!loopback || url.protocol !== 'http:' || url.port !== redirect.port || url.pathname !== redirect.pathname) throw new HttpError(400, 'BAD_REQUEST', '贴回的不是这次登录的回调地址')
+    session.relayed += 1
+    session.state = 'verifying'
+    session.message = null
+    session.steps.push(relayOutcome)
+    return { ok: true, login: view(session) }
   }
 
   /** 账号类动作：change 返回新账号，或 null 表示移除。 */
@@ -263,6 +291,8 @@ export function createHost({ inventory, clock, events }) {
     /** 给进行中的登录排下一步（下一次查询状态时生效）。 */
     step(patch) { const session = this.session(); session.steps.push(patch) },
     setCorrectCode(code) { correctCode = code },
+    /** 之后贴回的回调地址被官方登录进程收下后，它给出的反应（下一次查询状态时生效）。 */
+    setRelayOutcome(patch) { relayOutcome = patch },
     /** 之后发起的登录，官方工具给出的第一步换成这个。 */
     setFirstStep(patch) { firstStep = patch },
     /** 宿主那边把这次登录忘了（结束状态只保留 10 分钟）。 */

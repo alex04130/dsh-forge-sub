@@ -311,7 +311,7 @@ test('目录解析：两种写法、_meta、档位菜单与缺省、坏的 baseU
 test('登录经服务层：凭据包只进凭据库，账号登记里只有引用名；读额度时令牌轮换写回同一条；403 不刷新；移除删掉凭据', async (t) => {
   const h = await harness(t)
   const before = await h.api.inventory()
-  assert.deepEqual(before.providers.find((p) => p.id === 'grok').login.methods, [{ id: 'device', label: '登录' }, { id: 'api-key', label: 'API key' }])
+  assert.deepEqual(before.providers.find((p) => p.id === 'grok').login.methods, [{ id: 'device', label: '登录', kind: 'device' }, { id: 'api-key', label: 'API key', kind: 'api-key' }])
 
   const done = await login(h, { sub: 'user-a', email: 'a@example.com' })
   assert.equal(done.state, 'authorized')
@@ -1003,6 +1003,8 @@ test('插件入口：有 DSH 的模型服务时登记 forge-grok，卸载时撤�
     provide: (name, value) => { services[name] = value },
     effect: (fn) => { disposers.push(fn()) },
     emit: (...args) => { emitted.push(args) },
+    // 插件入口还听 DSH 的两个账号事件（DeepSeek 账号登录变了）；这里没有那个服务，事件也不会来。
+    on: () => () => {},
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
   apply(ctx, { stateDir: dir, grokClientVersion: '1.0.99' })

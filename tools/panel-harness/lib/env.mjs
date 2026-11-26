@@ -145,7 +145,7 @@ function createModalLayers(win, React, layers) {
 }
 
 /** 元素 → 缩进文本树：标签.类名 [属性] "直接文本"。写法与原型的渲染大纲一致，方便并排对照。 */
-const OUTLINE_ATTRIBUTES = ['role', 'aria-label', 'aria-pressed', 'aria-checked', 'aria-expanded', 'aria-hidden', 'aria-busy', 'aria-modal', 'data-mascot', 'data-side', 'data-anchor', 'data-tone', 'data-state', 'data-many', 'data-series', 'data-account', 'data-provider', 'data-action', 'data-method', 'data-role', 'data-login-state', 'data-closing', 'data-add', 'inert', 'type', 'placeholder', 'disabled', 'readonly', 'title', 'alt', 'href', 'target', 'rel']
+const OUTLINE_ATTRIBUTES = ['role', 'aria-label', 'aria-pressed', 'aria-checked', 'aria-expanded', 'aria-hidden', 'aria-busy', 'aria-modal', 'data-mascot', 'data-side', 'data-anchor', 'data-tone', 'data-state', 'data-many', 'data-series', 'data-account', 'data-provider', 'data-action', 'data-method', 'data-paste', 'data-role', 'data-login-state', 'data-closing', 'data-add', 'inert', 'type', 'placeholder', 'disabled', 'readonly', 'title', 'alt', 'href', 'target', 'rel']
 export function outline(element, depth = 0, out = [], options = {}) {
   if (!element || element.nodeType !== 1) return out
   const tag = element.tagName.toLowerCase()

@@ -40,18 +40,20 @@ npm test        # node --expose-gc --test tests/*.test.mjs，不联网、不需�
 | `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` |
 | `kimi` | key + 官方登录 | key：`GET https://api.kimi.com/coding/v1/usages`；登录账号：官方 CLI 的本地接口 | 凭据引用 `KIMI_CODING_API_KEY`；或经 `kimi login` 登录的 `KIMI_CODE_HOME` |
 | `grok` | key + 原生登录 | key：查不了，如实显示；登录账号：插件自己读 `GET https://cli-chat-proxy.grok.com/v1/billing?format=credits` | 凭据引用 `XAI_API_KEY`、`GROK_BUILD_ACCESS_TOKEN`；或在面板里登录（插件原生的设备码登录，凭据进 DSH 凭据库） |
-| `deepseek` | key | `GET https://api.deepseek.com/user/balance` | 凭据引用 `DEEPSEEK_API_KEY` |
+| `deepseek` | key + DSH 账号 | key：`GET https://api.deepseek.com/user/balance`；DSH 账号：DSH 自己的 `deepseekAccount.getBalance` | 凭据引用 `DEEPSEEK_API_KEY`；DSH 自己登录着 DeepSeek 账号时另有一行 |
 
 key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存密钥；状态文件里只有引用名。在面板里填的 key 也是写进 DSH 凭据库。Grok 登录账号的凭据（访问令牌、刷新令牌、到期时间、身份）也只在 DSH 凭据库里，账号登记里只有引用名。
 
+**DSH 自己登录的 DeepSeek 账号（只读）。** DSH 登录着 DeepSeek 账号（不是 API key）时，DeepSeek 一栏最前面多一行「DeepSeek 账号」：下面是平台打码后的邮箱或手机号，余额每个币种是充值 + 赠金（详情里分开，负数照实）；DSH 没登录或没有账号服务（headless）时没有这一行。插件只经 `ctx.get('deepseekAccount')` 调 `getState`、`getProfile`、`getBalance`，听 `credentials/record-updated`（`deepseek-account-platform/default`）与 `deepseek-account/signed-out` 知道登录变了；不发起、不退出这个登录，不碰 token，自己不连 DeepSeek。这一行只能刷新，不进账号登记表（选号不会选它），读数只在内存里、5 分钟有效；余额和 API key 的照常相加、照常计数。
+
 ## 登录
 
-面板里的「新登录」「重新登录」调起的是各家官方工具自己的登录流程；本插件只在官方工具和面板之间转手三样东西：官方工具给出的链接与设备码，以及用户贴回的代码。Grok 是例外：登录由插件自己完成（见下文「Grok 原生接入」）。
+面板里的登录按钮（每种方式一个：「OAuth 登录」「设备码登录」「长期 token」「添加 API key」，按契约里方式的 `kind`）与「重新登录」调起的是各家官方工具自己的登录流程；本插件只在官方工具和面板之间转手几样东西：官方工具给出的链接与设备码、用户贴回的代码，以及用户贴回的回调地址（见下）。Grok 是例外：登录由插件自己完成（见下文「Grok 原生接入」）。
 
 | 供应商 | 方式 | 调起的官方流程 | 面板里 |
 |---|---|---|---|
 | chatgpt | 设备码 | `codex app-server` 的 `account/login/start`（`chatgptDeviceCode`） | 链接 + 设备码，等它通知完成 |
-| chatgpt | 浏览器 | 同上（`chatgpt`） | 授权链接；回调落在运行 DSH 的机器的 `127.0.0.1:1455` 上，浏览器不在同一台机器时走不通 |
+| chatgpt | 浏览器 | 同上（`chatgpt`） | 授权链接；回调落在运行 DSH 的机器的 `127.0.0.1:1455` 上。浏览器不在同一台机器时，把它最后停在的地址贴回面板，宿主转交过去（见下） |
 | claude | 登录 | `claude auth login` | 链接；授权页给一段代码，贴回面板 |
 | claude | 长期 token | `claude setup-token`（经宿主的伪终端） | 同上；token 存进 DSH 凭据库。这种 token 只有推理权限，**额度读不到** |
 | agy | 登录 | `agy acp --login` | Google 链接；贴回授权码 |
@@ -65,6 +67,8 @@ key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存�
 - Grok 的登录账号没有目录：账号只有一个生成的 id，登录得到的凭据包写进 DSH 凭据库的 `FORGE_SUBSCRIPTION_GROK_<id>`，账号登记里只记这个引用名。重新登录覆盖同一条；移除账号时删掉它；登录没成（或 xAI 随即不认）不留下账号，也不留下凭据。
 - 官方工具说登录成功之后，插件还会向它再读一次这个账号；它仍然说没登录，这次登录就算失败。
 - 成功路径（贴回代码之后）在这台机器上还没有用真账号走过一遍：发起、拿到链接或设备码、取消、超时都实测过，贴回代码之后的判断依据的是官方工具的源码与输出文字（见 `docs/reference/login-flows.md`）。
+
+**回调转交（ChatGPT「浏览器」）。** 这种登录最后，OpenAI 把浏览器带到 `redirect_uri` 写的本机回环地址（`http://127.0.0.1:1455/auth/callback`），官方 `codex app-server` 在那里等；浏览器在别的机器上时这一跳落空。把浏览器停在的完整地址贴回面板，宿主只在它是 http、回环主机、端口和路径都与这次的 `redirect_uri` 相同时，把那一个 GET 原样交给本机那个端口（带超时、丢弃正文；只跟同一端口上的跳转——codex 换好 token 后 302 到自己的 `/success`，那一页才发出完成通知）。成败只看官方进程的完成通知和随后重新读到的账号；授权码由官方进程自己换 token。贴回的地址含授权码：不记日志、不存、不回显。端口转发着时不用贴。
 
 Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3.332）。它是按需加载的：Node 从本插件目录向上找得到就用，找不到时 Claude 一栏如实显示「没有安装」。在本目录执行 `npm install` 即可装上；SDK 自带对应版本的 Claude Code 二进制，登录状态与终端里的 `claude` 共用。
 
@@ -109,7 +113,7 @@ Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3
 | `POST /accounts/rename` | `{accountId, label?, multiplier?}` | 改名与倍数 |
 | `POST /accounts/relogin` | `{accountId, method?}` | 等同于 `POST /login/start` |
 | `POST /login/start` | `{provider, method?, accountId?, label?}` | 发起一次登录；不带 `accountId` 是新增账号。返回登录会话 |
-| `POST /login/status` `submit` `cancel` | `{id}`，`submit` 另带 `{code}` | 轮询、贴回代码、取消 |
+| `POST /login/status` `submit` `cancel` | `{id}`，`submit` 另带 `{code}` 或 `{callbackUrl}` | 轮询、贴回代码或回调地址、取消 |
 | `POST /credentials/set` | `{provider, value, accountId?}` | 填一把 API key（不回显）；被这家明确拒绝的新 key 会撤掉 |
 | `POST /credentials/unset` | `{accountId}` | 从 DSH 凭据库删掉这把 key |
 | `GET /assets/<文件>` | | 小人图片 |
@@ -149,7 +153,7 @@ Grok 路由要的凭据读写口与登录账号表只在插件进程内交给它
 
 ## 不变的规则
 
-1. 只走官方 runtime 与官方登录。不自建 OAuth，不自己刷新 token，不拿 token 直连订阅后端或用量接口，不伪造客户端标识，不从厂商的配置文件里读 token。面板登录调起的是官方工具自己的流程；经手的秘密只有 `claude setup-token` 打在终端上的长期 token，它只进 DSH 凭据库、只作为 `CLAUDE_CODE_OAUTH_TOKEN` 交给官方二进制，不进日志、不进状态文件、不发给浏览器。
+1. 只走官方 runtime 与官方登录。不自建 OAuth，不自己刷新 token，不拿 token 直连订阅后端或用量接口，不伪造客户端标识，不从厂商的配置文件里读 token。面板登录调起的是官方工具自己的流程；经手的秘密只有 `claude setup-token` 打在终端上的长期 token（它只进 DSH 凭据库、只作为 `CLAUDE_CODE_OAUTH_TOKEN` 交给官方二进制），和用户贴回的回调地址（只原样交给官方进程在本机回环上的那个端口）；两样都不进日志、不进状态文件、不发给浏览器。DSH 自己的 DeepSeek 账号只经它的 `deepseekAccount` 服务读，不碰它的 token。
    **唯一的例外是 Grok**（用户批准，只对 Grok）：由插件原生接入，自己做设备码登录与刷新，按 Grok Build 的方式直连 xAI 的 `cli-chat-proxy`（见上文「Grok 原生接入」）。它的凭据包同样只进 DSH 凭据库，不进日志、不进状态文件、不进任何错误信息与 HTTP 响应；它从不读 `~/.grok` 或其它应用的凭据文件。
 2. 查不到就显示查不到。失败不拿旧值顶替；过期的「已用尽」读数不算证据；旧读数标出来源和年龄。
 3. 不重复投、不假装成功。换号只发生在本次请求尚未产出任何内容之前。
@@ -163,9 +167,10 @@ plugin.js              宿主入口（Cordis 函数插件）
 core/                  纯逻辑：ids、inventory、models、freshness、selection、errors
 providers/key/         四家 key 型
 providers/runtime/     runtime 型在本阶段的形态：agy 的官方输出解析、codex app-server 客户端、Claude Agent SDK 读取、Kimi CLI 的本地接口
+providers/deepseek-account/  DSH 自己登录的 DeepSeek 账号：金额换算（充值 + 赠金，精确相加）、交给 DSH 的 client 参数
 providers/grok/        Grok 原生接入：oauth（设备码登录、刷新）、tokens（每账号的令牌管理）、wire（请求、SSE、错误）、catalog（目录、额度、套餐）、adapter（DSH 适配器）、index（对外入口）
 store/                 状态文件
-host/                  配置、服务、路由、登录会话
+host/                  配置、服务、路由、登录会话、DSH 的 DeepSeek 账号那一行（dsh-account.js）
 client/index.js        面板（订阅与余额、详情页、登录、浮动小人）
 client/assets/         小人图片
 docs/panel-contract.md 宿主与面板之间的接口约定

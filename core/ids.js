@@ -7,7 +7,8 @@ import { createHash } from 'node:crypto'
 /**
  * @typedef {'runtime' | 'key'} ProviderKind
  * runtime：由插件自己持有长驻的官方 runtime 会话（Claude Agent SDK / Codex app-server / agy acp）。
- * key：只有 API key，自己发 HTTP 读用量或余额。
+ * key：API key 型，自己发 HTTP 读用量或余额。key 型的一家下面也可能有别的账号行：
+ *      kimi、grok 的官方登录账号，deepseek 的「DSH 自己登录的 DeepSeek 账号」（只读）。账号是哪一种看 account.origin / auth。
  */
 
 /** 固定顺序即面板展示顺序。每一家都必须出现在 inventory 里，查不到就 unknown + reason。 */
@@ -59,6 +60,30 @@ export function canonicalProviderId(id) {
 /** @param {string} id */
 export function providerInfo(id) {
   return PROVIDERS.find((provider) => provider.id === id) ?? null
+}
+
+/**
+ * 登录方式的种类（契约里 login.methods[].kind）：面板按种类给每种方式一个按钮、写统一的名字。
+ *   oauth    浏览器授权：跳转回本机，或授权页给出一段代码贴回（Claude「登录」、Antigravity、ChatGPT「浏览器」）
+ *   device   设备码：打开链接、输入或确认一段码，官方工具自己轮询（ChatGPT「设备码」、Kimi、Grok）
+ *   token    长期 token（Claude `setup-token`）
+ *   api-key  在面板里填 API key
+ */
+export const LOGIN_KINDS = Object.freeze(['oauth', 'device', 'token', 'api-key'])
+
+/** 方式 id → 种类：条目没有自己声明 kind 时用（grok 的条目就是这样）。 */
+const LOGIN_KIND_BY_ID = Object.freeze({ oauth: 'oauth', browser: 'oauth', device: 'device', token: 'token', 'api-key': 'api-key' })
+
+/**
+ * 一种登录方式的种类：条目自己声明的优先，否则按 id 认。认不出是 null（不猜）。
+ * @param {{ id?: unknown, kind?: unknown } | null | undefined} method
+ * @returns {'oauth' | 'device' | 'token' | 'api-key' | null}
+ */
+export function loginKindOf(method) {
+  const declared = method?.kind
+  if (typeof declared === 'string' && LOGIN_KINDS.includes(declared)) return /** @type {any} */ (declared)
+  const id = method?.id
+  return typeof id === 'string' && Object.prototype.hasOwnProperty.call(LOGIN_KIND_BY_ID, id) ? /** @type {any} */ (LOGIN_KIND_BY_ID[id]) : null
 }
 
 /** 对外契约里的窗口 kind。来源给不出周期时用 'unknown'，原始名称放进 scope。 */

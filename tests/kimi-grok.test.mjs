@@ -95,8 +95,9 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 15))
 test('一家两种账号：kimi 先给 API key、再给实验性的登录；grok 先给登录；各自的账号按各自的办法读', async (t) => {
   const h = await service(t)
   const first = await h.api.inventory()
-  assert.deepEqual(byId(first, 'kimi').login.methods, [{ id: 'api-key', label: 'API key' }, { id: 'device', label: 'OAuth（实验性）' }])
-  assert.deepEqual(byId(first, 'grok').login.methods, [{ id: 'device', label: '登录' }, { id: 'api-key', label: 'API key' }])
+  // 每种方式带上种类（面板按它写按钮名）；kimi 的官方登录是设备码一类，另标实验性。grok 的条目没写种类，按 id 认。
+  assert.deepEqual(byId(first, 'kimi').login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }, { id: 'device', label: 'OAuth（实验性）', kind: 'device', experimental: true }])
+  assert.deepEqual(byId(first, 'grok').login.methods, [{ id: 'device', label: '登录', kind: 'device' }, { id: 'api-key', label: 'API key', kind: 'api-key' }])
   // kimi 的 key 位置已经占了，但还能走登录流程加账号。
   assert.equal(byId(first, 'kimi').login.canAdd, true)
   // xAI 的 key 没有可查额度的官方接口：这个账号没有「刷新」，原因如实给出；它不妨碍这家别的账号去读。
@@ -164,7 +165,7 @@ test('一家两种账号：kimi 先给 API key、再给实验性的登录；grok
 test('官方 CLI 没装：不提供它的登录方式，发起时说明原因；API key 照常可用', async (t) => {
   const h = await service(t, { ready: false })
   const inventory = await h.api.inventory()
-  assert.deepEqual(byId(inventory, 'kimi').login.methods, [{ id: 'api-key', label: 'API key' }])
-  assert.deepEqual(byId(inventory, 'grok').login.methods, [{ id: 'api-key', label: 'API key' }])
+  assert.deepEqual(byId(inventory, 'kimi').login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }])
+  assert.deepEqual(byId(inventory, 'grok').login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }])
   await assert.rejects(h.api.loginStart({ provider: 'grok' }), { code: 'ACTION_UNSUPPORTED', message: '这台机器上没有装这家的官方 CLI' })
 })

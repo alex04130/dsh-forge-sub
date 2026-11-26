@@ -253,7 +253,8 @@ test('一家的汇总：按倍数加权、取最近的未来重置、按币种�
   }, { now: NOW })
   assert.equal(provider.mascot, 'xiaoke')
   assert.equal(provider.attributedTo, null)
-  assert.deepEqual(provider.login, { methods: [{ id: 'oauth', label: '登录' }], canAdd: true })
+  // 方式只带 id、label 与种类（没声明种类时按 id 认）；别的字段不外传。
+  assert.deepEqual(provider.login, { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }], canAdd: true })
   assert.deepEqual(provider.aggregate.windows, [
     // 5h：(80×1 + 20×3) / 4 = 35 已用 → 剩余 65；重置取更近的那次。
     { kind: '5h', scope: null, remainingPercent: 65, resetsAt: future(30 * MIN) },

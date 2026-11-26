@@ -9,7 +9,7 @@
 //      正面结论（还有余量 / 还有余额）可以沿用旧读数，但 quotaSource 会标 stale、ageMs 如实给出。
 //   5. ageMs 每次归一时现算，不缓存；数据来源只由读数年龄与上次刷新结果决定，不因「有余额」而强行算 live。
 //   6. 停用的账号照常出现在结果里（enabled:false），只是不参与供应商级状态与可用数。
-import { PROVIDERS, canonicalWindow } from './ids.js'
+import { PROVIDERS, canonicalWindow, loginKindOf } from './ids.js'
 import { EVIDENCE_MAX_AGE_MS, ageOf, sourceOf } from './freshness.js'
 
 export const STATES = Object.freeze(['available', 'blocked', 'unknown'])
@@ -143,10 +143,10 @@ function isUnconfirmedExhaustion(window, ageMs, now) {
  *   pinned?: boolean,
  *   multiplier?: number | null,
  *   reading?: RawReading | null,
- *   origin?: 'default' | 'managed' | 'credential',
+ *   origin?: 'default' | 'managed' | 'credential' | 'dsh',
  *   auth?: string | null,
  *   actions?: string[],
- * }} RawAccount  origin / auth / actions 由服务层给出，原样带到契约里。
+ * }} RawAccount  origin / auth / actions 由服务层给出，原样带到契约里。dsh：DSH 自己登录的账号（DeepSeek 账号，只读）。
  *
  * @typedef {{ provider: string, accountId: string, model?: string | null, scope: 'account' | 'member', untilMs: number, reason?: string }} Cooldown
  */
@@ -329,9 +329,18 @@ export function aggregateAccounts(accounts, now) {
 }
 
 /**
+ * 一种登录方式在契约里的样子：id、label、kind（种类，面板按它写按钮名）；实验性的另带 experimental: true。
+ * @param {{ id: string, label: string, kind?: string, experimental?: boolean }} method
+ */
+function loginMethodView(method) {
+  const kind = loginKindOf(method)
+  return { id: method.id, label: method.label, ...(kind === null ? {} : { kind }), ...(method.experimental === true ? { experimental: true } : {}) }
+}
+
+/**
  * 供应商归一。供应商级状态是「已启用账号」的汇总：
  * 有任何可用 → available；已启用的账号全部 blocked → blocked；其余 → unknown（必须带 reason）。
- * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, login?: { methods: Array<{ id: string, label: string }>, canAdd: boolean } }} provider
+ * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, login?: { methods: Array<{ id: string, label: string, kind?: string, experimental?: boolean }>, canAdd: boolean } }} provider
  * @param {{ now: number, cooldowns?: ReadonlyArray<Cooldown> }} context
  */
 export function normalizeProvider(provider, context) {
@@ -367,7 +376,7 @@ export function normalizeProvider(provider, context) {
     availableCount,
     accounts,
     aggregate: aggregateAccounts(accounts, context.now),
-    login: { methods: (provider.login?.methods ?? []).map((method) => ({ id: method.id, label: method.label })), canAdd: provider.login?.canAdd === true },
+    login: { methods: (provider.login?.methods ?? []).map(loginMethodView), canAdd: provider.login?.canAdd === true },
   }
 }
 
@@ -375,7 +384,7 @@ export function normalizeProvider(provider, context) {
  * 聚合成对外契约。sources 没给的供应商按 unknown 补上（不许消失）。
  * @param {{
  *   now: number,
- *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, login?: { methods: Array<{ id: string, label: string }>, canAdd: boolean } } | undefined>,
+ *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, login?: { methods: Array<{ id: string, label: string, kind?: string, experimental?: boolean }>, canAdd: boolean } } | undefined>,
  *   cooldowns?: ReadonlyArray<Cooldown>,
  * }} input
  */

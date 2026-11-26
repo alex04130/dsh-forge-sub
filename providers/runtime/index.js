@@ -98,7 +98,7 @@ function run(file, args, options) {
  *   login?: {
  *     experimental?: boolean,
  *     ready?: () => Promise<boolean>,
- *     methods: Array<{ id: string, label: string, needs?: 'terminal' | 'dedicated-dir' }>,
+ *     methods: Array<{ id: string, label: string, kind?: 'oauth' | 'device' | 'token' | 'api-key', needs?: 'terminal' | 'dedicated-dir' }>,
  *     start: (slot: string, method: string, update: (patch: import('./login.js').LoginPatch) => void, extras: { spawnTerminal?: Function }) => Promise<import('./login.js').LoginDriver>,
  *   },
  *   quota?: (slot: string, options: CallOptions) => Promise<{ windows: any[], balances?: any, groups?: any[], account?: { email?: string, plan?: string }, resetCredits?: number, models?: Array<{ id: string, label: string, resolved?: string }> }>,
@@ -106,6 +106,7 @@ function run(file, args, options) {
  *   forget?: (accountKey: string) => void,
  * }} RuntimeProviderM1
  *   storage：缺省 'dir'（每个账号一个官方工具的配置目录）；'secret'（账号没有目录，凭据整份在 DSH 凭据库里）。
+ *   login.methods[].kind：这种方式的种类（core/ids 的 LOGIN_KINDS，面板按它写按钮名）；没写时服务层按 id 认（loginKindOf）。
  *   forget：storage 为 secret 时，账号移除或重新登录（新凭据已写入）之后由服务层调用，丢掉内存里这个账号的一切。
  */
 
@@ -174,9 +175,9 @@ export function createRuntimeProviders(options = {}) {
       login: {
         ready: () => installed('claude'),
         methods: [
-          { id: 'oauth', label: '登录' },
+          { id: 'oauth', label: '登录', kind: 'oauth' },
           // 长期 token 要一个终端界面，而且每个 token 账号用自己的空目录（免得和目录里已有的登录混在一起）。
-          { id: 'token', label: '长期 token', needs: 'terminal' },
+          { id: 'token', label: '长期 token', kind: 'token', needs: 'terminal' },
         ],
         start: async (slot, method, update, extras) => {
           const command = await requireBinary('claude')
@@ -208,7 +209,9 @@ export function createRuntimeProviders(options = {}) {
         : { command: 'codex login --device-auth', env: { CODEX_HOME: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
       login: {
         ready: () => installed('codex'),
-        methods: [{ id: 'device', label: '设备码' }, { id: 'browser', label: '浏览器' }],
+        // 浏览器方式算 oauth 一类：回调落在这台机器的回环端口上，浏览器在别处时把它停在的地址贴回来转交。
+        // 它排在前面（面板的主按钮）：用户要的是「一个 oauth 登录、一个设备码登录」，devbox 上以贴回地址为主。
+        methods: [{ id: 'browser', label: '浏览器', kind: 'oauth' }, { id: 'device', label: '设备码', kind: 'device' }],
         start: async (slot, method, update) => {
           const command = await requireBinary('codex')
           return codexLogin({
@@ -243,7 +246,7 @@ export function createRuntimeProviders(options = {}) {
         : { command: 'agy acp --login', env: { HOME: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的 HOME。' }),
       login: {
         ready: () => installed('agy'),
-        methods: [{ id: 'oauth', label: '登录' }],
+        methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }],
         start: async (slot, _method, update) => agyLogin({ command: await requireBinary('agy'), env, home: slot === DEFAULT_SLOT ? null : slot }, update),
       },
       quota: async (slot, { timeoutMs }) => {
@@ -282,7 +285,7 @@ export function createRuntimeProviders(options = {}) {
         // Kimi 正规的接入方式是 API key；官方 CLI 的 OAuth 登录在这里算实验性的。
         experimental: true,
         ready: () => installed('kimi'),
-        methods: [{ id: 'device', label: 'OAuth（实验性）' }],
+        methods: [{ id: 'device', label: 'OAuth（实验性）', kind: 'device' }],
         start: async (slot, _method, update) => kimiLogin({ command: await requireBinary('kimi'), env, home: slot === DEFAULT_SLOT ? null : slot, region: options.kimiRegion ?? 'mainland-cn' }, update),
       },
       quota: async (slot, { timeoutMs }) => {
