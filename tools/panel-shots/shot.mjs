@@ -52,6 +52,10 @@ const back = async () => {
   await page.locator('.fsub-root button').filter({ hasText: '返回' }).first().click()
   await page.waitForTimeout(800)
 }
+/** 回到主页：前一个场景可能停在详情页上。 */
+const home = async () => {
+  if ((await page.locator('.fsub-root .p-choice').count()) === 0) await back()
+}
 
 async function open() {
   await page.goto(base + '/', { waitUntil: 'domcontentloaded' })
@@ -80,11 +84,13 @@ async function panel() {
 
 const scenes = {
   async main() {
+    await home()
     await shot('main')
     await shot('main-full', { fullPage: true })
     say('主页：', await panelText())
   },
   async picker() {
+    await home()
     const choices = page.locator('.fsub-root .p-choice')
     for (let index = 0; index < await choices.count(); index += 1) {
       await choices.nth(index).click()
@@ -93,6 +99,7 @@ const scenes = {
     }
   },
   async claude() {
+    await home()
     await page.locator('.fsub-root .p-choice').nth(Number(process.env.PICK || 3)).click()
     await page.waitForTimeout(900)
     await shot('pick')
@@ -119,6 +126,7 @@ const scenes = {
   },
   /** 没有账号的几家：主卡片、详情页、添加 key 的弹窗。 */
   async zero() {
+    await home()
     for (const [index, name] of [[1, 'kimi'], [0, 'deepseek'], [6, 'grok']]) {
       await page.locator('.fsub-root .p-choice').nth(index).click()
       await page.waitForTimeout(800)
@@ -141,6 +149,7 @@ const scenes = {
   },
   /** 页头的浮动小人开关：打开 Codex / Claude / Gemini，看存储里有没有记下。 */
   async floatmenu() {
+    await home()
     await page.locator('.fsub-root .p-menu-anchor button').first().click()
     await page.waitForTimeout(700)
     await shot('floatmenu')
