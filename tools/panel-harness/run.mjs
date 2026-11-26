@@ -57,6 +57,13 @@ checks += 1
 for (const message of statics.problems) failures.push({ scenario: '00-static', step: '源码与样式表', message })
 /** 层叠：每个状态都按插件的样式表算一遍几处关键的样式（主按钮悬停、一行里的输入框与按钮、竖排的行、标题字距、气泡行高……）。 */
 const cascade = createCascade(statics.css)
+/** 一个容器照样式表排成几列。没写 grid-template-columns 就是一列。 */
+const columnsOf = (element) => {
+  const value = cascade.resolve(element, 'grid-template-columns')?.value ?? null
+  if (value === null || value === 'none') return 1
+  const repeat = /^repeat\((\d+)\s*,/.exec(value)
+  return repeat ? Number(repeat[1]) : value.trim().split(/\s+/).length
+}
 const dictionaryKeys = (() => {
   const found = {}
   runtime.record.factory((name) => (name === 'react' ? new Proxy({}, { get: () => () => undefined }) : name.endsWith('client-store') ? { createSnapshotStore: () => ({ getSnapshot: () => ({}), subscribe: () => () => {}, set: () => {} }) } : {}))
@@ -290,7 +297,7 @@ await scenario('02-full', { inventory: fixtures.full() }, async (s) => {
   s.equal(hero().querySelector('.p-count').textContent, '1 个 API · 2 个 OpenCode', 'DeepSeek 大卡的账号数')
   s.equal([...hero().querySelectorAll('.p-money > div')].map((entry) => entry.textContent), ['USD24.80', 'CNY8.50'], 'DeepSeek 大卡的余额')
   s.equal(hero().querySelector('.p-source-label').textContent, 'OpenCode', '归到 DeepSeek 名下的那家的小标题')
-  s.equal(hero().querySelector('.p-windows').getAttribute('data-many'), 'true', 'OpenCode 的窗口排两列')
+  s.equal(columnsOf(hero().querySelector('.p-windows')), 1, 'OpenCode 的三条窗口每条独占一行（owner-decisions：不分列）')
   s.equal([...hero().querySelectorAll('.p-window')].map((row) => [...row.querySelectorAll('span')].map((span) => span.textContent)),
     [['5 小时', '剩余 80%', '2 小时后重置'], ['本周', '剩余 35%', '3 天后重置'], ['本月', '剩余 65%', '12 天后重置']], 'OpenCode 的三条窗口')
   s.equal([...hero().querySelectorAll('.p-track i')].map((fill) => fill.style.width), ['80%', '35%', '65%'], '条的宽度')
@@ -303,9 +310,9 @@ await scenario('02-full', { inventory: fixtures.full() }, async (s) => {
   s.equal(summary('gemini'), ['Gemini2 个账号', '剩余 25%', 'Claude and GPT models · 本周 · 3 天后重置'], 'Gemini 汇总卡（scope 原样写在窗口名前面）')
   s.equal(summary('grok'), ['Grok1 个账号', '剩余 75%', '本周 · 3 天后重置'], 'Grok 汇总卡')
   await app.click(app.$$('.p-choice')[4])
-  s.equal(hero().querySelector('.p-windows').getAttribute('data-many'), 'true', '超过两条窗口时排两列')
+  s.equal(columnsOf(hero().querySelector('.p-windows')), 1, '窗口再多也是一行一条')
   await app.click(app.$$('.p-choice')[1])
-  s.equal(hero().querySelector('.p-windows').getAttribute('data-many'), 'false', '两条窗口时排一列')
+  s.equal(columnsOf(hero().querySelector('.p-windows')), 1, '两条窗口时也是一行一条')
 
   // 详情页的文案与格式（原型详情页的规则）。
   /** 点这一家的「新登录」，读出弹窗里的分段（名字、是否选中），再按 Esc 关掉。 */

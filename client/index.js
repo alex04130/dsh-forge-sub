@@ -959,7 +959,7 @@ window.__ModuleLoader__.load({
      * 大卡里一家的内容：余额、各窗口、提醒、读不到时宿主给的原因。什么读数都没有时写和汇总卡一样的那个词
      * （未接入 / 已停用 / 查不到 / 待刷新），大卡不会空着。还没有账号的只写「未接入」。
      */
-    function HeroBody({ t, provider, now, many }) {
+    function HeroBody({ t, provider, now }) {
       const summary = aggregateOf(provider)
       const blank = summary.windows.length === 0 && summary.balances.length === 0
       const headline = headlineOf(t, provider)
@@ -967,7 +967,7 @@ window.__ModuleLoader__.load({
       const reason = blank ? headline.reason : reasonOf(provider)
       return h(React.Fragment, null,
         summary.balances.length > 0 ? h(Balances, { balances: summary.balances }) : null,
-        summary.windows.length > 0 ? h('div', { className: 'p-windows', 'data-many': many || summary.windows.length > 2 },
+        summary.windows.length > 0 ? h('div', { className: 'p-windows' },
           summary.windows.map((row, index) => h(QuotaWindow, { t, row, now, key: index, muted: unconfirmedAggregate(provider, row, now) }))) : null,
         blank ? h('div', { className: 'p-empty fsub-headline', 'data-tone': headline.tone }, headline.value) : null,
         h(Flags, { flags: flagsOf(t, provider), className: 'p-reset' }),
@@ -983,10 +983,10 @@ window.__ModuleLoader__.load({
       h('div', { className: 'p-hero-info' },
         h('div', { className: 'p-hero-heading' }, h('h2', null, series.name), countOf(series) > 0 ? h('span', { className: 'p-count' }, countText(t, series, false)) : null),
         series.sections.length === 0 ? h('div', { className: 'p-empty' }, t('notConnected')) : null,
-        series.provider === null ? null : h(HeroBody, { t, provider: series.provider, now, many: false }),
+        series.provider === null ? null : h(HeroBody, { t, provider: series.provider, now }),
         series.extras.map((extra) => h(React.Fragment, { key: extra.id },
           h('div', { className: 'p-source-label' }, titleOf(extra)),
-          h(HeroBody, { t, provider: extra, now, many: true })))))
+          h(HeroBody, { t, provider: extra, now })))))
     }
 
     // ── 主页：汇总卡 ──
@@ -2202,7 +2202,6 @@ window.__ModuleLoader__.load({
           '.fsub-root .p-hero-heading h2{font-size:var(--p-hero-title);font-weight:600;margin:0;letter-spacing:-.3px}',
           '.fsub-root .p-count{font-size:var(--p-text-s);font-weight:400;color:var(--p-secondary);white-space:nowrap}',
           '.fsub-root .p-windows{display:grid;gap:var(--p-space-l)}',
-          '.fsub-root .p-windows[data-many=true]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--p-space-xl)}',
           '.fsub-root .p-window{display:flex;flex-direction:column;gap:var(--p-space-xs);min-width:0}',
           '.fsub-root .p-window-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--p-space-s);font-size:var(--p-text-s)}',
           '.fsub-root .p-window-head>span:first-child{color:var(--p-secondary)}',
@@ -2384,7 +2383,7 @@ window.__ModuleLoader__.load({
           '@keyframes fsub-bubble-out{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}',
           '@keyframes fsub-pet-tap{0%{transform:scale(.92)}38%{transform:translateY(-3px) scale(1.08,1.04)}68%{transform:scale(.98,1.02)}85%{transform:scale(1.015,.995)}100%{transform:scale(1)}}',
           // —— 窄宽度：按面板自己的宽度（侧栏占掉一块之后）而不是整个窗口的宽度 ——
-          '@container fsub (max-width:800px){.fsub-root .p-page{--p-art-width:190px;padding:var(--p-space-xl)}.fsub-root .p-choice{width:84px;flex-basis:84px}.fsub-root .p-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fsub-root .p-hero{gap:var(--p-space-xl)}.fsub-root .p-windows[data-many=true]{grid-template-columns:1fr}}',
+          '@container fsub (max-width:800px){.fsub-root .p-page{--p-art-width:190px;padding:var(--p-space-xl)}.fsub-root .p-choice{width:84px;flex-basis:84px}.fsub-root .p-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fsub-root .p-hero{gap:var(--p-space-xl)}}',
           '@container fsub (max-width:520px){.fsub-root .p-page{--p-art-width:112px;--p-hero-title:20px;--p-value:22px;padding:var(--p-space-l)}.fsub-root .p-updated{display:none}.fsub-root .p-choice{width:72px;flex-basis:72px}.fsub-root .p-choice img{width:50px;height:50px}.fsub-root .p-hero{padding:var(--p-space-l);gap:var(--p-space-l)}.fsub-root .p-art{margin:calc(-1 * var(--p-space-l)) 0}.fsub-root .p-hero-heading{align-items:flex-start;flex-direction:column;gap:0}.fsub-root .p-money{gap:var(--p-space-s)}.fsub-root .p-summary-grid{gap:var(--p-space-s)}.fsub-root .p-summary{padding:var(--p-space-m)}.fsub-root .p-summary-head{flex-wrap:wrap}.fsub-root .p-summary-value{font-size:20px}}',
           '@media(prefers-reduced-motion:reduce){.fsub-root *{animation:none!important;transition:none!important}}',
         ].join(''),
