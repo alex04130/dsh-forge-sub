@@ -166,7 +166,7 @@ function reasonOf(codeOrText) {
 export function normalizeAccount(provider, account, context) {
   const now = context.now
   const reading = account.reading ?? null
-  const windows = Array.isArray(reading?.windows) ? reading.windows.map(normalizeWindow) : []
+  const windows = orderWindows(Array.isArray(reading?.windows) ? reading.windows.map(normalizeWindow) : [])
   const balances = normalizeBalances(reading?.balances)
   const ageMs = ageOf(reading?.fetchedAt, now)
   const lastErrorAt = finite(reading?.lastError?.at)
@@ -253,7 +253,30 @@ export function countsAsAvailable(account) {
   return account.enabled && account.state === 'available' && account.cooldownUntil === null
 }
 
-const KIND_ORDER = Object.freeze(['5h', 'weekly', '7d_oi', 'monthly', 'rolling', 'unknown'])
+// 短的窗口在前。rolling 是来源没给固定周期的滚动窗口，目前见到的都是几小时一轮，排在 5h 后面。
+const KIND_ORDER = Object.freeze(['5h', 'rolling', 'weekly', '7d_oi', 'monthly', 'unknown'])
+const kindRank = (/** @type {string} */ kind) => { const index = KIND_ORDER.indexOf(kind); return index === -1 ? KIND_ORDER.length : index }
+
+/**
+ * 窗口的显示顺序：不带 scope 的在前；带 scope 的按 scope 第一次出现的先后成组（来源先报哪个池，哪个池就在前，
+ * 不按字母排）；组内短窗口在前。面板照这个顺序画，不再自己排。
+ * @template {{ kind: string, scope?: string | null }} T
+ * @param {T[]} windows
+ * @returns {T[]}
+ */
+export function orderWindows(windows) {
+  /** @type {Map<string, number>} */
+  const seen = new Map()
+  for (const window of windows) {
+    const scope = window.scope ?? null
+    if (scope !== null && !seen.has(scope)) seen.set(scope, seen.size)
+  }
+  const scopeRank = (/** @type {T} */ window) => (window.scope == null ? -1 : /** @type {number} */ (seen.get(window.scope)))
+  return windows
+    .map((window, index) => ({ window, index }))
+    .sort((a, b) => scopeRank(a.window) - scopeRank(b.window) || kindRank(a.window.kind) - kindRank(b.window.kind) || a.index - b.index)
+    .map((entry) => entry.window)
+}
 
 /**
  * 一家的汇总（面板的大卡与汇总卡直接用它，面板自己不做求和或加权）。
@@ -287,9 +310,7 @@ export function aggregateAccounts(accounts, now) {
     }
     for (const [unit, entry] of Object.entries(account.balances ?? {})) money.set(unit, (money.get(unit) ?? 0) + entry.total)
   }
-  const rank = (/** @type {string} */ kind) => { const index = KIND_ORDER.indexOf(kind); return index === -1 ? KIND_ORDER.length : index }
-  const windows = [...groups.values()]
-    .sort((a, b) => (a.scope === null ? 0 : 1) - (b.scope === null ? 0 : 1) || (a.scope ?? '').localeCompare(b.scope ?? '') || rank(a.kind) - rank(b.kind) || a.order - b.order)
+  const windows = orderWindows([...groups.values()].sort((a, b) => a.order - b.order))
     .map((group) => ({
       kind: group.kind,
       scope: group.scope,

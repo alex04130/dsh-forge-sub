@@ -116,6 +116,10 @@ window.__ModuleLoader__.load({
         'window.rolling': '滚动窗口',
         'window.5hShort': '5h',
         'window.other': '其他窗口',
+        'pool.5h': '5h',
+        'pool.weekly': '周',
+        'pool.monthly': '月',
+        'pool.shared': '（共享）',
         'dwindow.5h': '5h 窗口',
         'dwindow.weekly': '周窗口',
         'dwindow.monthly': '月窗口',
@@ -224,6 +228,10 @@ window.__ModuleLoader__.load({
         'window.rolling': 'Rolling window',
         'window.5hShort': '5h',
         'window.other': 'Other window',
+        'pool.5h': '5h',
+        'pool.weekly': 'weekly',
+        'pool.monthly': 'monthly',
+        'pool.shared': ' (shared)',
         'dwindow.5h': '5h window',
         'dwindow.weekly': 'Weekly window',
         'dwindow.monthly': 'Monthly window',
@@ -674,15 +682,32 @@ window.__ModuleLoader__.load({
     }
 
     const WINDOW_KINDS = ['5h', 'weekly', 'monthly', '7d_oi', 'rolling']
-    /** 原型认识的几个 scope 有自己的写法，其余原样显示。 */
-    const SCOPE_NAMES = { google: 'Gemini', anthropic: 'Claude / GPT-OSS', argon: 'Argon', fable: 'Fable' }
+    /** Claude 的 Fable 池有自己的写法，其余 scope 原样显示。 */
+    const SCOPE_NAMES = { fable: 'Fable' }
+    /**
+     * Antigravity 的两个池照归档版写，池名和窗口写在一起：「Gemini 5h」「Gemini 周」「Claude + GPT-OSS 5h（共享）」。
+     * 前两个键是 agy 自己报的范围名，后两个是原型演示数据里的 id。归档版还有一个 Argon 周池，现在没有了。
+     */
+    const POOLS = {
+      'Gemini Models': { name: 'Gemini', shared: false },
+      'Claude and GPT models': { name: 'Claude + GPT-OSS', shared: true },
+      google: { name: 'Gemini', shared: false },
+      anthropic: { name: 'Claude + GPT-OSS', shared: true },
+    }
+    /** 属于上面两个池的窗口返回它的名字，别的返回 null。主页、详情页、气泡用的是同一个名字。 */
+    const poolLabel = (t, window) => {
+      if (text(window.scope) === null || !Object.prototype.hasOwnProperty.call(POOLS, window.scope)) return null
+      const pool = POOLS[window.scope]
+      const kind = ['5h', 'weekly', 'monthly'].includes(window.kind) ? t('pool.' + window.kind) : WINDOW_KINDS.includes(window.kind) ? t('window.' + window.kind) : t('window.other')
+      return pool.name + ' ' + kind + (pool.shared ? t('pool.shared') : '')
+    }
     const scopePrefix = (window) => (text(window.scope) === null ? '' : (Object.prototype.hasOwnProperty.call(SCOPE_NAMES, window.scope) ? SCOPE_NAMES[window.scope] : window.scope) + ' · ')
     /** 主页的窗口名：「5 小时 / 本周 / 本月」，scope 写在前面；宿主没认出来的种类写「其他窗口」（和详情页一致）。 */
-    const windowLabel = (t, window) => scopePrefix(window) + (WINDOW_KINDS.includes(window.kind) ? t('window.' + window.kind) : t('window.other'))
+    const windowLabel = (t, window) => poolLabel(t, window) || scopePrefix(window) + (WINDOW_KINDS.includes(window.kind) ? t('window.' + window.kind) : t('window.other'))
     /** 气泡里账号那几行的窗口名：和主页一样，只是「5 小时」写成「5h」（收起时要挤在一行里）。 */
-    const bubbleLabel = (t, window) => (window.kind === '5h' ? scopePrefix(window) + t('window.5hShort') : windowLabel(t, window))
+    const bubbleLabel = (t, window) => poolLabel(t, window) || (window.kind === '5h' ? scopePrefix(window) + t('window.5hShort') : windowLabel(t, window))
     /** 详情页的窗口名：「5h 窗口 / 周窗口 / 月窗口」。 */
-    const detailLabel = (t, window) => scopePrefix(window) + t('dwindow.' + (WINDOW_KINDS.includes(window.kind) ? window.kind : 'other'))
+    const detailLabel = (t, window) => poolLabel(t, window) || scopePrefix(window) + t('dwindow.' + (WINDOW_KINDS.includes(window.kind) ? window.kind : 'other'))
 
     // ── 浮动小人的本地状态（只在浏览器里；浮动层和页头的开关都读写这里） ──
 
@@ -892,7 +917,7 @@ window.__ModuleLoader__.load({
         h('span', { className: 'label' }, label),
         known ? h('span', { className: 'pct ' + (tone === 'ok' ? 'neutral' : tone) }, t('remaining', { percent })) : null,
         h('div', { className: 'sbh-bar' + (tone === 'warn' || tone === 'danger' ? ' ' + tone : ''), role: 'img', 'aria-label': known ? t('remaining', { percent }) : t('unknown') },
-          known ? h('i', { style: { width: value > 0 ? percent + '%' : '1%' } }) : null),
+          known ? h('i', { style: { width: Math.max(1, Math.min(100, value)) + '%' } }) : null),
         countdown === '' ? null : h('span', { className: 'sbh-reset' }, countdown))
     }
 

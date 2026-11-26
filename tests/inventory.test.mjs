@@ -278,3 +278,43 @@ test('一家的汇总：没有任何读数时窗口为空、最紧为 null；余
   assert.equal(normalizeProvider({ id: 'opencode' }, { now: NOW }).attributedTo, 'whale')
   assert.deepEqual(normalizeProvider({ id: 'opencode' }, { now: NOW }).login, { methods: [], canAdd: false })
 })
+
+test('窗口的顺序：scope 按来源先报的先后成组（不按字母），组内短窗口在前；账号和汇总同一规则', () => {
+  const reading = (windows) => ({ fetchedAt: NOW - MIN, windows })
+  const provider = normalizeProvider({
+    id: 'agy',
+    accounts: [
+      // agy 自己的输出顺序：先 Gemini 后 Claude，而且每周写在 5h 前面。
+      { accountId: 'a', reading: reading([
+        { kind: 'weekly', scope: 'Gemini Models', usedPercent: 2, resetsAt: future(6 * DAY) },
+        { kind: '5h', scope: 'Gemini Models', usedPercent: 3, resetsAt: future(60 * MIN) },
+        { kind: 'weekly', scope: 'Claude and GPT models', usedPercent: 0, resetsAt: null },
+        { kind: '5h', scope: 'Claude and GPT models', usedPercent: 0, resetsAt: null },
+      ]) },
+      // 第二个账号没有 Gemini 的 5h 读数。
+      { accountId: 'b', reading: reading([
+        { kind: 'weekly', scope: 'Gemini Models', usedPercent: 0, resetsAt: null },
+        { kind: 'weekly', scope: 'Claude and GPT models', usedPercent: 0, resetsAt: null },
+        { kind: '5h', scope: 'Claude and GPT models', usedPercent: 0, resetsAt: null },
+      ]) },
+    ],
+  }, { now: NOW })
+  const shape = (windows) => windows.map((window) => window.scope + ' / ' + window.kind)
+  const expected = ['Gemini Models / 5h', 'Gemini Models / weekly', 'Claude and GPT models / 5h', 'Claude and GPT models / weekly']
+  assert.deepEqual(shape(provider.accounts[0].windows), expected)
+  assert.deepEqual(shape(provider.accounts[1].windows), ['Gemini Models / weekly', 'Claude and GPT models / 5h', 'Claude and GPT models / weekly'])
+  assert.deepEqual(shape(provider.aggregate.windows), expected)
+
+  // 不带 scope 的在最前；滚动窗口排在 5h 之后、每周之前。
+  const mixed = normalizeProvider({
+    id: 'opencode',
+    accounts: [{ accountId: 'k', reading: reading([
+      { kind: 'weekly', usedPercent: 1, resetsAt: future(3 * DAY) },
+      { kind: 'monthly', usedPercent: 45, resetsAt: future(4 * DAY) },
+      { kind: 'rolling', usedPercent: 0, resetsAt: future(300 * MIN) },
+      { kind: 'weekly', scope: 'fable', usedPercent: 5, resetsAt: future(3 * DAY) },
+    ]) }],
+  }, { now: NOW })
+  assert.deepEqual(mixed.accounts[0].windows.map((window) => (window.scope ?? '') + '/' + window.kind), ['/rolling', '/weekly', '/monthly', 'fable/weekly'])
+  assert.deepEqual(mixed.aggregate.windows.map((window) => (window.scope ?? '') + '/' + window.kind), ['/rolling', '/weekly', '/monthly', 'fable/weekly'])
+})

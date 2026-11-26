@@ -307,10 +307,12 @@ await scenario('02-full', { inventory: fixtures.full() }, async (s) => {
   s.equal(summary('gpt'), ['Codex2 个账号', '剩余 26%', '本周 · 3 天后重置'], 'Codex 汇总卡')
   s.equal(app.need('.p-summary[data-series="gpt"] .p-summary-value').getAttribute('data-tone'), 'warn', 'Codex 汇总卡的色调')
   s.equal(summary('xiaoke'), ['Claude2 个账号', '剩余 36.2%', '本周 · 3 天后重置'], 'Claude 汇总卡（非整数保留一位小数）')
-  s.equal(summary('gemini'), ['Gemini2 个账号', '剩余 25%', 'Claude and GPT models · 本周 · 3 天后重置'], 'Gemini 汇总卡（scope 原样写在窗口名前面）')
+  s.equal(summary('gemini'), ['Gemini2 个账号', '剩余 25%', 'Claude + GPT-OSS 周（共享） · 3 天后重置'], 'Gemini 汇总卡（照归档版：池名和窗口写在一起）')
   s.equal(summary('grok'), ['Grok1 个账号', '剩余 75%', '本周 · 3 天后重置'], 'Grok 汇总卡')
   await app.click(app.$$('.p-choice')[4])
   s.equal(columnsOf(hero().querySelector('.p-windows')), 1, '窗口再多也是一行一条')
+  s.equal([...hero().querySelectorAll('.p-window-head > span:first-child')].map((label) => label.textContent),
+    ['Gemini 5h', 'Gemini 周', 'Claude + GPT-OSS 5h（共享）', 'Claude + GPT-OSS 周（共享）'], 'Gemini 大卡照归档版：按池分组，Gemini 在前，共享池在后')
   await app.click(app.$$('.p-choice')[1])
   s.equal(columnsOf(hero().querySelector('.p-windows')), 1, '两条窗口时也是一行一条')
 

@@ -167,7 +167,12 @@ test('agy /usage → inventory：窗口带上模型组，归一后是可用', ()
   const account = normalizeAccount('agy', { accountId: 'a'.repeat(12), reading: { fetchedAt: NOW, windows: parsed.windows } }, { now: NOW })
   assert.equal(account.state, 'available')
   assert.equal(account.quotaSource, 'live')
-  assert.deepEqual(account.windows[0], { kind: 'weekly', usedPercent: 0, remainingPercent: 100, resetsAt: parsed.windows[0].resetsAt, status: null, scope: 'Gemini Models' })
+  // agy 自己先报每周再报 5h；盘点里同一个池内短窗口在前，池的先后照来源（Gemini 在前）。
+  const weekly = parsed.windows[0]
+  assert.equal(weekly.kind, 'weekly')
+  assert.deepEqual(account.windows.map((window) => window.scope + ' / ' + window.kind),
+    ['Gemini Models / 5h', 'Gemini Models / weekly', 'Claude and GPT models / 5h', 'Claude and GPT models / weekly'])
+  assert.deepEqual(account.windows[1], { kind: 'weekly', usedPercent: 0, remainingPercent: 100, resetsAt: weekly.resetsAt, status: null, scope: 'Gemini Models' })
 })
 
 test('agy models：解析「id<TAB>显示名」，并按额度组归类', () => {
