@@ -203,6 +203,67 @@ export function full() {
   ])
 }
 
+/**
+ * states() —— 主页上容易被画成「正常」或「空白」的几种状态（照 core/inventory.js 归一出来的样子手写）：
+ *   claude   账号全停用（主页写「已停用」，不写「查不到」）
+ *   chatgpt  一个账号「上次读数显示已用尽，但读数已过期」（stale-exhausted，状态 unknown）：它的 0% 不许标红；
+ *            5h 这条汇总只由它撑着，汇总卡上同样不标红
+ *   agy      状态可用，但读数都过了重置时刻（宿主的汇总里不计）：主页写「待刷新」并标旧读数，大卡不空着
+ *   kimi     要重新登录，却还留着一份旧的正读数：主页标出「旧读数」和「要重新登录」，不能和正常的一样
+ *   grok     宿主没认出来的窗口种类（kind 为 unknown，原名在 scope）：主页、气泡、详情页都写「其他窗口」
+ *   opencode 按模型的冷却（只有 cooldowns[]，没有账号级的 cooldownUntil）：到点后「清除冷却」收起
+ *   deepseek 余额为零（气泡里变淡）
+ */
+export const STATE_REASONS = {
+  staleExhausted: '上次读数显示已用尽，但读数已过期，无法确认现在是否仍然用尽',
+  needsLogin: 'Not logged in · Please run /login',
+}
+export function states() {
+  return inventory([
+    provider('claude', [
+      account('cl-a', 'Claude', { enabled: false, auth: 'oauth', windows: [win('5h', 50), win('weekly', 60)], actions: ['pin', 'enable', 'rename', 'relogin', 'remove'] }),
+      account('cl-b', 'Studio', { enabled: false, auth: 'oauth', windows: [win('5h', 80)], actions: ['pin', 'enable', 'rename', 'relogin', 'remove'] }),
+    ]),
+    provider('chatgpt', [
+      account('gpt-old-full', 'Old', {
+        auth: 'device', state: 'unknown', quotaSource: 'stale', ageMs: 26 * HOUR,
+        quotaError: STATE_REASONS.staleExhausted, quotaErrorCode: 'stale-exhausted',
+        windows: [win('5h', 0), win('weekly', 60)],
+      }),
+      account('gpt-ok', 'Fresh', { auth: 'browser', windows: [win('weekly', 70)] }),
+    ]),
+    provider('agy', [
+      account('agy-old', 'Antigravity', {
+        auth: 'oauth', quotaSource: 'stale', ageMs: 30 * HOUR,
+        windows: [win('5h', 40, iso(BASE - 10 * HOUR)), win('weekly', 50, iso(BASE - HOUR))],
+      }),
+    ], { state: 'available', reason: null, aggregate: { windows: [], balances: [], tightest: null, totalCount: 1, availableCount: 1, stale: true } }),
+    provider('opencode', [
+      account('oc-model-cool', 'Work', {
+        origin: 'credential', auth: 'api-key', windows: [win('5h', 90), win('weekly', 50)],
+        cooldowns: [{ model: 'claude-opus', until: iso(BASE + 5 * MINUTE), reason: 'rate limited' }],
+        actions: ['refresh', 'pin', 'disable', 'rename', 'set-key', 'clear-cooldown', 'remove'],
+      }),
+    ]),
+    provider('kimi', [
+      account('kimi-relogin', 'Kimi', {
+        auth: 'device', needsLogin: true, quotaSource: 'stale', ageMs: 26 * HOUR,
+        quotaError: STATE_REASONS.needsLogin, quotaErrorCode: 'QUOTA_AUTH_REQUIRED',
+        windows: [win('5h', 70), win('weekly', 72)],
+      }),
+    ]),
+    provider('grok', [
+      account('grok-odd', 'Grok', { auth: 'device', windows: [win('weekly', 75), win('unknown', 80, RESET_WEEK, 'daily')] }),
+    ]),
+    provider('deepseek', [
+      account('ds-zero', 'DeepSeek', {
+        origin: 'credential', auth: 'api-key', state: 'blocked',
+        balances: { CNY: { total: 0, granted: 0, toppedUp: 0 } }, actions: KEY_ACTIONS,
+      }),
+    ]),
+  ])
+}
+
 /** edge() 里各种读不到的原因；断言会检查它们一字不差地出现在页面上。 */
 export const REASONS = {
   token: '这家没有可查询额度的官方接口',
@@ -284,13 +345,13 @@ export function edge() {
       },
     }),
     provider('kimi', [], { reason: REASONS.noKimiKey }),
-    // 有账号，但这把 key 查不了额度。
+    // 有账号，但这把 key 查不了额度；也加不了账号了（canAdd 为 false：工具条上不画加账号的按钮）。
     provider('grok', [
       account('grok-key', 'Grok', {
         origin: 'credential', auth: 'api-key', state: 'unknown', quotaSource: 'unavailable', quotaError: REASONS.grokKey, quotaErrorCode: 'not-queryable', ageMs: null,
         actions: ['pin', 'disable', 'rename', 'set-key', 'remove'],
       }),
-    ]),
+    ], { login: { methods: LOGIN.grok.methods, canAdd: false } }),
     // key 被这家拒绝了：把它的原话带出来。
     provider('deepseek', [
       account('ds-key', 'DeepSeek', {

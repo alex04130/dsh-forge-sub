@@ -13,7 +13,7 @@ const source = readFileSync(join(here, '..', '..', 'client', 'index.js'), 'utf8'
 const variantsDir = join(here, 'out', '_variants')
 mkdirSync(variantsDir, { recursive: true })
 
-/** @type {Array<{ name: string, rule: string, from: string, to: string, expect: string }>} */
+/** @type {Array<{ name: string, rule: string, expect: string, from?: string, to?: string, edits?: Array<{ from: string, to: string }> }>} */
 const MUTATIONS = [
   {
     name: 'null-as-zero-main', rule: '读不到不等于剩余 0%（主页）', expect: '读不到的窗口写了数字',
@@ -21,16 +21,16 @@ const MUTATIONS = [
   },
   {
     name: 'null-as-zero-detail', rule: '读不到不等于剩余 0%（详情页）', expect: '读不到的额度写了数字',
-    from: "const known = isNum(value)\n      const tone = detailTone(value)", to: "value = isNum(value) ? value : 0\n      const known = true\n      const tone = detailTone(value)",
+    from: "const known = isNum(value)\n      const tone = muted && known ? 'unknown' : detailTone(value)", to: "value = isNum(value) ? value : 0\n      const known = true\n      const tone = detailTone(value)",
   },
   {
     name: 'unlisted-action', rule: '只画盘点列出的账号动作', expect: '盘点列的是',
-    from: 'const actions = ACTION_ORDER.filter((id) => listed.includes(id))', to: "const actions = ACTION_ORDER.filter((id) => id !== 'unpin' && id !== 'enable')",
+    from: "const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)))", to: "const actions = ACTION_ORDER.filter((id) => id !== 'unpin' && id !== 'enable')",
   },
   {
-    name: 'unlisted-login-method', rule: '只画盘点列出的登录方式', expect: '登录入口画的是',
-    from: 'const methods = provider.login && provider.login.canAdd === true ? methodsOf(provider) : []',
-    to: "const methods = [{ id: 'oauth', label: '登录' }]",
+    name: 'unlisted-login-method', rule: '弹窗里只给盘点列出的登录方式', expect: '弹窗里的登录方式是',
+    from: 'openDialog({ provider, title, choices: methods },',
+    to: "openDialog({ provider, title, choices: [...methods, { id: 'bogus', label: 'X' }] },",
   },
   {
     name: 'linear-animation', rule: '动画一律非线性', expect: 'linear',
@@ -38,7 +38,7 @@ const MUTATIONS = [
   },
   {
     name: 'default-easing', rule: '过渡要写明曲线', expect: '没有写明非线性曲线',
-    from: 'transition:width 420ms var(--p-ease)}', to: 'transition:width 420ms}',
+    from: "'.fsub-root .p-track i{display:block;height:100%;border-radius:inherit;background:var(--p-green);transition:width 420ms var(--p-ease)}'", to: "'.fsub-root .p-track i{display:block;height:100%;border-radius:inherit;background:var(--p-green);transition:width 420ms}'",
   },
   {
     name: 'close-glyph', rule: '不要叉号', expect: '叉号',
@@ -61,7 +61,7 @@ const MUTATIONS = [
     from: 'try { tab.opener = null } catch (_) {', to: 'try { void tab.opener } catch (_) {',
   },
   {
-    name: 'escape-closes-everything', rule: 'Esc 只关最上面一层', expect: '第一次 Esc：详情页还在',
+    name: 'escape-closes-everything', rule: 'Esc 只关最上面一层', expect: 'Esc 只关掉编辑框，不离开详情页',
     from: 'escapeStack[escapeStack.length - 1].current()', to: 'for (const layer of [...escapeStack]) layer.current()',
   },
   {
@@ -82,11 +82,11 @@ const MUTATIONS = [
   },
   {
     name: 'error-swallowed', rule: '报错原样显示', expect: '动作失败的原文',
-    from: "          setPending(null)\n          setError(messageOf(failure))", to: "          setPending(null)\n          setError('操作失败，请重试')",
+    from: "}, (failure) => settle(messageOf(failure)))", to: "}, () => settle('操作失败，请重试'))",
   },
   {
     name: 'refresh-failures-dropped', rule: '刷新失败不能吞掉', expect: '部分失败',
-    from: 'if (error !== null || failures.length > 0) setAlerts({ error, failures })', to: 'if (error !== null) setAlerts({ error, failures })',
+    from: 'alerts: errors.length > 0 || failures.length > 0 ? { errors, failures } : null', to: 'alerts: errors.length > 0 ? { errors, failures } : null',
   },
   {
     name: 'reason-hidden', rule: '读不到的原因原样显示', expect: '没有原样显示',
@@ -111,7 +111,7 @@ const MUTATIONS = [
   },
   {
     name: 'cooldown-stuck', rule: '冷却结束后界面自己恢复', expect: '冷却结束后徽标自己消失',
-    from: 'const cooling = cooldownEnd !== null && cooldownEnd > now', to: 'const cooling = cooldownEnd !== null',
+    from: 'const cooling = cooldownEnd !== null && cooldownEnd > now\n      const windows = windowsOf(account)', to: 'const cooling = cooldownEnd !== null\n      const windows = windowsOf(account)',
   },
   {
     name: 'popover-abrupt-close', rule: '关闭要有退场', expect: '06-float-menu',
@@ -119,15 +119,15 @@ const MUTATIONS = [
   },
   {
     name: 'login-not-cancelled', rule: '关掉登录弹窗要向宿主取消', expect: '取消的请求',
-    from: "const closeDialog = () => {\n        if (dialogRef.current && dialogRef.current.kind === 'login') dialogRef.current.session.dispose()", to: 'const closeDialog = () => {',
+    from: "const closeDialog = () => {\n        if (dialogRef.current && dialogRef.current.mode.kind === 'login') dialogRef.current.mode.session.dispose()", to: 'const closeDialog = () => {',
   },
   {
     name: 'stale-response-applied', rule: '先发后到的回答不采用', expect: '更早发出的回答晚到了',
-    from: 'if (!disposed && fresh(mine)) accept(result && result.login) }', to: 'if (!disposed) accept(result && result.login) }',
+    from: "if (disposed || !fresh(mine)) return\n          const login = result && result.login", to: "if (disposed) return\n          const login = result && result.login",
   },
   {
     name: 'modal-page-not-inert', rule: '弹窗开着时后面的页面不接收焦点', expect: 'inert',
-    from: "scroller.current.toggleAttribute('inert', dialog !== null)", to: "scroller.current.toggleAttribute('inert', false)",
+    from: "inert: dialog !== null ? '' : undefined", to: 'inert: undefined',
   },
   {
     name: 'poll-interval', rule: '每 1.5 秒问一次状态', expect: '1.5 秒后问一次状态',
@@ -204,7 +204,7 @@ const MUTATIONS = [
   },
   {
     name: 'float-drag-stale-copy', rule: '存位置不能盖掉别处刚写的开关', expect: '别处写进去的开关还在',
-    from: 'onDrop: (point) => updateFloat((state) => ({ ...state, pos: { ...state.pos, [id]: point } })),', to: 'onDrop: (point) => updateFloat(() => ({ ...floatState, pos: { ...floatState.pos, [id]: point } })),',
+    from: '          updateFloat((state) => ({ ...state, pos: { ...state.pos, [id]: point } }))\n          if (hover', to: '          updateFloat(() => ({ ...floatState, pos: { ...floatState.pos, [id]: point } }))\n          if (hover',
   },
   {
     name: 'float-drag-writes-while-moving', rule: '拖动中不写存储，松手才存', expect: '拖动中不写存储',
@@ -289,11 +289,11 @@ const MUTATIONS = [
   },
   {
     name: 'escape-not-consumed', rule: '自己处理的 Esc 标成已用掉（不被宿主再算一次）', expect: '收气泡的那次 Esc 标成已用掉',
-    from: '      event.preventDefault()\n      escapeStack[escapeStack.length - 1].current()', to: '      escapeStack[escapeStack.length - 1].current()',
+    from: '|| escapeStack.length === 0 || hostModalOnTop()) return\n      event.preventDefault()', to: '|| escapeStack.length === 0 || hostModalOnTop()) return',
   },
   {
     name: 'escape-ignores-consumed', rule: '别处已经用掉的 Esc 不再处理', expect: '别处已经用掉的 Esc：气泡不跟着收',
-    from: 'event.isComposing || event.defaultPrevented || escapeStack.length === 0', to: 'event.isComposing || escapeStack.length === 0',
+    from: 'event.isComposing || event.defaultPrevented || event.ctrlKey', to: 'event.isComposing || event.ctrlKey',
   },
   {
     name: 'escape-over-host-modal', rule: '宿主的弹窗开在上面时 Esc 让给它', expect: '宿主的弹窗开在上面：气泡不动',
@@ -313,7 +313,7 @@ const MUTATIONS = [
   },
   {
     name: 'bubble-aggregate-missing', rule: '气泡上半是这一家的汇总', expect: '汇总画了 0 条',
-    from: "        summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now })),\n        reason !== null", to: '        reason !== null',
+    from: "        summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now, muted: unconfirmedAggregate(provider, window, now) })),\n        blank && reason === null", to: '        blank && reason === null',
   },
   {
     name: 'bubble-account-rows-missing', rule: '展开后是每个账号自己的额度', expect: '画了 0 条窗口',
@@ -329,11 +329,11 @@ const MUTATIONS = [
   },
   {
     name: 'bubble-null-as-zero', rule: '读不到不等于剩余 0%（气泡里的账号窗口）', expect: '账号 gpt-null 第 1 条：读不到的窗口写了数字',
-    from: "            const value = remainingOf(window)\n            const tone = toneOf(value)", to: "            const value = remainingOf(window) === null ? 0 : remainingOf(window)\n            const tone = toneOf(value)",
+    from: "            const value = remainingOf(window)\n            const tone = unconfirmedWindow", to: "            const value = remainingOf(window) === null ? 0 : remainingOf(window)\n            const tone = unconfirmedWindow",
   },
   {
     name: 'bubble-summary-null-as-zero', rule: '读不到不等于剩余 0%（气泡里的汇总）', expect: '气泡 whale 汇总第 3 条：读不到的额度写了数字',
-    from: "value: window.remainingPercent, reset: window.resetsAt, now })),\n        reason !== null", to: "value: isNum(window.remainingPercent) ? window.remainingPercent : 0, reset: window.resetsAt, now })),\n        reason !== null",
+    from: "value: window.remainingPercent, reset: window.resetsAt, now, muted: unconfirmedAggregate(provider, window, now) })),\n        blank && reason === null", to: "value: isNum(window.remainingPercent) ? window.remainingPercent : 0, reset: window.resetsAt, now, muted: unconfirmedAggregate(provider, window, now) })),\n        blank && reason === null",
   },
   {
     name: 'bubble-title-null-as-zero', rule: '读不到不等于 0%（气泡里账号标题行）', expect: '标题行写了',
@@ -359,18 +359,181 @@ const MUTATIONS = [
     name: 'bubble-no-load', rule: '打开气泡时读一次盘点', expect: '打开气泡时读一次盘点',
     from: "        followUps.current = 0\n        service.load()\n      }, [openId, service])", to: "        followUps.current = 0\n      }, [openId, service])",
   },
+  // ── 评审提出、已修好的问题：各改坏回去一处 ──
+  {
+    name: 'primary-hover-washed-out', rule: '主按钮悬停仍是墨色底', expect: '主按钮悬停时底色是',
+    from: '\'.fsub-root .sbh-btn.p-action-primary:hover:not(:disabled){background:var(--p-ink);opacity:.85}\',', to: '\'.fsub-root .sbh-btn.p-action-primary:hover:not(:disabled){opacity:.85}\',',
+  },
+  {
+    name: 'row-input-full-basis', rule: '一行里的输入框不把按钮挤窄', expect: '一行里的输入框弹性基准是',
+    from: '          \'.fsub-root .sbh-flow-row:not(.fsub-stack)>.sbh-input,.fsub-root .fsub-rename>.sbh-input{flex:1 1 0%}\',\n', to: '',
+  },
+  {
+    name: 'row-button-shrinks', rule: '一行里的按钮不折行', expect: '一行里的按钮会被压窄',
+    from: '          \'.fsub-root .sbh-flow-row>button,.fsub-root .fsub-rename>button{flex:none;white-space:nowrap}\',\n', to: '',
+  },
+  {
+    name: 'stack-row-centered', rule: '链接 / 设备码那一行竖排拉满', expect: '链接 / 设备码那一行应是竖排',
+    from: '\'.fsub-root .sbh-flow-row.fsub-stack{flex-direction:column;align-items:stretch;gap:6px}\',', to: '\'.fsub-root .sbh-flow-row.fsub-stack{flex-direction:column}\',',
+  },
+  {
+    name: 'bubble-money-no-sign', rule: '气泡里的余额带 $ / ¥', expect: '余额写成了',
+    from: 'h(\'span\', { className: \'amt\' }, moneyWithSign(entry.amount, entry.unit))', to: 'h(\'span\', { className: \'amt\' }, money(entry.amount))',
+  },
+  {
+    name: 'bubble-zero-not-muted', rule: '气泡里为零的余额变淡', expect: '为零应变淡',
+    from: '\'sbh-money\' + (entry.amount > 0 ? \'\' : \' muted\')', to: '\'sbh-money\'',
+  },
+  {
+    name: 'title-letter-spacing', rule: '详情页与弹窗标题字距 -.5px', expect: '标题字距是',
+    from: 'line-height:26px;margin:0;font-weight:600;letter-spacing:-.5px}', to: 'line-height:26px;margin:0;font-weight:600}',
+  },
+  {
+    name: 'toolbar-label-margin', rule: '工具条小标题底边距照原型', expect: '工具条小标题的底边距',
+    from: '          \'.fsub-root .sbh-section{display:flex;', to: '          \'.fsub-root .p-quota-toolbar h2.p-total-label{margin:0}\',\n          \'.fsub-root .sbh-section{display:flex;',
+  },
+  {
+    name: 'action-order', rule: '账号动作照原型的先后', expect: '动作画的是',
+    from: 'const ACTION_ORDER = [\'refresh\', \'enable\', \'disable\', \'pin\', \'unpin\', \'rename\', \'relogin\', \'set-key\', \'clear-cooldown\', \'remove\']', to: 'const ACTION_ORDER = [\'refresh\', \'pin\', \'unpin\', \'enable\', \'disable\', \'rename\', \'relogin\', \'set-key\', \'clear-cooldown\', \'remove\']',
+  },
+  {
+    name: 'add-without-canadd', rule: '加不了账号就没有加账号的按钮', expect: '工具条上应有 0 个加账号的按钮',
+    from: 'const methods = provider.login && provider.login.canAdd === true ? methodsOf(provider) : []\n      const headline', to: 'const methods = methodsOf(provider)\n      const headline',
+  },
+  {
+    name: 'spinner-with-error', rule: '有错误摆着时不转圈', expect: '有错误摆着或已经结束却还在转圈',
+    from: 'ended || troubled ? null : h(\'span\', { className: \'sbh-spinner\' })', to: 'ended ? null : h(\'span\', { className: \'sbh-spinner\' })',
+  },
+  {
+    name: 'drag-closes-bubble', rule: '拖动小人不关气泡', expect: '拖着开着气泡的小人：气泡不收',
+    from: 'onDragStart: () => { if (openRef.current === id) { hover.current.dragging = true; disarm() } },', to: 'onDragStart: () => { if (openRef.current === id) setOpenId(null) },',
+  },
+  {
+    name: 'bubble-inherits-panel-lines', rule: '气泡不继承面板的字号行高', expect: '气泡继承了',
+    from: '--p-hero-height:292px;color:var(--p-ink)}\'', to: '--p-hero-height:292px;color:var(--p-ink);font-size:var(--p-text);line-height:1.5}\'',
+  },
+  {
+    name: 'notice-above-toolbar', rule: '登录成功写在工具条下面', expect: '登录成功的提示没有紧跟在工具条下面',
+    from: '      return h(React.Fragment, null,\n        h(\'div\', { className: \'p-quota-toolbar\', \'data-provider\': provider.id },', to: '      return h(React.Fragment, null,\n        notice !== null && notice.provider === provider.id ? h(\'div\', { className: \'sbh-login-notice\' }, notice.text) : null,\n        h(\'div\', { className: \'p-quota-toolbar\', \'data-provider\': provider.id },',
+  },
+  {
+    name: 'not-connected-grey', rule: '「未接入」是正常色', expect: '「未接入」应是正常色',
+    from: 'return { kind: \'none\', value: t(\'notConnected\'), tone: \'normal\', reason: null }', to: 'return { kind: \'none\', value: t(\'notConnected\'), tone: \'unknown\', reason: null }',
+  },
+  {
+    name: 'action-error-lost-on-leave', rule: '离开详情页时动作的失败不丢', expect: '失败原文写在主页上',
+    from: 'const settle = (error) => setAccount(key, error === \'\' ? null : { ...target, pending: null, error, unseen: !mounted.has(key) })', to: 'const settle = (error) => setAccount(key, error === \'\' || !mounted.has(key) ? null : { ...target, pending: null, error, unseen: false })',
+  },
+  {
+    name: 'stale-looks-fresh', rule: '旧读数、要重新登录在主页上标出来', expect: '旧读数 / 要重新登录的提醒画了',
+    from: 'flagsOf(t, provider).map((flag, index) => h(\'span\', { className: \'p-summary-sub\', \'data-tone\': \'warn\', key: \'flag\' + index }, flag)),', to: 'null,',
+  },
+  {
+    name: 'bubble-stale-unbadged', rule: '气泡里旧读数带徽章', expect: '枚警示徽章',
+    from: '          account.quotaSource === \'stale\' ? h(\'span\', { className: \'sbh-badge warn\' }, isNum(account.ageMs) ? t(\'badge.stale\', { age: ago(t, account.ageMs) }) : t(\'badge.staleUnknown\')) : null,\n          h(\'span\', { className: \'p-bubble-account-metrics\' }', to: '          h(\'span\', { className: \'p-bubble-account-metrics\' }',
+  },
+  {
+    name: 'unconfirmed-as-danger', rule: '没法确认的用尽不标红', expect: '色调应为 unknown',
+    from: 'const unconfirmed = (account) => account.state !== \'blocked\' && account.quotaErrorCode === \'stale-exhausted\'', to: 'const unconfirmed = () => false',
+  },
+  {
+    name: 'clear-cooldown-stuck', rule: '冷却到点后「清除冷却」收起', expect: '冷却结束后「清除冷却」也跟着收起',
+    from: 'listed.includes(id) && (id !== \'clear-cooldown\' || canClearCooldown(account, now))', to: 'listed.includes(id)',
+  },
+  {
+    name: 'raw-window-kind', rule: '没认出来的窗口写「其他窗口」', expect: '宿主没认出来的窗口写「其他窗口」',
+    from: 'WINDOW_KINDS.includes(window.kind) ? t(\'window.\' + window.kind) : t(\'window.other\'))', to: 'WINDOW_KINDS.includes(window.kind) ? t(\'window.\' + window.kind) : text(window.kind) || t(\'window.other\'))',
+  },
+  {
+    name: 'disabled-as-unknown', rule: '账号全停用写「已停用」', expect: '账号全停用的汇总卡',
+    from: 'if (accounts.every((account) => account.enabled === false)) return { kind: \'disabled\',', to: 'if (false) return { kind: \'disabled\',',
+  },
+  {
+    name: 'blank-hero', rule: '大卡不空着', expect: '什么都没写（空卡）',
+    from: 'blank ? h(\'div\', { className: \'p-empty fsub-headline\', \'data-tone\': headline.tone }, headline.value) : null,', to: 'null,',
+  },
+  {
+    name: 'rename-abrupt-close', rule: '重命名编辑框收起有退场', expect: 'Esc 之后编辑框在退场',
+    from: 'editor.mounted\n            ? h(\'span\', { className: \'fsub-rename\'', to: 'editing\n            ? h(\'span\', { className: \'fsub-rename\'',
+  },
+  {
+    name: 'escape-repeat', rule: '按住 Esc 的自动重复不往下关', expect: '按住 Esc 不放：只关了弹窗',
+    from: '      if (event.repeat) return\n      escapeStack', to: '      escapeStack',
+  },
+  {
+    name: 'escape-modifiers', rule: 'Ctrl / Alt / Meta + Esc 不归本插件管', expect: '+ Esc 不归本插件管',
+    from: 'event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey\n', to: 'event.defaultPrevented\n',
+  },
+  {
+    name: 'ended-login-opens-tab', rule: '已经结束的登录不把人带去登录页', expect: '第一次回答就已经结束，不把人带去登录页',
+    from: 'if (LOGIN_ENDED.includes(login.state) || (url === null && text(login.url) !== null)) dropTab()', to: 'if (url === null && text(login.url) !== null) dropTab()',
+  },
+  {
+    name: 'bad-status-stalls', rule: '问状态的回答不像登录时写明并接着问', expect: '问状态的回答不像登录：写明',
+    from: 'else { patch({ error: options.badReply }); schedule() }', to: 'else return',
+  },
+  {
+    name: 'refresh-stops-at-first', rule: '每家各自刷新，一家失败不耽误别家', expect: '第一家失败不耽误第二家',
+    from: 'Promise.all(jobs.map((job) =>', to: 'Promise.all(jobs.slice(0, 1).map((job) =>',
+  },
+  {
+    name: 'detached-still-pending', rule: '宿主忘了这次登录按失败算', expect: '宿主那边已经没有这次登录：按失败算',
+    from: 'const phase = state.detached ? \'failed\' : login !== null ? login.state : \'starting\'', to: 'const phase = login !== null ? login.state : state.detached ? \'failed\' : \'starting\'',
+  },
+  {
+    name: 'inert-in-effect', rule: '弹窗关掉后焦点回到打开它的按钮', expect: '弹窗关掉：焦点回到「新登录」',
+    edits: [{ from: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller, inert: dialog !== null ? \'\' : undefined },', to: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller },' }, { from: '      const view = lingering.value\n', to: '      useEffect(() => { if (scroller.current) scroller.current.toggleAttribute(\'inert\', dialog !== null) }, [dialog])\n      const view = lingering.value\n' }],
+  },
+  {
+    name: 'detail-focus-dropped', rule: '整页切换后焦点不落空', expect: '键盘打开详情页：焦点落在「‹ 返回」上',
+    from: 'useEffect(() => { if (backButton.current) backButton.current.focus({ preventScroll: true }) }, [])', to: 'void backButton',
+  },
+  {
+    name: 'modal-not-a-layer', rule: '弹窗挂在宿主的弹窗层上（Tab 不出弹窗）', expect: '弹窗挂在宿主的弹窗层上',
+    from: 'const useModalLayer = primitives && typeof primitives.useModalLayer === \'function\' ? primitives.useModalLayer : null', to: 'const useModalLayer = null',
+  },
+  {
+    name: 'two-poll-chains', rule: '任何时候只排一次问状态', expect: '只排着一次问状态',
+    from: '      const schedule = () => {\n        stop()\n', to: '      const schedule = () => {\n',
+  },
+  {
+    name: 'cancel-failure-dropped', rule: '离开面板后取消失败的原文不丢', expect: '回到面板：取消失败的原文在主页上',
+    from: 'report: (message) => activity.alert(message)', to: 'report: () => {}',
+  },
+  {
+    name: 'bad-write-reply-kept', rule: '写操作带回的不像盘点就重读', expect: '带回的不像盘点：随即重读',
+    from: 'const adopt = (data) => { if (!(data && inventory.put(data))) inventory.load() }', to: 'const adopt = (data) => { if (data) inventory.put(data); else inventory.load() }',
+  },
+  {
+    name: 'released-button-still-drags', rule: '主键松开后的移动不拖小人', expect: '主键已经松开的移动',
+    from: '        if (typeof event.buttons === \'number\' && (event.buttons & 1) === 0) { onInterrupted(); return }\n', to: '',
+  },
+  {
+    name: 'lost-capture-ignored', rule: '丢了指针捕获就结束拖动', expect: '丢了指针捕获',
+    from: ' onLostPointerCapture: onInterrupted,', to: '',
+  },
+  {
+    name: 'float-memory-sticks', rule: '别的标签页写成功后以存储为准', expect: '别的标签页改了开关：这边跟着变',
+    from: '          floatMemory = null\n          sync()', to: '          sync()',
+  },
+  {
+    name: 'reason-for-not-connected', rule: '还没有账号只写「未接入」', expect: '还没有账号，却写了原因',
+    from: 'if (headline.kind === \'none\' && blank) return h(\'div\', { className: \'p-empty\' }, headline.value)', to: 'if (headline.kind === \'none\' && blank) return h(React.Fragment, null, h(\'div\', { className: \'p-empty\' }, headline.value), h(\'div\', { className: \'fsub-reason\' }, text(provider.reason)))',
+  },
 ]
 
 const print = (line) => process.stdout.write(line + '\n')
 let survived = 0
 for (const mutation of MUTATIONS) {
-  if (!source.includes(mutation.from)) {
+  const edits = mutation.edits ?? [{ from: mutation.from, to: mutation.to }]
+  const missing = edits.filter((edit) => source.split(edit.from).length !== 2)
+  if (missing.length > 0) {
     survived += 1
-    print('过时  ' + mutation.name + '：源码里找不到要改的那一段（client 改过了，这条自检要跟着改）')
+    print('过时  ' + mutation.name + '：源码里找不到（或不止一处）要改的那一段（client 改过了，这条自检要跟着改）')
     continue
   }
   const file = join(variantsDir, mutation.name + '.js')
-  writeFileSync(file, source.replace(mutation.from, mutation.to))
+  writeFileSync(file, edits.reduce((text, edit) => text.replace(edit.from, edit.to), source))
   const run = spawnSync(process.execPath, [join(here, 'run.mjs')], { env: { ...process.env, PANEL_CLIENT: file, PANEL_VARIANT: mutation.name }, encoding: 'utf8' })
   const caught = run.status !== 0 && (run.stdout + run.stderr).includes(mutation.expect)
   if (!caught) survived += 1

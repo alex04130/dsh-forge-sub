@@ -19,7 +19,7 @@ const variant = /^[a-z0-9-]+$/.test(process.env.PANEL_VARIANT ?? '') ? process.e
 const clientFile = variant !== null && process.env.PANEL_CLIENT ? process.env.PANEL_CLIENT : join(here, '..', '..', 'client', 'index.js')
 const outDir = variant === null ? join(here, 'out') : join(here, 'out', '_variants', variant)
 const { createRuntime, ORIGIN } = await import('./lib/env.mjs')
-const { checkDom, checkOverlay, checkStatic, isAllowedUrl, floatStateOf, petPositionOf, bubblePlacementOf } = await import('./lib/rules.mjs')
+const { checkDom, checkOverlay, checkStatic, createCascade, isAllowedUrl, floatStateOf, petPositionOf, bubblePlacementOf } = await import('./lib/rules.mjs')
 const fixtures = await import('./fixtures/inventory.mjs')
 
 const FLOAT_KEY = 'forge-subscription.float.v1'
@@ -55,6 +55,8 @@ checks += 1
   for (const rule of parsed) if (rule.style && rule.style.length === 0) statics.problems.push('这条规则没有解析出任何声明：' + rule.selectorText)
 }
 for (const message of statics.problems) failures.push({ scenario: '00-static', step: '源码与样式表', message })
+/** 层叠：每个状态都按插件的样式表算一遍几处关键的样式（主按钮悬停、一行里的输入框与按钮、竖排的行、标题字距、气泡行高……）。 */
+const cascade = createCascade(statics.css)
 const dictionaryKeys = (() => {
   const found = {}
   runtime.record.factory((name) => (name === 'react' ? new Proxy({}, { get: () => () => undefined }) : name.endsWith('client-store') ? { createSnapshotStore: () => ({ getSnapshot: () => ({}), subscribe: () => () => {}, set: () => {} }) } : {}))
@@ -118,8 +120,8 @@ async function scenario(name, options, body) {
       const inventory = extra.inventory === undefined ? app.host.inventory() : extra.inventory
       const storage = window.localStorage.getItem(FLOAT_KEY)
       const problems = [
-        ...(app.panelMounted ? checkDom({ container: app.container, inventory, tabs: app.tabs, events: app.events, noise: [], dictionaryKeys }) : []),
-        ...checkOverlay({ overlay: app.overlay, mounted: app.overlayMounted, panelMounted: app.panelMounted, inventory, storage, viewport: app.viewport(), dictionaryKeys }),
+        ...(app.panelMounted ? checkDom({ container: app.container, inventory, tabs: app.tabs, events: app.events, noise: [], dictionaryKeys, cascade }) : []),
+        ...checkOverlay({ overlay: app.overlay, mounted: app.overlayMounted, panelMounted: app.panelMounted, inventory, storage, viewport: app.viewport(), dictionaryKeys, cascade }),
         ...app.noise.map((line) => '渲染期间有输出：' + line),
       ]
       app.noise.length = 0
@@ -155,7 +157,21 @@ async function scenario(name, options, body) {
     },
     card: (accountId) => app.need('[data-account="' + accountId + '"]'),
     action: (accountId, action) => app.need('[data-account="' + accountId + '"] [data-action="' + action + '"]'),
-    method: (providerId, methodId) => app.need('[data-provider="' + providerId + '"] [data-method="' + methodId + '"]'),
+    /** 这一家工具条上那个加账号的按钮（「新登录」或「添加 API key」）。 */
+    add: (providerId) => app.need('[data-add="' + providerId + '"]'),
+    /** 弹窗里选登录方式的那几个分段。 */
+    choices: () => app.$$('.sbh-modal:not([data-closing]) .sbh-seg [data-method]'),
+    /**
+     * 用某种方式加账号：点这一家的「新登录」，它先按列出的第一种方式开始；要的不是第一种，就在弹窗里点那一种
+     * （正在进行的那次随之取消）。返回这时进行中的登录在宿主里的 id（填 key 时是 null）。
+     */
+    async begin(providerId, methodId) {
+      await app.click(app.need('[data-add="' + providerId + '"]'))
+      const choice = app.$('.sbh-modal:not([data-closing]) .sbh-seg [data-method="' + methodId + '"]')
+      if (choice !== null && choice.getAttribute('aria-pressed') !== 'true') await app.click(choice)
+      const session = app.host.session()
+      return methodId === 'api-key' || session === null ? null : session.id
+    },
     dialog: () => app.$('[role=dialog]'),
     /** 弹窗 / 弹层的退场动画放完。 */
     exit: () => app.advance(200),
@@ -292,10 +308,20 @@ await scenario('02-full', { inventory: fixtures.full() }, async (s) => {
   s.equal(hero().querySelector('.p-windows').getAttribute('data-many'), 'false', '两条窗口时排一列')
 
   // 详情页的文案与格式（原型详情页的规则）。
+  /** 点这一家的「新登录」，读出弹窗里的分段（名字、是否选中），再按 Esc 关掉。 */
+  const choicesOf = async (providerId, inspect) => {
+    await app.click(s.add(providerId))
+    if (inspect) inspect(s.dialog())
+    const got = s.choices().map((button) => [button.textContent, button.getAttribute('aria-pressed')])
+    await app.press('Escape')
+    await s.exit()
+    return got
+  }
   await s.openDetail('gpt')
   s.equal(app.need('.sbh-updated').textContent, '更新于 23:03:11', '详情页的更新时间带秒')
   s.equal(app.need('.p-quota-toolbar .p-count').textContent, '2 个账号', '工具条上的账号数')
-  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['新登录 · 设备码', '新登录 · 浏览器'], 'ChatGPT 的登录入口')
+  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['新登录'], 'ChatGPT：工具条上只有一个「新登录」')
+  s.equal(await choicesOf('chatgpt'), [['设备码', 'true'], ['浏览器', 'false']], 'ChatGPT：两种方式在弹窗里分段选择，先用第一种')
   s.equal(app.$$('.p-total-section .sbh-group').map((group) => [...group.querySelectorAll('span')].map((span) => span.textContent)),
     [['5h 窗口', '剩余 64%', '2 小时后重置'], ['周窗口', '剩余 26%', '3 天后重置']], 'ChatGPT 的总额度')
   const work = s.card('gpt-work')
@@ -304,7 +330,8 @@ await scenario('02-full', { inventory: fixtures.full() }, async (s) => {
   s.expect(work.textContent.includes('额度已用尽') && work.querySelector('.sbh-dot').classList.contains('danger'), '用尽的账号标红点并写「额度已用尽」')
   await app.press('Escape')
   await s.openDetail('xiaoke')
-  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['新登录', '新登录 · 长期 token'], 'Claude 的登录入口')
+  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['新登录'], 'Claude：工具条上只有一个「新登录」')
+  s.equal(await choicesOf('claude'), [['登录', 'true'], ['长期 token', 'false']], 'Claude：「长期 token」在弹窗里切换')
   s.equal([...s.card('cl-studio').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['max', '5 倍'], 'Studio 账号的徽章')
   s.equal([...s.card('cl-main').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['当前', 'team', '系统登录'], '缺省登录账号的徽章')
   s.equal([...s.card('cl-main').querySelectorAll('.label')].map((label) => label.textContent), ['5h 窗口', '周窗口', 'Fable · 周窗口'], 'Claude 账号的窗口名')
@@ -316,10 +343,16 @@ await scenario('02-full', { inventory: fixtures.full() }, async (s) => {
   s.equal([...app.need('.p-total-section').querySelectorAll('.p-money > div')].map((entry) => entry.textContent), ['USD24.80', 'CNY8.50'], 'DeepSeek 的总余额')
   await app.press('Escape')
   await s.openDetail('kimi')
-  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['添加 API key', '新登录 · OAuth（实验性）'], 'Kimi 的入口')
+  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['新登录'], 'Kimi：工具条上只有一个「新登录」')
+  app.events.length = 0
+  s.equal(await choicesOf('kimi', (dialog) => {
+    s.expect(dialog.querySelector('input[type=password]') !== null && dialog.querySelector('[data-login-state]') === null, 'Kimi：第一种是 API key，弹窗里先是填 key（不走登录）')
+    s.equal(app.events.filter((event) => event.type === 'open').length, 0, 'Kimi：填 key 不开标签页')
+  }), [['API key', 'true'], ['OAuth（实验性）', 'false']], 'Kimi：OAuth 在弹窗里切换')
   await app.press('Escape')
   await s.openDetail('grok')
-  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['新登录', '添加 API key'], 'Grok 的入口')
+  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['新登录'], 'Grok：工具条上只有一个「新登录」')
+  s.equal(await choicesOf('grok'), [['登录', 'true'], ['API key', 'false']], 'Grok：API key 在弹窗里切换')
   await app.press('Escape')
 
   // 时间往前走，倒计时跟着变（不用等下一次盘点）。
@@ -349,9 +382,13 @@ await scenario('03-edge', { inventory: fixtures.edge() }, async (s) => {
   }
   noFalseAlarm('主页')
   const summary = (id) => [...app.need('.p-summary[data-series="' + id + '"]').children].map((child) => child.textContent)
-  s.equal(summary('whale'), ['DeepSeek1 API + 2 OpenCode', '查不到', R.deepseek, 'OpenCode · 本周剩余 47%'], 'key 被拒的 DeepSeek 汇总卡')
-  s.equal(summary('kimi'), ['Kimi0 个账号', '未接入', R.noKimiKey], '没有账号的 Kimi 汇总卡')
-  s.equal(summary('gemini'), ['Gemini0 个账号', '未接入', R.noRuntime], '没有账号的 Gemini 汇总卡')
+  s.equal(summary('whale'), ['DeepSeek1 API + 2 OpenCode', '查不到', R.deepseek, 'DeepSeek · 需更换 key', 'OpenCode · 本周剩余 47%'], 'key 被拒的 DeepSeek 汇总卡：原因原样，另标出要换 key')
+  s.equal(summary('kimi'), ['Kimi0 个账号', '未接入'], '没有账号的 Kimi 汇总卡：只写「未接入」，不带原因')
+  s.equal(summary('gemini'), ['Gemini0 个账号', '未接入'], '没有账号的 Gemini 汇总卡：只写「未接入」，不带原因')
+  s.equal(summary('xiaoke'), ['Claude3 个账号', '剩余 56.5%', '本周 · 3 天后重置', '旧读数 · 1 天前', 'Expired · 需重新登录'], 'Claude 汇总卡：有旧读数、有账号要重新登录，都标出来')
+  s.equal(app.need('.p-summary[data-series="kimi"] .p-summary-value').getAttribute('data-tone'), 'normal', '「未接入」是正常色（原型）')
+  await app.click(app.$$('.p-choice')[1])
+  s.equal([...app.need('.p-hero-info').children].map((child) => child.className + ':' + child.textContent), ['p-hero-heading:Kimi', 'p-empty:未接入'], '没有账号的 Kimi 大卡：只写「未接入」')
   s.equal(summary('grok'), ['Grok1 个账号', '查不到', R.grokKey], '查不了额度的 Grok 汇总卡')
   s.equal(app.$$('.p-summary .p-status').map((dot) => dot.getAttribute('data-state')), ['unknown', 'unknown', 'available', 'available', 'unknown', 'unknown'], '汇总卡的圆点跟着状态走')
 
@@ -370,15 +407,16 @@ await scenario('03-edge', { inventory: fixtures.edge() }, async (s) => {
   s.equal([...s.card('gpt-stale').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['plus', '设备码', '系统登录', '旧读数 · 4 小时前'], '旧读数的徽章')
   s.equal([...s.card('gpt-stale').querySelectorAll('.sbh-reset')].map((reset) => reset.textContent), ['已重置', '3 天后重置'], '旧读数里已经过去的重置时刻')
   s.expect(s.card('gpt-off').classList.contains('muted') && s.card('gpt-off').textContent.includes('已停用'), '停用的账号变淡并标「已停用」')
-  s.equal([...s.card('gpt-off').querySelectorAll('[data-action]')].map((button) => button.textContent), ['设为当前', '启用', '重命名', '重新登录', '移除'], '停用账号的动作')
+  s.equal([...s.card('gpt-off').querySelectorAll('[data-action]')].map((button) => button.textContent), ['启用', '设为当前', '重命名', '重新登录', '移除'], '停用账号的动作（原型的先后：启用在前）')
   s.equal([...s.card('gpt-cooling').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['pro', '浏览器', '冷却至 23:15'], '冷却中的徽章')
-  s.equal([...s.card('gpt-cooling').querySelectorAll('[data-action]')].map((button) => button.textContent), ['刷新', '设为当前', '停用', '重命名', '重新登录', '清除冷却', '移除'], '冷却中账号的动作')
+  s.equal([...s.card('gpt-cooling').querySelectorAll('[data-action]')].map((button) => button.textContent), ['刷新', '停用', '设为当前', '重命名', '重新登录', '清除冷却', '移除'], '冷却中账号的动作（原型的先后：停用、设为当前、重新登录、清除冷却、移除）')
   await s.dump('ChatGPT-冷却中')
 
   // 冷却到点：不用等下一次盘点，徽标自己消失。
   await app.advance(12 * 60_000 + 100)
   s.expect(!s.card('gpt-cooling').textContent.includes('冷却至'), '冷却结束后徽标自己消失')
   s.expect(!s.card('gpt-cooling').querySelector('.sbh-dot').classList.contains('warn'), '冷却结束后状态点恢复')
+  s.expect(s.card('gpt-cooling').querySelector('[data-action=clear-cooldown]') === null, '冷却结束后「清除冷却」也跟着收起（不等下一次盘点）')
   await s.dump('ChatGPT-冷却结束')
   await app.press('Escape')
 
@@ -390,8 +428,7 @@ await scenario('03-edge', { inventory: fixtures.edge() }, async (s) => {
   s.expect(s.card('cl-token').textContent.includes(R.token) && s.card('cl-token').querySelector('[data-action=refresh]') === null, '长期 token 账号：写明读不到，没有「刷新」')
   await app.press('Escape')
   await s.openDetail('gemini')
-  s.equal(app.$$('.p-detail-content > *').map((child) => child.className), ['p-quota-toolbar', 'sbh-section p-total-section'], '没有账号的一家：工具条 + 总额度（里面是原因）')
-  s.equal(app.need('.p-total-section').textContent, '总额度' + R.noRuntime, '没有账号时总额度里写宿主给的原因')
+  s.equal(app.$$('.p-detail-content > *').map((child) => child.className + ':' + child.textContent), ['p-quota-toolbar:0 个账号新登录', 'sbh-empty fsub-headline:未接入'], '没有账号的一家：工具条（带「新登录」）+「未接入」，不写原因')
   await app.press('Escape')
 })
 
@@ -438,11 +475,17 @@ await scenario('04-actions', { inventory: fixtures.full() }, async (s) => {
   s.expect(editor() !== null && editor().value === 'Studio', '重命名：名字变成输入框，里面是现在的名字')
   await s.dump('重命名-编辑中')
   await app.press('Escape')
-  s.expect(editor() === null && app.$('.sbh-detail-page') !== null, 'Esc 只关掉编辑框')
+  s.expect(app.$('.sbh-detail-page') !== null, 'Esc 只关掉编辑框，不离开详情页')
+  s.equal(app.$('[data-account="cl-studio"] .fsub-rename')?.getAttribute('data-closing') ?? null, 'true', 'Esc 之后编辑框在退场（收起也有动画，不是一下子换回去）')
+  await s.dump('重命名-收起中')
+  await s.exit()
+  s.expect(editor() === null && s.card('cl-studio').querySelector('.sbh-name.fsub-swap-in') !== null, '退场放完：名字淡入回来')
+  s.expect(document.activeElement === s.action('cl-studio', 'rename'), '编辑框收起后焦点回到「重命名」')
   await app.click(s.action('cl-studio', 'rename'))
   await app.type(editor(), '  Studio 2  ')
   await app.press('Enter', editor())
   s.equal(request(), [['accounts/rename', { accountId: 'cl-studio', label: 'Studio 2' }]], '重命名的请求')
+  await s.exit()
   s.equal(s.card('cl-studio').querySelector('.sbh-name').textContent, 'Studio 2', '改完的名字')
 
   // 移除：先变成「确认移除」，不点就退回去。
@@ -627,8 +670,8 @@ await scenario('06-float-menu', { inventory: fixtures.full() }, async (s) => {
 // ── 07 登录：三种流程 × 成功 / 失败 / 取消 / 过期 ─────────────────────────
 
 const FLOWS = {
-  device: { title: '设备码', series: 'gpt', provider: 'chatgpt', method: 'device', modalTitle: '登录 ChatGPT · 设备码', url: 'https://auth.openai.com/codex/device', code: false, waiting: '等待设备码确认' },
-  browser: { title: '只有浏览器链接', series: 'gpt', provider: 'chatgpt', method: 'browser', modalTitle: '登录 ChatGPT · 浏览器', url: 'https://auth.openai.com/oauth/authorize?response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback', code: false, waiting: '等待浏览器授权' },
+  device: { title: '设备码', series: 'gpt', provider: 'chatgpt', method: 'device', modalTitle: '登录 ChatGPT', url: 'https://auth.openai.com/codex/device', code: false, waiting: '等待设备码确认' },
+  browser: { title: '只有浏览器链接', series: 'gpt', provider: 'chatgpt', method: 'browser', modalTitle: '登录 ChatGPT', switched: true, url: 'https://auth.openai.com/oauth/authorize?response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback', code: false, waiting: '等待浏览器授权' },
   oauth: { title: '链接加贴回代码', series: 'xiaoke', provider: 'claude', method: 'oauth', modalTitle: '登录 Claude', url: 'https://claude.ai/oauth/authorize?code=true&client_id=9d1c250a&response_type=code', code: true, waiting: '等待输入授权码' },
 }
 const VENDOR_FAILURE = 'Login was not completed: access_denied (the user denied the request on the consent page)'
@@ -655,25 +698,35 @@ for (const [flowId, flow] of Object.entries(FLOWS)) {
       app.events.length = 0
       s.calls()
 
-      // 点「新登录」：同一下点击里先开空白标签页，再向宿主发起。
-      await app.click(s.method(flow.provider, flow.method))
-      s.equal(app.events.slice(0, 2).map((event) => event.type + ' ' + (event.url ?? event.path)), ['open about:blank', 'fetch login/start'], '点击时先开标签页，再发起登录')
-      s.equal(s.calls().map((call) => [call.path, call.body]), [['login/start', { provider: flow.provider, method: flow.method }]], '发起登录的请求')
+      // 点「新登录」：同一下点击里先开空白标签页，再向宿主发起。要的不是第一种方式时在弹窗里换过来：
+      // 正在进行的那一次随即取消、它的空白页关掉，再在这一下点击里按新的方式开空白页、发起。
+      const sid = await s.begin(flow.provider, flow.method)
+      if (flow.switched) {
+        s.equal(s.calls().map((call) => [call.path, call.body]), [['login/start', { provider: flow.provider, method: 'device' }], ['login/cancel', { id: 'lg_000001' }], ['login/start', { provider: flow.provider, method: flow.method }]], '在弹窗里换方式：先取消正在进行的那次，再按新的方式发起')
+        s.equal(app.tabs[0].closed, true, '换方式时，前一次预先开的空白页关掉')
+        s.equal(s.choices().map((button) => button.getAttribute('aria-pressed')), ['false', 'true'], '换过来之后分段选中的是它')
+      } else {
+        s.equal(s.calls().map((call) => [call.path, call.body]), [['login/start', { provider: flow.provider, method: flow.method }]], '发起登录的请求')
+      }
+      s.equal(app.events.slice(-2).map((event) => event.type + ' ' + (event.url ?? event.path)), ['open about:blank', 'fetch login/start'], '点击时先开标签页，再发起登录')
+      const tab = app.tabs.at(-1)
+      const opened = app.events.filter((event) => event.type === 'open').length
+      const cancelsBefore = s.count('POST', 'login/cancel')
       s.expect(s.dialog() !== null && s.dialog().getAttribute('aria-modal') === 'true', '登录在弹窗里')
       s.equal(s.dialog().getAttribute('aria-label'), flow.modalTitle, '弹窗标题')
       s.equal(app.need('[data-login-state]').textContent, '正在启动登录', '刚发起时的进度')
       s.expect(app.$('.sbh-spinner') !== null, '进行中有转圈')
       s.expect(app.$('.sbh-detail-page') !== null, '弹窗开在详情页之上，详情页还在')
       s.expect(app.need('.fsub-scroll').hasAttribute('inert') && s.dialog().closest('.fsub-scroll') === null, '弹窗开着时后面的页面不接收焦点（inert），弹窗自己不在其中')
-      s.equal(app.tabs.map((tab) => [tab.navigations, tab.document.title, tab.document.body.textContent]), [[[], '正在启动登录', '正在启动登录']], '链接没到之前标签页不导向任何地方，上面只写一行进度')
+      s.equal([tab.navigations, tab.document.title, tab.document.body.textContent], [[], '正在启动登录', '正在启动登录'], '链接没到之前标签页不导向任何地方，上面只写一行进度')
       await s.dump('发起')
 
       // 1.5 秒后第一次问状态：拿到链接（和设备码）。
       await app.advance(1499)
       s.equal(s.calls().length, 0, '1.5 秒之内不问状态')
       await app.advance(1)
-      s.equal(s.calls().map((call) => [call.path, call.body]), [['login/status', { id: 'lg_000001' }]], '1.5 秒后问一次状态')
-      s.equal(app.tabs.map((tab) => tab.navigations), [[flow.url]], '链接到了：预先开好的标签页被导过去')
+      s.equal(s.calls().map((call) => [call.path, call.body]), [['login/status', { id: sid }]], '1.5 秒后问一次状态')
+      s.equal(tab.navigations, [flow.url], '链接到了：预先开好的标签页被导过去')
       s.equal(app.need('.sbh-flow-link.sbh-input').value, flow.url, '链接也写在弹窗里')
       const anchor = app.need('a.sbh-flow-link')
       s.equal([anchor.getAttribute('href'), anchor.getAttribute('target'), anchor.getAttribute('rel'), anchor.textContent], [flow.url, '_blank', 'noopener noreferrer', '在新标签页打开'], '弹窗里的链接')
@@ -725,7 +778,7 @@ for (const [flowId, flow] of Object.entries(FLOWS)) {
         s.equal(app.need('.sbh-login-notice').textContent, '登录成功', '成功的提示')
         s.expect(!app.need('.fsub-scroll').hasAttribute('inert'), '弹窗关掉后页面恢复可操作')
         s.equal(app.$$('[data-account]').length, accountsBefore + 1, '新账号出现在页面上（用的是登录结果带回的盘点）')
-        s.equal(s.count('POST', 'login/cancel'), 0, '成功不发取消')
+        s.equal(s.count('POST', 'login/cancel') - cancelsBefore, 0, '成功不发取消')
         await s.dump('登录成功')
       } else if (outcome === '失败' || outcome === '过期') {
         const message = outcome === '失败' ? VENDOR_FAILURE : '登录超时'
@@ -739,12 +792,12 @@ for (const [flowId, flow] of Object.entries(FLOWS)) {
         await app.click(app.need('.sbh-flow-actions button'))
         await s.exit()
         s.expect(s.dialog() === null && app.$('.sbh-detail-page') !== null, '关闭后回到详情页')
-        s.equal(s.count('POST', 'login/cancel'), 0, '已经结束的登录不再发取消')
+        s.equal(s.count('POST', 'login/cancel') - cancelsBefore, 0, '已经结束的登录不再发取消')
         s.equal(app.$$('[data-account]').length, accountsBefore, '账号没有变')
       } else {
         s.equal(app.$$('.sbh-flow-actions button').map((button) => button.textContent), ['取消'], '进行中只有「取消」')
         await app.click(app.need('.sbh-flow-actions button'))
-        s.equal(s.calls().map((call) => [call.path, call.body]), [['login/cancel', { id: 'lg_000001' }]], '取消的请求')
+        s.equal(s.calls().map((call) => [call.path, call.body]), [['login/cancel', { id: sid }]], '取消的请求')
         s.equal(app.need('.sbh-modal').getAttribute('data-closing'), 'true', '弹窗退场')
         await s.dump('取消-退场中')
         await s.exit()
@@ -752,7 +805,7 @@ for (const [flowId, flow] of Object.entries(FLOWS)) {
         s.equal(host.session().state, 'cancelled', '宿主那边这次登录已取消')
       }
       await finish()
-      s.expect(app.events.filter((event) => event.type === 'open').length === 1, '整个过程只开过一个标签页')
+      s.equal(app.events.filter((event) => event.type === 'open').length, opened, '发起之后再没有开过标签页')
     })
   }
 }
@@ -802,7 +855,7 @@ await scenario('08-esc-layers', { inventory: fixtures.full() }, async (s) => {
   const { app } = s
   await app.mount()
   await s.openDetail('gpt')
-  await app.click(s.method('chatgpt', 'device'))
+  await s.begin('chatgpt', 'device')
   await app.advance(1500)
   await app.press('Escape')
   s.equal(s.last('login/cancel')?.body ?? null, { id: 'lg_000001' }, '第一次 Esc：取消登录')
@@ -817,7 +870,7 @@ await scenario('08-esc-layers', { inventory: fixtures.full() }, async (s) => {
   s.expect(app.$('.p-picker') !== null, '主页上再按 Esc 没有东西可关')
   // 弹窗在退场的那一小段时间里再按 Esc，不会连带把详情页也关掉之外的东西弄乱。
   await s.openDetail('gpt')
-  await app.click(s.method('chatgpt', 'browser'))
+  await s.begin('chatgpt', 'browser')
   await app.press('Escape')
   await app.press('Escape')
   await s.exit()
@@ -831,7 +884,7 @@ await scenario('08-cancel-before-start', { inventory: fixtures.full() }, async (
   await s.openDetail('gpt')
   const release = host.hold('POST login/start')
   app.events.length = 0
-  await app.click(s.method('chatgpt', 'device'))
+  await s.begin('chatgpt', 'device')
   await s.dump('发起请求还没回来')
   await app.press('Escape')
   await s.exit()
@@ -853,7 +906,7 @@ await scenario('08-login-errors', { inventory: fixtures.full() }, async (s) => {
 
   host.failOnce('POST login/start', 400, 'ACTION_UNSUPPORTED', '这台机器上没有装这家的官方 CLI')
   app.events.length = 0
-  await app.click(s.method('claude', 'oauth'))
+  await s.begin('claude', 'oauth')
   s.equal(app.need('[data-login-state]').textContent, '失败', '发起失败的进度')
   s.equal(app.$$('.sbh-modal [role=alert]').map((line) => line.textContent), ['这台机器上没有装这家的官方 CLI'], '发起失败的原文')
   s.equal(app.$$('.sbh-flow-actions button').map((button) => button.textContent), ['关闭'], '发起失败后只剩「关闭」')
@@ -865,7 +918,7 @@ await scenario('08-login-errors', { inventory: fixtures.full() }, async (s) => {
   s.equal(s.count('POST', 'login/cancel'), 0, '没有会话，不发取消')
 
   // 进行中点遮罩不会取消（切回页面时很容易点到）。
-  await app.click(s.method('claude', 'oauth'))
+  await s.begin('claude', 'oauth')
   await app.advance(1500)
   await app.pointerDown('.sbh-modal')
   await s.exit()
@@ -910,7 +963,7 @@ await scenario('08-out-of-order', { inventory: fixtures.full() }, async (s) => {
   host.setCorrectCode(SECRETS[1])
   await app.mount()
   await s.openDetail('xiaoke')
-  await app.click(s.method('claude', 'oauth'))
+  await s.begin('claude', 'oauth')
   await app.advance(1500)
   const release = host.hold('POST login/status', { early: true })
   await app.advance(1500)
@@ -931,7 +984,7 @@ await scenario('08-cancel-failed', { inventory: fixtures.full() }, async (s) => 
   const { app, host } = s
   await app.mount()
   await s.openDetail('gpt')
-  await app.click(s.method('chatgpt', 'device'))
+  await s.begin('chatgpt', 'device')
   await app.advance(1500)
   host.failOnce('POST login/cancel', 500, 'INTERNAL', 'codex app-server 没有响应 account/login/cancel')
   await app.click(app.need('.sbh-flow-actions button'))
@@ -945,7 +998,7 @@ await scenario('08-unmount-during-login', { inventory: fixtures.full() }, async 
   const { app } = s
   await app.mount()
   await s.openDetail('gemini')
-  await app.click(s.method('agy', 'oauth'))
+  await s.begin('agy', 'oauth')
   await app.advance(1500)
   s.equal(s.dialog().getAttribute('aria-label'), '登录 Antigravity', 'Antigravity 的弹窗标题')
   await s.dump('Antigravity-等待授权')
@@ -965,7 +1018,7 @@ await scenario('08-url-safety', { inventory: fixtures.full() }, async (s) => {
     host.setFirstStep({ state: 'pending', url, needsCode: true })
     app.events.length = 0
     app.tabs.length = 0
-    await app.click(s.method('agy', 'oauth'))
+    await s.begin('agy', 'oauth')
     await app.advance(1500)
     s.equal(app.need('.sbh-flow-link.sbh-input').value, url, '链接的原文照常显示（纯文本）')
     s.equal(app.$('a.sbh-flow-link')?.getAttribute('href') ?? null, allowed ? new URL(url).href : null, (allowed ? '允许的地址做成链接：' : '不允许的地址不做成链接：') + url)
@@ -982,7 +1035,7 @@ await scenario('08-popup-blocked', { inventory: fixtures.full(), popupBlocked: t
   const { app } = s
   await app.mount()
   await s.openDetail('gpt')
-  await app.click(s.method('chatgpt', 'device'))
+  await s.begin('chatgpt', 'device')
   await app.advance(1500)
   s.equal(app.tabs.length, 0, '没有开出标签页')
   s.equal(app.need('a.sbh-flow-link').getAttribute('href'), 'https://auth.openai.com/codex/device', '链接照样在弹窗里')
@@ -1001,8 +1054,8 @@ await scenario('09-key-成功', { inventory: fixtures.live() }, async (s) => {
   s.equal(app.$$('[data-account]').length, 0, '一开始没有账号')
   app.events.length = 0
   s.calls()
-  s.equal(s.method('kimi', 'api-key').textContent, '添加 API key', 'key 入口的文字')
-  await app.click(s.method('kimi', 'api-key'))
+  s.equal(s.add('kimi').textContent, '添加 API key', '只有 API key 一种方式时，入口写「添加 API key」')
+  await s.begin('kimi', 'api-key')
   s.equal(app.events.length, 0, '填 key 不开标签页，也不发请求')
   s.equal(s.dialog().getAttribute('aria-label'), 'Kimi · API key', 'key 弹窗的标题')
   const input = () => app.need('.sbh-modal input')
@@ -1027,7 +1080,7 @@ await scenario('09-key-成功', { inventory: fixtures.live() }, async (s) => {
   s.expect(s.dialog() === null, '保存成功：弹窗关掉')
   s.equal(app.need('.sbh-login-notice').textContent, '已保存', '保存成功的提示')
   s.equal(app.$$('[data-account]').length, 1, '新账号出现')
-  s.equal([...app.need('[data-account]').querySelectorAll('[data-action]')].map((button) => button.textContent), ['刷新', '设为当前', '停用', '重命名', '更换 key', '移除'], 'key 账号的动作')
+  s.equal([...app.need('[data-account]').querySelectorAll('[data-action]')].map((button) => button.textContent), ['刷新', '停用', '设为当前', '重命名', '更换 key', '移除'], 'key 账号的动作')
   noTrace(s, KEY, '保存之后')
   await s.dump('保存成功')
 })
@@ -1037,7 +1090,7 @@ await scenario('09-key-失败', { inventory: fixtures.live() }, async (s) => {
   const { app, host } = s
   await app.mount()
   await s.openDetail('whale')
-  await app.click(s.method('deepseek', 'api-key'))
+  await s.begin('deepseek', 'api-key')
   host.failOnce('POST credentials/set', 401, 'QUOTA_AUTH_REQUIRED', KEY_REJECTED)
   await app.type('.sbh-modal input', KEY)
   await app.press('Enter', '.sbh-modal input')
@@ -1056,7 +1109,7 @@ await scenario('09-key-失败', { inventory: fixtures.live() }, async (s) => {
   await s.exit()
   s.expect(s.dialog() === null && app.$$('[data-account]').length === 1, '重填成功')
   // OpenCode 归在 DeepSeek 名下：它的 key 入口发的是 opencode。
-  await app.click(s.method('opencode', 'api-key'))
+  await s.begin('opencode', 'api-key')
   s.equal(s.dialog().getAttribute('aria-label'), 'OpenCode · API key', 'OpenCode 的 key 弹窗标题')
   await app.type('.sbh-modal input', KEY)
   await app.click(app.need('.sbh-modal .sbh-flow-row button'))
@@ -1069,20 +1122,20 @@ await scenario('09-key-取消', { inventory: fixtures.live() }, async (s) => {
   const { app } = s
   await app.mount()
   await s.openDetail('grok')
-  await app.click(s.method('grok', 'api-key'))
+  await s.begin('grok', 'api-key')
   await app.type('.sbh-modal input', KEY)
   await app.click(app.need('[data-role=cancel]'))
   s.equal(app.need('.sbh-modal').getAttribute('data-closing'), 'true', '取消：弹窗退场')
   await s.exit()
   s.expect(s.dialog() === null && s.count('POST', 'credentials/set') === 0, '取消：不发请求')
   noTrace(s, KEY, '取消之后')
-  await app.click(s.method('grok', 'api-key'))
+  await s.begin('grok', 'api-key')
   s.equal(app.need('.sbh-modal input').value, '', '再打开时输入框是空的')
   await app.type('.sbh-modal input', KEY)
   await app.press('Escape')
   await s.exit()
   s.expect(s.dialog() === null && app.$('.sbh-detail-page') !== null && s.count('POST', 'credentials/set') === 0, 'Esc：只关弹窗，不发请求')
-  await app.click(s.method('grok', 'api-key'))
+  await s.begin('grok', 'api-key')
   await app.pointerDown('.sbh-modal')
   await s.exit()
   s.expect(s.dialog() === null, '点遮罩关掉（这里没有进行中的东西会丢）')
@@ -1117,9 +1170,9 @@ await scenario('10-english', { inventory: fixtures.full(), locale: 'en' }, async
   await s.dump('main')
   await s.openDetail('gpt')
   s.equal(app.$$('.sbh-head button').map((button) => button.textContent), ['‹ Back', 'Refresh'], '英文详情页的按钮')
-  s.equal([...s.card('gpt-work').querySelectorAll('[data-action]')].map((button) => button.textContent), ['Refresh', 'Make current', 'Disable', 'Rename', 'Sign in again', 'Remove'], '英文动作')
+  s.equal([...s.card('gpt-work').querySelectorAll('[data-action]')].map((button) => button.textContent), ['Refresh', 'Disable', 'Make current', 'Rename', 'Sign in again', 'Remove'], '英文动作')
   await s.dump('detail')
-  await app.click(s.method('chatgpt', 'device'))
+  await s.begin('chatgpt', 'device')
   await app.advance(1500)
   await s.dump('login')
   await app.press('Escape')
@@ -1159,7 +1212,12 @@ await scenario('11-malformed', { inventory: MALFORMED }, async (s) => {
       s.equal(app.$$('[data-account]').map((card) => card.getAttribute('data-account')), ['a1', 'a2'], '没有 accountId 的条目丢掉')
       s.equal([...s.card('a2').querySelectorAll('[data-action]')].map((button) => button.getAttribute('data-action')), ['refresh'], '不认识的动作不画')
       s.equal([...s.card('a2').querySelectorAll('.label')].map((label) => label.textContent), ['其他窗口', '其他窗口', '周窗口'], '窗口种类不认识时写「其他窗口」')
-      s.equal(app.$$('[data-method]').map((button) => button.getAttribute('data-method')), ['device'], '没有 id 的登录方式不画')
+      s.equal(app.$$('[data-add]').length, 1, '能加账号：工具条上一个入口')
+      await app.click(s.add('chatgpt'))
+      s.equal(s.host.calls.at(-1).body, { provider: 'chatgpt', method: 'device' }, '没有 id 的登录方式不算：用的是唯一认得的那一种')
+      s.equal(s.choices().length, 0, '只认得一种方式：没有分段')
+      await app.press('Escape')
+      await s.exit()
       await s.dump('详情-gpt', { inventory: null })
     }
     await app.press('Escape')
@@ -1167,7 +1225,7 @@ await scenario('11-malformed', { inventory: MALFORMED }, async (s) => {
   // 整份回答都不是盘点：当成读取失败，旧的留着。
   host.respondOnce('GET inventory', 200, { providers: [null] })
   await app.advance(60_000)
-  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['GET inventory: unexpected response'], '不是盘点的回答当成读取失败')
+  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['读取盘点：宿主的回答格式不对'], '不是盘点的回答当成读取失败（本插件自己的话也是中文）')
   s.expect(app.$('.p-hero') !== null, '旧盘点还在')
 })
 
@@ -1376,10 +1434,18 @@ await scenario('12-float-drag', { inventory: fixtures.full() }, async (s) => {
   // 拖动开着气泡的那个小人：气泡先收起。
   await app.pointer(whale().image, 'pointerdown', { x: 564, y: 475 })
   await app.pointer(whale().image, 'pointermove', { x: 664, y: 475 })
-  s.equal(openBubbles(app), [], '一开始拖，它的气泡就收起')
+  s.equal(openBubbles(app), ['whale'], '拖着开着气泡的小人：气泡不收')
+  s.expect(mascot(app, 'whale').bubble.parentElement === mascot(app, 'whale').float, '气泡摆在小人的框里，跟着小人走')
+  await app.advance(20_000)
+  s.equal(openBubbles(app), ['whale'], '拖动期间不倒数')
+  await s.dump('拖着开着气泡的小人')
   await app.pointer(whale().image, 'pointerup')
   await s.exit()
   s.equal(whale().at, [612, 423], '拖完的位置')
+  s.equal(openBubbles(app), ['whale'], '松手后气泡还开着')
+  await app.advance(5000)
+  s.equal(openBubbles(app), [], '松手后指针不在上面：五秒收起')
+  await s.exit()
 
   // 存位置时先读存储里最新的：别处刚写的「开着哪些」不会被盖掉（原型里开关与拖动互相覆盖）。
   window.localStorage.setItem(FLOAT_KEY, JSON.stringify({ enabled: ['whale', 'kimi'], pos: { whale: { x: 612, y: 423 } } }))
@@ -1614,7 +1680,7 @@ await scenario('13-bubble', { inventory: fixtures.full(), storage: preset({ enab
   await s.exit()
   s.expect(mascot(app, 'gpt').bubble === null, '前一个气泡退场后卸载')
   s.equal(bubbleOf(app, 'whale').rows, [['DeepSeek', '24.80 USD · 8.50 CNY'], ['Work', '5h 90% · 本周 50%'], ['Studio', '5h 70% · 本周 20%']], 'DeepSeek 的气泡里也列出归到它名下的 OpenCode 账号')
-  s.equal([...bubbleOf(app, 'whale').summary.children].map((child) => child.className.split(' ')[0] + ':' + child.textContent).slice(0, 2), ['p-bubble-money-row:USD24.80CNY8.50', 'sbh-group-title:OpenCode'], 'DeepSeek 的汇总：余额，再是 OpenCode 的小标题和它的窗口')
+  s.equal([...bubbleOf(app, 'whale').summary.children].map((child) => child.className.split(' ')[0] + ':' + child.textContent).slice(0, 2), ['p-bubble-money-row:USD$24.80CNY¥8.50', 'sbh-group-title:OpenCode'], 'DeepSeek 的汇总：余额（照原型带 $ / ¥），再是 OpenCode 的小标题和它的窗口')
   s.equal(bubbleOf(app, 'whale').groups.map((group) => group.slice(0, 2)), [['5h 窗口', '剩余 80%'], ['周窗口', '剩余 35%'], ['月窗口', '剩余 65%']], 'OpenCode 的三条窗口')
   await app.press('Escape')
   await s.exit()
@@ -1803,7 +1869,7 @@ await scenario('13-bubble-unknown', { inventory: fixtures.edge(), storage: prese
   const close = async () => { await app.press('Escape'); await s.exit() }
 
   await open('gpt')
-  s.equal(bubbleOf(app, 'gpt').rows, [['Personal', '5h 100% · 本周 40%'], ['Unreadable', '查不到'], ['Cooling', '冷却至 23:15', '5h 55% · 本周 63%'], ['Disabled', '已停用', '5h 77% · 本周 81%']], 'ChatGPT 的账号行：读不到的写「查不到」，冷却和停用带徽章')
+  s.equal(bubbleOf(app, 'gpt').rows, [['Personal', '旧读数 · 4 小时前', '5h 100% · 本周 40%'], ['Unreadable', '查不到'], ['Cooling', '冷却至 23:15', '5h 55% · 本周 63%'], ['Disabled', '已停用', '5h 77% · 本周 81%']], 'ChatGPT 的账号行：读不到的写「查不到」，旧读数、冷却和停用带徽章')
   s.equal(bubbleOf(app, 'gpt').windows('gpt-null'), [{ text: ['5h'], tone: null, fill: null }, { text: ['本周'], tone: null, fill: null }], '读不到的两条窗口：只有名字和空条')
   s.expect(bubbleOf(app, 'gpt').account('gpt-null').textContent.includes(R.nullWindows), '读不到的原因原样写在这个账号下面')
   s.equal(bubbleOf(app, 'gpt').windows('gpt-stale')[0], { text: ['5h', '剩余 100%', '已重置'], tone: 'normal', fill: '100%' }, '重置时刻已过的旧读数')
@@ -1822,14 +1888,14 @@ await scenario('13-bubble-unknown', { inventory: fixtures.edge(), storage: prese
   s.equal(bubbleOf(app, 'whale').groups.map((group) => group.slice(0, 2)), [['5h 窗口', '剩余 80%'], ['周窗口', '剩余 47%'], ['月窗口']], 'OpenCode 汇总里读不到的那条只有名字')
   s.equal([...bubbleOf(app, 'whale').summary.querySelectorAll('.sbh-group')].map((group) => group.className + '|' + (group.querySelector('.sbh-bar i') === null ? '空条' : '有填充')), ['sbh-group ok|有填充', 'sbh-group ok|有填充', 'sbh-group unknown|空条'], '读不到的那条是空条，不标红')
   s.equal(bubbleOf(app, 'whale').summary.firstElementChild.textContent, R.deepseek, 'DeepSeek 的原因原样写在最上面')
-  s.equal(bubbleOf(app, 'whale').rows, [['DeepSeek', '需更换 key', '查不到'], ['Work', '5h 90% · 本周 50%'], ['Studio', '5h 70% · 本周 44%']], 'DeepSeek 的账号行')
+  s.equal(bubbleOf(app, 'whale').rows, [['DeepSeek', '需更换 key', '查不到'], ['Work', '5h 90% · 本周 50%'], ['Studio', '旧读数 · 3 天前', '5h 70% · 本周 44%']], 'DeepSeek 的账号行')
   s.equal(bubbleOf(app, 'whale').windows('oc-work')[2], { text: ['本月'], tone: null, fill: null }, 'Work 读不到的那条窗口')
   s.expect(bubbleOf(app, 'whale').account('oc-failed').textContent.includes(R.refreshFailed), '上次刷新失败的原因原样写出来，旧读数照常显示')
   await s.dump('whale')
   await close()
 
   await open('xiaoke')
-  s.equal(bubbleOf(app, 'xiaoke').rows, [['Claude', '5h 88% · 本周 72%'], ['Token', '查不到'], ['Expired', '需重新登录', '5h 64% · 本周 41%']], 'Claude 的账号行')
+  s.equal(bubbleOf(app, 'xiaoke').rows, [['Claude', '5h 88% · 本周 72%'], ['Token', '查不到'], ['Expired', '需重新登录', '旧读数 · 1 天前', '5h 64% · 本周 41%']], 'Claude 的账号行')
   s.expect(bubbleOf(app, 'xiaoke').account('cl-token').textContent.includes(R.token) && bubbleOf(app, 'xiaoke').account('cl-expired').textContent.includes(R.needsLogin), '两个账号各自的原因原样出现')
   await s.dump('xiaoke')
   await close()
@@ -1837,7 +1903,8 @@ await scenario('13-bubble-unknown', { inventory: fixtures.edge(), storage: prese
   // 没有账号的：写宿主给的原因；不是一个可以点开的东西。
   for (const [id, reason] of [['gemini', R.noRuntime], ['kimi', R.noKimiKey]]) {
     await open(id)
-    s.equal(bubbleOf(app, id).summary.textContent, reason, id + '：只写宿主给的原因')
+    s.equal(bubbleOf(app, id).summary.textContent, '未接入', id + '：还没有账号，只写「未接入」')
+    s.ohides(reason, id + '：还没有账号不是出错，不写原因')
     s.expect(bubbleOf(app, id).summary.getAttribute('role') === null && bubbleOf(app, id).summary.getAttribute('tabindex') === null && bubbleOf(app, id).list === null, id + '：没有账号就不做成可展开的')
     await app.click(bubbleOf(app, id).bubble)
     s.expect(!bubbleOf(app, id).expanded, id + '：点了也不展开')
@@ -1938,6 +2005,409 @@ await scenario('13-bubble-english', { inventory: fixtures.full(), locale: 'en', 
   await s.exit()
   await tapPet(app, 'fox')
   s.equal(bubbleOf(app, 'fox').bubble.textContent, 'Not connected', '英文的「未接入」')
+})
+
+// ── 14 主页上容易被画成「正常」或「空白」的状态（fixtures.states()） ───────────
+
+await scenario('14-states', { inventory: fixtures.states(), storage: preset({ enabled: ALL, pos: {} }) }, async (s) => {
+  const { app } = s
+  const S = fixtures.STATE_REASONS
+  await app.mount()
+  await tour(s, { whale: 'DeepSeek', kimi: 'Kimi', gpt: 'ChatGPT', xiaoke: 'Claude', gemini: 'Antigravity', fox: 'GLM', grok: 'Grok' })
+  const summary = (id) => [...app.need('.p-summary[data-series="' + id + '"]').children].map((child) => child.textContent)
+  const tone = (id) => app.need('.p-summary[data-series="' + id + '"] .p-summary-value').getAttribute('data-tone')
+
+  // 账号全停用：写「已停用」，不写「查不到」，也不重复宿主那句「所有账号都已停用」。
+  s.equal(summary('xiaoke'), ['Claude2 个账号', '已停用'], '账号全停用的汇总卡')
+  // 「上次读数显示已用尽，但读数已过期」：汇总卡上的 0% 不标红（这条汇总只由它撑着），旧读数标出来。
+  s.equal(summary('gpt'), ['Codex2 个账号', '剩余 0%', '5 小时 · 2 小时后重置', '旧读数 · 1 天前'], '没法确认用尽的汇总卡')
+  s.equal(tone('gpt'), 'unknown', '没法确认的 0% 不标红')
+  // 可用，但读数都过了重置时刻：写「待刷新」并标旧读数。
+  s.equal(summary('gemini'), ['Gemini1 个账号', '待刷新', '旧读数 · 1 天前'], '读数都过了重置时刻的汇总卡')
+  // 要重新登录、还留着旧的正读数：不能和正常的一样。
+  s.equal(summary('kimi'), ['Kimi1 个账号', '剩余 70%', '5 小时 · 2 小时后重置', '旧读数 · 1 天前', 'Kimi · 需重新登录'], '要重新登录的汇总卡')
+  // 宿主没认出来的窗口种类：写「其他窗口」，不漏出英文的 unknown。
+  s.hides('unknown', '主页上不该漏出英文的 unknown')
+
+  for (const [index, expected] of [[3, ['已停用']], [4, ['待刷新', '旧读数 · 1 天前']]]) {
+    await app.click(app.$$('.p-choice')[index])
+    s.equal([...app.need('.p-hero-info').querySelectorAll('.p-empty, .fsub-flags > *')].map((child) => child.textContent), expected, '大卡不空着：' + expected.join(' / '))
+  }
+  await app.click(app.$$('.p-choice')[2])
+  s.equal([...app.$$('.p-hero .p-window')[0].querySelectorAll('span')].map((span) => span.textContent + ':' + (span.getAttribute('data-tone') ?? '')), ['5 小时:', '剩余 0%:unknown', '2 小时后重置:'], '大卡里没法确认的 0% 是灰的')
+  await app.click(app.$$('.p-choice')[6])
+  s.equal([...app.need('.p-hero').querySelectorAll('.p-window-head > span:first-child')].map((span) => span.textContent), ['本周', 'daily · 其他窗口'], '大卡里宿主没认出来的窗口写「其他窗口」')
+  await s.dump('主页-Grok')
+
+  await s.openDetail('gpt')
+  const old = s.card('gpt-old-full')
+  s.equal([...old.querySelectorAll('.sbh-group')].map((group) => group.className + ' | ' + group.querySelector('.pct').className + ' ' + group.querySelector('.pct').textContent + ' | ' + group.querySelector('.sbh-bar').className),
+    ['sbh-group unknown | pct unknown 剩余 0% | sbh-bar', 'sbh-group ok | pct neutral 剩余 60% | sbh-bar'], '账号卡：没法确认的 0% 写数字、画一小截，但不标红')
+  s.expect(old.querySelector('.fsub-reason').textContent === S.staleExhausted, '宿主的原因原样写在上面')
+  s.equal(app.need('.p-total-section .sbh-group').className, 'sbh-group unknown', '总额度里只由它撑着的那条 0% 也不标红')
+  await s.dump('详情-没法确认的用尽')
+  await app.press('Escape')
+  await s.openDetail('xiaoke')
+  s.equal(app.need('.p-total-section').textContent, '总额度已停用', '账号全停用：总额度里写「已停用」')
+  await app.press('Escape')
+  await s.openDetail('gemini')
+  s.equal(app.need('.p-total-section').textContent, '总额度待刷新', '读数都过了重置时刻：总额度里写「待刷新」，不是空框')
+  await app.press('Escape')
+
+  // 按模型的冷却（只有 cooldowns[]）：到点后「清除冷却」收起。
+  await s.openDetail('whale')
+  s.expect(s.action('oc-model-cool', 'clear-cooldown') !== null, '按模型冷却中：有「清除冷却」')
+  await app.advance(5 * 60_000 + 100)
+  s.expect(s.card('oc-model-cool').querySelector('[data-action=clear-cooldown]') === null, '按模型的冷却到点：「清除冷却」收起')
+  await s.dump('详情-按模型冷却结束')
+  await app.press('Escape')
+
+  // 气泡里同样：旧读数有徽章，没法确认的 0% 不标红，为零的余额变淡、带 ¥。
+  await app.unmountPanel()
+  for (const id of ['gpt', 'whale', 'kimi', 'gemini', 'xiaoke', 'grok']) {
+    await tapPet(app, id)
+    await app.hover(mascot(app, id).bubble)
+    if (bubbleOf(app, id).summary.getAttribute('role') === 'button') await app.click(bubbleOf(app, id).summary)
+    await app.advance(450)
+    await s.dump('气泡-' + id)
+    if (id === 'gpt') {
+      s.equal(bubbleOf(app, 'gpt').rows[0], ['Old', '旧读数 · 1 天前', '5h 0% · 本周 60%'], '气泡：旧读数的账号带徽章')
+      s.equal(bubbleOf(app, 'gpt').windows('gpt-old-full')[0], { text: ['5h', '剩余 0%', '1 小时 55 分钟后重置'], tone: 'unknown', fill: '1%' }, '气泡：没法确认的 0% 不标红（前面等冷却走了 5 分钟）')
+    }
+    if (id === 'whale') s.equal([...bubbleOf(app, 'whale').summary.querySelectorAll('.sbh-money')].map((money) => money.className + ':' + money.textContent), ['sbh-money muted:CNY¥0.00'], '气泡：为零的余额变淡')
+    if (id === 'grok') s.ohides('unknown', '气泡里不漏出英文的 unknown')
+    if (id === 'xiaoke') s.equal(bubbleOf(app, 'xiaoke').summary.textContent, '已停用', '气泡：账号全停用写「已停用」')
+    if (id === 'gemini') s.equal(bubbleOf(app, 'gemini').summary.textContent, '待刷新', '气泡：读数都过了重置时刻写「待刷新」')
+    await app.press('Escape')
+    await s.exit()
+  }
+})
+
+// ── 15 离开页面时还在跑的动作：失败原文不丢 ─────────────────────────────
+
+const VENDOR_EXIT = 'codex app-server exited with code 1 (vendor text)'
+await scenario('15-leave-during-action', { inventory: fixtures.edge() }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  /** 在 series 的详情页点某个账号的动作，请求还在路上就用 leave 离开，然后它失败了。 */
+  const leaveWhile = async ({ series, account, action, route, leave, confirm, rename }) => {
+    await s.openDetail(series)
+    const release = host.hold(route)
+    host.failOnce(route, 502, 'QUOTA_UPSTREAM_ERROR', VENDOR_EXIT)
+    if (rename) {
+      await app.click(s.action(account, 'rename'))
+      await app.type(s.card(account).querySelector('.fsub-rename input'), 'Renamed')
+      await app.press('Enter', s.card(account).querySelector('.fsub-rename input'))
+    } else {
+      await app.click(s.action(account, action))
+      if (confirm) await app.click(s.action(account, action))
+    }
+    s.equal(s.card(account).getAttribute('aria-busy'), 'true', action + '：请求还在路上')
+    if (leave === 'back') await app.click(app.need('.sbh-head .sbh-btn.ghost'))
+    else await app.press('Escape')
+    s.expect(app.$('.p-picker') !== null, action + '：已经回到主页')
+    release()
+    await app.settle()
+  }
+  const cases = [
+    { series: 'gpt', account: 'gpt-stale', action: 'refresh', route: 'POST refresh', leave: 'back' },
+    { series: 'gpt', account: 'gpt-stale', action: 'refresh', route: 'POST refresh', leave: 'esc' },
+    { series: 'xiaoke', account: 'cl-main', action: 'pin', route: 'POST accounts/pin', leave: 'esc' },
+    { series: 'gpt', account: 'gpt-cooling', action: 'clear-cooldown', route: 'POST cooldown/clear', leave: 'back' },
+    { series: 'xiaoke', account: 'cl-main', action: 'remove', route: 'POST accounts/remove', leave: 'back', confirm: true },
+    { series: 'xiaoke', account: 'cl-token', action: 'rename', route: 'POST accounts/rename', leave: 'back', rename: true },
+  ]
+  for (const [index, entry] of cases.entries()) {
+    await leaveWhile(entry)
+    const name = { 'gpt-stale': 'ChatGPT · Personal', 'cl-main': 'Claude · Claude', 'gpt-cooling': 'ChatGPT · Cooling', 'cl-token': 'Claude · Token' }[entry.account]
+    s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), [name + '：' + VENDOR_EXIT], entry.action + '（' + entry.leave + '）：失败原文写在主页上')
+    if (index === 0) await s.dump('离开后失败-主页')
+    await s.openDetail(entry.series)
+    s.equal(s.card(entry.account).querySelector('[role=alert]')?.textContent ?? null, VENDOR_EXIT, entry.action + '：再打开详情页，原文在它的卡片上')
+    s.expect(!s.card(entry.account).hasAttribute('aria-busy'), entry.action + '：卡片不再忙')
+    if (index === 0) await s.dump('离开后失败-再打开')
+    await app.press('Escape')
+    s.expect(app.$('.fsub-alerts') === null, entry.action + '：卡片上已经显示过，主页不再重复')
+  }
+
+  // 整个面板都离开了（去了 DSH 别的页面）：回来时还看得到。
+  await s.openDetail('gpt')
+  const release = host.hold('POST refresh')
+  host.failOnce('POST refresh', 502, 'QUOTA_UPSTREAM_ERROR', VENDOR_EXIT)
+  await app.click(s.action('gpt-stale', 'refresh'))
+  await app.unmountPanel()
+  release()
+  await app.settle()
+  await app.mount()
+  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['ChatGPT · Personal：' + VENDOR_EXIT], '离开面板时失败的动作：回来时原文在主页上')
+  await s.dump('离开面板后失败-回来')
+})
+
+// ── 16 刷新：每家各自成败；写操作带回的盘点不像盘点就重读 ───────────────
+
+await scenario('16-refresh-and-replies', { inventory: fixtures.full() }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('whale')
+  s.calls()
+  host.failOnce('POST refresh', 502, 'QUOTA_UPSTREAM_ERROR', 'DeepSeek balance API: 502 Bad Gateway')
+  await app.click(app.need('.sbh-head button:last-child'))
+  s.equal(s.calls().filter((call) => call.path === 'refresh').map((call) => call.body), [{ provider: 'deepseek' }, { provider: 'opencode' }], '第一家失败不耽误第二家')
+  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['DeepSeek：DeepSeek balance API: 502 Bad Gateway'], '失败的那家带上名字，原文照写')
+  await s.dump('一家刷新失败')
+  host.failOnce('POST refresh', 502, 'QUOTA_UPSTREAM_ERROR', 'first down')
+  host.failOnce('POST refresh', 503, 'QUOTA_UPSTREAM_ERROR', 'second down')
+  await app.click(app.need('.sbh-head button:last-child'))
+  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['DeepSeek：first down', 'OpenCode：second down'], '两家都失败：两条都写出来')
+  await app.press('Escape')
+
+  // 账号动作成功了，带回的盘点却不像盘点：不留旧样子，重读一次。
+  await s.openDetail('xiaoke')
+  s.calls()
+  host.respondOnce('POST accounts/disable', 200, { ok: true, accountId: 'cl-studio', inventory: { providers: 'oops' } })
+  await app.click(s.action('cl-studio', 'disable'))
+  s.equal(s.calls().map((call) => call.method + ' ' + call.path), ['POST accounts/disable', 'GET inventory'], '带回的不像盘点：随即重读')
+  await app.press('Escape')
+
+  // 登录成了，回答里却没带盘点：同样重读，新账号马上出现。
+  await s.openDetail('gpt')
+  const before = app.$$('[data-account]').length
+  await s.begin('chatgpt', 'device')
+  await app.advance(1500)
+  host.respondOnce('POST login/status', 200, { ok: true, login: { id: 'lg_000001', provider: 'chatgpt', method: 'device', accountId: null, state: 'authorized', needsCode: false, message: null, inventory: null } })
+  host.edit((inventory) => { const gpt = inventory.providers.find((entry) => entry.id === 'chatgpt'); gpt.accounts.push(fixtures.account('gpt-new', 'New', { windows: [fixtures.win('5h', 100)] })); return inventory })
+  s.calls()
+  await app.advance(1500)
+  s.equal(s.calls().map((call) => call.method + ' ' + call.path), ['POST login/status', 'GET inventory'], '登录成功却没带盘点：重读一次')
+  await s.exit()
+  s.equal(app.$$('[data-account]').length, before + 1, '新账号马上出现，不用等下一分钟')
+})
+
+// ── 17 登录：结束了的第一次回答、不像登录的回答、两条轮询、宿主忘了这次登录 ──────
+
+await scenario('17-login-ended-first', { inventory: fixtures.full() }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('gemini')
+  for (const state of ['failed', 'expired', 'cancelled', 'authorized']) {
+    host.setFirstStep({ state, url: 'https://accounts.google.com/o/oauth2/v2/auth?client_id=1', needsCode: false, message: state === 'failed' ? 'Port 1455 is already in use' : null })
+    app.events.length = 0
+    app.tabs.length = 0
+    await s.begin('agy', 'oauth')
+    await app.advance(1500)
+    s.equal(app.tabs[0].navigations, [], state + '：第一次回答就已经结束，不把人带去登录页')
+    s.equal(app.tabs[0].closed, true, state + '：预先开的空白页关掉')
+    if (state === 'failed') {
+      s.equal(app.$$('.sbh-modal [role=alert]').map((line) => line.textContent), ['Port 1455 is already in use'], 'failed：原因原样显示')
+      await s.dump('第一次回答就失败')
+    }
+    if (state === 'authorized') { await s.exit(); s.expect(s.dialog() === null, 'authorized：弹窗关掉') }
+    else { await app.press('Escape'); await s.exit() }
+  }
+})
+
+await scenario('17-login-bad-replies', { inventory: fixtures.full() }, async (s) => {
+  const { app, host } = s
+  host.setCorrectCode(SECRETS[1])
+  await app.mount()
+  await s.openDetail('xiaoke')
+
+  // 发起的回答里没有状态：按失败算，写本插件自己的话（中文），不出现 undefined。
+  host.respondOnce('POST login/start', 200, { ok: true, login: { id: 'lg_x' } })
+  await s.begin('claude', 'oauth')
+  s.equal(app.need('[data-login-state]').textContent, '失败', '发起的回答不像登录：按失败算')
+  s.equal(app.$$('.sbh-modal [role=alert]').map((line) => line.textContent), ['登录：宿主的回答格式不对'], '发起的回答不像登录：写明')
+  await s.dump('发起的回答不像登录')
+  await app.press('Escape')
+  await s.exit()
+
+  // 问状态回了 2xx 却没有 login：写明，接着问；宿主那边成了照样走完。
+  await s.begin('claude', 'oauth')
+  await app.advance(1500)
+  host.respondOnce('POST login/status', 200, { ok: true })
+  const asked = s.count('POST', 'login/status')
+  await app.advance(1500)
+  s.equal(app.$$('.sbh-modal [role=alert]').map((line) => line.textContent), ['登录：宿主的回答格式不对'], '问状态的回答不像登录：写明')
+  s.expect(app.$('.sbh-spinner') === null, '有错误摆着时不转圈')
+  await s.dump('问状态的回答不像登录')
+  await app.advance(1500)
+  s.equal(s.count('POST', 'login/status'), asked + 2, '接着每 1.5 秒问')
+  s.equal(app.$$('.sbh-modal [role=alert]').length, 0, '下一次正常的回答到了，提示消掉')
+
+  // 贴回代码的回答不像登录：写在输入框下面，可以再贴。
+  host.respondOnce('POST login/submit', 200, { ok: true })
+  await app.type('.sbh-modal input:not([readonly])', 'ANY-CODE-1234')
+  await app.click(app.need('.sbh-modal .sbh-flow-row button'))
+  s.equal(app.$$('.sbh-modal [role=alert]').map((line) => line.textContent), ['登录：宿主的回答格式不对'], '贴回的回答不像登录：写明')
+  noTrace(s, 'ANY-CODE-1234', '贴回的回答不像登录')
+  await app.type('.sbh-modal input:not([readonly])', SECRETS[1])
+  await app.click(app.need('.sbh-modal .sbh-flow-row button'))
+  await app.advance(1500)
+  await s.exit()
+  s.expect(s.dialog() === null && app.need('.sbh-login-notice').textContent === '登录成功', '之后照常完成')
+  s.equal(app.need('.sbh-login-notice').previousElementSibling.getAttribute('data-provider'), 'claude', '「登录成功」写在发起它的那一家的工具条下面')
+})
+
+await scenario('17-login-one-poll', { inventory: fixtures.full() }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('xiaoke')
+  await s.begin('claude', 'oauth')
+  await app.advance(1500)
+  // 贴回代码的请求还在路上时，又问了一次状态；贴回的回答先到（排下一次），在路上的那次随后失败——任何时候都只排一次。
+  const releaseSubmit = host.hold('POST login/submit')
+  await app.type('.sbh-modal input:not([readonly])', 'WRONG-0000')
+  await app.click(app.need('.sbh-modal .sbh-flow-row button'))
+  const releaseStatus = host.hold('POST login/status')
+  await app.advance(1500)
+  releaseSubmit()
+  await app.settle()
+  host.failOnce('POST login/status', 502, 'INTERNAL', 'Bad Gateway')
+  releaseStatus()
+  await app.settle()
+  s.expect(app.$$('.sbh-modal [role=alert]').some((line) => line.textContent === 'Bad Gateway'), '那次失败的原文照写')
+  s.equal(app.clock.pending().filter((timer) => timer.every === 0 && timer.in > 0 && timer.in <= 1500).length, 1, '只排着一次问状态')
+  const asked = s.count('POST', 'login/status')
+  await app.advance(3000)
+  s.equal(s.count('POST', 'login/status') - asked, 2, '3 秒里问两次（每 1.5 秒一次，不是两条轮询叠在一起）')
+  await app.click(app.need('.sbh-flow-actions button'))
+  const after = s.count('POST', 'login/status')
+  await app.advance(6000)
+  s.equal(s.count('POST', 'login/status'), after, '取消之后一次也不再问')
+})
+
+await scenario('17-login-forgotten', { inventory: fixtures.full() }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('xiaoke')
+  await s.begin('claude', 'oauth')
+  await app.advance(1500)
+  s.expect(app.$('.sbh-modal input:not([readonly])') !== null, '等待贴回代码')
+  host.forget()
+  await app.advance(1500)
+  s.equal(app.need('[data-login-state]').getAttribute('data-login-state') + ' ' + app.need('[data-login-state]').textContent, 'failed 失败', '宿主那边已经没有这次登录：按失败算')
+  s.expect(app.$('.sbh-modal input:not([readonly])') === null, '不再给贴代码的输入框（贴了也没处去）')
+  s.equal(app.$$('.sbh-modal [role=alert]').map((line) => line.textContent), ['没有这次登录（可能已经结束太久）'], '原文只写一遍')
+  await s.dump('宿主忘了这次登录')
+  s.equal(s.count('POST', 'login/submit'), 0, '没有往一次不存在的登录贴代码')
+})
+
+// ── 18 Esc：按住不放、带修饰键 ─────────────────────────────────────────
+
+await scenario('18-esc-repeat', { inventory: fixtures.full() }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('gpt')
+  await s.begin('chatgpt', 'device')
+  await app.advance(1500)
+  s.equal(await app.press('Escape'), true, '第一下 Esc：用掉')
+  s.equal(s.count('POST', 'login/cancel'), 1, '第一下 Esc：取消登录')
+  for (let repeat = 0; repeat < 3; repeat += 1) s.equal(await app.press('Escape', undefined, { repeat: true }), true, '按住不放的自动重复：吞掉')
+  s.expect(app.$('.sbh-detail-page') !== null, '按住 Esc 不放：只关了弹窗，没有离开详情页')
+  await s.exit()
+  for (const modifier of ['ctrlKey', 'altKey', 'metaKey']) {
+    s.equal(await app.press('Escape', undefined, { [modifier]: true }), false, modifier + ' + Esc 不归本插件管')
+    s.expect(app.$('.sbh-detail-page') !== null, modifier + ' + Esc：不离开详情页')
+  }
+  // 重命名编辑框同理。
+  await app.click(s.action('gpt-work', 'rename'))
+  await app.press('Escape')
+  await app.press('Escape', undefined, { repeat: true })
+  s.expect(app.$('.sbh-detail-page') !== null, '按住 Esc 收起编辑框：不离开详情页')
+  await s.exit()
+  await app.press('Escape')
+  s.expect(app.$('.p-picker') !== null, '再按一下才回到主页')
+})
+
+// ── 19 焦点：整页切换、弹窗开关 ─────────────────────────────────────────
+
+await scenario('19-focus', { inventory: fixtures.full() }, async (s) => {
+  const { app } = s
+  await app.mount()
+  const card = () => app.need('.p-summary[data-series="gpt"]')
+  await app.focus(card())
+  await app.act(() => { card().click() })
+  s.expect(document.activeElement === app.need('.sbh-head .sbh-btn.ghost'), '键盘打开详情页：焦点落在「‹ 返回」上，不掉到 body')
+  // 弹窗：打开时焦点在弹窗里，Tab 不出弹窗；关掉后焦点回到打开它的按钮。
+  await app.focus(s.add('chatgpt'))
+  await app.act(() => { s.add('chatgpt').click() })
+  s.expect(s.dialog().contains(document.activeElement), '弹窗打开：焦点在弹窗里')
+  s.equal(app.modalLayers(), 1, '弹窗挂在宿主的弹窗层上')
+  const focusables = [...s.dialog().querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]')]
+  await app.focus(focusables.at(-1))
+  s.equal(await app.press('Tab', focusables.at(-1)), true, '在最后一个控件上按 Tab：留在弹窗里')
+  s.expect(document.activeElement === focusables[0], 'Tab 绕回弹窗里的第一个')
+  s.equal(await app.press('Tab', focusables[0], { shiftKey: true }), true, '在第一个上 Shift+Tab：留在弹窗里')
+  await app.press('Escape')
+  await s.exit()
+  s.expect(document.activeElement === s.add('chatgpt'), '弹窗关掉：焦点回到「新登录」')
+  // 回主页：焦点回到点开它的那张卡。
+  await app.press('Escape')
+  s.expect(document.activeElement === card(), '回到主页：焦点回到点开详情页的那张汇总卡')
+  // 从大卡打开的，回来时焦点在大卡上。
+  await app.focus('.p-hero')
+  await app.press('Enter', '.p-hero')
+  await app.click(app.need('.sbh-head .sbh-btn.ghost'))
+  s.expect(document.activeElement === app.need('.p-hero'), '从大卡打开的：回来时焦点在大卡上')
+})
+
+// ── 20 关掉弹窗之后才失败的事：离开了面板也不丢 ─────────────────────────
+
+await scenario('20-cancel-failed-after-leaving', { inventory: fixtures.full() }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('gpt')
+  await s.begin('chatgpt', 'device')
+  await app.advance(1500)
+  host.failOnce('POST login/cancel', 500, 'INTERNAL', 'codex app-server did not respond to cancel')
+  await app.unmountPanel()
+  await app.settle()
+  s.equal(s.count('POST', 'login/cancel'), 1, '离开面板：发了取消')
+  await app.mount()
+  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['codex app-server did not respond to cancel'], '回到面板：取消失败的原文在主页上')
+  await s.dump('回来后看到取消失败')
+})
+
+// ── 21 浮动小人：拖动被打断、存储写不进去 ───────────────────────────────
+
+await scenario('21-float-interrupted-drag', { inventory: fixtures.full() }, async (s) => {
+  const { app } = s
+  await app.mountOverlay()
+  const whale = () => mascot(app, 'whale')
+  await app.pointer(whale().image, 'pointerdown', { x: 940, y: 684 })
+  await app.pointer(whale().image, 'pointermove', { x: 700, y: 500 })
+  s.equal(whale().file, 'closed-char-whale.png', '拖动中')
+  // 丢了指针捕获（没有 pointerup）：拖动在这里结束，位置照存；之后只是路过的移动，小人不再跟着走。
+  await app.pointer(whale().image, 'lostpointercapture')
+  s.equal(whale().at, [648, 448], '丢了指针捕获：停在当时的位置')
+  s.equal(floatStore()?.pos?.whale ?? null, { x: 648, y: 448 }, '丢了指针捕获：位置照存')
+  await app.pointer(whale().image, 'pointermove', { x: 300, y: 300, buttons: 0 })
+  s.equal(whale().at, [648, 448], '之后路过的移动不拖小人')
+  s.expect(whale().file === 'thumb-char-whale.png' && !whale().hit.classList.contains('is-grabbed'), '睁眼、恢复大小')
+  await s.dump('丢了指针捕获之后')
+  // 既没有 pointerup 也没丢捕获（setPointerCapture 没成、在小人外面松的手）：下一次移动时主键已经松开，就此结束。
+  await app.pointer(whale().image, 'pointerdown', { x: 700, y: 500 })
+  await app.pointer(whale().image, 'pointermove', { x: 600, y: 400 })
+  await app.pointer(whale().image, 'pointermove', { x: 300, y: 300, buttons: 0 })
+  s.equal(whale().at, [548, 348], '主键已经松开的移动：拖动结束在上一个位置')
+  s.equal(floatStore().pos.whale, { x: 548, y: 348 }, '位置照存')
+  await app.pointerClick(whale().image)
+  s.equal(openBubbles(app), ['whale'], '被打断的拖动之后，点按照常打开气泡')
+})
+
+await scenario('21-float-storage-fallback', { inventory: fixtures.full() }, async (s) => {
+  const { app } = s
+  await app.mountOverlay()
+  const realSet = window.Storage.prototype.setItem
+  window.Storage.prototype.setItem = function setItem() { throw new Error('QuotaExceededError') }
+  try { await dragTo(app, 'whale', [[400, 300]]) } finally { window.Storage.prototype.setItem = realSet }
+  s.equal(mascot(app, 'whale').at, [400, 300], '存储写不进去：这次会话里位置照常生效')
+  s.expect(window.localStorage.getItem(FLOAT_KEY) === null, '确实没写进存储')
+  // 另一个标签页随后写成功了：以存储为准，本标签页的内存副本作废。
+  window.localStorage.setItem(FLOAT_KEY, JSON.stringify({ enabled: ['kimi', 'grok'], pos: {} }))
+  await app.act(() => { window.dispatchEvent(new window.Event('storage')) })
+  s.equal(drawn(app), ['kimi', 'grok'], '别的标签页改了开关：这边跟着变')
+  await s.dump('别的标签页改了之后')
 })
 
 // ── 结果 ────────────────────────────────────────────────────────────────

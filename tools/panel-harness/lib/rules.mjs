@@ -10,7 +10,9 @@ import { BASELINE, ORIGIN } from './env.mjs'
 const CLOSE_GLYPHS = /[✕✖✗✘╳⨯×❌⊗]/u
 /** 用户明确不要的字样与解释性小字。 */
 const BANNED_PHRASES = ['查看详情', '每 60 秒', '自动刷新', '在终端里执行', '模型与供应商', '模型与提供商']
-const KNOWN_ACTIONS = ['refresh', 'pin', 'unpin', 'enable', 'disable', 'rename', 'relogin', 'set-key', 'clear-cooldown', 'remove']
+/** 账号动作的先后（原型：停用 / 启用 → 设为当前 → 重新登录 → 清除冷却 → 移除；刷新、重命名、换 key 是契约多出来的）。 */
+const KNOWN_ACTIONS = ['refresh', 'enable', 'disable', 'pin', 'unpin', 'rename', 'relogin', 'set-key', 'clear-cooldown', 'remove']
+const LOGIN_ENDED = ['authorized', 'failed', 'cancelled', 'expired']
 /** 原型样式里不带前缀的修饰类（只在 .fsub-root 下的选择器里出现）。 */
 const MODIFIER_CLASSES = new Set(['label', 'pct', 'neutral', 'ghost', 'danger', 'warn', 'off', 'active', 'muted', 'ok', 'unknown', 'polish-detail', 'is-busy', 'cur', 'amt', 'bounce', 'is-grabbed', 'is-expanded', 'is-animating'])
 const MASCOTS = ['whale', 'kimi', 'gpt', 'xiaoke', 'gemini', 'fox', 'grok']
@@ -165,6 +167,161 @@ function checkFloatCss(css) {
   return problems
 }
 
+// ── 层叠：渲染出来的元素上，某个属性最后是哪条规则说了算 ──
+//
+// jsdom 不排版，也不模拟 :hover；这里按 CSS 的规矩自己算：选择器特异性，再看先后。:hover 用一个属性代替（悬停的元素
+// 和它的祖先都算在 :hover 里），:focus-visible / :active / :focus 一律不匹配，带 ::before 一类伪元素的选择器跳过，
+// @media / @container 里的规则跳过（只看缺省宽度、不减少动画时的样子）。
+
+/** 选择器的特异性，写成一个数：id × 10000 + 类 / 属性 / 伪类 × 100 + 类型。:not(x) 按 x 算。 */
+function specificity(selector) {
+  const expanded = selector.replace(/:not\(([^()]*)\)/g, ' $1 ')
+  const ids = (expanded.match(/#[\w-]+/g) ?? []).length
+  const classes = (expanded.match(/\.[\w-]+|\[[^\]]*\]|:(?!:)[\w-]+(\([^)]*\))?/g) ?? []).length
+  const residue = expanded.replace(/\[[^\]]*\]/g, ' ').replace(/::?[\w-]+(\([^)]*\))?/g, ' ').replace(/[.#][\w-]+/g, ' ')
+  const types = (residue.match(/[a-z][\w-]*/gi) ?? []).length
+  return ids * 10000 + classes * 100 + types
+}
+
+/** flex 简写 → 三个分量。 */
+function flexParts(value) {
+  const tokens = value.trim().split(/\s+/)
+  if (tokens.length === 1 && tokens[0] === 'none') return { 'flex-grow': '0', 'flex-shrink': '0', 'flex-basis': 'auto' }
+  if (tokens.length === 1 && tokens[0] === 'auto') return { 'flex-grow': '1', 'flex-shrink': '1', 'flex-basis': 'auto' }
+  const numbers = tokens.filter((token) => /^\d+(\.\d+)?$/.test(token))
+  const basis = tokens.find((token) => !/^\d+(\.\d+)?$/.test(token)) ?? '0%'
+  return { 'flex-grow': numbers[0] ?? '1', 'flex-shrink': numbers[1] ?? '1', 'flex-basis': basis }
+}
+
+/** 四边简写取某一边。 */
+function sideOf(value, side) {
+  const parts = splitTop(value, ' ')
+  const index = { top: 0, right: 1, bottom: 2, left: 3 }[side]
+  const pick = [[0, 0, 0, 0], [0, 1, 0, 1], [0, 1, 2, 1], [0, 1, 2, 3]][Math.min(parts.length, 4) - 1]
+  return parts[pick[index]]
+}
+
+/** 一个属性可以由哪些声明给出：[声明的属性名, 从声明值里取出这个属性的办法]。 */
+function sourcesOf(property) {
+  if (property === 'background') return [['background', (value) => value], ['background-color', (value) => value]]
+  if (property.startsWith('flex-') && property !== 'flex-direction' && property !== 'flex-wrap') return [['flex', (value) => flexParts(value)[property]], [property, (value) => value]]
+  if (property.startsWith('margin-')) return [['margin', (value) => sideOf(value, property.slice(7))], [property, (value) => value]]
+  if (property === 'row-gap' || property === 'column-gap') return [['gap', (value) => splitTop(value, ' ')[property === 'row-gap' ? 0 : 1] ?? splitTop(value, ' ')[0]], [property, (value) => value]]
+  return [[property, (value) => value]]
+}
+
+const INHERITED = new Set(['line-height', 'font-size', 'letter-spacing', 'white-space', 'color'])
+
+/**
+ * @param {string} css 插件交出的整张样式表
+ * @returns {{ resolve: (element: Element, property: string, options?: { hover?: Element[] }) => { value: string, selector: string } | null }}
+ *   resolve：这个元素上这个属性的胜出值（会继承的属性没写就往上找）；一条都没有时是 null
+ */
+export function createCascade(css) {
+  const rules = []
+  let order = 0
+  const walk = (list) => {
+    for (const rule of list) {
+      if (rule.kind !== 'style') continue
+      const declarations = splitTop(rule.body, ';').map((declaration) => [declaration.slice(0, declaration.indexOf(':')).trim(), declaration.slice(declaration.indexOf(':') + 1).replace(/!important/, '').trim()])
+      for (const selector of rule.selectors) {
+        if (selector.includes('::')) continue
+        const testable = selector.replace(/:hover/g, '[data-cascade-hover]').replace(/:(focus-visible|focus|active)/g, '[data-cascade-never]')
+        rules.push({ selector, testable, specificity: specificity(selector), order: order++, declarations })
+      }
+    }
+  }
+  walk(parseCss(css, []))
+  const matches = (element, rule) => { try { return element.matches(rule.testable) } catch { return false } }
+  function own(element, property) {
+    let best = null
+    for (const rule of rules) {
+      if (!matches(element, rule)) continue
+      for (const [name, read] of sourcesOf(property)) {
+        for (const [declared, value] of rule.declarations) {
+          if (declared !== name) continue
+          const resolved = read(value)
+          if (resolved === undefined) continue
+          if (best === null || rule.specificity > best.specificity || (rule.specificity === best.specificity && rule.order >= best.order)) best = { value: resolved, selector: rule.selector, specificity: rule.specificity, order: rule.order }
+        }
+      }
+    }
+    return best
+  }
+  return {
+    resolve(element, property, options = {}) {
+      const hovered = []
+      for (const target of options.hover ?? []) for (let node = target; node !== null && node.nodeType === 1; node = node.parentElement) { node.setAttribute('data-cascade-hover', ''); hovered.push(node) }
+      try {
+        for (let node = element; node !== null && node.nodeType === 1; node = node.parentElement) {
+          const found = own(node, property)
+          if (found !== null) return { value: found.value, selector: found.selector }
+          if (!INHERITED.has(property)) return null
+        }
+        return null
+      } finally {
+        for (const node of hovered) node.removeAttribute('data-cascade-hover')
+      }
+    },
+  }
+}
+
+/**
+ * 渲染出来的样子里，几处靠层叠才成立的规矩（都对照原型的样式表；jsdom 不排版，只能这样查）：
+ *   主按钮悬停仍是墨色底（不能被通用的悬停底色盖掉，否则白字落在浅灰上）；任何按钮悬停时白字都配墨色底；
+ *   一行里「输入框 + 按钮」时输入框的弹性基准是 0（原型 flex:1），按钮不收缩、不折行（中文按钮不会挤成两行）；
+ *   链接 / 设备码那两行是竖排、拉满、间距 6px；详情页与弹窗的标题字距 -.5px；工具条里的小标题底边距 10px；
+ *   浮动层（气泡）不继承面板的字号和 1.5 行高；为零的余额变淡；没法确认的「用尽」那一小截是灰的；编辑框收起有退场动画。
+ * @param {Element} root
+ * @param {ReturnType<typeof createCascade>} cascade
+ */
+export function checkCascade(root, cascade, problems) {
+  const value = (element, property, options) => cascade.resolve(element, property, options)?.value ?? null
+  const describe = (element) => element.tagName.toLowerCase() + (element.className ? '.' + String(element.className).trim().split(/\s+/).join('.') : '') + (element.textContent ? '「' + element.textContent.trim().slice(0, 20) + '」' : '')
+  for (const button of root.querySelectorAll('button')) {
+    if (button.disabled) continue
+    const background = value(button, 'background', { hover: [button] })
+    const color = value(button, 'color', { hover: [button] })
+    if (button.matches('.sbh-btn.p-action-primary') && background !== 'var(--p-ink)') problems.push('主按钮悬停时底色是 ' + background + '（应仍是 var(--p-ink)）：' + describe(button))
+    if (color === 'var(--p-surface)' && background !== 'var(--p-ink)') problems.push('按钮悬停时白字配的底色是 ' + background + '：' + describe(button))
+  }
+  for (const row of root.querySelectorAll('.sbh-flow-row:not(.fsub-stack), .fsub-rename')) {
+    for (const child of row.children) {
+      if (child.matches('input.sbh-input')) {
+        const basis = value(child, 'flex-basis')
+        if (!/^0(%|px)?$/.test(basis ?? '')) problems.push('一行里的输入框弹性基准是 ' + basis + '（应为 0，按钮才不会被挤窄）：' + describe(row))
+      }
+      if (child.matches('button')) {
+        if (value(child, 'flex-shrink') !== '0') problems.push('一行里的按钮会被压窄（flex-shrink 是 ' + value(child, 'flex-shrink') + '）：' + describe(child))
+        if (value(child, 'white-space') !== 'nowrap') problems.push('一行里的按钮会折行（white-space 是 ' + value(child, 'white-space') + '）：' + describe(child))
+      }
+    }
+  }
+  for (const row of root.querySelectorAll('.sbh-flow-row.fsub-stack')) {
+    const got = ['flex-direction', 'align-items', 'gap'].map((property) => value(row, property))
+    if (JSON.stringify(got) !== JSON.stringify(['column', 'stretch', '6px'])) problems.push('链接 / 设备码那一行应是竖排、拉满、间距 6px，实际 ' + JSON.stringify(got) + '：' + describe(row))
+  }
+  for (const title of root.querySelectorAll('.sbh-head h1, .p-page-head h1')) {
+    if (value(title, 'letter-spacing') !== '-.5px') problems.push('标题字距是 ' + value(title, 'letter-spacing') + '（原型 -.5px）：' + describe(title))
+  }
+  for (const label of root.querySelectorAll('.p-quota-toolbar h2.p-total-label')) {
+    if (value(label, 'margin-bottom') !== '10px') problems.push('工具条小标题的底边距是 ' + value(label, 'margin-bottom') + '（原型 10px）：' + describe(label))
+  }
+  for (const bubble of root.querySelectorAll('.sbh-bubble')) {
+    for (const property of ['line-height', 'font-size']) {
+      const found = cascade.resolve(bubble, property)
+      if (found !== null && !['normal', 'inherit'].includes(found.value)) problems.push('气泡继承了 ' + property + ':' + found.value + '（来自 ' + found.selector + '；原型的气泡随宿主正文）')
+    }
+  }
+  for (const amount of root.querySelectorAll('.sbh-money.muted')) if (value(amount, 'opacity') !== '.5') problems.push('为零的余额没有变淡：' + describe(amount))
+  for (const fill of root.querySelectorAll('.sbh-group.unknown .sbh-bar i, .p-track i[data-tone=unknown], .p-bubble-track i[data-tone=unknown]')) {
+    if (value(fill, 'background') !== 'var(--dsw-alias-label-tertiary)') problems.push('没法确认的「用尽」那一小截颜色是 ' + value(fill, 'background') + '（应为灰）')
+  }
+  for (const editor of root.querySelectorAll('.fsub-rename[data-closing=true]')) {
+    if (!/fsub-leave/.test(value(editor, 'animation') ?? '')) problems.push('重命名编辑框收起时没有退场动画')
+  }
+}
+
 // ── 源码 ──
 
 /**
@@ -245,6 +402,39 @@ const isNum = (value) => typeof value === 'number' && Number.isFinite(value)
 const remainingOf = (window) => (isNum(window.remainingPercent) ? window.remainingPercent : isNum(window.usedPercent) ? Math.max(0, Math.min(100, 100 - window.usedPercent)) : null)
 const mainTone = (value) => (value <= 15 ? 'danger' : value < 35 ? 'warn' : 'normal')
 const detailTone = (value) => (value <= 15 ? 'danger' : value < 35 ? 'warn' : 'ok')
+const scopeOf = (window) => (typeof window.scope === 'string' && window.scope !== '' ? window.scope : null)
+const accountsOf = (entry) => (Array.isArray(entry?.accounts) ? entry.accounts.filter((account) => account && typeof account.accountId === 'string') : [])
+/** 还没有任何账号。 */
+const zeroAccounts = (entry) => accountsOf(entry).length === 0
+/** 账号全停用了。 */
+const allDisabled = (entry) => !zeroAccounts(entry) && accountsOf(entry).every((account) => account.enabled === false)
+const hasReason = (entry) => typeof entry.reason === 'string' && entry.reason !== ''
+const addMethods = (entry) => (entry.login?.canAdd === true && Array.isArray(entry.login.methods) ? entry.login.methods.filter((method) => method && typeof method.id === 'string' && method.id !== '') : [])
+
+/** 宿主标成「上次读数显示已用尽，但读数已过期」的账号（状态不是 blocked）：它那条 0% 不许标红。 */
+const unconfirmedAccount = (account) => account.state !== 'blocked' && account.quotaErrorCode === 'stale-exhausted'
+const unconfirmedAccountWindow = (account, window) => unconfirmedAccount(account) && remainingOf(window) !== null && remainingOf(window) <= 0
+/** 汇总里一条 0%，参与它的启用账号全是上面那种：同样不许标红。 */
+function unconfirmedAggregate(entry, row) {
+  if (!isNum(row.remainingPercent) || row.remainingPercent > 0) return false
+  const now = Date.now()
+  const sources = accountsOf(entry).filter((account) => account.enabled !== false && (account.windows ?? []).some((window) => window && window.kind === row.kind
+    && scopeOf(window) === scopeOf(row) && remainingOf(window) !== null && !(typeof window.resetsAt === 'string' && Date.parse(window.resetsAt) <= now)))
+  return sources.length > 0 && sources.every(unconfirmedAccount)
+}
+
+/** 主页上一家该有几条提醒：读数是旧的（算一条），每个要重新登录 / key 被拒的启用账号各一条。 */
+function flagsExpected(entry) {
+  const enabled = accountsOf(entry).filter((account) => account.enabled !== false)
+  const stale = enabled.some((account) => account.quotaSource === 'stale') || entry.aggregate?.stale === true
+  return { count: (stale ? 1 : 0) + enabled.filter((account) => account.needsLogin === true).length, names: enabled.filter((account) => account.needsLogin === true).map((account) => account.label || account.accountId) }
+}
+
+/** 冷却按本地时钟都已结束（宿主给了冷却时刻的前提下）：「清除冷却」不该再画。 */
+function cooldownOver(account) {
+  const times = [account.cooldownUntil, ...(Array.isArray(account.cooldowns) ? account.cooldowns.map((entry) => entry?.until) : [])].filter((value) => typeof value === 'string').map((value) => Date.parse(value)).filter(Number.isFinite)
+  return times.length > 0 && times.every((ms) => ms <= Date.now())
+}
 
 function sectionsOf(inventory, seriesId) {
   const providers = inventory?.providers ?? []
@@ -253,8 +443,8 @@ function sectionsOf(inventory, seriesId) {
   return main === null ? extras : [main, ...extras]
 }
 
-/** 主页的一条窗口：读不到就不能有数字、不能有填充；读得到色调要按数值。 */
-function checkMainWindow(element, window, where, problems) {
+/** 主页的一条窗口：读不到就不能有数字、不能有填充；读得到色调要按数值（没法确认的「用尽」是 unknown）。 */
+function checkMainWindow(element, window, where, problems, muted) {
   const value = isNum(window.remainingPercent) ? window.remainingPercent : null
   const number = element.querySelector('.p-window-head [data-tone]')
   const fill = element.querySelector('.p-track i')
@@ -265,11 +455,12 @@ function checkMainWindow(element, window, where, problems) {
     return
   }
   if (number === null || fill === null) { problems.push(where + '：有读数的窗口没有画数字或填充'); return }
-  if (number.getAttribute('data-tone') !== mainTone(value) || fill.getAttribute('data-tone') !== mainTone(value)) problems.push(where + '：色调应为 ' + mainTone(value))
+  const tone = muted ? 'unknown' : mainTone(value)
+  if (number.getAttribute('data-tone') !== tone || fill.getAttribute('data-tone') !== tone) problems.push(where + '：色调应为 ' + tone + (muted ? '（没法确认的用尽，不标红）' : ''))
 }
 
-/** 详情页的一条额度。 */
-function checkGroup(element, value, where, problems) {
+/** 详情页（和气泡上半）的一条额度。 */
+function checkGroup(element, value, where, problems, muted) {
   const number = element.querySelector('.pct')
   const bar = element.querySelector('.sbh-bar')
   const fill = bar === null ? null : bar.querySelector('i')
@@ -281,7 +472,8 @@ function checkGroup(element, value, where, problems) {
     return
   }
   if (number === null || fill === null) { problems.push(where + '：有读数的额度没有画数字或填充'); return }
-  if (!element.classList.contains(detailTone(value))) problems.push(where + '：色调应为 ' + detailTone(value) + '，实际 ' + element.className)
+  const tone = muted ? 'unknown' : detailTone(value)
+  if (!element.classList.contains(tone) || (muted && (/danger|warn/.test(element.className) || /danger|warn/.test(bar.className) || /danger|warn/.test(number.className)))) problems.push(where + '：色调应为 ' + tone + '，实际 ' + element.className)
 }
 
 /**
@@ -327,15 +519,16 @@ function checkSurface(root, dictionaryKeys, problems) {
 }
 
 /**
- * @param {{ container: Element, inventory: any, tabs: any[], events: any[], noise: string[], dictionaryKeys: string[] }} input
+ * @param {{ container: Element, inventory: any, tabs: any[], events: any[], noise: string[], dictionaryKeys: string[], cascade?: ReturnType<typeof createCascade> }} input
  */
-export function checkDom({ container, inventory, tabs, events, noise, dictionaryKeys }) {
+export function checkDom({ container, inventory, tabs, events, noise, dictionaryKeys, cascade }) {
   const problems = []
   const root = container.querySelector('.fsub-root')
   if (root === null) return ['没有渲染出 .fsub-root']
   if (container.children.length !== 1) problems.push('面板的根元素不止一个')
 
   checkSurface(root, dictionaryKeys, problems)
+  if (cascade) checkCascade(root, cascade, problems)
   for (const event of events) {
     if (event.type === 'open' && event.url !== 'about:blank') problems.push('window.open 直接打开了 ' + event.url + '（应先开空白页，校验过链接再导过去）')
     if (event.type === 'navigate' && !isAllowedUrl(event.url)) problems.push('把标签页导向了不允许的地址：' + event.url)
@@ -348,18 +541,27 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
   if (detail !== null && root.querySelector('.p-picker') !== null) problems.push('详情页没有替换掉主页（小人行还在）')
 
   // 「剩余 0%」只在真有读数是 0 时才可能出现。
-  const zeros = (inventory?.providers ?? []).some((entry) => [...(entry.aggregate?.windows ?? []), ...entry.accounts.flatMap((account) => account.windows ?? [])].some((window) => remainingOf(window) === 0))
+  const zeros = (inventory?.providers ?? []).some((entry) => [...(entry.aggregate?.windows ?? []), ...accountsOf(entry).flatMap((account) => account.windows ?? [])].some((window) => remainingOf(window) === 0))
   if (!zeros && /剩余 0%/.test(root.textContent)) problems.push('没有任何读数是 0，页面上却写了「剩余 0%」')
 
   // 主页：大卡和汇总卡对照盘点逐条检查。
   const hero = root.querySelector('.p-hero')
   if (hero !== null && inventory) {
     const seriesId = hero.getAttribute('data-series')
-    const expected = sectionsOf(inventory, seriesId).flatMap((entry) => entry.aggregate.windows.map((window) => ({ provider: entry, window })))
+    const sections = sectionsOf(inventory, seriesId)
+    const expected = sections.flatMap((entry) => entry.aggregate.windows.map((window) => ({ provider: entry, window })))
     const drawn = [...hero.querySelectorAll('.p-window')]
     if (drawn.length !== expected.length) problems.push('大卡 ' + seriesId + '：画了 ' + drawn.length + ' 条窗口，盘点里有 ' + expected.length + ' 条')
-    else drawn.forEach((element, index) => checkMainWindow(element, expected[index].window, '大卡 ' + seriesId + ' 第 ' + (index + 1) + ' 条', problems))
-    for (const entry of sectionsOf(inventory, seriesId)) if (typeof entry.reason === 'string' && entry.reason !== '' && !hero.textContent.includes(entry.reason)) problems.push('大卡 ' + seriesId + '：没有原样显示 ' + entry.id + ' 的原因「' + entry.reason + '」')
+    else drawn.forEach((element, index) => checkMainWindow(element, expected[index].window, '大卡 ' + seriesId + ' 第 ' + (index + 1) + ' 条', problems, unconfirmedAggregate(expected[index].provider, expected[index].window)))
+    for (const entry of sections) {
+      if (!hasReason(entry)) continue
+      // 还没有账号不是出错：只写「未接入」，不带宿主的原因；账号全停用写「已停用」，原因不重复。
+      if (zeroAccounts(entry)) { if (hero.textContent.includes(entry.reason)) problems.push('大卡 ' + seriesId + '：' + entry.id + ' 还没有账号，却写了原因「' + entry.reason + '」') }
+      else if (!allDisabled(entry) && !hero.textContent.includes(entry.reason)) problems.push('大卡 ' + seriesId + '：没有原样显示 ' + entry.id + ' 的原因「' + entry.reason + '」')
+    }
+    const flags = sections.reduce((sum, entry) => sum + (zeroAccounts(entry) ? 0 : flagsExpected(entry).count), 0)
+    if (hero.querySelectorAll('.fsub-flags > [data-tone=warn]').length !== flags) problems.push('大卡 ' + seriesId + '：旧读数 / 要重新登录的提醒画了 ' + hero.querySelectorAll('.fsub-flags > [data-tone=warn]').length + ' 条，应为 ' + flags + ' 条')
+    if (sections.length > 0 && hero.querySelector('.p-windows, .p-money, .p-empty') === null) problems.push('大卡 ' + seriesId + '：什么都没写（空卡）')
     if (/\b[5-9]\d{2,}%|剩余 -/.test(hero.textContent)) problems.push('大卡 ' + seriesId + '：百分比越界')
   }
   for (const card of inventory ? root.querySelectorAll('.p-summary') : []) {
@@ -374,10 +576,18 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
     if (!tightest || !isNum(tightest.remainingPercent)) {
       if (value.getAttribute('data-tone') === 'danger' || value.getAttribute('data-tone') === 'warn') problems.push('汇总卡 ' + seriesId + '：没有读数却标成了偏低 / 用尽')
       if (/剩余/.test(value.textContent)) problems.push('汇总卡 ' + seriesId + '：没有读数却写了「' + value.textContent + '」')
-      if (main.aggregate.balances.length === 0 && typeof main.reason === 'string' && main.reason !== '' && !card.textContent.includes(main.reason)) problems.push('汇总卡 ' + seriesId + '：没有原样显示原因「' + main.reason + '」')
-    } else if (value.getAttribute('data-tone') !== mainTone(tightest.remainingPercent)) {
-      problems.push('汇总卡 ' + seriesId + '：色调应为 ' + mainTone(tightest.remainingPercent))
+      if (zeroAccounts(main)) {
+        if (value.getAttribute('data-tone') !== 'normal') problems.push('汇总卡 ' + seriesId + '：「未接入」应是正常色（原型），实际 ' + value.getAttribute('data-tone'))
+        if (hasReason(main) && card.textContent.includes(main.reason)) problems.push('汇总卡 ' + seriesId + '：还没有账号，却写了原因「' + main.reason + '」')
+      } else if (main.aggregate.balances.length === 0 && hasReason(main) && !allDisabled(main) && !card.textContent.includes(main.reason)) problems.push('汇总卡 ' + seriesId + '：没有原样显示原因「' + main.reason + '」')
+    } else {
+      const tone = unconfirmedAggregate(main, tightest) ? 'unknown' : mainTone(tightest.remainingPercent)
+      if (value.getAttribute('data-tone') !== tone) problems.push('汇总卡 ' + seriesId + '：色调应为 ' + tone)
     }
+    const flags = flagsExpected(main)
+    const lines = [...card.querySelectorAll('.p-summary-sub[data-tone=warn]')].map((line) => line.textContent)
+    if (lines.length !== flags.count) problems.push('汇总卡 ' + seriesId + '：旧读数 / 要重新登录的提醒画了 ' + lines.length + ' 条，应为 ' + flags.count + ' 条')
+    for (const name of flags.names) if (!lines.some((line) => line.includes(name))) problems.push('汇总卡 ' + seriesId + '：没有写出要重新登录的账号「' + name + '」')
   }
   if (hero !== null && inventory) {
     const cards = [...root.querySelectorAll('.p-summary')].map((card) => card.getAttribute('data-series'))
@@ -388,43 +598,51 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
     if (picker.filter((choice) => choice.getAttribute('aria-pressed') === 'true').length !== 1) problems.push('小人行应恰好选中一个')
   }
 
-  // 详情页：登录入口只画盘点列出的方式，账号只画盘点列出的动作；额度逐条对照；原因原样出现。
+  // 详情页：每家一个加账号的入口（列了方式才有）；账号只画盘点列出的动作；额度逐条对照；原因原样出现（没有账号时不写）。
   const page = root.querySelector('.polish-detail')
   if (page !== null && inventory) {
     const seriesId = page.getAttribute('data-series')
     const sections = sectionsOf(inventory, seriesId)
     const toolbars = [...page.querySelectorAll('.p-quota-toolbar')]
     if (toolbars.length !== sections.length) problems.push('详情页 ' + seriesId + '：画了 ' + toolbars.length + ' 家，盘点里归它的有 ' + sections.length + ' 家')
-    const totals = [...page.querySelectorAll('.p-total-section')]
     sections.forEach((entry, index) => {
       const toolbar = toolbars[index]
       if (!toolbar) return
       if (toolbar.getAttribute('data-provider') !== entry.id) problems.push('详情页 ' + seriesId + '：第 ' + (index + 1) + ' 家应是 ' + entry.id)
-      const drawn = [...toolbar.querySelectorAll('[data-method]')].map((button) => button.getAttribute('data-method'))
-      const listed = entry.login?.canAdd ? entry.login.methods.map((method) => method.id) : []
-      if (JSON.stringify(drawn) !== JSON.stringify(listed)) problems.push('详情页 ' + entry.id + '：登录入口画的是 [' + drawn.join(',') + ']，盘点列的是 [' + listed.join(',') + ']')
-      if (toolbar.querySelectorAll('button:not([data-method])').length > 0) problems.push('详情页 ' + entry.id + '：工具条里有盘点没列的按钮')
-      const total = totals[index]
+      const buttons = [...toolbar.querySelectorAll('button')]
+      const wanted = addMethods(entry).length > 0 ? 1 : 0
+      if (buttons.length !== wanted || buttons.some((button) => button.getAttribute('data-add') !== entry.id)) problems.push('详情页 ' + entry.id + '：工具条上应有 ' + wanted + ' 个加账号的按钮，实际 [' + buttons.map((button) => button.textContent).join(',') + ']')
+      if (buttons.length === 1 && !buttons[0].classList.contains('p-action-primary')) problems.push('详情页 ' + entry.id + '：加账号的按钮应是主按钮')
+      // 这一家在页面上的那一段：从它的工具条到下一家的工具条。
+      const part = []
+      for (let node = toolbar.nextElementSibling; node !== null && !node.classList.contains('p-quota-toolbar'); node = node.nextElementSibling) part.push(node)
+      const partText = part.map((node) => node.textContent).join('\n')
+      const total = part.find((node) => node.classList.contains('p-total-section')) ?? null
+      if (zeroAccounts(entry)) {
+        if (hasReason(entry) && addMethods(entry).length > 0 && partText.includes(entry.reason)) problems.push('详情页 ' + entry.id + '：还没有账号、也能加账号，却写了原因「' + entry.reason + '」')
+        if (hasReason(entry) && addMethods(entry).length === 0 && !partText.includes(entry.reason)) problems.push('详情页 ' + entry.id + '：没有账号也加不了，应写出原因「' + entry.reason + '」')
+      } else if (total === null) problems.push('详情页 ' + entry.id + '：有账号却没有画总额度')
       if (total) {
         const groups = [...total.querySelectorAll('.sbh-group')]
         if (groups.length !== entry.aggregate.windows.length) problems.push('详情页 ' + entry.id + '：总额度画了 ' + groups.length + ' 条，盘点里有 ' + entry.aggregate.windows.length + ' 条')
-        else groups.forEach((group, row) => checkGroup(group, isNum(entry.aggregate.windows[row].remainingPercent) ? entry.aggregate.windows[row].remainingPercent : null, '详情页 ' + entry.id + ' 总额度第 ' + (row + 1) + ' 条', problems))
-        if (typeof entry.reason === 'string' && entry.reason !== '' && !total.textContent.includes(entry.reason)) problems.push('详情页 ' + entry.id + '：没有原样显示原因「' + entry.reason + '」')
+        else groups.forEach((group, row) => checkGroup(group, isNum(entry.aggregate.windows[row].remainingPercent) ? entry.aggregate.windows[row].remainingPercent : null, '详情页 ' + entry.id + ' 总额度第 ' + (row + 1) + ' 条', problems, unconfirmedAggregate(entry, entry.aggregate.windows[row])))
+        if (hasReason(entry) && !allDisabled(entry) && !total.textContent.includes(entry.reason)) problems.push('详情页 ' + entry.id + '：没有原样显示原因「' + entry.reason + '」')
+        if (entry.aggregate.windows.length === 0 && entry.aggregate.balances.length === 0 && total.querySelector('.fsub-headline') === null) problems.push('详情页 ' + entry.id + '：总额度里什么都没有（应写未接入 / 已停用 / 查不到 / 待刷新）')
       }
-      for (const account of entry.accounts) {
+      for (const account of accountsOf(entry)) {
         const card = page.querySelector('[data-account="' + account.accountId + '"]')
         if (card === null) { problems.push('详情页 ' + entry.id + '：没有画账号 ' + account.accountId); continue }
         const where = '账号 ' + account.accountId
         const buttons = [...card.querySelectorAll('.sbh-acc-actions button')].map((button) => button.getAttribute('data-action'))
-        const allowed = KNOWN_ACTIONS.filter((action) => account.actions.includes(action))
-        if (JSON.stringify(buttons) !== JSON.stringify(allowed)) problems.push(where + '：动作画的是 [' + buttons.join(',') + ']，盘点列的是 [' + account.actions.join(',') + ']')
+        const allowed = KNOWN_ACTIONS.filter((action) => account.actions.includes(action) && !(action === 'clear-cooldown' && cooldownOver(account)))
+        if (JSON.stringify(buttons) !== JSON.stringify(allowed)) problems.push(where + '：动作画的是 [' + buttons.join(',') + ']，应为 [' + allowed.join(',') + ']（盘点列的是 [' + account.actions.join(',') + ']）')
         const editing = card.querySelector('.fsub-rename') !== null
         const extra = [...card.querySelectorAll('button')].filter((button) => !button.hasAttribute('data-action') && !(editing && button.closest('.fsub-rename')))
         if (extra.length > 0) problems.push(where + '：有盘点没列的按钮「' + extra[0].textContent + '」')
         const groups = [...card.querySelectorAll('.sbh-group')]
         const windows = account.windows ?? []
         if (groups.length !== windows.length) problems.push(where + '：画了 ' + groups.length + ' 条额度，盘点里有 ' + windows.length + ' 条')
-        else groups.forEach((group, row) => checkGroup(group, remainingOf(windows[row]), where + ' 第 ' + (row + 1) + ' 条', problems))
+        else groups.forEach((group, row) => checkGroup(group, remainingOf(windows[row]), where + ' 第 ' + (row + 1) + ' 条', problems, unconfirmedAccountWindow(account, windows[row])))
         if (typeof account.quotaError === 'string' && account.quotaError !== '' && !card.textContent.includes(account.quotaError)) problems.push(where + '：没有原样显示原因「' + account.quotaError + '」')
         const dot = card.querySelector('.sbh-dot')
         const cooling = typeof account.cooldownUntil === 'string' && Date.parse(account.cooldownUntil) > Date.now()
@@ -435,8 +653,36 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
       }
     })
     const cards = [...page.querySelectorAll('[data-account]')].map((card) => card.getAttribute('data-account'))
-    const expected = sections.flatMap((entry) => entry.accounts.map((account) => account.accountId))
+    const expected = sections.flatMap((entry) => accountsOf(entry).map((account) => account.accountId))
     if (JSON.stringify(cards) !== JSON.stringify(expected)) problems.push('详情页 ' + seriesId + '：账号卡是 [' + cards.join(',') + ']，盘点里是 [' + expected.join(',') + ']')
+    // 「登录成功 / 已保存」写在发起它的那一家的工具条下面（原型）。
+    for (const notice of page.querySelectorAll('.sbh-login-notice')) if (!notice.previousElementSibling?.classList.contains('p-quota-toolbar')) problems.push('登录成功的提示没有紧跟在工具条下面')
+  }
+
+  // 弹窗：分段里的方式就是这家列的方式（两种以上才有分段，恰好选中一个）；登录有错误摆着或已经结束时不转圈；
+  // 只有在等待贴回代码时才有输入框。
+  const modal = root.querySelector('.sbh-modal:not([data-closing])')
+  if (modal !== null) {
+    const panel = modal.querySelector('[role=dialog]')
+    const entry = (inventory?.providers ?? []).find((candidate) => candidate.id === panel.getAttribute('data-provider'))
+    const choices = [...panel.querySelectorAll('.sbh-seg [data-method]')]
+    if (choices.length > 0) {
+      const listed = entry ? addMethods(entry).map((method) => method.id) : null
+      if (listed !== null && JSON.stringify(choices.map((button) => button.getAttribute('data-method'))) !== JSON.stringify(listed)) problems.push('弹窗里的登录方式是 [' + choices.map((button) => button.getAttribute('data-method')).join(',') + ']，盘点列的是 [' + listed.join(',') + ']')
+      if (choices.length < 2) problems.push('只有一种方式时不该有分段选择')
+      if (choices.filter((button) => button.getAttribute('aria-pressed') === 'true').length !== 1) problems.push('弹窗里的登录方式应恰好选中一个')
+    }
+    const progress = panel.querySelector('[data-login-state]')
+    if (progress !== null) {
+      const phase = progress.getAttribute('data-login-state')
+      const ended = LOGIN_ENDED.includes(phase)
+      const errors = panel.querySelectorAll('.sbh-err').length
+      const spinner = panel.querySelector('.sbh-spinner') !== null
+      if (spinner !== (!ended && errors === 0)) problems.push('登录进度：' + (spinner ? '有错误摆着或已经结束却还在转圈' : '进行中、没有错误却不转圈') + '（' + phase + '）')
+      const codeField = panel.querySelector('input:not([readonly]):not([type=password])')
+      if (codeField !== null && phase !== 'pending') problems.push('登录不在等待贴回代码（' + phase + '），却有贴代码的输入框')
+      if (ended && panel.querySelector('a.sbh-flow-link') !== null) problems.push('登录已经结束，还留着登录链接')
+    }
   }
 
   for (const line of noise) problems.push('渲染期间有输出：' + line)
@@ -489,8 +735,8 @@ export function bubblePlacementOf(viewport, pos) {
   return { width, left, side, anchor, room: anchor === 'top' ? viewport.height - pos.y - 16 : pos.y + PET - 16 }
 }
 
-/** 气泡里一个账号的一条窗口：读不到就不能有数字、不能有填充、不能有色调；读得到色调要按数值。 */
-function checkBubbleWindow(element, window, where, problems) {
+/** 气泡里一个账号的一条窗口：读不到就不能有数字、不能有填充、不能有色调；读得到色调要按数值（没法确认的用尽是 unknown）。 */
+function checkBubbleWindow(element, window, where, problems, muted) {
   const value = remainingOf(window)
   const head = element.firstElementChild
   const number = head.querySelector('[data-tone]')
@@ -502,7 +748,8 @@ function checkBubbleWindow(element, window, where, problems) {
     return
   }
   if (number === null || fill === null) { problems.push(where + '：有读数的窗口没有画数字或填充'); return }
-  if (number.getAttribute('data-tone') !== mainTone(value) || fill.getAttribute('data-tone') !== mainTone(value)) problems.push(where + '：色调应为 ' + mainTone(value))
+  const tone = muted ? 'unknown' : mainTone(value)
+  if (number.getAttribute('data-tone') !== tone || fill.getAttribute('data-tone') !== tone) problems.push(where + '：色调应为 ' + tone)
 }
 
 /** 气泡里的内容对照盘点。 */
@@ -516,9 +763,28 @@ function checkBubbleContent(bubble, id, inventory, problems) {
   const expected = sections.flatMap((entry) => entry.aggregate?.windows ?? [])
   const groups = [...summary.querySelectorAll('.sbh-group')]
   if (groups.length !== expected.length) problems.push(where + '：汇总画了 ' + groups.length + ' 条，盘点里有 ' + expected.length + ' 条')
-  else groups.forEach((group, row) => checkGroup(group, isNum(expected[row].remainingPercent) ? expected[row].remainingPercent : null, where + ' 汇总第 ' + (row + 1) + ' 条', problems))
-  for (const entry of sections) if (typeof entry.reason === 'string' && entry.reason !== '' && !summary.textContent.includes(entry.reason)) problems.push(where + '：没有原样显示 ' + entry.id + ' 的原因「' + entry.reason + '」')
+  else {
+    const owners = sections.flatMap((entry) => (entry.aggregate?.windows ?? []).map(() => entry))
+    groups.forEach((group, row) => checkGroup(group, isNum(expected[row].remainingPercent) ? expected[row].remainingPercent : null, where + ' 汇总第 ' + (row + 1) + ' 条', problems, unconfirmedAggregate(owners[row], expected[row])))
+  }
+  for (const entry of sections) {
+    if (!hasReason(entry)) continue
+    // 还没有账号只写「未接入」，不带原因；账号全停用写「已停用」。
+    if (zeroAccounts(entry)) { if (summary.textContent.includes(entry.reason)) problems.push(where + '：' + entry.id + ' 还没有账号，却写了原因「' + entry.reason + '」') }
+    else if (!allDisabled(entry) && !summary.textContent.includes(entry.reason)) problems.push(where + '：没有原样显示 ' + entry.id + ' 的原因「' + entry.reason + '」')
+  }
   if (sections.length === 0 && !/未接入|Not connected/.test(summary.textContent)) problems.push(where + '：没有供应商的小人应写「未接入」')
+  // 余额照原型带币种符号（$ / ¥），为零的变淡。
+  const balances = sections.flatMap((entry) => entry.aggregate?.balances ?? [])
+  const money = [...summary.querySelectorAll('.sbh-money')]
+  if (money.length !== balances.length) problems.push(where + '：余额画了 ' + money.length + ' 笔，盘点里有 ' + balances.length + ' 笔')
+  else money.forEach((element, index) => {
+    const { unit, amount } = balances[index]
+    const sign = unit === 'USD' ? '$' : unit === 'CNY' ? '¥' : ''
+    const text = element.querySelector('.amt')?.textContent ?? ''
+    if (text !== sign + amount.toFixed(2)) problems.push(where + '：余额写成了「' + text + '」，应为「' + sign + amount.toFixed(2) + '」')
+    if (element.classList.contains('muted') !== !(amount > 0)) problems.push(where + '：余额 ' + text + (amount > 0 ? ' 不该变淡' : ' 为零应变淡'))
+  })
 
   // 能不能展开，看有没有账号：没有账号就不是一个可以点开的东西。
   const expandable = summary.getAttribute('role') === 'button'
@@ -539,7 +805,11 @@ function checkBubbleContent(bubble, id, inventory, problems) {
     const windows = account.windows ?? []
     const drawn = [...detail.querySelectorAll('.p-bubble-window')]
     if (drawn.length !== windows.length) problems.push(at + '：画了 ' + drawn.length + ' 条窗口，盘点里有 ' + windows.length + ' 条')
-    else drawn.forEach((element, line) => checkBubbleWindow(element, windows[line], at + ' 第 ' + (line + 1) + ' 条', problems))
+    else drawn.forEach((element, line) => checkBubbleWindow(element, windows[line], at + ' 第 ' + (line + 1) + ' 条', problems, unconfirmedAccountWindow(account, windows[line])))
+    // 标题行的徽章：要重新登录、冷却中、旧读数（主页之外，气泡里也看得出读数旧了）各一枚警示徽章。
+    const cooling = typeof account.cooldownUntil === 'string' && Date.parse(account.cooldownUntil) > Date.now()
+    const warn = (account.needsLogin === true ? 1 : 0) + (cooling ? 1 : 0) + (account.quotaSource === 'stale' ? 1 : 0)
+    if (title.querySelectorAll('.sbh-badge.warn').length !== warn) problems.push(at + '：标题行有 ' + title.querySelectorAll('.sbh-badge.warn').length + ' 枚警示徽章，应为 ' + warn + ' 枚（要登录 / 冷却 / 旧读数）')
     if (typeof account.quotaError === 'string' && account.quotaError !== '' && !detail.textContent.includes(account.quotaError)) problems.push(at + '：没有原样显示原因「' + account.quotaError + '」')
     // 收起时右侧那几个字：只许写读得到的窗口，最多两条。
     const known = windows.filter((window) => remainingOf(window) !== null)
@@ -555,10 +825,10 @@ function checkBubbleContent(bubble, id, inventory, problems) {
 }
 
 /**
- * @param {{ overlay: Element, mounted: boolean, panelMounted: boolean, inventory: any, storage: string | null, viewport: { width: number, height: number }, dictionaryKeys: string[] }} input
+ * @param {{ overlay: Element, mounted: boolean, panelMounted: boolean, inventory: any, storage: string | null, viewport: { width: number, height: number }, dictionaryKeys: string[], cascade?: ReturnType<typeof createCascade> }} input
  *   inventory：气泡里的内容要对照的盘点；null 表示这一步不对照（盘点还没到，或故意给了坏的）
  */
-export function checkOverlay({ overlay, mounted, panelMounted, inventory, storage, viewport, dictionaryKeys }) {
+export function checkOverlay({ overlay, mounted, panelMounted, inventory, storage, viewport, dictionaryKeys, cascade }) {
   const problems = []
   if (!mounted) return overlay.children.length === 0 ? problems : ['浮动层没有挂，容器里却有东西']
   // 订阅页在前台：整层不画。
@@ -566,6 +836,7 @@ export function checkOverlay({ overlay, mounted, panelMounted, inventory, storag
   const root = overlay.firstElementChild
   if (root === null || overlay.children.length !== 1 || !root.classList.contains('fsub-root')) return ['浮动层的根元素不是恰好一个 .fsub-root']
   checkSurface(root, dictionaryKeys, problems)
+  if (cascade) checkCascade(root, cascade, problems)
 
   // 点浮动小人出来的是气泡，从来不是弹窗。
   if (root.querySelector('[role=dialog], [aria-modal], .sbh-modal') !== null) problems.push('浮动层里出现了弹窗')

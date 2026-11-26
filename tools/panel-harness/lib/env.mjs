@@ -72,8 +72,80 @@ function createClock(start) {
   }
 }
 
+/**
+ * @deepseek-ai/dsh-client-ui-primitives 的 useModalLayer / isBehindModal 的替身，照 DSH 0.2.3-alpha.2 的
+ * packages/client/ui-primitives/src/useModalLayer.ts 逐条写：一个弹窗层栈；最上面那层独占 Esc（按住的重复只吞掉、不关）
+ * 与 Tab（在弹窗里循环）；Ctrl / Alt / Meta 组合与输入法组字不管；打开时焦点给 [data-modal-autofocus]、没有就给第一个
+ * 可聚焦的；关掉时焦点还给打开前的那个元素（还在页面上的话）。focusWithoutRing 记一个 data-dsh-automatic-focus。
+ */
+function createModalLayers(win, React, layers) {
+  const focusable = 'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]'
+  const focusWithoutRing = (element) => {
+    element.setAttribute('data-dsh-automatic-focus', '')
+    element.addEventListener('blur', () => element.removeAttribute('data-dsh-automatic-focus'), { once: true })
+    element.focus({ preventScroll: true })
+  }
+  const isBehindModal = (anchor) => {
+    if (anchor === null || anchor === undefined) return false
+    const top = layers.at(-1)
+    return top !== undefined && !top.element.contains(anchor)
+  }
+  function useModalLayer(dialog, open, onClose) {
+    const close = React.useRef(onClose)
+    const pendingRestore = React.useRef(undefined)
+    close.current = onClose
+    React.useLayoutEffect(() => {
+      const target = pendingRestore.current
+      pendingRestore.current = undefined
+      const element = dialog.current
+      if (!open && element?.contains(element.ownerDocument.activeElement)
+        && target?.isConnected && !target.closest('[inert], [hidden]') && !isBehindModal(target)) {
+        focusWithoutRing(target)
+      }
+      if (!open || element === null) return undefined
+      const document = element.ownerDocument
+      const previous = document.activeElement
+      const layer = { element, close: () => { close.current() } }
+      layers.push(layer)
+      const initial = element.querySelector('[data-modal-autofocus]') ?? element.querySelector(focusable) ?? element
+      if (!element.contains(document.activeElement)) focusWithoutRing(initial)
+      const keydown = (event) => {
+        if (layers.at(-1) !== layer || event.defaultPrevented || event.isComposing || event.keyCode === 229
+          || event.ctrlKey || event.altKey || event.metaKey) return
+        if (event.key === 'Escape' && !event.shiftKey) {
+          event.preventDefault()
+          if (!event.repeat) close.current()
+        }
+        if (event.key !== 'Tab') return
+        const items = [...element.querySelectorAll(focusable)].filter((item) => !item.closest('[inert], [hidden]'))
+        const first = items[0] ?? element
+        const last = items.at(-1) ?? element
+        const atEdge = event.shiftKey ? document.activeElement === first : document.activeElement === last
+        if (document.activeElement === element || !element.contains(document.activeElement) || atEdge) {
+          event.preventDefault()
+          ;(event.shiftKey ? last : first).focus()
+        }
+      }
+      document.addEventListener('keydown', keydown)
+      return () => {
+        const wasTop = layers.at(-1) === layer
+        layers.splice(layers.indexOf(layer), 1)
+        document.removeEventListener('keydown', keydown)
+        if (wasTop) {
+          const back = previous instanceof win.HTMLElement && previous.isConnected ? previous : layers.at(-1)?.element
+          if (back !== undefined) {
+            pendingRestore.current = back
+            focusWithoutRing(back)
+          }
+        }
+      }
+    }, [dialog, open])
+  }
+  return { useModalLayer, isBehindModal }
+}
+
 /** 元素 → 缩进文本树：标签.类名 [属性] "直接文本"。写法与原型的渲染大纲一致，方便并排对照。 */
-const OUTLINE_ATTRIBUTES = ['role', 'aria-label', 'aria-pressed', 'aria-checked', 'aria-expanded', 'aria-hidden', 'aria-busy', 'aria-modal', 'data-mascot', 'data-side', 'data-anchor', 'data-tone', 'data-state', 'data-many', 'data-series', 'data-account', 'data-provider', 'data-action', 'data-method', 'data-role', 'data-login-state', 'data-closing', 'type', 'placeholder', 'disabled', 'readonly', 'title', 'alt', 'href', 'target', 'rel']
+const OUTLINE_ATTRIBUTES = ['role', 'aria-label', 'aria-pressed', 'aria-checked', 'aria-expanded', 'aria-hidden', 'aria-busy', 'aria-modal', 'data-mascot', 'data-side', 'data-anchor', 'data-tone', 'data-state', 'data-many', 'data-series', 'data-account', 'data-provider', 'data-action', 'data-method', 'data-role', 'data-login-state', 'data-closing', 'data-add', 'inert', 'type', 'placeholder', 'disabled', 'readonly', 'title', 'alt', 'href', 'target', 'rel']
 export function outline(element, depth = 0, out = [], options = {}) {
   if (!element || element.nodeType !== 1) return out
   const tag = element.tagName.toLowerCase()
@@ -104,6 +176,10 @@ export async function createRuntime(clientFile) {
   virtualConsole.on('jsdomError', (error) => noise.push('jsdomError: ' + String(error && error.message)))
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: ORIGIN + '/', pretendToBeVisual: true, virtualConsole })
   const win = dom.window
+  // 浏览器里 inert 子树里的元素拿不到焦点（focus() 什么也不做）；jsdom 不管这个，这里补上，
+  // 「弹窗关掉后焦点交还给页面上的按钮」这类时序问题才测得出来。
+  const realFocus = win.HTMLElement.prototype.focus
+  win.HTMLElement.prototype.focus = function focus(options) { if (this.closest('[inert]') === null) realFocus.call(this, options) }
   const define = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true })
   define('window', win)
   for (const name of ['document', 'navigator', 'localStorage', 'sessionStorage', 'Node', 'Element', 'HTMLElement', 'HTMLInputElement', 'HTMLButtonElement', 'HTMLImageElement', 'Event', 'CustomEvent', 'KeyboardEvent', 'MouseEvent', 'FocusEvent', 'MutationObserver', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame']) define(name, win[name])
@@ -157,6 +233,8 @@ export async function createRuntime(clientFile) {
     win.innerHeight = options.viewport?.height ?? 768
     Math.random = () => options.random ?? 0.5
 
+    /** 宿主的弹窗层栈（ui-primitives 的 useModalLayer 与 isBehindModal 共用；hostModal(true) 往上压一层宿主自己的弹窗）。 */
+    const layers = []
     /** 一条时间线：fetch、window.open、标签页被导向 / 被关掉，按发生的先后。 */
     const events = []
     const tabs = []
@@ -177,16 +255,13 @@ export async function createRuntime(clientFile) {
 
     // 基线模块
     const required = []
-    /** 宿主自己的弹窗（不是本插件的）此刻是不是开在最上面。 */
-    let hostModal = false
     const primitives = {
       IconGaugeOutlineRegular: ({ size }) => h('svg', { 'data-icon': 'gauge-outline', width: size, height: size }),
       Button: ({ children, onClick, disabled }) => h('button', { type: 'button', onClick, disabled }, children),
       Tag: ({ children, tone }) => h('span', { 'data-tag': tone ?? '' }, children),
       StateDot: ({ state }) => h('span', { 'data-state-dot': state }),
       Switch: ({ checked, onChange, label, disabled }) => h('button', { type: 'button', role: 'switch', 'aria-checked': checked, 'aria-label': label, disabled, onClick: () => onChange(!checked) }),
-      // 真东西的语义：宿主有弹窗开着、而 anchor 不在最上面那个弹窗里，就是 true。这里用一个开关代表「宿主有弹窗开着」。
-      isBehindModal: () => hostModal,
+      ...createModalLayers(win, React, layers),
     }
     const requireModule = (name) => {
       required.push(name)
@@ -297,10 +372,21 @@ export async function createRuntime(clientFile) {
       }),
       /** 只有那一下 click，是指针点出来的（detail 是 1）：浏览器在 pointerup 之后补发的就是这种。键盘按出来的用 element.click()，detail 是 0。 */
       pointerClick: (target) => act(() => { fire(target, 'click', { detail: 1 }) }),
-      /** 宿主自己的弹窗开在最上面 / 关掉了。 */
-      hostModal: (open) => { hostModal = open },
-      /** 单个指针事件（拖动要一步一步来）。 */
-      pointer: (target, type, at = {}) => act(() => { fire(target, type, { clientX: at.x ?? 0, clientY: at.y ?? 0 }) }),
+      /** 宿主自己的弹窗开在最上面 / 关掉了（往弹窗层栈上压一层不在本插件里的元素）。 */
+      hostModal: (open) => {
+        const index = layers.findIndex((layer) => layer.host)
+        if (open && index === -1) layers.push({ host: true, element: win.document.createElement('div'), close: () => {} })
+        if (!open && index !== -1) layers.splice(index, 1)
+      },
+      /** 弹窗层栈此刻的深度（本插件的弹窗 + 宿主的）。 */
+      modalLayers: () => layers.length,
+      /**
+       * 单个指针事件（拖动要一步一步来）。按下与移动时主键是按着的（buttons 为 1，和浏览器里拖动时一样）；
+       * at.buttons 可以改，比如 0 表示「主键已经松开」的移动。
+       */
+      pointer: (target, type, at = {}) => act(() => {
+        fire(target, type, { clientX: at.x ?? 0, clientY: at.y ?? 0, buttons: at.buttons ?? (type === 'pointerdown' || type === 'pointermove' ? 1 : 0) })
+      }),
       /** 改窗口大小并发 resize。 */
       resize: (width, height) => act(() => {
         win.innerWidth = width
@@ -328,12 +414,16 @@ export async function createRuntime(clientFile) {
       /**
        * 按一个键。返回这次按键最后有没有被用掉（defaultPrevented）。
        * init.consumed：轮到本插件之前，别处已经把它用掉了（宿主的某一层先处理了这次 Esc）。
+       * init.repeat：按住不放时的自动重复；init.shiftKey / ctrlKey / altKey / metaKey：同时按着的修饰键。
        */
       press: async (key, target, init = {}) => {
         let event = null
         await act(() => {
           const element = target ? resolve(target) : (win.document.activeElement || win.document.body)
-          event = new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+          event = new win.KeyboardEvent('keydown', {
+            key, bubbles: true, cancelable: true, repeat: init.repeat === true,
+            shiftKey: init.shiftKey === true, ctrlKey: init.ctrlKey === true, altKey: init.altKey === true, metaKey: init.metaKey === true,
+          })
           if (init.consumed) event.preventDefault()
           element.dispatchEvent(event)
         })

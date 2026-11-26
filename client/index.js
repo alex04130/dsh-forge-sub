@@ -99,6 +99,9 @@ window.__ModuleLoader__.load({
         total: '总额度',
         sectionCount: '{name} · {count} 个账号',
         failure: '{provider} · {account}：{message}',
+        providerFailure: '{provider}：{message}',
+        'error.badInventory': '读取盘点：宿主的回答格式不对',
+        'error.badLogin': '登录：宿主的回答格式不对',
         exhausted: '额度已用尽',
         'reset.done': '已重置',
         'reset.days': '{d} 天后重置',
@@ -112,6 +115,7 @@ window.__ModuleLoader__.load({
         'window.7d_oi': '7 天（专用池）',
         'window.rolling': '滚动窗口',
         'window.5hShort': '5h',
+        'window.other': '其他窗口',
         'dwindow.5h': '5h 窗口',
         'dwindow.weekly': '周窗口',
         'dwindow.monthly': '月窗口',
@@ -147,8 +151,8 @@ window.__ModuleLoader__.load({
         cancel: '取消',
         close: '关闭',
         'login.new': '新登录',
-        'login.newWith': '新登录 · {label}',
         'login.add': '添加 {label}',
+        'login.methods': '登录方式',
         'login.title': '登录 {name}',
         'login.titleRelogin': '重新登录 {name}',
         'login.titleWith': '{title} · {label}',
@@ -203,6 +207,9 @@ window.__ModuleLoader__.load({
         total: 'Total quota',
         sectionCount: '{name} · accounts: {count}',
         failure: '{provider} · {account}: {message}',
+        providerFailure: '{provider}: {message}',
+        'error.badInventory': 'Inventory: unexpected response from the host',
+        'error.badLogin': 'Sign-in: unexpected response from the host',
         exhausted: 'Quota exhausted',
         'reset.done': 'Reset',
         'reset.days': 'Resets in {d} d',
@@ -216,6 +223,7 @@ window.__ModuleLoader__.load({
         'window.7d_oi': '7 days (dedicated pool)',
         'window.rolling': 'Rolling window',
         'window.5hShort': '5h',
+        'window.other': 'Other window',
         'dwindow.5h': '5h window',
         'dwindow.weekly': 'Weekly window',
         'dwindow.monthly': 'Monthly window',
@@ -251,8 +259,8 @@ window.__ModuleLoader__.load({
         cancel: 'Cancel',
         close: 'Close',
         'login.new': 'New sign-in',
-        'login.newWith': 'New sign-in · {label}',
         'login.add': 'Add {label}',
+        'login.methods': 'Sign-in method',
         'login.title': 'Sign in to {name}',
         'login.titleRelogin': 'Sign in again: {name}',
         'login.titleWith': '{title} · {label}',
@@ -321,16 +329,19 @@ window.__ModuleLoader__.load({
     /**
      * 盘点：状态机 idle → loading → ready | error。读取失败时旧盘点留着（页头的「更新于」说明它是什么时候的），
      * 同时把失败原文交给页面显示。
+     * @param {() => string} badShape 宿主回了 2xx 但不是盘点时显示的那句话（按当时的语言取）
      */
-    function createInventory() {
+    function createInventory(badShape) {
       const store = createSnapshotStore({ status: 'idle', data: null, error: null })
       let seq = 0
       const valid = (data) => data !== null && typeof data === 'object' && Array.isArray(data.providers)
         && data.providers.every((provider) => provider !== null && typeof provider === 'object' && typeof provider.id === 'string')
+      /** 换上写操作带回的盘点；不像盘点就不换，返回 false（调用方随即重读一次）。 */
       const put = (data) => {
-        if (!valid(data)) return
+        if (!valid(data)) return false
         seq += 1
         store.set({ status: 'ready', data, error: null })
+        return true
       }
       const load = () => {
         const mine = ++seq
@@ -340,7 +351,7 @@ window.__ModuleLoader__.load({
           (data) => {
             if (mine !== seq) return
             if (valid(data)) store.set({ status: 'ready', data, error: null })
-            else store.set({ status: 'error', data: store.getSnapshot().data, error: 'GET inventory: unexpected response' })
+            else store.set({ status: 'error', data: store.getSnapshot().data, error: badShape() })
           },
           (failure) => { if (mine === seq) store.set({ status: 'error', data: store.getSnapshot().data, error: messageOf(failure) }) },
         )
@@ -348,11 +359,11 @@ window.__ModuleLoader__.load({
       return { load, put, source: { getSnapshot: store.getSnapshot, subscribe: store.subscribe } }
     }
 
-    /** 宿主的全部写操作。每一个都回带最新盘点：成功就直接换上；失败把宿主原文抛给调用的界面去显示。 */
+    /** 宿主的全部写操作。每一个都回带最新盘点：成功就直接换上（没带或带的不像盘点就重读一次）；失败把宿主原文抛给调用的界面去显示。 */
     function createService(inventory) {
+      const adopt = (data) => { if (!(data && inventory.put(data))) inventory.load() }
       const post = (path, body) => api(path, body === undefined ? {} : body).then((result) => {
-        if (result && result.inventory) inventory.put(result.inventory)
-        else inventory.load()
+        adopt(result && result.inventory)
         return result
       })
       return {
@@ -366,9 +377,80 @@ window.__ModuleLoader__.load({
         setKey: (body) => post('credentials/set', body),
         /** @param {'start'|'status'|'submit'|'cancel'} step */
         login: (step, body) => api('login/' + step, body).then((result) => {
-          if (result && result.login && result.login.state === 'authorized' && result.login.inventory) inventory.put(result.login.inventory)
+          if (result && result.login && result.login.state === 'authorized') adopt(result.login.inventory)
           return result
         }),
+      }
+    }
+
+    /**
+     * 正在做的事和它们的结果，放在组件之外：离开详情页、甚至离开整个面板，请求照样跑完，失败的原文也不会丢——
+     * 回到页面时还在。三样：
+     *   refreshing / alerts：刷新（与关掉弹窗后才失败的取消登录、保存 key）的进度和失败原文；
+     *   accounts：每个账号的动作进度与失败原文。失败时它的卡片不在页面上，就记成 unseen，主页的提示里列出来；
+     *             卡片再出现时（打开详情页）改由卡片自己显示。
+     */
+    function createActivity(t) {
+      const store = createSnapshotStore({ refreshing: false, alerts: null, accounts: {} })
+      /** 页面上此刻挂着的账号卡（同一个账号可能同时有两张：不会，但按计数算稳妥）。 */
+      const mounted = new Map()
+      const patch = (change) => store.set({ ...store.getSnapshot(), ...change })
+      const setAccount = (key, entry) => {
+        const accounts = { ...store.getSnapshot().accounts }
+        if (entry === null) delete accounts[key]
+        else accounts[key] = entry
+        patch({ accounts })
+      }
+      const accountKey = (provider, accountId) => provider + '\n' + accountId
+      return {
+        source: { getSnapshot: store.getSnapshot, subscribe: store.subscribe },
+        accountKey,
+        /** 账号卡挂上：它的失败原文从此由卡片显示。返回值在卸载时调用。 */
+        mount(key) {
+          mounted.set(key, (mounted.get(key) || 0) + 1)
+          const entry = store.getSnapshot().accounts[key]
+          if (entry && entry.unseen) setAccount(key, { ...entry, unseen: false })
+          return () => {
+            const left = (mounted.get(key) || 1) - 1
+            if (left === 0) mounted.delete(key)
+            else mounted.set(key, left)
+          }
+        },
+        /**
+         * 一个账号动作：进行中写 pending，结束后写结果。宿主说这个账号失败了（批量结果里的 failures）也算失败。
+         * @param {{ provider: string, accountId: string }} target
+         */
+        runAccount(target, action, task) {
+          const key = accountKey(target.provider, target.accountId)
+          setAccount(key, { ...target, pending: action, error: '', unseen: false })
+          const settle = (error) => setAccount(key, error === '' ? null : { ...target, pending: null, error, unseen: !mounted.has(key) })
+          task().then((result) => {
+            const failed = records(result && result.failures).find((failure) => failure.accountId === target.accountId)
+            settle(failed ? text(failed.message) || text(failed.code) || t('unknown') : '')
+          }, (failure) => settle(messageOf(failure)))
+        },
+        clearAccount(key) { if (store.getSnapshot().accounts[key]) setAccount(key, null) },
+        /**
+         * 刷新若干家（[{}] 是全部）。每家各自成败：一家失败不耽误别家；每条失败都留下，带上是哪家。
+         * @param {Array<{ body: object, label: string | null }>} jobs label：这一家的名字（全部刷新时为 null）
+         */
+        refresh(service, jobs) {
+          if (store.getSnapshot().refreshing) return
+          patch({ refreshing: true, alerts: null })
+          Promise.all(jobs.map((job) => service.refresh(job.body).then(
+            (result) => ({ failures: records(result && result.failures), error: null }),
+            (failure) => ({ failures: [], error: job.label === null ? messageOf(failure) : t('providerFailure', { provider: job.label, message: messageOf(failure) }) }),
+          ))).then((results) => {
+            const errors = results.map((result) => result.error).filter((error) => error !== null)
+            const failures = results.flatMap((result) => result.failures)
+            patch({ refreshing: false, alerts: errors.length > 0 || failures.length > 0 ? { errors, failures } : null })
+          })
+        },
+        /** 弹窗已经关掉之后才出现的失败（取消登录没成、保存 key 时离开了面板）：写进页面的提示。 */
+        alert(message) {
+          const before = store.getSnapshot().alerts
+          patch({ alerts: { errors: [...(before ? before.errors : []), message], failures: before ? before.failures : [] } })
+        },
       }
     }
 
@@ -458,16 +540,79 @@ window.__ModuleLoader__.load({
      */
     const awaitingReadings = (inventory) => list(inventory.providers).some((provider) => accountsOf(provider).some((account) => account.enabled !== false && account.quotaSource === 'stale' && text(account.quotaError) === null))
 
+    /** 账号的各个冷却结束时刻（账号级的 cooldownUntil，以及宿主另给的按模型的 cooldowns[].until）。 */
+    const cooldownTimes = (account) => [timeMs(account.cooldownUntil), ...records(account.cooldowns).map((entry) => timeMs(entry.until))].filter((ms) => ms !== null)
+    /**
+     * 「清除冷却」此刻有没有意义：宿主列了它，而且按本地时钟还有冷却没结束。宿主没给任何冷却时刻时照它列的来。
+     * 冷却一到点按钮就收起，不用等下一次盘点。
+     */
+    const canClearCooldown = (account, now) => cooldownTimes(account).length === 0 || cooldownTimes(account).some((ms) => ms > now)
+
     /** 所有账号里最近的一次冷却结束时刻（毫秒）；没有就是 null。页面在那一刻重渲染，徽标和按钮不会停在旧状态。 */
     function nextCooldownEnd(inventory, now) {
       let next = null
       for (const provider of list(inventory && inventory.providers)) {
         for (const account of accountsOf(provider)) {
-          const until = timeMs(account.cooldownUntil)
-          if (until !== null && until > now && (next === null || until < next)) next = until
+          for (const until of cooldownTimes(account)) if (until > now && (next === null || until < next)) next = until
         }
       }
       return next
+    }
+
+    /**
+     * 「上次读数显示已用尽，但读数已过期」的账号（宿主的 quotaErrorCode 为 stale-exhausted，状态不是 blocked）：
+     * 它那条 0% 是没法确认的旧结论，不画成红色。
+     */
+    const unconfirmed = (account) => account.state !== 'blocked' && account.quotaErrorCode === 'stale-exhausted'
+    /** 账号的一条窗口是不是这种没法确认的「用尽」。 */
+    const unconfirmedWindow = (account, window) => unconfirmed(account) && remainingOf(window) !== null && remainingOf(window) <= 0
+    /**
+     * 汇总里的一条（kind + scope）是不是只由这种账号撑出来的「用尽」：参与这条汇总的启用账号全是没法确认的，
+     * 汇总值又是 0。宿主算汇总时把它们算进去了；面板不重算数字，只是不把它画成红色。
+     */
+    function unconfirmedAggregate(provider, row, now) {
+      if (!isNum(row.remainingPercent) || row.remainingPercent > 0) return false
+      const scope = text(row.scope)
+      const sources = accountsOf(provider).filter((account) => account.enabled !== false && windowsOf(account).some((window) => window.kind === row.kind
+        && text(window.scope) === scope && remainingOf(window) !== null && !(timeMs(window.resetsAt) !== null && timeMs(window.resetsAt) <= now)))
+      return sources.length > 0 && sources.every(unconfirmed)
+    }
+
+    /** 读数是旧的那些启用账号里，最旧的那个有多旧（毫秒）；没有旧读数是 null，有但不知道多旧是 NaN。 */
+    function staleAge(provider) {
+      const stale = accountsOf(provider).filter((account) => account.enabled !== false && account.quotaSource === 'stale')
+      if (stale.length === 0) return provider.aggregate && provider.aggregate.stale === true ? NaN : null
+      const ages = stale.map((account) => account.ageMs).filter(isNum)
+      return ages.length === 0 ? NaN : Math.max(...ages)
+    }
+
+    /**
+     * 主页（大卡、汇总卡）上一家的提醒：读数是旧的；有启用的账号要重新登录（或 key 被拒）。
+     * 没有它们，旧读数和要登录的账号在主页上看起来和正常的一模一样。
+     */
+    function flagsOf(t, provider) {
+      const flags = []
+      const age = staleAge(provider)
+      if (age !== null) flags.push(Number.isNaN(age) ? t('badge.staleUnknown') : t('badge.stale', { age: ago(t, age) }))
+      for (const account of accountsOf(provider)) {
+        if (account.enabled !== false && account.needsLogin === true) flags.push(t('viaState', { name: nameOf(account), state: t(loginBadge(account)) }))
+      }
+      return flags
+    }
+
+    /**
+     * 一家没有窗口读数也没有余额时，主页上那个大字写什么：
+     *   没有账号 → 「未接入」（不带原因：还没接入不是出错）；账号全停用 → 「已停用」；
+     *   读取失败（宿主给了原因）→ 「查不到」+ 原因；其余（读数都过了重置时刻、或还没读过）→ 「待刷新」。
+     * @returns {{ kind: 'none' | 'disabled' | 'failed' | 'pending', value: string, tone: 'normal' | 'unknown', reason: string | null }}
+     */
+    function headlineOf(t, provider) {
+      const accounts = accountsOf(provider)
+      if (aggregateOf(provider).totalCount === 0 || accounts.length === 0) return { kind: 'none', value: t('notConnected'), tone: 'normal', reason: null }
+      if (accounts.every((account) => account.enabled === false)) return { kind: 'disabled', value: t('badge.disabled'), tone: 'unknown', reason: null }
+      const reason = reasonOf(provider)
+      if (reason !== null) return { kind: 'failed', value: t('unknown'), tone: 'unknown', reason }
+      return { kind: 'pending', value: t('pending'), tone: 'unknown', reason: null }
     }
 
     // ── 格式化（主页的规则照原型主页，详情页的规则照原型详情页） ──
@@ -485,6 +630,8 @@ window.__ModuleLoader__.load({
       return pad2(date.getHours()) + ':' + pad2(date.getMinutes()) + (withSeconds ? ':' + pad2(date.getSeconds()) : '')
     }
     const money = (amount) => amount.toFixed(2)
+    /** 气泡里的金额照原型带币种符号：美元 $，人民币 ¥，其余只写数字（币种另写在前面）。 */
+    const moneyWithSign = (amount, unit) => (unit === 'USD' ? '$' : unit === 'CNY' ? '¥' : '') + amount.toFixed(2)
 
     /** 主页百分比：整数原样，非整数一位小数。 */
     const percentText = (value) => (Number.isInteger(value) ? String(value) : value.toFixed(1))
@@ -530,8 +677,8 @@ window.__ModuleLoader__.load({
     /** 原型认识的几个 scope 有自己的写法，其余原样显示。 */
     const SCOPE_NAMES = { google: 'Gemini', anthropic: 'Claude / GPT-OSS', argon: 'Argon', fable: 'Fable' }
     const scopePrefix = (window) => (text(window.scope) === null ? '' : (Object.prototype.hasOwnProperty.call(SCOPE_NAMES, window.scope) ? SCOPE_NAMES[window.scope] : window.scope) + ' · ')
-    /** 主页的窗口名：「5 小时 / 本周 / 本月」，scope 写在前面。 */
-    const windowLabel = (t, window) => scopePrefix(window) + (WINDOW_KINDS.includes(window.kind) ? t('window.' + window.kind) : text(window.kind) || t('dwindow.other'))
+    /** 主页的窗口名：「5 小时 / 本周 / 本月」，scope 写在前面；宿主没认出来的种类写「其他窗口」（和详情页一致）。 */
+    const windowLabel = (t, window) => scopePrefix(window) + (WINDOW_KINDS.includes(window.kind) ? t('window.' + window.kind) : t('window.other'))
     /** 气泡里账号那几行的窗口名：和主页一样，只是「5 小时」写成「5h」（收起时要挤在一行里）。 */
     const bubbleLabel = (t, window) => (window.kind === '5h' ? scopePrefix(window) + t('window.5hShort') : windowLabel(t, window))
     /** 详情页的窗口名：「5h 窗口 / 周窗口 / 月窗口」。 */
@@ -584,11 +731,17 @@ window.__ModuleLoader__.load({
       const [state, setState] = useState(readFloat)
       useEffect(() => {
         const sync = () => setState(readFloat())
+        // 别的标签页写成功了：存储里的才是最新的，本标签页先前写不进去时留的内存副本作废。
+        const fromOtherTab = (event) => {
+          if (event.key !== null && event.key !== undefined && event.key !== FLOAT_KEY) return
+          floatMemory = null
+          sync()
+        }
         window.addEventListener(FLOAT_EVENT, sync)
-        window.addEventListener('storage', sync)
+        window.addEventListener('storage', fromOtherTab)
         return () => {
           window.removeEventListener(FLOAT_EVENT, sync)
-          window.removeEventListener('storage', sync)
+          window.removeEventListener('storage', fromOtherTab)
         }
       }, [])
       return state
@@ -631,8 +784,11 @@ window.__ModuleLoader__.load({
     const escapeStack = []
     const hostModalOnTop = () => Boolean(primitives) && typeof primitives.isBehindModal === 'function' && primitives.isBehindModal(document.body)
     function onEscape(event) {
-      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || escapeStack.length === 0 || hostModalOnTop()) return
+      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey
+        || escapeStack.length === 0 || hostModalOnTop()) return
       event.preventDefault()
+      // 按住不放时的自动重复不是新的一次按键：第一下关掉了最上面那层，重复的那些不再往下关（和宿主的弹窗层一样）。
+      if (event.repeat) return
       escapeStack[escapeStack.length - 1].current()
     }
     function useEscape(active, handler) {
@@ -710,10 +866,10 @@ window.__ModuleLoader__.load({
         h('span', { className: 'p-currency' }, entry.unit), h('strong', null, money(entry.amount)))))
     }
 
-    /** 主页的一条窗口：名字、「剩余 N%」、条、重置时间。读不到时只有名字和空条。 */
-    function QuotaWindow({ t, row, now }) {
+    /** 主页的一条窗口：名字、「剩余 N%」、条、重置时间。读不到时只有名字和空条；没法确认的「用尽」写数字但不标红。 */
+    function QuotaWindow({ t, row, now, muted }) {
       const value = isNum(row.remainingPercent) ? row.remainingPercent : null
-      const tone = toneOf(value)
+      const tone = muted ? 'unknown' : toneOf(value)
       const reset = resetText(t, row.resetsAt, now)
       return h('div', { className: 'p-window' },
         h('div', { className: 'p-window-head' },
@@ -723,10 +879,13 @@ window.__ModuleLoader__.load({
         reset === null ? null : h('span', { className: 'p-reset' }, reset))
     }
 
-    /** 详情页的一条额度：名字、「剩余 N%」、通栏的条、重置时间。0 也画一小截；读不到不画填充、不写数字。 */
-    function Group({ t, label, value, reset, now }) {
+    /**
+     * 详情页的一条额度：名字、「剩余 N%」、通栏的条、重置时间。0 也画一小截；读不到不画填充、不写数字；
+     * muted（没法确认的「用尽」）写数字、画一小截，但不标红。
+     */
+    function Group({ t, label, value, reset, now, muted }) {
       const known = isNum(value)
-      const tone = detailTone(value)
+      const tone = muted && known ? 'unknown' : detailTone(value)
       const percent = known ? detailPercent(value) : null
       const countdown = countdownText(t, reset, now)
       return h('div', { className: 'sbh-group ' + tone },
@@ -791,14 +950,27 @@ window.__ModuleLoader__.load({
     }
     const countOf = (series) => series.sections.reduce((sum, provider) => sum + aggregateOf(provider).totalCount, 0)
 
-    /** 大卡里一家的内容：余额、各窗口、读不到时宿主给的原因。 */
+    /** 旧读数、要重新登录这类提醒：一行一条，警示色。 */
+    function Flags({ flags, className }) {
+      return flags.length === 0 ? null : h('div', { className: 'fsub-flags' }, flags.map((flag, index) => h('span', { className, 'data-tone': 'warn', key: index }, flag)))
+    }
+
+    /**
+     * 大卡里一家的内容：余额、各窗口、提醒、读不到时宿主给的原因。什么读数都没有时写和汇总卡一样的那个词
+     * （未接入 / 已停用 / 查不到 / 待刷新），大卡不会空着。还没有账号的只写「未接入」。
+     */
     function HeroBody({ t, provider, now, many }) {
       const summary = aggregateOf(provider)
-      const reason = reasonOf(provider)
+      const blank = summary.windows.length === 0 && summary.balances.length === 0
+      const headline = headlineOf(t, provider)
+      if (headline.kind === 'none' && blank) return h('div', { className: 'p-empty' }, headline.value)
+      const reason = blank ? headline.reason : reasonOf(provider)
       return h(React.Fragment, null,
         summary.balances.length > 0 ? h(Balances, { balances: summary.balances }) : null,
         summary.windows.length > 0 ? h('div', { className: 'p-windows', 'data-many': many || summary.windows.length > 2 },
-          summary.windows.map((row, index) => h(QuotaWindow, { t, row, now, key: index }))) : null,
+          summary.windows.map((row, index) => h(QuotaWindow, { t, row, now, key: index, muted: unconfirmedAggregate(provider, row, now) }))) : null,
+        blank ? h('div', { className: 'p-empty fsub-headline', 'data-tone': headline.tone }, headline.value) : null,
+        h(Flags, { flags: flagsOf(t, provider), className: 'p-reset' }),
         reason === null ? null : h('div', { className: 'fsub-reason' }, reason))
     }
 
@@ -819,37 +991,39 @@ window.__ModuleLoader__.load({
 
     // ── 主页：汇总卡 ──
 
-    /** 归到这个系列名下的别家在汇总卡上的那一行：优先本周，其次最紧的窗口；有账号却读不到就写原因。 */
+    /** 归到这个系列名下的别家在汇总卡上的那一行：优先本周，其次最紧的窗口；没有账号不写；有账号却没有读数写那个词或原因。 */
     function viaLine(t, extra) {
       const summary = aggregateOf(extra)
       const weekly = summary.windows.find((window) => window.kind === 'weekly' && isNum(window.remainingPercent))
       const row = weekly || summary.tightest
       if (row) return t('viaRemaining', { name: titleOf(extra), window: windowLabel(t, row), percent: percentText(row.remainingPercent) })
-      if (summary.balances.length > 0 || summary.totalCount === 0) return null
-      return t('viaState', { name: titleOf(extra), state: reasonOf(extra) || t('unknown') })
+      if (summary.balances.length > 0 || summary.totalCount === 0 || accountsOf(extra).length === 0) return null
+      const headline = headlineOf(t, extra)
+      return t('viaState', { name: titleOf(extra), state: headline.reason || headline.value })
     }
 
     function SummaryCard({ t, series, now, onOpen }) {
       const provider = series.provider
       const summary = aggregateOf(provider)
       const head = summary.tightest
-      const reason = reasonOf(provider)
       let value
       let tone = 'normal'
       let sub = null
+      let reason = reasonOf(provider)
       if (head !== null) {
-        const match = summary.windows.find((window) => window.kind === head.kind && (text(window.scope) || null) === (text(head.scope) || null))
+        const match = summary.windows.find((window) => window.kind === head.kind && text(window.scope) === text(head.scope))
         const reset = match ? resetText(t, match.resetsAt, now) : null
         value = t('remaining', { percent: percentText(head.remainingPercent) })
-        tone = toneOf(head.remainingPercent)
+        tone = unconfirmedAggregate(provider, head, now) ? 'unknown' : toneOf(head.remainingPercent)
         sub = windowLabel(t, head) + (reset === null ? '' : ' · ' + reset)
       } else if (summary.balances.length > 0) {
         value = money(summary.balances[0].amount) + ' ' + summary.balances[0].unit
         sub = summary.balances.slice(1).map((entry) => money(entry.amount) + ' ' + entry.unit).join(' · ') || null
       } else {
-        value = summary.totalCount === 0 ? t('notConnected') : t('unknown')
-        tone = 'unknown'
-        sub = reason
+        const headline = headlineOf(t, provider)
+        value = headline.value
+        tone = headline.tone
+        reason = headline.reason
       }
       const lines = series.extras.map((extra) => viaLine(t, extra)).filter((line) => line !== null)
       return h('button', { type: 'button', className: 'p-summary', 'data-series': series.id, onClick: onOpen, 'aria-label': t('openDetail', { name: series.name }) },
@@ -858,55 +1032,65 @@ window.__ModuleLoader__.load({
           h('span', { className: 'p-count' }, countText(t, series, true))),
         h('strong', { className: 'p-summary-value', 'data-tone': tone }, value),
         sub === null ? null : h('span', { className: 'p-summary-sub' }, sub),
-        reason !== null && reason !== sub ? h('span', { className: 'p-summary-sub' }, reason) : null,
+        reason === null ? null : h('span', { className: 'p-summary-sub' }, reason),
+        flagsOf(t, provider).map((flag, index) => h('span', { className: 'p-summary-sub', 'data-tone': 'warn', key: 'flag' + index }, flag)),
         lines.map((line, index) => h('span', { className: 'p-summary-sub', key: index }, line)))
     }
 
     // ── 提示：读取 / 刷新 / 取消登录失败的原文 ──
 
-    /** @param {{ loadError: string | null, alerts: { error: string | null, failures: any[] } | null, inventory: any, only?: string[] }} props */
-    function Alerts({ t, loadError, alerts, inventory, only }) {
+    /**
+     * @param {{ loadError: string | null, alerts: { errors: string[], failures: any[] } | null, accounts?: Record<string, any>, inventory: any, only?: string[] }} props
+     *   accounts：账号动作的失败里卡片不在页面上时出的那些（只在主页列出）
+     */
+    function Alerts({ t, loadError, alerts, accounts, inventory, only }) {
       const lines = []
+      const named = (failure) => {
+        const provider = list(inventory && inventory.providers).find((entry) => entry.id === failure.provider)
+        const account = accountsOf(provider).find((entry) => entry.accountId === failure.accountId)
+        return t('failure', {
+          provider: provider ? titleOf(provider) : String(failure.provider),
+          account: account ? nameOf(account) : String(failure.accountId),
+          message: text(failure.message) || text(failure.code) || t('unknown'),
+        })
+      }
       if (loadError !== null) lines.push(loadError)
       if (alerts !== null) {
-        if (alerts.error !== null) lines.push(alerts.error)
-        for (const failure of alerts.failures) {
-          if (only && !only.includes(failure.provider)) continue
-          const provider = list(inventory && inventory.providers).find((entry) => entry.id === failure.provider)
-          const account = accountsOf(provider).find((entry) => entry.accountId === failure.accountId)
-          lines.push(t('failure', {
-            provider: provider ? titleOf(provider) : String(failure.provider),
-            account: account ? nameOf(account) : String(failure.accountId),
-            message: text(failure.message) || text(failure.code) || t('unknown'),
-          }))
-        }
+        lines.push(...alerts.errors)
+        for (const failure of alerts.failures) if (!only || only.includes(failure.provider)) lines.push(named(failure))
       }
+      for (const entry of Object.values(accounts || {})) if (entry.unseen && entry.error !== '') lines.push(named({ provider: entry.provider, accountId: entry.accountId, message: entry.error }))
       if (lines.length === 0) return null
       return h('div', { className: 'fsub-alerts', role: 'alert' }, lines.map((line, index) => h('div', { className: 'sbh-err', key: index }, line)))
     }
 
     // ── 详情页：账号卡 ──
 
-    /** 账号动作的固定排列顺序；只画盘点里 actions 列出的。 */
-    const ACTION_ORDER = ['refresh', 'pin', 'unpin', 'enable', 'disable', 'rename', 'relogin', 'set-key', 'clear-cooldown', 'remove']
+    /** 账号动作的固定排列顺序（原型的先后：停用 / 启用 → 设为当前 → 重新登录 → 清除冷却 → 移除）；只画盘点里 actions 列出的。 */
+    const ACTION_ORDER = ['refresh', 'enable', 'disable', 'pin', 'unpin', 'rename', 'relogin', 'set-key', 'clear-cooldown', 'remove']
 
-    /** 盘点里这家列出的登录方式；其中走官方登录流程的（不是 API key 的）；以及填 API key 的那一项。 */
+    /** 盘点里这家列出的登录方式；其中走官方登录流程的（不是 API key 的）。 */
     const methodsOf = (provider) => records(provider.login && provider.login.methods).filter((method) => text(method.id) !== null)
     const flowMethods = (provider) => methodsOf(provider).filter((method) => method.id !== 'api-key')
-    const keyMethod = (provider) => methodsOf(provider).find((method) => method.id === 'api-key') || null
     /** 方式的名字是否已经被按钮文字说过了（「新登录」里已有「登录」），说过就不再重复。 */
     const redundant = (t, label) => text(label) === null || t('login.new').includes(label)
+    /** 方式在分段选择里的名字。 */
+    const methodLabel = (t, method) => text(method.label) || (method.id === 'api-key' ? t('key.label') : method.id)
 
-    function AccountCard({ t, provider, account, attributed, now, service, onLogin, onKey }) {
-      const [pending, setPending] = useState(null)
-      const [error, setError] = useState('')
+    function AccountCard({ t, provider, account, attributed, now, service, activity, onRelogin, onKey }) {
+      const target = { accountId: account.accountId, provider: provider.id }
+      const key = activity.accountKey(provider.id, account.accountId)
+      // 进度和失败原文放在组件之外：离开详情页时请求照样跑完，回来还看得到结果。
+      const entry = useStore(activity.source).accounts[key]
       const [editing, setEditing] = useState(false)
       const [armed, setArmed] = useState(false)
       const nameInput = useRef(null)
-      const live = useLive()
-      const target = { accountId: account.accountId, provider: provider.id }
+      const card = useRef(null)
+      const editor = usePresence(editing)
+      /** 改过一次名之后，名字再出现时淡入（和编辑框的退场接上）。 */
+      const swapped = useRef(false)
       const listed = list(account.actions)
-      const actions = ACTION_ORDER.filter((id) => listed.includes(id))
+      const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)))
       const cooldownEnd = timeMs(account.cooldownUntil)
       const cooling = cooldownEnd !== null && cooldownEnd > now
       const windows = windowsOf(account)
@@ -915,35 +1099,37 @@ window.__ModuleLoader__.load({
       const flows = flowMethods(provider)
       // 这家有几种登录方式时，标出这个账号用的是哪一种（名字只是「登录」的那种不用标）。
       const auth = flows.length > 1 ? flows.find((method) => method.id === account.auth && !redundant(t, method.label)) : undefined
+      const pending = entry ? entry.pending : null
+      const error = entry ? entry.error : ''
       const busy = pending !== null
 
-      useEscape(editing, () => setEditing(false))
+      useEffect(() => activity.mount(key), [activity, key])
+      useEscape(editing, () => close())
       // 「确认移除」不会一直亮着：几秒不点、或焦点离开，就退回「移除」。
       useEffect(() => {
         if (!armed) return undefined
         const timer = setTimeout(() => setArmed(false), 4000)
         return () => clearTimeout(timer)
       }, [armed])
+      // 编辑框退场后焦点不落空：交回「重命名」按钮。
+      useEffect(() => {
+        if (editor.mounted || !swapped.current || !card.current) return
+        const focused = document.activeElement
+        if (focused === null || focused === document.body || !focused.isConnected) {
+          const again = card.current.querySelector('[data-action=rename]')
+          if (again) again.focus({ preventScroll: true })
+        }
+      }, [editor.mounted])
 
       const run = (action, task) => {
-        setPending(action)
-        setError('')
         setArmed(false)
-        task().then((result) => {
-          if (!live.current) return
-          setPending(null)
-          const failed = records(result && result.failures).find((failure) => failure.accountId === account.accountId)
-          if (failed) setError(text(failed.message) || text(failed.code) || t('unknown'))
-        }, (failure) => {
-          if (!live.current) return
-          setPending(null)
-          setError(messageOf(failure))
-        })
+        activity.runAccount(target, action, task)
       }
+      const close = () => { swapped.current = true; setEditing(false) }
       const saveName = () => {
         const input = nameInput.current
         const label = input ? input.value.trim() : ''
-        setEditing(false)
+        close()
         if (label !== '' && label !== nameOf(account)) run('rename', () => service.account('rename', { accountId: account.accountId, label }))
       }
       const handlers = {
@@ -952,28 +1138,28 @@ window.__ModuleLoader__.load({
         unpin: () => run('unpin', () => service.account('unpin', target)),
         enable: () => run('enable', () => service.account('enable', target)),
         disable: () => run('disable', () => service.account('disable', target)),
-        rename: () => { setError(''); setEditing(true) },
+        rename: () => { activity.clearAccount(key); setEditing(true) },
         // 重新登录沿用这个账号原来的登录方式；不知道原来是哪种就让宿主挑。
-        relogin: () => onLogin(provider, flows.find((method) => method.id === account.auth) || null, account),
+        relogin: () => onRelogin(provider, flows.find((method) => method.id === account.auth) || null, account),
         'set-key': () => onKey(provider, account),
         'clear-cooldown': () => run('clear-cooldown', () => service.clearCooldown(target)),
         remove: () => { if (armed) run('remove', () => service.account('remove', target)); else setArmed(true) },
       }
       const badge = (key, tone, label) => h('span', { className: 'sbh-badge' + (tone === '' ? '' : ' ' + tone), key }, label)
 
-      return h('section', { className: 'sbh-account' + (account.enabled === false ? ' muted' : ''), 'data-account': account.accountId, 'aria-busy': busy ? 'true' : undefined },
+      return h('section', { className: 'sbh-account' + (account.enabled === false ? ' muted' : ''), 'data-account': account.accountId, 'aria-busy': busy ? 'true' : undefined, ref: card },
         h('div', { className: 'sbh-account-head' },
           h('span', { className: 'sbh-dot' + accountDot(account, cooling) }),
-          editing
-            ? h('span', { className: 'fsub-rename' },
+          editor.mounted
+            ? h('span', { className: 'fsub-rename', key: 'editor', 'data-closing': editor.closing ? 'true' : undefined },
               h('input', {
-                ref: nameInput, className: 'sbh-input', defaultValue: nameOf(account), 'aria-label': t('act.rename'), maxLength: 80, autoFocus: true,
+                ref: nameInput, className: 'sbh-input', defaultValue: nameOf(account), 'aria-label': t('act.rename'), maxLength: 80, autoFocus: true, readOnly: editor.closing,
                 // 输入法还在组字时的回车是在选字，不是提交。
-                onKeyDown: (event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) saveName() },
+                onKeyDown: (event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing && !editor.closing) saveName() },
               }),
-              h('button', { type: 'button', className: 'sbh-mini', onClick: saveName }, t('save')),
-              h('button', { type: 'button', className: 'sbh-mini', onClick: () => setEditing(false) }, t('cancel')))
-            : h('span', { className: 'sbh-name' }, nameOf(account)),
+              h('button', { type: 'button', className: 'sbh-mini', disabled: editor.closing, onClick: saveName }, t('save')),
+              h('button', { type: 'button', className: 'sbh-mini', disabled: editor.closing, onClick: close }, t('cancel')))
+            : h('span', { className: 'sbh-name' + (swapped.current ? ' fsub-swap-in' : ''), key: 'name' }, nameOf(account)),
           account.pinned === true ? badge('current', 'active', t('badge.current')) : null,
           text(account.plan) === null ? null : badge('plan', '', account.plan),
           auth ? badge('auth', '', auth.label) : null,
@@ -986,7 +1172,7 @@ window.__ModuleLoader__.load({
           text(account.email) !== null && account.email !== nameOf(account) ? h('span', { className: 'sbh-email' }, account.email) : null),
         reason === null ? null : h('div', { className: 'fsub-reason' }, reason),
         balances.length > 0 ? h(Balances, { balances }) : null,
-        windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: remainingOf(window), reset: window.resetsAt, now })),
+        windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: remainingOf(window), reset: window.resetsAt, now, muted: unconfirmedWindow(account, window) })),
         windows.length === 0 && balances.length === 0 && reason === null ? h('div', { className: 'sbh-empty' }, t('pending')) : null,
         account.state === 'blocked' ? h('div', { className: 'sbh-err' }, t('exhausted')) : null,
         actions.length === 0 ? null : h('div', { className: 'sbh-acc-actions' }, actions.map((id) => h('button', {
@@ -998,45 +1184,59 @@ window.__ModuleLoader__.load({
 
     // ── 详情页：一家（总额度 + 各账号 + 登录入口） ──
 
-    function ProviderSection({ t, provider, attributed, now, service, onLogin, onKey }) {
+    /**
+     * 详情页的一家：工具条（账号数 + 一个「新登录」）、登录 / 保存成功的提示、总额度、各账号。
+     * 还没有账号的只写「未接入」，不带原因（还没接入不是出错）；只有连加账号的入口都没有时才写宿主给的原因。
+     */
+    function ProviderSection({ t, provider, attributed, now, service, activity, notice, onAdd, onRelogin, onKey }) {
       const summary = aggregateOf(provider)
       const accounts = accountsOf(provider)
       const methods = provider.login && provider.login.canAdd === true ? methodsOf(provider) : []
-      const reason = text(provider.reason)
-      const addLabel = (method) => (method.id === 'api-key'
-        ? t('login.add', { label: text(method.label) || t('key.label') })
-        : methods.length > 1 && !redundant(t, method.label) ? t('login.newWith', { label: method.label }) : t('login.new'))
+      const headline = headlineOf(t, provider)
+      const blank = summary.windows.length === 0 && summary.balances.length === 0
+      const reason = headline.kind === 'none' ? (methods.length === 0 ? text(provider.reason) : null)
+        : headline.kind === 'disabled' ? null : text(provider.reason) || (blank ? headline.reason : null)
+      // 只有 API key 一种方式的写「添加 API key」；其余写「新登录」，别的方式在弹窗里切换。
+      const addLabel = flowMethods(provider).length === 0 && methods.length > 0 ? t('login.add', { label: methodLabel(t, methods[0]) }) : t('login.new')
       return h(React.Fragment, null,
         h('div', { className: 'p-quota-toolbar', 'data-provider': provider.id },
           attributed
             ? h('h2', { className: 'p-total-label' }, t('sectionCount', { name: titleOf(provider), count: summary.totalCount }))
             : h('span', { className: 'p-count' }, t('accounts', { count: summary.totalCount })),
-          methods.length === 0 ? null : h('div', { className: 'p-quota-actions' }, methods.map((method, index) => h('button', {
-            key: method.id, type: 'button', className: 'sbh-btn' + (index === 0 ? ' p-action-primary' : ''), 'data-method': method.id,
-            onClick: () => (method.id === 'api-key' ? onKey(provider, null) : onLogin(provider, method, null)),
-          }, addLabel(method))))),
-        h('section', { className: 'sbh-section p-total-section' },
-          h('h2', { className: 'p-total-label' }, t('total')),
-          summary.balances.length > 0 ? h(Balances, { balances: summary.balances }) : null,
-          summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now })),
-          reason === null ? null : h('div', { className: 'fsub-reason' }, reason)),
-        accounts.map((account) => h(AccountCard, { key: account.accountId, t, provider, account, attributed, now, service, onLogin, onKey })))
+          methods.length === 0 ? null : h('div', { className: 'p-quota-actions' },
+            h('button', { type: 'button', className: 'sbh-btn p-action-primary', 'data-add': provider.id, onClick: () => onAdd(provider) }, addLabel))),
+        notice !== null && notice.provider === provider.id ? h('div', { className: 'sbh-login-notice', role: 'status' }, notice.text) : null,
+        headline.kind === 'none' && blank
+          ? h(React.Fragment, null,
+            h('div', { className: 'sbh-empty fsub-headline' }, headline.value),
+            reason === null ? null : h('div', { className: 'fsub-reason' }, reason))
+          : h('section', { className: 'sbh-section p-total-section' },
+            h('h2', { className: 'p-total-label' }, t('total')),
+            summary.balances.length > 0 ? h(Balances, { balances: summary.balances }) : null,
+            summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now, muted: unconfirmedAggregate(provider, window, now) })),
+            blank ? h('div', { className: 'sbh-empty fsub-headline' }, headline.value) : null,
+            reason === null ? null : h('div', { className: 'fsub-reason' }, reason)),
+        accounts.map((account) => h(AccountCard, { key: account.accountId, t, provider, account, attributed, now, service, activity, onRelogin, onKey })))
     }
 
-    function DetailPage({ t, series, inventory, now, service, refreshing, loadError, alerts, notice, onBack, onRefresh, onLogin, onKey }) {
+    function DetailPage({ t, series, inventory, now, service, activity, refreshing, loadError, alerts, notice, onBack, onRefresh, onAdd, onRelogin, onKey }) {
       const at = timeMs(inventory && inventory.at)
+      const backButton = useRef(null)
+      // 整页换过来之后焦点放在「‹ 返回」上：点开它的那张卡已经不在了，焦点不落空。
+      useEffect(() => { if (backButton.current) backButton.current.focus({ preventScroll: true }) }, [])
       return h('div', { className: 'polish-detail p-page', 'data-series': series.id },
         h('div', { className: 'sbh-page sbh-detail-page' },
           h('header', { className: 'sbh-head' },
-            h('button', { type: 'button', className: 'sbh-btn ghost', onClick: onBack }, t('back')),
+            h('button', { type: 'button', className: 'sbh-btn ghost', onClick: onBack, ref: backButton }, t('back')),
             h('h1', null, series.provider === null ? series.name : titleOf(series.provider)),
             h('span', { className: 'sbh-updated' }, at === null ? '' : t('updatedAt', { time: clock(at, true) })),
             series.sections.length === 0 ? null : h('button', { type: 'button', className: 'sbh-btn', onClick: onRefresh, disabled: refreshing, 'aria-busy': refreshing ? 'true' : undefined }, refreshing ? t('refreshing') : t('refresh'))),
           h('div', { className: 'p-detail-content' },
             h(Alerts, { t, loadError, alerts, inventory, only: series.sections.map((provider) => provider.id) }),
-            notice === '' ? null : h('div', { className: 'sbh-login-notice', role: 'status' }, notice),
             series.sections.length === 0 ? h('div', { className: 'sbh-empty' }, inventory ? t('notConnected') : t('loading')) : null,
-            series.sections.map((provider) => h(ProviderSection, { key: provider.id, t, provider, attributed: provider !== series.provider, now, service, onLogin, onKey })))))
+            series.sections.map((provider) => h(ProviderSection, {
+              key: provider.id, t, provider, attributed: provider !== series.provider, now, service, activity, notice, onAdd, onRelogin, onKey,
+            })))))
     }
 
     // ── 登录 ──
@@ -1063,9 +1263,10 @@ window.__ModuleLoader__.load({
      * @param {ReturnType<typeof createService>} service
      * @param {{ provider: string, method?: string, accountId?: string }} body
      * @param {any} tab 点击时预先开好的空白标签页，或 null
-     * @param {(message: string) => void} report 弹窗已经关掉之后才出现的失败（取消没成）交给页面显示
+     * @param {{ badReply: string, report: (message: string) => void }} options
+     *   badReply：宿主回了 2xx 却不是一个登录时显示的那句话；report：弹窗已经关掉之后才出现的失败（取消没成）交给页面显示
      */
-    function createLoginSession(service, body, tab, report) {
+    function createLoginSession(service, body, tab, options) {
       const store = createSnapshotStore({ login: null, error: '', submitError: '', sending: false, detached: false })
       let id = null
       let timer = null
@@ -1081,7 +1282,7 @@ window.__ModuleLoader__.load({
       }
       const patch = (change) => store.set({ ...store.getSnapshot(), ...change })
       const stop = () => { if (timer !== null) { clearTimeout(timer); timer = null } }
-      /** 空白标签页没用上（没拿到能开的链接）就关掉它。 */
+      /** 空白标签页没用上（没拿到能开的链接、或登录已经结束）就关掉它。 */
       const dropTab = () => {
         if (tabDone) return
         tabDone = true
@@ -1091,20 +1292,26 @@ window.__ModuleLoader__.load({
         const current = store.getSnapshot()
         return current.detached || (current.login !== null && LOGIN_ENDED.includes(current.login.state))
       }
+      /** 宿主的回答是不是一个登录：状态得是契约里的那几种之一。 */
+      const isLogin = (login) => login !== null && typeof login === 'object' && LOGIN_STATES.includes(login.state)
+      /** 下一次问状态：任何时候都只排一个；结束了、或弹窗已经关了就不再排。 */
+      const schedule = () => {
+        stop()
+        if (!disposed && !isEnded()) timer = setTimeout(poll, LOGIN_POLL_MS)
+      }
       const accept = (login) => {
-        if (login === null || typeof login !== 'object') return
         if (typeof login.id === 'string') id = login.id
-        const url = safeUrl(login.url)
-        if (url !== null && !tabDone) {
-          tabDone = true
-          try { tab.location.replace(url) } catch (_) { /* 导不过去：链接照样显示在弹窗里 */ }
-        } else if (url === null && text(login.url) !== null) {
-          dropTab()
+        if (!tabDone) {
+          const url = safeUrl(login.url)
+          // 已经结束的登录（失败、过期、取消，或者已经成了）不再把人带去登录页；链接不能开也一样：空白页关掉。
+          if (LOGIN_ENDED.includes(login.state) || (url === null && text(login.url) !== null)) dropTab()
+          else if (url !== null) {
+            tabDone = true
+            try { tab.location.replace(url) } catch (_) { /* 导不过去：链接照样显示在弹窗里 */ }
+          }
         }
         patch({ login, error: '' })
-        stop()
-        if (LOGIN_ENDED.includes(login.state)) dropTab()
-        else timer = setTimeout(poll, LOGIN_POLL_MS)
+        schedule()
       }
       /** 和宿主说不上话了（发起失败，或这次登录在宿主那边已经不存在）：停下来，把原文留在弹窗里。 */
       const detach = (failure) => {
@@ -1114,79 +1321,101 @@ window.__ModuleLoader__.load({
       }
       function poll() {
         timer = null
+        if (disposed || isEnded()) return
         const mine = ++sent
-        service.login('status', { id }).then((result) => { if (!disposed && fresh(mine)) accept(result && result.login) }, (failure) => {
+        service.login('status', { id }).then((result) => {
+          if (disposed || !fresh(mine)) return
+          const login = result && result.login
+          if (isLogin(login)) accept(login)
+          else { patch({ error: options.badReply }); schedule() }
+        }, (failure) => {
           if (disposed || !fresh(mine)) return
           if (failure && failure.status === 404) { detach(failure); return }
           patch({ error: messageOf(failure) })
-          timer = setTimeout(poll, LOGIN_POLL_MS)
+          schedule()
         })
       }
       service.login('start', body).then((result) => {
         const login = result && result.login
         if (disposed) {
           // 还没拿到会话 id 弹窗就关了：现在补上取消。
-          if (login && typeof login.id === 'string' && !LOGIN_ENDED.includes(login.state)) service.login('cancel', { id: login.id }).catch((failure) => report(messageOf(failure)))
+          if (isLogin(login) && typeof login.id === 'string' && !LOGIN_ENDED.includes(login.state)) service.login('cancel', { id: login.id }).catch((failure) => options.report(messageOf(failure)))
           return
         }
-        if (!login || typeof login !== 'object') { detach(new Error('POST login/start: unexpected response')); return }
+        if (!isLogin(login)) { detach(new Error(options.badReply)); return }
         accept(login)
       }, (failure) => { if (!disposed) detach(failure) })
 
       return {
         source: { getSnapshot: store.getSnapshot, subscribe: store.subscribe },
-        /** 贴回的代码只经过这一次请求。 */
+        /** 贴回的代码只经过这一次请求。登录已经结束（包括宿主那边已经没有这次登录）就不再发。 */
         submit(code) {
-          if (disposed || id === null) return
+          if (disposed || id === null || isEnded()) return
           patch({ sending: true, submitError: '' })
           const mine = ++sent
           service.login('submit', { id, code }).then((result) => {
             if (disposed) return
             patch({ sending: false })
-            if (fresh(mine)) accept(result && result.login)
+            const login = result && result.login
+            if (!isLogin(login)) { patch({ submitError: options.badReply }); return }
+            if (fresh(mine)) accept(login)
           }, (failure) => { if (!disposed) patch({ sending: false, submitError: messageOf(failure) }) })
         },
-        /** 关掉弹窗 / 离开页面：还没结束就向宿主取消这次登录。 */
+        /** 关掉弹窗 / 换一种方式 / 离开页面：还没结束就向宿主取消这次登录。 */
         dispose() {
           if (disposed) return
           const cancel = id !== null && !isEnded()
           disposed = true
           stop()
           dropTab()
-          if (cancel) service.login('cancel', { id }).catch((failure) => report(messageOf(failure)))
+          if (cancel) service.login('cancel', { id }).catch((failure) => options.report(messageOf(failure)))
         },
       }
     }
 
-    const LOGIN_STATES = ['starting', 'verifying', 'authorized', 'failed', 'cancelled', 'expired']
+    /** 契约里登录的全部状态。 */
+    const LOGIN_STATES = ['starting', 'pending', 'verifying', 'authorized', 'failed', 'cancelled', 'expired']
 
-    /** 弹窗的外壳：遮罩 + 面板 + 标题。没有关闭图标；Esc 与底部按钮负责关闭。 */
-    function ModalShell({ title, closing, onBackdrop, children }) {
+    /** 宿主的弹窗层（键盘归属、Tab 不出弹窗、关掉后焦点回到打开它的按钮）。基线里没有时退回本文件自己的 Esc 栈。 */
+    const useModalLayer = primitives && typeof primitives.useModalLayer === 'function' ? primitives.useModalLayer : null
+
+    /**
+     * 弹窗的外壳：遮罩 + 面板 + 标题。没有关闭图标；Esc 与底部按钮负责关闭。
+     * 弹窗挂在宿主的弹窗层上：它开着时 Esc 与 Tab 只归它（详情页、浮动气泡的 Esc 都让给它；按住不放的重复不算），
+     * 关掉后焦点回到打开它的那个按钮。打开时焦点先落在标题上。
+     */
+    function ModalShell({ title, closing, provider, onEscape, onBackdrop, children }) {
       const panel = useRef(null)
-      useEffect(() => { if (panel.current && !panel.current.contains(document.activeElement)) panel.current.focus() }, [])
+      const escape = useRef(onEscape)
+      escape.current = onEscape
+      if (useModalLayer !== null) useModalLayer(panel, !closing, () => escape.current())
+      else useEscape(!closing, () => escape.current())
+      useEffect(() => {
+        if (useModalLayer === null && panel.current && !panel.current.contains(document.activeElement)) panel.current.focus()
+      }, [])
       return h('div', {
         className: 'sbh-modal', 'data-closing': closing ? 'true' : undefined,
         onMouseDown: (event) => { if (event.target === event.currentTarget && onBackdrop) onBackdrop() },
       },
-      h('div', { className: 'sbh-modal-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabIndex: -1, ref: panel },
+      h('div', { className: 'sbh-modal-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, 'data-provider': provider, tabIndex: -1, ref: panel },
         h('div', { className: 'sbh-flow' },
-          h('div', { className: 'sbh-head' }, h('h1', { className: 'sbh-flow-title' }, title)),
+          h('div', { className: 'sbh-head' }, h('h1', { className: 'sbh-flow-title', tabIndex: -1, 'data-modal-autofocus': '' }, title)),
           children)))
     }
 
-    function LoginModal({ t, dialog, closing, onClose, onAuthorized }) {
-      const state = useStore(dialog.session.source)
+    /** 弹窗里正在进行的那次登录：进度、链接、设备码、贴回代码、原因、取消 / 关闭。 */
+    function LoginBody({ t, session, state, closing, onClose, onAuthorized }) {
       const login = state.login
       const codeInput = useRef(null)
       const [filled, setFilled] = useState(false)
-      const phase = login !== null ? String(login.state) : state.detached ? 'failed' : 'starting'
-      const ended = state.detached || LOGIN_ENDED.includes(phase)
-      const needsCode = login !== null && login.needsCode === true && phase === 'pending'
+      // 宿主那边已经没有这次登录（或者发起就失败）：按失败算，最后一次的回答不再当真。
+      const phase = state.detached ? 'failed' : login !== null ? login.state : 'starting'
+      const ended = LOGIN_ENDED.includes(phase)
+      const needsCode = !ended && login !== null && login.needsCode === true && phase === 'pending'
       const userCode = login !== null ? text(login.userCode) : null
       const rawUrl = login !== null ? text(login.url) : null
       const link = safeUrl(rawUrl)
 
-      useEscape(!closing, onClose)
       useEffect(() => { if (phase === 'authorized' && !closing) onAuthorized() }, [phase, closing])
       useEffect(() => { if (needsCode && codeInput.current) codeInput.current.focus() }, [needsCode])
 
@@ -1196,16 +1425,18 @@ window.__ModuleLoader__.load({
         if (code === '' || state.sending) return
         input.value = ''
         setFilled(false)
-        dialog.session.submit(code)
+        session.submit(code)
       }
       const label = phase === 'pending'
         ? t(needsCode ? 'login.state.pendingCode' : userCode !== null ? 'login.state.pendingDevice' : 'login.state.pendingBrowser')
-        : LOGIN_STATES.includes(phase) ? t('login.state.' + phase) : phase
+        : t('login.state.' + phase)
       const message = login !== null && text(login.message) !== null && login.message !== label ? login.message : null
+      // 有错误摆在下面时不转圈（原型：没有错误时前面才带一个转圈）。
+      const troubled = message !== null || state.submitError !== '' || state.error !== ''
 
-      return h(ModalShell, { title: dialog.title, closing, onBackdrop: ended ? onClose : null },
+      return h(React.Fragment, null,
         h('div', { className: 'sbh-flow-row', 'data-login-state': phase },
-          ended ? null : h('span', { className: 'sbh-spinner' }),
+          ended || troubled ? null : h('span', { className: 'sbh-spinner' }),
           h('span', null, label)),
         rawUrl === null || ended ? null : h('div', { className: 'sbh-flow-row fsub-stack' },
           h('span', null, t('login.link')),
@@ -1229,14 +1460,12 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'sbh-btn' + (ended ? '' : ' ghost'), 'data-role': ended ? 'close' : 'cancel', onClick: onClose }, ended ? t('close') : t('cancel'))))
     }
 
-    /** 填 API key：新增一把（不带账号），或换掉某个账号的那把。 */
-    function KeyModal({ t, dialog, closing, service, onClose, onSaved }) {
+    /** 弹窗里填 API key：新增一把（不带账号），或换掉某个账号的那把。 */
+    function KeyBody({ t, dialog, label, service, activity, busy, setBusy, onClose, onSaved }) {
       const keyInput = useRef(null)
       const [filled, setFilled] = useState(false)
-      const [busy, setBusy] = useState(false)
       const [error, setError] = useState('')
       const live = useLive()
-      useEscape(!closing, () => { if (!busy) onClose() })
       useEffect(() => { if (keyInput.current) keyInput.current.focus() }, [])
       const submit = () => {
         const input = keyInput.current
@@ -1249,13 +1478,14 @@ window.__ModuleLoader__.load({
         setError('')
         service.setKey({ provider: dialog.provider.id, value, ...(dialog.account ? { accountId: dialog.account.accountId } : {}) }).then(
           () => { if (live.current) onSaved() },
-          (failure) => { if (live.current) { setBusy(false); setError(messageOf(failure)) } })
+          // 保存途中离开了面板：失败原文写进页面的提示，回来时看得到。
+          (failure) => { if (live.current) { setBusy(false); setError(messageOf(failure)) } else activity.alert(messageOf(failure)) })
       }
-      return h(ModalShell, { title: dialog.title, closing, onBackdrop: busy ? null : onClose },
+      return h(React.Fragment, null,
         h('div', { className: 'sbh-flow-row' },
           h('input', {
             ref: keyInput, className: 'sbh-input', type: 'password', autoComplete: 'off', autoCapitalize: 'off', spellCheck: false,
-            placeholder: dialog.label, 'aria-label': dialog.label, disabled: busy,
+            placeholder: label, 'aria-label': label, disabled: busy,
             onInput: (event) => setFilled(event.currentTarget.value.trim() !== ''),
             onKeyDown: (event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) submit() },
           }),
@@ -1265,22 +1495,51 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'sbh-btn ghost', 'data-role': 'cancel', disabled: busy, onClick: onClose }, t('cancel'))))
     }
 
+    const NO_SESSION = { getSnapshot: () => null, subscribe: () => () => {} }
+
+    /**
+     * 加账号 / 重新登录 / 换 key 的弹窗。加账号时，这家列了几种方式就在标题下面给一个分段选择：
+     * 换一种方式会取消正在进行的那次登录，再按新的方式开始（API key 是填 key，不走登录）。
+     */
+    function AccountDialog({ t, dialog, closing, service, activity, onClose, onPick, onAuthorized, onSaved }) {
+      const mode = dialog.mode
+      const state = useStore(mode.kind === 'login' ? mode.session.source : NO_SESSION)
+      const [busy, setBusy] = useState(false)
+      const ended = state !== null && (state.detached || (state.login !== null && LOGIN_ENDED.includes(state.login.state)))
+      const current = mode.kind === 'login' ? (mode.method ? mode.method.id : null) : 'api-key'
+      return h(ModalShell, {
+        title: dialog.title, closing, provider: dialog.provider.id,
+        // 登录进行中按 Esc 是取消；key 正在保存时不关。
+        onEscape: () => { if (!busy) onClose() },
+        // 点遮罩只关「不会丢东西」的：登录已经结束，或者 key 没在保存。
+        onBackdrop: mode.kind === 'login' ? (ended ? onClose : null) : (busy ? null : onClose),
+      },
+      dialog.choices.length > 1 ? h('div', { className: 'sbh-seg', role: 'group', 'aria-label': t('login.methods') }, dialog.choices.map((method) => h('button', {
+        key: method.id, type: 'button', 'data-method': method.id, 'aria-pressed': current === method.id, disabled: busy,
+        onClick: () => { if (current !== method.id) onPick(method) },
+      }, methodLabel(t, method)))) : null,
+      mode.kind === 'login'
+        ? h(LoginBody, { key: mode.attempt, t, session: mode.session, state, closing, onClose, onAuthorized })
+        : h(KeyBody, { key: mode.attempt, t, dialog, label: mode.label, service, activity, busy, setBusy, onClose, onSaved }))
+    }
+
     // ── 面板本体 ──
 
-    function SubscriptionPanel({ t, useInventory, service }) {
+    function SubscriptionPanel({ t, useInventory, service, activity }) {
       const snapshot = useInventory((value) => value)
       const inventory = snapshot.data
+      const work = useStore(activity.source)
       const [selected, setSelected] = useState('whale')
       const [detail, setDetail] = useState(null)
-      const [refreshing, setRefreshing] = useState(false)
-      const [alerts, setAlerts] = useState(null)
-      const [notice, setNotice] = useState('')
+      /** 登录成功 / key 已保存：写在发起它的那一家的工具条下面。 */
+      const [notice, setNotice] = useState(null)
       const [dialog, setDialog] = useState(null)
       const scroller = useRef(null)
       const dialogRef = useRef(null)
       const dialogCount = useRef(0)
       const followUps = useRef(0)
-      const live = useLive()
+      /** 从主页的哪张卡点开的详情页、当时主页滚到了哪：返回时滚回去，焦点放回那张卡上。 */
+      const origin = useRef(null)
       const now = useNow(30000, (at) => nextCooldownEnd(inventory, at))
       const lingering = useLingering(dialog)
       dialogRef.current = dialog
@@ -1304,10 +1563,17 @@ window.__ModuleLoader__.load({
         const timer = setTimeout(() => { followUps.current += 1; service.load() }, 3000)
         return () => clearTimeout(timer)
       }, [inventory, service])
-      // 弹窗开着的时候，后面的页面不接收焦点和点击。
-      useEffect(() => { if (scroller.current) scroller.current.toggleAttribute('inert', dialog !== null) }, [dialog])
       // 离开面板时还开着登录：向宿主取消。
-      useEffect(() => () => { if (dialogRef.current && dialogRef.current.kind === 'login') dialogRef.current.session.dispose() }, [])
+      useEffect(() => () => { if (dialogRef.current && dialogRef.current.mode.kind === 'login') dialogRef.current.mode.session.dispose() }, [])
+      // 从详情页回到主页：滚回原来的位置，焦点回到点开它的那张卡。
+      useEffect(() => {
+        if (detail !== null || origin.current === null || !scroller.current) return
+        const from = origin.current
+        origin.current = null
+        scroller.current.scrollTop = from.scrollTop
+        const card = scroller.current.querySelector(from.selector)
+        if (card) card.focus({ preventScroll: true })
+      }, [detail])
 
       const all = seriesOf(inventory)
       const current = all.find((series) => series.id === selected) || all[0]
@@ -1315,85 +1581,103 @@ window.__ModuleLoader__.load({
       // 读取失败的原文一直留到下一次读成功为止（重试期间也不闪掉）。
       const loadError = text(snapshot.error)
 
-      const back = () => { setDetail(null); setNotice('') }
+      const back = () => { setDetail(null); setNotice(null) }
       useEscape(shown !== null, back)
 
-      const open = (id) => {
+      /** @param {'hero' | 'summary'} from */
+      const open = (id, from) => {
+        origin.current = { selector: from === 'hero' ? '.p-hero' : '.p-summary[data-series="' + id + '"]', scrollTop: scroller.current ? scroller.current.scrollTop : 0 }
         setDetail(id)
-        setNotice('')
+        setNotice(null)
         if (scroller.current) scroller.current.scrollTop = 0
       }
-      /** 刷新：不带范围是全部；带范围就逐家刷新。忙的时候按钮转圈 / 写「刷新中」，失败的原文留在页面上。 */
-      const refresh = (providers) => {
-        if (refreshing) return
-        setRefreshing(true)
-        setAlerts(null)
-        const failures = []
-        let error = null
-        const bodies = providers.length === 0 ? [{}] : providers.map((provider) => ({ provider: provider.id }))
-        bodies.reduce((chain, body) => chain.then(() => service.refresh(body)).then((result) => { failures.push(...records(result && result.failures)) }), Promise.resolve())
-          .catch((failure) => { error = messageOf(failure) })
-          .then(() => {
-            if (!live.current) return
-            setRefreshing(false)
-            if (error !== null || failures.length > 0) setAlerts({ error, failures })
-          })
-      }
-      const closeDialog = () => {
-        if (dialogRef.current && dialogRef.current.kind === 'login') dialogRef.current.session.dispose()
-        setDialog(null)
-      }
-      /** @param {any} provider @param {{ id: string, label: string } | null} method 不指定就让宿主挑 @param {any} account 有就是重新登录 */
-      const beginLogin = (provider, method, account) => {
-        // 这一步还在点击事件里：先把标签页开出来，等宿主给出链接再导过去，否则会被浏览器拦掉。
+      /** 刷新：不带范围是全部；带范围就每家各刷一次，各自成败。忙的时候按钮转圈 / 写「刷新中」，失败的原文留在页面上。 */
+      const refresh = (providers) => activity.refresh(service, providers.length === 0
+        ? [{ body: {}, label: null }]
+        : providers.map((provider) => ({ body: { provider: provider.id }, label: titleOf(provider) })))
+
+      // 这几步都还在点击事件里：要开标签页的，先把它开出来，等宿主给出链接再导过去，否则会被浏览器拦掉。
+      const loginMode = (provider, method, account) => {
         const tab = openBlankTab(t('login.state.starting'))
-        const base = account ? t('login.titleRelogin', { name: nameOf(account) }) : t('login.title', { name: titleOf(provider) })
-        const title = method && !redundant(t, method.label) && flowMethods(provider).length > 1 ? t('login.titleWith', { title: base, label: method.label }) : base
         const body = { provider: provider.id, ...(method ? { method: method.id } : {}), ...(account ? { accountId: account.accountId } : {}) }
-        setNotice('')
         dialogCount.current += 1
-        setDialog({
-          kind: 'login', key: dialogCount.current, title,
-          session: createLoginSession(service, body, tab, (message) => { if (live.current) setAlerts({ error: message, failures: [] }) }),
-        })
+        return {
+          kind: 'login', method, attempt: dialogCount.current,
+          session: createLoginSession(service, body, tab, { badReply: t('error.badLogin'), report: (message) => activity.alert(message) }),
+        }
+      }
+      const keyMode = (method) => {
+        dialogCount.current += 1
+        return { kind: 'key', attempt: dialogCount.current, label: method ? methodLabel(t, method) : t('key.label') }
+      }
+      const openDialog = (fields, mode) => {
+        setNotice(null)
+        dialogCount.current += 1
+        setDialog({ key: dialogCount.current, account: null, choices: [], ...fields, mode })
+      }
+      /** 「新登录」：先用这家列的第一种方式；别的方式在弹窗里切换。 */
+      const beginAdd = (provider) => {
+        const methods = methodsOf(provider)
+        if (methods.length === 0) return
+        const title = flowMethods(provider).length === 0 ? t('key.title', { name: titleOf(provider), label: methodLabel(t, methods[0]) }) : t('login.title', { name: titleOf(provider) })
+        openDialog({ provider, title, choices: methods }, methods[0].id === 'api-key' ? keyMode(methods[0]) : loginMode(provider, methods[0], null))
+      }
+      /** @param {{ id: string, label: string } | null} method 不指定就让宿主挑 */
+      const beginRelogin = (provider, method, account) => {
+        const base = t('login.titleRelogin', { name: nameOf(account) })
+        const title = method && !redundant(t, method.label) && flowMethods(provider).length > 1 ? t('login.titleWith', { title: base, label: method.label }) : base
+        openDialog({ provider, account, title }, loginMode(provider, method, account))
       }
       const beginKey = (provider, account) => {
-        const method = keyMethod(provider)
-        const label = (method && text(method.label)) || t('key.label')
-        setNotice('')
-        dialogCount.current += 1
-        setDialog({ kind: 'key', key: dialogCount.current, provider, account, label, title: t('key.title', { name: account ? nameOf(account) : titleOf(provider), label }) })
+        const method = methodsOf(provider).find((entry) => entry.id === 'api-key') || null
+        const mode = keyMode(method)
+        openDialog({ provider, account, title: t('key.title', { name: nameOf(account), label: mode.label }) }, mode)
+      }
+      /** 弹窗里换一种方式：正在进行的登录先取消。 */
+      const pick = (method) => {
+        const before = dialogRef.current
+        if (before === null) return
+        if (before.mode.kind === 'login') before.mode.session.dispose()
+        setDialog({ ...before, mode: method.id === 'api-key' ? keyMode(method) : loginMode(before.provider, method, null) })
+      }
+      const closeDialog = () => {
+        if (dialogRef.current && dialogRef.current.mode.kind === 'login') dialogRef.current.mode.session.dispose()
+        setDialog(null)
       }
 
       const view = lingering.value
       return h('div', { className: 'fsub-root fsub-panel' },
-        h('div', { className: 'fsub-scroll', ref: scroller },
+        // 弹窗开着的时候，后面的页面不接收焦点和点击。写在渲染里而不是副作用里：弹窗关掉的同一次提交里先解除，
+        // 弹窗层随后把焦点交还给页面上打开它的那个按钮时，按钮已经能获得焦点。
+        h('div', { className: 'fsub-scroll', ref: scroller, inert: dialog !== null ? '' : undefined },
           shown !== null
             ? h(DetailPage, {
-              key: shown.id, t, series: shown, inventory, now, service, refreshing, loadError, alerts, notice,
-              onBack: back, onRefresh: () => refresh(shown.sections), onLogin: beginLogin, onKey: beginKey,
+              key: shown.id, t, series: shown, inventory, now, service, activity, refreshing: work.refreshing, loadError, alerts: work.alerts, notice,
+              onBack: back, onRefresh: () => refresh(shown.sections), onAdd: beginAdd, onRelogin: beginRelogin, onKey: beginKey,
             })
             : h('div', { className: 'p-page fsub-main' },
               h('header', { className: 'p-page-head' },
                 h('h1', null, t('title')),
                 h('div', { className: 'p-head-actions' },
                   inventory && timeMs(inventory.at) !== null ? h('span', { className: 'p-updated' }, t('updatedAt', { time: clock(timeMs(inventory.at), false) })) : null,
-                  h('button', { type: 'button', className: 'p-icon-button' + (refreshing ? ' is-busy' : ''), 'aria-label': t('refreshQuota'), 'aria-busy': refreshing ? 'true' : undefined, disabled: refreshing, onClick: () => refresh([]) }, icon('refresh')),
+                  h('button', { type: 'button', className: 'p-icon-button' + (work.refreshing ? ' is-busy' : ''), 'aria-label': t('refreshQuota'), 'aria-busy': work.refreshing ? 'true' : undefined, disabled: work.refreshing, onClick: () => refresh([]) }, icon('refresh')),
                   h(FloatMenu, { t }))),
-              h(Alerts, { t, loadError, alerts, inventory }),
+              h(Alerts, { t, loadError, alerts: work.alerts, accounts: work.accounts, inventory }),
               h('nav', { className: 'p-picker', 'aria-label': t('pickSeries') }, all.map((series) => h('button', {
                 key: series.id, type: 'button', className: 'p-choice', 'aria-pressed': selected === series.id, onClick: () => setSelected(series.id),
               }, h('img', { src: assetUrl('thumb-char-' + series.id + '.png'), alt: '', draggable: false }), h('span', null, series.name)))),
               inventory
                 ? h(React.Fragment, null,
-                  h('div', { className: 'p-feature', key: current.id }, h(Hero, { t, series: current, now, onOpen: () => open(current.id) })),
-                  h('div', { className: 'p-summary-grid' }, all.filter((series) => series.provider !== null).map((series) => h(SummaryCard, { key: series.id, t, series, now, onOpen: () => open(series.id) }))))
+                  h('div', { className: 'p-feature', key: current.id }, h(Hero, { t, series: current, now, onOpen: () => open(current.id, 'hero') })),
+                  h('div', { className: 'p-summary-grid' }, all.filter((series) => series.provider !== null).map((series) => h(SummaryCard, { key: series.id, t, series, now, onOpen: () => open(series.id, 'summary') }))))
                 : loadError !== null
                   ? h('div', { className: 'fsub-load' }, h('button', { type: 'button', className: 'sbh-btn', disabled: snapshot.status === 'loading', onClick: () => service.load() }, t('retry')))
                   : h('div', { className: 'p-empty' }, t('loading')))),
-        view === null ? null : view.kind === 'login'
-          ? h(LoginModal, { key: view.key, t, dialog: view, closing: lingering.closing, onClose: closeDialog, onAuthorized: () => { setDialog(null); setNotice(t('login.success')) } })
-          : h(KeyModal, { key: view.key, t, dialog: view, closing: lingering.closing, service, onClose: closeDialog, onSaved: () => { setDialog(null); setNotice(t('key.saved')) } }))
+        view === null ? null : h(AccountDialog, {
+          key: view.key, t, dialog: view, closing: lingering.closing, service, activity, onClose: closeDialog, onPick: pick,
+          onAuthorized: () => { setDialog(null); setNotice({ provider: view.provider.id, text: t('login.success') }) },
+          onSaved: () => { setDialog(null); setNotice({ provider: view.provider.id, text: t('key.saved') }) },
+        }))
     }
 
     /** 侧栏入口的图标：宿主图标库里有就用它的，没有就用原型里那张线框卡片。 */
@@ -1452,19 +1736,22 @@ window.__ModuleLoader__.load({
 
     // ── 气泡 ──
 
-    /** 气泡上半的一家：余额、各窗口；宿主给了原因就原样写出来。什么都读不到、宿主又没给原因时，写「未接入」或「查不到」。 */
+    /**
+     * 气泡上半的一家：余额（照原型带 $ / ¥，为零的变淡）、各窗口；读取失败时宿主给的原因原样写出来。
+     * 什么读数都没有时写和主页一样的那个词：还没有账号只写「未接入」（不带原因），其余是已停用 / 查不到 / 待刷新。
+     */
     function BubbleSection({ t, provider, titled, now }) {
       const summary = aggregateOf(provider)
-      const reason = reasonOf(provider)
       const blank = summary.windows.length === 0 && summary.balances.length === 0
+      const headline = headlineOf(t, provider)
+      const reason = headline.kind === 'none' || headline.kind === 'disabled' ? null : blank ? headline.reason : reasonOf(provider)
       return h(React.Fragment, null,
         titled ? h('div', { className: 'sbh-group-title' }, h('b', null, titleOf(provider))) : null,
-        summary.balances.length > 0 ? h('div', { className: 'p-bubble-money-row' }, summary.balances.map((entry) => h('div', { className: 'sbh-money', key: entry.unit },
-          h('span', { className: 'cur' }, entry.unit), h('span', { className: 'amt' }, money(entry.amount))))) : null,
-        summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now })),
-        reason !== null
-          ? h('div', { className: 'fsub-reason' }, reason)
-          : blank ? h('div', { className: 'sbh-bubble-note' }, summary.totalCount === 0 ? t('notConnected') : t('unknown')) : null)
+        summary.balances.length > 0 ? h('div', { className: 'p-bubble-money-row' }, summary.balances.map((entry) => h('div', { className: 'sbh-money' + (entry.amount > 0 ? '' : ' muted'), key: entry.unit },
+          h('span', { className: 'cur' }, entry.unit), h('span', { className: 'amt' }, moneyWithSign(entry.amount, entry.unit))))) : null,
+        summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now, muted: unconfirmedAggregate(provider, window, now) })),
+        blank && reason === null ? h('div', { className: 'sbh-bubble-note' }, headline.value) : null,
+        reason === null ? null : h('div', { className: 'fsub-reason' }, reason))
     }
 
     /**
@@ -1481,7 +1768,7 @@ window.__ModuleLoader__.load({
       return text(account.plan) || t('pending')
     }
 
-    /** 气泡下半的一个账号：一行标题，展开后是它自己的余额与各窗口。读不到的窗口只有名字和空条。 */
+    /** 气泡下半的一个账号：一行标题（带状态徽章），展开后是它自己的余额与各窗口。读不到的窗口只有名字和空条。 */
     function BubbleAccount({ t, account, expanded, now }) {
       const windows = windowsOf(account)
       const balances = accountBalances(account)
@@ -1495,6 +1782,7 @@ window.__ModuleLoader__.load({
           account.needsLogin === true ? h('span', { className: 'sbh-badge warn' }, t(loginBadge(account))) : null,
           account.enabled === false ? h('span', { className: 'sbh-badge off' }, t('badge.disabled')) : null,
           cooling ? h('span', { className: 'sbh-badge warn' }, t('badge.cooling', { time: clock(cooldownEnd, false) })) : null,
+          account.quotaSource === 'stale' ? h('span', { className: 'sbh-badge warn' }, isNum(account.ageMs) ? t('badge.stale', { age: ago(t, account.ageMs) }) : t('badge.staleUnknown')) : null,
           h('span', { className: 'p-bubble-account-metrics' }, accountMetrics(t, account))),
         h('div', { className: 'p-bubble-account-detail', 'aria-hidden': !expanded }, h('div', null,
           reason === null ? null : h('div', { className: 'fsub-reason' }, reason),
@@ -1502,7 +1790,7 @@ window.__ModuleLoader__.load({
             h('span', null, entry.unit), h('strong', null, money(entry.amount))))) : null,
           windows.map((window, index) => {
             const value = remainingOf(window)
-            const tone = toneOf(value)
+            const tone = unconfirmedWindow(account, window) ? 'unknown' : toneOf(value)
             const reset = resetText(t, window.resetsAt, now)
             return h('div', { className: 'p-bubble-window', key: index },
               h('div', null,
@@ -1660,6 +1948,8 @@ window.__ModuleLoader__.load({
       const onPointerMove = (event) => {
         const state = drag.current
         if (!state.active) return
+        // 主键已经松开却没收到 pointerup（捕获丢了、在小人外面松的手）：这次拖动到此为止，之后的移动只是路过。
+        if (typeof event.buttons === 'number' && (event.buttons & 1) === 0) { onInterrupted(); return }
         const next = clampPet(viewport, event.clientX - state.dx, event.clientY - state.dy)
         if (!state.moved) {
           // 从按下的位置量起，超过 3px 才算拖动；手抖的那一两个像素不挪小人。
@@ -1689,8 +1979,9 @@ window.__ModuleLoader__.load({
         if (state.active && !state.moved) bounce()
         release()
       }
-      // 被系统打断的拖动：位置照存，但后面不会跟着一次 click，不用等着吞它。
-      const onPointerCancel = () => { if (release()) drag.current.moved = false }
+      // 被系统打断的拖动（pointercancel、丢了指针捕获、松手没收到 pointerup）：位置照存，但后面不会跟着一次 click，不用等着吞它。
+      // 正常松手时 pointerup 先到，随后的 lostpointercapture 什么也不做。
+      function onInterrupted() { if (release()) drag.current.moved = false }
       const onClick = (event) => {
         // 拖动之后紧跟着的那一次 click 不算点按。键盘按出来的 click（detail 为 0）不是跟着拖动来的，照常算——
         // 触屏拖动之后没有 click，这个记号会留到下一次，不能让它吞掉键盘的那一下。
@@ -1718,7 +2009,7 @@ window.__ModuleLoader__.load({
         className: 'sbh-pet', src: assetUrl(file), alt: mascot.name, draggable: false,
         style: { transform: 'scaleX(' + (flipped ? -1 : 1) + ')' },
         onError: () => { if (file !== thumb) setPlain(true) },
-        onPointerDown, onPointerMove, onPointerUp, onPointerCancel,
+        onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onInterrupted, onLostPointerCapture: onInterrupted,
       })),
       // 气泡排在小人按钮之后：键盘从小人按 Tab 就进到它的气泡里。
       presence.mounted ? h(Bubble, {
@@ -1732,7 +2023,7 @@ window.__ModuleLoader__.load({
     /**
      * 所有浮动小人。开着哪些、各在哪里只看存储（页头的开关也写同一份）；订阅页在前台时整层不画。
      * 同一时间只开一个气泡。它关掉的时机：点在浮动层之外、按 Esc、指针离开小人和气泡满五秒
-     * （指针还在上面就不倒数；每次打开都从头算，展开过也一样）。
+     * （指针还在上面、或者正拖着它的小人时不倒数；每次打开都从头算，展开过也一样）。拖动小人不关气泡，气泡跟着走。
      */
     function MascotLayer({ t, useInventory, service }) {
       const hidden = useStore(foreground)
@@ -1743,8 +2034,8 @@ window.__ModuleLoader__.load({
       const [openId, setOpenId] = useState(null)
       const root = useRef(null)
       const closeTimer = useRef(null)
-      /** 指针此刻在哪个小人上、在不在气泡里。 */
-      const hover = useRef({ pet: null, bubble: false })
+      /** 指针此刻在哪个小人上、在不在气泡里、是不是正拖着开着气泡的那个小人。 */
+      const hover = useRef({ pet: null, bubble: false, dragging: false })
       const followUps = useRef(0)
       const openRef = useRef(openId)
       openRef.current = openId
@@ -1752,10 +2043,10 @@ window.__ModuleLoader__.load({
       const disarm = () => {
         if (closeTimer.current !== null) { clearTimeout(closeTimer.current); closeTimer.current = null }
       }
-      /** 从现在起倒数五秒收起；指针还在这个小人或它的气泡上就先不倒数，等它离开再说。 */
+      /** 从现在起倒数五秒收起；指针还在这个小人或它的气泡上（或正拖着它）就先不倒数，等它离开再说。 */
       const arm = () => {
         disarm()
-        if (openRef.current === null || hover.current.bubble || hover.current.pet === openRef.current) return
+        if (openRef.current === null || hover.current.bubble || hover.current.dragging || hover.current.pet === openRef.current) return
         closeTimer.current = setTimeout(() => { closeTimer.current = null; setOpenId(null) }, BUBBLE_MS)
       }
 
@@ -1821,9 +2112,13 @@ window.__ModuleLoader__.load({
         onBubbleEnter: () => { hover.current.bubble = true; disarm() },
         onBubbleLeave: () => { hover.current.bubble = false; arm() },
         onActivity: arm,
-        onDragStart: () => { if (openRef.current === id) setOpenId(null) },
+        // 拖着开着气泡的小人：气泡不收，跟着小人走（它就摆在小人的框里）；拖动期间不倒数，松手后照常从头算。
+        onDragStart: () => { if (openRef.current === id) { hover.current.dragging = true; disarm() } },
         // 存位置时同样先读出存储里最新的再改：开关那边刚写的「开着哪些」不会被这里盖掉。
-        onDrop: (point) => updateFloat((state) => ({ ...state, pos: { ...state.pos, [id]: point } })),
+        onDrop: (point) => {
+          updateFloat((state) => ({ ...state, pos: { ...state.pos, [id]: point } }))
+          if (hover.current.dragging) { hover.current.dragging = false; arm() }
+        },
       })))
     }
 
@@ -1835,9 +2130,11 @@ window.__ModuleLoader__.load({
       ctx.effect(() => ctx.locale.register(NS, DICT), 'forge-subscription: locale')
       const t = ctx.locale.bind(NS)
       // 盘点只有一份：面板和浮动小人层读的是同一个 source，写操作都经过同一个 service。
-      const inventory = createInventory()
+      // 进行中的动作和它们的失败原文也只有一份，放在组件之外（离开页面不丢）。
+      const inventory = createInventory(() => t('error.badInventory'))
       const service = createService(inventory)
-      const face = { service, hooks: { inventory: inventory.source } }
+      const activity = createActivity(t)
+      const face = { service, activity, hooks: { inventory: inventory.source } }
 
       ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS, inject: () => face }, SubscriptionPanel))
       ctx.slots.inject('sidebar.panellist', () => ctx.slots.register(
@@ -1855,22 +2152,27 @@ window.__ModuleLoader__.load({
         // 每条规则的选择器都带 .fsub-root；动画名都以 fsub- 开头；过渡与动画一律用 --p-ease，不用 linear。
         text: () => [
           // —— 令牌与外壳 ——
-          '.fsub-root{--p-ink:var(--dsw-alias-label-primary);--p-secondary:var(--dsw-alias-label-secondary);--p-line:var(--dsw-alias-border-l2);--p-surface:var(--dsw-alias-bg-layer-1);--p-hover:var(--dsw-alias-interactive-bg-hover);--p-green:var(--dsw-alias-state-success-primary);--p-warn:#976400;--p-danger:#bc352f;--p-space-xs:4px;--p-space-s:8px;--p-space-m:12px;--p-space-l:16px;--p-space-xl:24px;--p-space-xxl:32px;--p-radius-s:8px;--p-radius:14px;--p-radius-xl:20px;--p-ease:cubic-bezier(.23,1,.32,1);--p-fast:160ms;--p-enter:240ms;--p-text-s:13px;--p-text:14px;--p-title:24px;--p-hero-title:22px;--p-value:26px;--p-page-width:980px;--p-art-width:260px;--p-hero-height:292px;color:var(--p-ink);font-size:var(--p-text);line-height:1.5}',
+          '.fsub-root{--p-ink:var(--dsw-alias-label-primary);--p-secondary:var(--dsw-alias-label-secondary);--p-line:var(--dsw-alias-border-l2);--p-surface:var(--dsw-alias-bg-layer-1);--p-hover:var(--dsw-alias-interactive-bg-hover);--p-green:var(--dsw-alias-state-success-primary);--p-warn:#976400;--p-danger:#bc352f;--p-space-xs:4px;--p-space-s:8px;--p-space-m:12px;--p-space-l:16px;--p-space-xl:24px;--p-space-xxl:32px;--p-radius-s:8px;--p-radius:14px;--p-radius-xl:20px;--p-ease:cubic-bezier(.23,1,.32,1);--p-fast:160ms;--p-enter:240ms;--p-text-s:13px;--p-text:14px;--p-title:24px;--p-hero-title:22px;--p-value:26px;--p-page-width:980px;--p-art-width:260px;--p-hero-height:292px;color:var(--p-ink)}',
           'body[data-ds-dark-theme] .fsub-root{--p-warn:#f5b942;--p-danger:#ff8581}',
           '.fsub-root,.fsub-root *,.fsub-root *::before,.fsub-root *::after{box-sizing:border-box}',
-          '.fsub-root.fsub-panel{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0;height:100%}',
+          // 面板（连同弹窗）用页面的字号与行高；浮动层不设，和原型一样随宿主正文（气泡里各行的行高照原型）。
+          '.fsub-root.fsub-panel{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0;height:100%;font-size:var(--p-text);line-height:1.5}',
           '.fsub-root .fsub-scroll{flex:1 1 auto;min-height:0;overflow:auto;container-type:inline-size;container-name:fsub}',
           '.fsub-root .p-page{width:100%;max-width:var(--p-page-width);margin:0 auto;padding:var(--p-space-xxl)}',
           '.fsub-root button{font:inherit;color:inherit;cursor:pointer}',
           '.fsub-root .p-page button:disabled{cursor:wait;opacity:.55}',
           '.fsub-root :focus-visible{outline:2px solid var(--p-secondary);outline-offset:3px}',
+          // 宿主自动放过来的焦点（弹窗打开时、关掉后交还时）不画框，直到用键盘移动焦点。
+          '.fsub-root [data-dsh-automatic-focus]:focus-visible{outline:none}',
           '.fsub-root .fsub-main{animation:fsub-enter var(--p-enter) var(--p-ease) both}',
           '.fsub-root .fsub-reason{font-size:var(--p-text-s);color:var(--p-secondary);overflow-wrap:anywhere}',
           '.fsub-root .fsub-alerts{display:flex;flex-direction:column;gap:var(--p-space-xs);margin-bottom:var(--p-space-l);animation:fsub-enter var(--p-enter) var(--p-ease) both}',
           '.fsub-root .p-detail-content .fsub-alerts{margin-bottom:0}',
           '.fsub-root .fsub-load{display:flex;align-items:center;gap:var(--p-space-m)}',
           '.fsub-root .fsub-rename{display:flex;align-items:center;gap:var(--p-space-s);flex:1 1 240px;animation:fsub-enter var(--p-fast) var(--p-ease) both}',
-          '.fsub-root .fsub-stack{flex-direction:column;align-items:stretch;gap:6px}',
+          '.fsub-root .fsub-rename[data-closing=true]{animation:fsub-leave var(--p-fast) var(--p-ease) forwards;pointer-events:none}',
+          '.fsub-root .sbh-name.fsub-swap-in{animation:fsub-enter var(--p-fast) var(--p-ease) both}',
+          '.fsub-root .fsub-flags{display:flex;flex-wrap:wrap;gap:var(--p-space-xs) var(--p-space-m)}',
           // —— 主页：页头 ——
           '.fsub-root .p-page-head{display:flex;align-items:center;justify-content:space-between;gap:var(--p-space-xl);margin-bottom:var(--p-space-xl)}',
           '.fsub-root .p-page-head h1{font-size:var(--p-title);font-weight:600;letter-spacing:-.5px;line-height:1.3;margin:0}',
@@ -1909,6 +2211,8 @@ window.__ModuleLoader__.load({
           '.fsub-root .p-track i{display:block;height:100%;border-radius:inherit;background:var(--p-green);transition:width 420ms var(--p-ease)}',
           '.fsub-root .p-track i[data-tone=warn]{background:var(--p-warn)}',
           '.fsub-root .p-track i[data-tone=danger]{background:var(--p-danger)}',
+          // 没法确认的「用尽」：一小截灰色，不是红色。
+          '.fsub-root .p-track i[data-tone=unknown]{background:var(--dsw-alias-label-tertiary)}',
           '.fsub-root .p-page [data-tone=warn]{color:var(--p-warn)}',
           '.fsub-root .p-page [data-tone=danger]{color:var(--p-danger)}',
           '.fsub-root .p-page [data-tone=unknown]{color:var(--p-secondary)}',
@@ -1946,15 +2250,21 @@ window.__ModuleLoader__.load({
           // —— 详情页：骨架 ——
           '.fsub-root .sbh-page{width:100%;display:flex;flex-direction:column;gap:16px;animation:fsub-page-in .2s var(--p-ease)}',
           '.fsub-root .sbh-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}',
-          '.fsub-root .sbh-head h1{font-size:var(--p-hero-title);line-height:26px;margin:0;font-weight:600}',
+          '.fsub-root .sbh-head h1{font-size:var(--p-hero-title);line-height:26px;margin:0;font-weight:600;letter-spacing:-.5px}',
           '.fsub-root .sbh-updated{margin-left:auto;color:var(--p-secondary);font-size:var(--p-text-s)}',
           '.fsub-root .sbh-btn,.fsub-root .sbh-mini{appearance:none;font-family:inherit;font-size:var(--p-text-s);font-weight:500;line-height:1.3;min-height:34px;height:auto;padding:8px 12px;border:0;border-radius:var(--p-radius-s);background:var(--p-hover);color:var(--p-ink);box-shadow:none;cursor:pointer;transition:background var(--p-fast) var(--p-ease),color var(--p-fast) var(--p-ease),opacity var(--p-fast) var(--p-ease)}',
           '.fsub-root .sbh-btn:hover:not(:disabled),.fsub-root .sbh-mini:hover:not(:disabled){background:var(--p-line)}',
           '.fsub-root .sbh-btn.ghost{background:transparent;color:var(--p-secondary)}',
           '.fsub-root .sbh-btn.ghost:hover:not(:disabled){background:var(--p-hover);color:var(--p-ink)}',
           '.fsub-root .sbh-btn.p-action-primary{background:var(--p-ink);color:var(--p-surface)}',
-          '.fsub-root .sbh-btn.p-action-primary:hover:not(:disabled){opacity:.85}',
+          // 主按钮悬停时仍是墨色底、透明度 .85（原型）：选择器要比上面通用的悬停规则更具体，否则底色被换成浅灰、字看不见。
+          '.fsub-root .sbh-btn.p-action-primary:hover:not(:disabled){background:var(--p-ink);opacity:.85}',
           '.fsub-root .sbh-mini.danger{color:var(--p-danger)}',
+          // 弹窗里选登录方式的分段（原型 .sbh-seg）
+          '.fsub-root .sbh-seg{display:flex;flex-wrap:wrap;gap:4px}',
+          '.fsub-root .sbh-seg button{appearance:none;font-family:inherit;font-size:var(--p-text-s);font-weight:500;line-height:1.3;min-height:34px;padding:8px 12px;border:0;border-radius:var(--p-radius-s);background:transparent;color:var(--p-secondary);white-space:nowrap;transition:background var(--p-fast) var(--p-ease),color var(--p-fast) var(--p-ease)}',
+          '.fsub-root .sbh-seg button:hover{background:var(--p-line)}',
+          '.fsub-root .sbh-seg button[aria-pressed=true]{background:var(--p-hover);color:var(--p-ink)}',
           '.fsub-root .polish-detail button:disabled,.fsub-root .sbh-modal button:disabled{opacity:.45;cursor:default}',
           '.fsub-root .p-detail-content{display:flex;flex-direction:column;gap:12px}',
           '.fsub-root .p-quota-toolbar,.fsub-root .p-quota-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
@@ -1962,7 +2272,6 @@ window.__ModuleLoader__.load({
           '.fsub-root .sbh-section{display:flex;flex-direction:column;gap:8px}',
           '.fsub-root .p-total-section{padding:16px;border:.5px solid var(--p-line);border-radius:var(--p-radius);background:var(--dsw-alias-bg-layer-1)}',
           '.fsub-root h2.p-total-label{font-size:14px;font-weight:600;margin:0 0 10px}',
-          '.fsub-root .p-quota-toolbar h2.p-total-label{margin:0}',
           // —— 详情页：账号卡与额度行 ——
           '.fsub-root .sbh-account{margin:0;border:.5px solid var(--p-line);border-radius:var(--p-radius);background:var(--dsw-alias-bg-layer-1);padding:var(--p-space-l);display:flex;flex-direction:column;gap:10px;transition:opacity var(--p-enter) var(--p-ease)}',
           '.fsub-root .sbh-account.muted{opacity:.55}',
@@ -1987,6 +2296,7 @@ window.__ModuleLoader__.load({
           '.fsub-root .sbh-bar i{display:block;height:100%;background:var(--dsw-alias-state-success-primary);transition:width 420ms var(--p-ease)}',
           '.fsub-root .sbh-bar.warn i{background:var(--dsw-alias-state-warn-primary)}',
           '.fsub-root .sbh-bar.danger i{background:var(--dsw-alias-state-error-primary)}',
+          '.fsub-root .sbh-group.unknown .sbh-bar i{background:var(--dsw-alias-label-tertiary)}',
           '.fsub-root .sbh-reset{grid-column:1 / -1;color:var(--p-secondary);font-size:var(--p-text-s)}',
           '.fsub-root .sbh-err{color:var(--dsw-alias-state-error-primary);font-size:12.5px;overflow-wrap:anywhere}',
           '.fsub-root .sbh-empty{color:var(--dsw-alias-label-tertiary);font-size:12.5px}',
@@ -1998,6 +2308,11 @@ window.__ModuleLoader__.load({
           '.fsub-root .sbh-modal-panel{width:min(560px,92vw);max-height:86vh;overflow:auto;border:1px solid var(--p-line);border-radius:var(--p-radius);background:var(--dsw-alias-bg-layer-1);box-shadow:none;outline:0;animation:fsub-enter var(--p-enter) var(--p-ease) both}',
           '.fsub-root .sbh-flow{display:flex;flex-direction:column;gap:10px;padding:16px 20px 20px}',
           '.fsub-root .sbh-flow-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dsw-alias-label-secondary)}',
+          // 链接、设备码这两行是竖排的（原型的行内样式）：写在 .sbh-flow-row 之后、选择器更具体，不会被它盖掉。
+          '.fsub-root .sbh-flow-row.fsub-stack{flex-direction:column;align-items:stretch;gap:6px}',
+          // 一行里输入框占满剩下的宽度、按钮保持一行字的宽度（原型给输入框 flex:1）：中文按钮不会被挤成两行。
+          '.fsub-root .sbh-flow-row:not(.fsub-stack)>.sbh-input,.fsub-root .fsub-rename>.sbh-input{flex:1 1 0%}',
+          '.fsub-root .sbh-flow-row>button,.fsub-root .fsub-rename>button{flex:none;white-space:nowrap}',
           '.fsub-root .sbh-flow>.sbh-flow-row,.fsub-root .sbh-flow>.sbh-err{animation:fsub-enter var(--p-enter) var(--p-ease) both}',
           '.fsub-root .sbh-flow-link{color:var(--dsw-alias-label-primary);font-size:12px;word-break:break-all}',
           '.fsub-root .sbh-flow-code{font-size:22px;letter-spacing:.18em;font-weight:650;color:var(--dsw-alias-label-primary);user-select:all}',
@@ -2030,6 +2345,7 @@ window.__ModuleLoader__.load({
           '.fsub-root .sbh-money{display:flex;align-items:baseline;gap:8px}',
           '.fsub-root .sbh-money .cur{flex:none;font-size:10.5px;font-weight:600;letter-spacing:.03em;color:var(--dsw-alias-label-tertiary)}',
           '.fsub-root .sbh-money .amt{font-size:20px;font-weight:600;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}',
+          '.fsub-root .sbh-money.muted{opacity:.5}',
           // 气泡里的额度行是原型的基础样式（详情页那一套字更大）
           '.fsub-root .p-bubble .sbh-group .pct{font-size:12px;color:var(--dsw-alias-label-tertiary)}',
           '.fsub-root .p-bubble .sbh-group.warn .pct{color:var(--dsw-alias-state-warn-primary)}',
@@ -2055,6 +2371,7 @@ window.__ModuleLoader__.load({
           '.fsub-root .p-bubble-track i{display:block;height:100%;background:#20b861;transition:width 420ms var(--p-ease)}',
           '.fsub-root .p-bubble-track i[data-tone=warn]{background:#e59c18}',
           '.fsub-root .p-bubble-track i[data-tone=danger]{background:#e45151}',
+          '.fsub-root .p-bubble-track i[data-tone=unknown]{background:var(--dsw-alias-label-tertiary)}',
           '.fsub-root .p-bubble-reset{font-size:11px;color:var(--dsw-alias-label-secondary)}',
           // —— 动画 ——
           '@keyframes fsub-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}',
