@@ -1851,7 +1851,13 @@ window.__ModuleLoader__.load({
     function accountMetrics(t, account) {
       const windows = windowsOf(account)
       const known = windows.filter((window) => remainingOf(window) !== null).slice(0, 2)
-      if (known.length > 0) return known.map((window) => bubbleLabel(t, window) + ' ' + percentText(remainingOf(window)) + '%').join(' · ')
+      // 每一段各自着色：0% 和偏低的那一段是红色或警示色，别的照旧是灰字。
+      if (known.length > 0) {
+        return known.flatMap((window, index) => [
+          index > 0 ? ' · ' : null,
+          h('span', { key: index, 'data-tone': toneOf(remainingOf(window)) }, bubbleLabel(t, window) + ' ' + percentText(remainingOf(window)) + '%'),
+        ])
+      }
       const balances = accountBalances(account)
       if (balances.length > 0) return balances.slice(0, 2).map((entry) => money(entry.amount) + ' ' + entry.unit).join(' · ')
       if (windows.length > 0 || text(account.quotaError) !== null) return t('unknown')
@@ -2463,8 +2469,8 @@ window.__ModuleLoader__.load({
           '.fsub-root .p-bubble-window{margin:4px 0 10px;font-size:12px}',
           '.fsub-root .p-bubble-window>div:first-child{display:flex;justify-content:space-between;gap:8px}',
           // 「剩余 N%」的字色和上半汇总那几行（.sbh-group .pct）同一套：偏低是警示色，0% 一律红（读数旧了也是）
-          '.fsub-root .p-bubble-window [data-tone=warn]{color:var(--dsw-alias-state-warn-primary)}',
-          '.fsub-root .p-bubble-window [data-tone=danger]{color:var(--dsw-alias-state-error-primary)}',
+          '.fsub-root .p-bubble-window [data-tone=warn],.fsub-root .p-bubble-account-metrics [data-tone=warn]{color:var(--dsw-alias-state-warn-primary)}',
+          '.fsub-root .p-bubble-window [data-tone=danger],.fsub-root .p-bubble-account-metrics [data-tone=danger]{color:var(--dsw-alias-state-error-primary)}',
           '.fsub-root .p-bubble-track{height:4px;margin:6px 0;border-radius:4px;background:var(--dsw-alias-border-l2);overflow:hidden}',
           '.fsub-root .p-bubble-track i{display:block;height:100%;background:#20b861;transition:width 420ms var(--p-ease)}',
           '.fsub-root .p-bubble-track i[data-tone=warn]{background:#e59c18}',
