@@ -42,6 +42,8 @@
 | chatgpt | `device`（设备码）、`browser`（浏览器，回调落在运行 DSH 的机器上） |
 | claude | `oauth`（链接 + 贴回代码）、`token`（长期 token，额度读不到） |
 | agy | `oauth`（Google 链接 + 贴回授权码） |
+| kimi | `device`（官方 Kimi Code CLI 的设备码登录，实验性，排在 `api-key` 后面） |
+| grok | `device`（插件原生的设备码登录：链接 + 码，插件自己轮询；凭据只进 DSH 凭据库） |
 | opencode / kimi / deepseek / grok | `api-key` |
 
 ### Aggregate（宿主算好，面板不做求和或加权）
@@ -61,7 +63,8 @@
 
 - `remainingPercent` = 100 − 按倍数加权的已用百分比，只算启用且有读数的账号，范围 0–100。
 - `resetsAt` 取这些账号里**最近的一次未来重置**；都没有时为 `null`。
-- `scope` 是 `null` 或一个名字（如 `fable`、`Gemini Models`），面板原样显示在窗口名前面。账号自己的窗口里，没有 scope 时这个字段可能缺省而不是 `null`，两种写法等价。
+- `scope` 是 `null` 或一个名字（如 `fable`、`Gemini Models`）。面板把它写在窗口名前面；Antigravity 的两个池例外，照归档版把池名和窗口写在一起：`Gemini Models` 写成「Gemini 5h」「Gemini 周」，`Claude and GPT models` 写成「Claude + GPT-OSS 5h（共享）」「Claude + GPT-OSS 周（共享）」（见 `docs/reference/owner-decisions.md`）。账号自己的窗口里，没有 scope 时这个字段可能缺省而不是 `null`，两种写法等价。
+- **顺序由宿主排好，面板照着画，一条一行。** 汇总和每个账号的 `windows` 是同一个规则（`orderWindows`）：不带 scope 的在前；带 scope 的按来源先报的先后成组，不按字母；组内短窗口在前（`5h`、`rolling`、`weekly`、`7d_oi`、`monthly`）。
 
 ### Account
 

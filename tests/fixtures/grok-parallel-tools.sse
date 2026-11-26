@@ -1,0 +1,30 @@
+: 自己写的：推理正文增量（reasoning_text）+ 一句话 + 两个并行工具调用，参数分片交错到达，中间夹一个不认识的事件
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_par","model":"grok-4.6","status":"in_progress","output":[]}}
+
+data: {"type":"response.reasoning_text.delta","sequence_number":1,"item_id":"rs_p","output_index":0,"content_index":0,"delta":"Two lookups, "}
+
+data: {"type":"response.reasoning_text.delta","sequence_number":2,"item_id":"rs_p","output_index":0,"content_index":0,"delta":"run them together."}
+
+data: {"type":"response.output_text.delta","sequence_number":3,"item_id":"msg_p","output_index":1,"content_index":0,"delta":"I'll check both."}
+
+data: {"type":"response.output_item.added","sequence_number":4,"output_index":2,"item":{"type":"function_call","id":"fc_x","call_id":"call_x","name":"read_file","arguments":"","status":"in_progress"}}
+
+data: {"type":"response.function_call_arguments.delta","sequence_number":5,"item_id":"fc_x","output_index":2,"delta":"{\"path\":"}
+
+data: {"type":"response.output_item.added","sequence_number":6,"output_index":3,"item":{"type":"function_call","id":"fc_y","call_id":"call_y","name":"list_dir","arguments":"","status":"in_progress"}}
+
+data: {"type":"response.function_call_arguments.delta","sequence_number":7,"item_id":"fc_y","output_index":3,"delta":"{\"dir\":\"src\"}"}
+
+data: {"type":"response.function_call_arguments.delta","sequence_number":8,"item_id":"fc_x","output_index":2,"delta":"\"a.txt\"}"}
+
+data: {"type":"response.some_future_event","sequence_number":9,"note":"新版本可能会加的事件"}
+
+data: {"type":"response.function_call_arguments.done","sequence_number":10,"item_id":"fc_x","output_index":2,"name":"read_file","arguments":"{\"path\":\"a.txt\"}"}
+
+data: {"type":"response.function_call_arguments.done","sequence_number":11,"item_id":"fc_y","output_index":3,"name":"list_dir","arguments":"{\"dir\":\"src\"}"}
+
+data: {"type":"response.completed","sequence_number":12,"response":{"id":"resp_par","model":"grok-4.6","status":"completed","output":[{"type":"reasoning","id":"rs_p","summary":[],"content":[{"type":"reasoning_text","text":"Two lookups, run them together."}],"encrypted_content":"gAAAAABparyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy","status":"completed"},{"type":"message","id":"msg_p","role":"assistant","status":"completed","content":[{"type":"output_text","text":"I'll check both.","annotations":[]}]},{"type":"function_call","id":"fc_x","call_id":"call_x","name":"read_file","arguments":"{\"path\":\"a.txt\"}","status":"completed"},{"type":"function_call","id":"fc_y","call_id":"call_y","name":"list_dir","arguments":"{\"dir\":\"src\"}","status":"completed"}],"usage":{"input_tokens":900,"input_tokens_details":{"cached_tokens":800},"output_tokens":120,"output_tokens_details":{"reasoning_tokens":60},"total_tokens":1020}}}
+
+data: [DONE]
+

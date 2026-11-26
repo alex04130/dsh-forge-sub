@@ -1,0 +1,10 @@
+: 来源：grok-build 2bdd1d6 crates/codegen/xai-grok-test-support/src/tool_call_turn.rs responses_api_content_filter_script("The answer is", "grok-4.6")
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_test","object":"response","created_at":1234567890,"model":"grok-4.6","status":"in_progress","output":[]}}
+
+data: {"type":"response.output_text.delta","sequence_number":1,"item_id":"item_test","output_index":0,"content_index":0,"delta":"The answer is"}
+
+data: {"type":"response.incomplete","sequence_number":2,"response":{"id":"resp_test","object":"response","created_at":1234567890,"model":"grok-4.6","status":"incomplete","incomplete_details":{"reason":"content_filter"},"output":[{"type":"message","id":"msg_test","role":"assistant","status":"incomplete","content":[{"type":"output_text","text":"The answer is","annotations":[]}]}],"usage":{"input_tokens":10,"output_tokens":3,"total_tokens":13,"input_tokens_details":{"cached_tokens":0},"output_tokens_details":{"reasoning_tokens":0}}}}
+
+data: [DONE]
+

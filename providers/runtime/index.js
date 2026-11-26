@@ -14,11 +14,13 @@
 //             agy 的 `--app-data-dir` 只有 `agy acp` 认（1.5.17 实测），顶层的 `agy -p "/usage"` 与 `agy models`
 //             只读缺省目录，而 ACP 里 /usage 不是命令；每个账号一个 HOME 才能让登录、会话、额度都读得到。
 //   kimi    → KIMI_CODE_HOME            缺省槽 = ~/.kimi-code（官方 Kimi Code CLI；OAuth 账号，实验性）
-//   grok    → GROK_HOME                 缺省槽 = ~/.grok（xAI 官方 Grok Build CLI）
 // 非缺省槽是一个绝对路径的目录。本模块只看这些目录在不在，从不打开里面的任何文件。
-// kimi 与 grok 同时还是 key 型供应商（见 providers/key）：同一家下面可以既有 API key 账号、又有官方登录的账号。
 //
-// 登录：各家的 login.start 调起官方工具自己的登录流程（见 ./login.js）。
+// grok 是唯一的例外（用户批准）：由插件原生接入（providers/grok），不经官方 CLI。它的条目声明 storage: 'secret'——
+// 账号没有目录，槽只是一个生成的 id，凭据整份存在 DSH 凭据库里，服务层每次调用都交来绑定到那一条的 accessor。
+// kimi 与 grok 同时还是 key 型供应商（见 providers/key）：同一家下面可以既有 API key 账号、又有登录的账号。
+//
+// 登录：各家的 login.start 调起官方工具自己的登录流程（见 ./login.js）；grok 的是插件自己的设备码登录。
 import { execFile } from 'node:child_process'
 import { access, mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -26,10 +28,10 @@ import { delimiter, join } from 'node:path'
 import { parseAgyModels, parseAgyUsage } from './agy-usage.js'
 import { parseCodexAccount, parseCodexModels, parseCodexRateLimits, withCodexAppServer } from './codex-appserver.js'
 import { readClaudeSlot } from './claude-sdk.js'
-import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, codexLogin, grokEnv, grokLogin, kimiEnv, kimiLogin } from './login.js'
+import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, codexLogin, kimiEnv, kimiLogin } from './login.js'
 import { parseKimiManagedUsage, parseKimiModels, parseKimiUserinfo, withKimiServer } from './kimi-kap.js'
-import { parseGrokBilling, parseGrokIdentity, parseGrokModels, withGrokAgent } from './grok-acp.js'
 import { openCodexAppServer } from './codex-appserver.js'
+import { createGrokProvider } from '../grok/index.js'
 
 export const DEFAULT_SLOT = 'default'
 const AGY_DEFAULT_APP_DATA_DIR = 'antigravity-cli'
@@ -51,8 +53,8 @@ async function exists(path) {
  */
 export async function findExecutable(command, env = process.env) {
   if (command.includes('/')) return (await exists(command)) ? command : null
-  // ~/.local/bin：claude、agy 的缺省安装处；~/.grok/bin：grok 官方安装脚本的缺省安装处。
-  const dirs = [...String(env.PATH ?? '').split(delimiter).filter((dir) => dir !== ''), join(homedir(), '.local', 'bin'), join(homedir(), '.grok', 'bin')]
+  // ~/.local/bin：claude、agy 的缺省安装处。
+  const dirs = [...String(env.PATH ?? '').split(delimiter).filter((dir) => dir !== ''), join(homedir(), '.local', 'bin')]
   for (const dir of dirs) {
     const candidate = join(dir, command)
     if (await exists(candidate)) return candidate
@@ -82,38 +84,47 @@ function run(file, args, options) {
 }
 
 /**
+ * @typedef {{ read(): Promise<string | undefined>, write(value: string): Promise<void> }} CredentialAccessor
+ * @typedef {{ timeoutMs: number, oauthToken?: string, accessor?: CredentialAccessor, accountKey?: string }} CallOptions
+ *   accessor / accountKey 只给 storage 为 secret 的供应商：绑定到这个账号在 DSH 凭据库里那一条的读写口，和账号的稳定键。
  * @typedef {{
  *   id: string,
  *   kind: 'runtime',
+ *   storage?: 'dir' | 'secret',
  *   capabilities: { quota: 'live' | 'unknown', models: boolean, stream: boolean, steer: boolean, resume: boolean },
  *   unavailable?: string,
  *   discoverSlots: () => Promise<string[]>,
- *   loginCommand: (slot: string) => { command: string, env?: Record<string, string>, note: string },
+ *   loginCommand?: (slot: string) => { command: string, env?: Record<string, string>, note: string },
  *   login?: {
  *     experimental?: boolean,
  *     ready?: () => Promise<boolean>,
  *     methods: Array<{ id: string, label: string, needs?: 'terminal' | 'dedicated-dir' }>,
  *     start: (slot: string, method: string, update: (patch: import('./login.js').LoginPatch) => void, extras: { spawnTerminal?: Function }) => Promise<import('./login.js').LoginDriver>,
  *   },
- *   quota?: (slot: string, options: { timeoutMs: number, oauthToken?: string }) => Promise<{ windows: any[], balances?: any, groups?: any[], account?: { email?: string, plan?: string }, resetCredits?: number, models?: Array<{ id: string, label: string, resolved?: string }> }>,
- *   models?: (slot: string, options: { timeoutMs: number }) => Promise<Array<{ id: string, label: string, resolved?: string }>>,
+ *   quota?: (slot: string, options: CallOptions) => Promise<{ windows: any[], balances?: any, groups?: any[], account?: { email?: string, plan?: string }, resetCredits?: number, models?: Array<{ id: string, label: string, resolved?: string }> }>,
+ *   models?: (slot: string, options: CallOptions) => Promise<Array<{ id: string, label: string, resolved?: string, contextWindow?: number, maxOutput?: number }>>,
+ *   forget?: (accountKey: string) => void,
  * }} RuntimeProviderM1
+ *   storage：缺省 'dir'（每个账号一个官方工具的配置目录）；'secret'（账号没有目录，凭据整份在 DSH 凭据库里）。
+ *   forget：storage 为 secret 时，账号移除或重新登录（新凭据已写入）之后由服务层调用，丢掉内存里这个账号的一切。
  */
 
 /**
  * @param {{
- *   commands?: { agy?: string, claude?: string, codex?: string, kimi?: string, grok?: string },
+ *   commands?: { agy?: string, claude?: string, codex?: string, kimi?: string },
  *   env?: Record<string, string | undefined>,
  *   workDir?: string,
  *   kimiRegion?: 'mainland-cn' | 'global',
  *   loadClaudeSdk?: () => Promise<{ query: Function }>,
+ *   grok?: RuntimeProviderM1,
  * }} [options] workDir：官方 runtime 子进程的工作目录（一个空目录，免得它把别的目录当成项目）
+ *   grok：providers/grok 给出的条目（插件入口传入与模型路由共用的那一个；不传就新建一个）
  * @returns {Record<string, RuntimeProviderM1>}
  */
 export function createRuntimeProviders(options = {}) {
   const env = options.env ?? process.env
   const home = homedir()
-  const commands = { agy: 'agy', claude: 'claude', codex: 'codex', kimi: 'kimi', grok: 'grok', ...(options.commands ?? {}) }
+  const commands = { agy: 'agy', claude: 'claude', codex: 'codex', kimi: 'kimi', ...(options.commands ?? {}) }
   /** 这家的官方 CLI 装了没有（没装就不提供它的登录方式）。 @param {keyof typeof commands} name */
   const installed = async (name) => (await findExecutable(commands[name], env)) !== null
 
@@ -143,7 +154,7 @@ export function createRuntimeProviders(options = {}) {
   /** agy 的一个槽对应的环境：非缺省槽换 HOME。 @param {string} slot */
   const agySlotEnv = (slot) => agyEnv(env, slot === DEFAULT_SLOT ? null : slot)
 
-  /** @param {'agy' | 'codex' | 'claude' | 'kimi' | 'grok'} name */
+  /** @param {'agy' | 'codex' | 'claude' | 'kimi'} name */
   async function requireBinary(name) {
     const file = await findExecutable(commands[name], env)
     if (file === null) throw Object.assign(new Error('没有找到官方 CLI：' + commands[name]), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
@@ -289,36 +300,7 @@ export function createRuntimeProviders(options = {}) {
         return withKimiServer({ command, env: kimiEnv(env, slot === DEFAULT_SLOT ? null : slot), timeoutMs }, async (call) => parseKimiModels(await call('GET', '/models')))
       },
     },
-    grok: {
-      id: 'grok',
-      kind: 'runtime',
-      // 身份、套餐与用量经官方 CLI 的 ACP 服务读（grok agent stdio）。
-      capabilities: { quota: 'live', models: true, stream: false, steer: false, resume: false },
-      discoverSlots: async () => {
-        if (!(await installed('grok'))) return []
-        return (await exists(join(env.GROK_HOME ?? join(home, '.grok'), 'auth.json'))) ? [DEFAULT_SLOT] : []
-      },
-      loginCommand: (slot) => (slot === DEFAULT_SLOT
-        ? { command: 'grok login --device-auth', note: '在终端里执行；在浏览器里确认设备码。' }
-        : { command: 'grok login --device-auth', env: { GROK_HOME: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
-      login: {
-        ready: () => installed('grok'),
-        methods: [{ id: 'device', label: '登录' }],
-        start: async (slot, _method, update) => grokLogin({ command: await requireBinary('grok'), env, home: slot === DEFAULT_SLOT ? null : slot }, update),
-      },
-      quota: async (slot, { timeoutMs }) => {
-        const command = await requireBinary('grok')
-        return withGrokAgent({ command, env: grokEnv(env, slot === DEFAULT_SLOT ? null : slot), timeoutMs }, async (request) => {
-          const billing = parseGrokBilling(await request('_x.ai/billing', {}))
-          const identity = await request('_x.ai/auth/info', {}).then(parseGrokIdentity, () => ({}))
-          const models = await request('_x.ai/models/list', {}).then(parseGrokModels, () => undefined)
-          return { windows: billing.windows, ...(billing.balances === undefined ? {} : { balances: billing.balances }), account: { ...identity, ...(billing.plan === undefined ? {} : { plan: billing.plan }) }, ...(models === undefined || models.length === 0 ? {} : { models }) }
-        })
-      },
-      models: async (slot, { timeoutMs }) => {
-        const command = await requireBinary('grok')
-        return withGrokAgent({ command, env: grokEnv(env, slot === DEFAULT_SLOT ? null : slot), timeoutMs }, async (request) => parseGrokModels(await request('_x.ai/models/list', {})))
-      },
-    },
+    // 插件原生接入（见 providers/grok）：设备码登录、额度、模型目录都由插件自己向 xAI 读。
+    grok: options.grok ?? createGrokProvider().runtime,
   }
 }

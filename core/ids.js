@@ -37,6 +37,8 @@ const LEGACY_PROVIDER_IDS = Object.freeze({
   'opencode-go': 'opencode',
   'kimi-coding': 'kimi',
   'grok-build': 'grok',
+  // 本插件原生接入的 Grok 在 DSH 里的路由名。
+  'forge-grok': 'grok',
   xai: 'grok',
   'deepseek-account': 'deepseek',
   'deepseek-api': 'deepseek',

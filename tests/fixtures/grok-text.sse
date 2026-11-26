@@ -1,0 +1,19 @@
+: 来源：grok-build 2bdd1d6 crates/codegen/xai-grok-test-support/src/sse.rs responses_api_script_exact(text, "grok-4.6")
+: （text 取含中文与 emoji 的一句，用来测多字节字符被切开）
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_test","object":"response","created_at":1234567890,"model":"grok-4.6","status":"in_progress","output":[]}}
+
+data: {"type":"response.output_text.delta","sequence_number":1,"item_id":"item_test","output_index":0,"content_index":0,"delta":"你好，世界 "}
+
+data: {"type":"response.output_text.delta","sequence_number":2,"item_id":"item_test","output_index":0,"content_index":0,"delta":"🌏 "}
+
+data: {"type":"response.output_text.delta","sequence_number":3,"item_id":"item_test","output_index":0,"content_index":0,"delta":"Grok "}
+
+data: {"type":"response.output_text.delta","sequence_number":4,"item_id":"item_test","output_index":0,"content_index":0,"delta":"的回答\n第二行 "}
+
+data: {"type":"response.output_text.delta","sequence_number":5,"item_id":"item_test","output_index":0,"content_index":0,"delta":"done"}
+
+data: {"type":"response.completed","sequence_number":6,"response":{"id":"resp_test","object":"response","created_at":1234567890,"model":"grok-4.6","status":"completed","output":[{"type":"message","id":"msg_test","role":"assistant","status":"completed","content":[{"type":"output_text","text":"你好，世界 🌏 Grok 的回答\n第二行 done","annotations":[]}]}],"usage":{"input_tokens":10,"output_tokens":5,"total_tokens":15,"input_tokens_details":{"cached_tokens":0},"output_tokens_details":{"reasoning_tokens":0}}}}
+
+data: [DONE]
+

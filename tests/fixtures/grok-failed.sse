@@ -1,0 +1,6 @@
+: 自己写的：response.failed，response.error.code 为 server_is_overloaded
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_test","object":"response","created_at":1234567890,"model":"grok-4.6","status":"in_progress","output":[]}}
+
+data: {"type":"response.failed","sequence_number":1,"response":{"id":"resp_test","status":"failed","error":{"code":"server_is_overloaded","message":"The server is overloaded"},"output":[]}}
+

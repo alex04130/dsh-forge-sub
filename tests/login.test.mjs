@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
-import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, cleanCode, codexLogin, grokLogin, httpsUrl, kimiLogin, stripTerminal } from '../providers/runtime/login.js'
+import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, cleanCode, codexLogin, httpsUrl, kimiLogin, stripTerminal } from '../providers/runtime/login.js'
 import { createLoginManager } from '../host/login.js'
 
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -153,32 +153,6 @@ test('kimi login：链接和码出自它的 stderr，不需要往回写；码过
   stop.cancel()
   assert.deepEqual(await stop.done, { ok: false, state: 'cancelled', message: '已取消' })
   assert.equal(cancelled.child.killed, 'SIGINT')
-})
-
-test('grok login --device-auth：链接里带着码；不让它在宿主机器上开浏览器；每个账号自己的 GROK_HOME', async () => {
-  const fake = fakeChild()
-  const patches = []
-  const driver = grokLogin({ command: '/bin/grok', env: { PATH: '/bin', BROWSER: 'firefox', DISPLAY: ':0' }, home: '/accounts/grok/a', spawn: fake.spawn }, (patch) => patches.push(patch))
-  assert.deepEqual(fake.seen.args, ['login', '--device-auth'])
-  assert.deepEqual(fake.seen.env, { PATH: '/bin', BROWSER: 'true', GROK_DISABLE_AUTOUPDATER: '1', GROK_HOME: '/accounts/grok/a' })
-  // 继承来的 GROK_* 与 xAI 的 key 不带入（会改写登录方式或凭据位置）。
-  const scrubbed = fakeChild()
-  grokLogin({ command: 'grok', env: { PATH: '/bin', GROK_AUTH: '{"x":1}', GROK_AUTH_PATH: '/elsewhere', XAI_API_KEY: 'k', GROK_HOME: '/default/grok' }, home: null, spawn: scrubbed.spawn }, () => {}).cancel()
-  assert.deepEqual(scrubbed.seen.env, { PATH: '/bin', BROWSER: 'true', GROK_DISABLE_AUTOUPDATER: '1', GROK_HOME: '/default/grok' })
-  fake.child.stderr.write('To sign in, open this URL in your browser:\n  https://accounts.x.ai/oauth2/device?user_code=QWER-TY12\nConfirm this code in your browser:\n  QWER-TY12\nWaiting for authorization...\n')
-  await tick()
-  assert.deepEqual(patches, [{ state: 'pending', url: 'https://accounts.x.ai/oauth2/device?user_code=QWER-TY12', userCode: 'QWER-TY12', needsCode: false, message: null }])
-  fake.child.stderr.write('✓ Signed in as someone@example.com\n')
-  await tick()
-  fake.exit(0)
-  assert.deepEqual(await driver.done, { ok: true })
-
-  const denied = fakeChild()
-  const failed = grokLogin({ command: 'grok', env: {}, home: null, spawn: denied.spawn }, () => {})
-  denied.child.stderr.write('  https://accounts.x.ai/oauth2/device?user_code=X\nError: Authorization denied. The user rejected the request.\n')
-  await tick()
-  denied.exit(1)
-  assert.deepEqual(await failed.done, { ok: false, state: 'failed', message: 'Authorization denied. The user rejected the request.' })
 })
 
 /** 一个假的 codex app-server：记录请求，测试决定回应与通知。 */

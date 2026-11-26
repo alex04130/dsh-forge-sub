@@ -2,6 +2,7 @@
 // 官方工具给出的链接与设备码（转给面板），以及用户贴回的代码（转给官方工具）。
 //
 // 登录本身在厂商的流程里完成：这里不实现 OAuth、不换取或刷新 token、不读厂商的凭据文件。
+// （Grok 是例外：它由插件原生接入，设备码登录在 providers/grok/oauth.js，不在这里。）
 // 唯一会经手的秘密是 `claude setup-token` 打在终端上的长期 token（官方设计就是让用户自己抄走），
 // 它只作为返回值交给调用方存进 DSH 凭据库，不写日志、不进状态文件、不发给浏览器。
 //
@@ -242,7 +243,7 @@ export function agyLogin(options, update) {
   }, update)
 }
 
-// ── 设备码式的两家：kimi login、grok login --device-auth ───────────────────────
+// ── 设备码式：kimi login ─────────────────────────────────────────────────────
 
 /**
  * 通用形状：官方命令打出一个链接（码就在链接的 user_code 参数里），然后自己轮询；不需要往回写任何东西。
@@ -334,37 +335,6 @@ export function kimiEnv(base, home) {
   for (const [key, value] of Object.entries(base)) if (!/^KIMI_/i.test(key)) env[key] = value
   const dir = home ?? base.KIMI_CODE_HOME
   return { ...env, KIMI_CODE_NO_AUTO_UPDATE: '1', ...(typeof dir === 'string' && dir !== '' ? { KIMI_CODE_HOME: dir } : {}) }
-}
-
-/**
- * Grok：`grok login --device-auth`（xAI 官方 Grok Build CLI）。每个账号一个 GROK_HOME。
- * 成功时 stderr 有 `✓ Signed in…` 且退出码 0；失败是 `Error: …`，退出码 1。
- * @param {{ command: string, env: Record<string, string | undefined>, home: string | null, spawn?: typeof spawn }} options
- * @param {(patch: LoginPatch) => void} update
- */
-export function grokLogin(options, update) {
-  return deviceLogin({
-    command: options.command,
-    args: ['login', '--device-auth'],
-    env: grokEnv(options.env, options.home),
-    urlPattern: /https:\/\/(?:accounts|auth)\.x\.ai\/[^\s"'<>]+/g,
-    spawn: options.spawn,
-    judge: ({ code, output }) => (code === 0 ? { ok: true } : { ok: false, state: 'failed', message: complaint(output, /^Error:/) }),
-  }, update)
-}
-
-/**
- * grok 子进程的环境。继承来的 GROK_* 与 xAI 的 key 变量一律去掉（它们会改写登录方式、凭据位置，或让它改用 API key），
- * 只留缺省账号的 GROK_HOME；非缺省账号用它自己的目录。不让它自己升级。
- * 它开浏览器用的库先看 BROWSER：给一个什么都不做的命令，免得它在运行 DSH 的机器上弹浏览器（面板会在用户那边开）。
- * @param {Record<string, string | undefined>} base @param {string | null} home
- */
-export function grokEnv(base, home) {
-  /** @type {Record<string, string | undefined>} */
-  const env = {}
-  for (const [key, value] of Object.entries(withoutBrowser(base))) if (!/^(GROK_|XAI_API_KEY$)/i.test(key)) env[key] = value
-  const dir = home ?? base.GROK_HOME
-  return { ...env, BROWSER: 'true', GROK_DISABLE_AUTOUPDATER: '1', ...(typeof dir === 'string' && dir !== '' ? { GROK_HOME: dir } : {}) }
 }
 
 /** agy 子进程的环境：非缺省账号换一个 HOME（Windows 上是 USERPROFILE）。 @param {Record<string, string | undefined>} base @param {string | null} home */

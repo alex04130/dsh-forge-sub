@@ -5,6 +5,7 @@
 //
 // 依赖全部写成可选：没有 connection 的 profile（headless / sdk / acp）里只是不挂 HTTP 路由，
 // 进程内服务 ctx.forgeSubscription 照常提供；必需依赖缺失会让插件永远停在 PENDING。
+// DSH 的模型服务（llm）在时，再登记原生接入的 Grok 路由 forge-grok，随插件一起卸载。
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +14,7 @@ import { API_METHODS, createService } from './host/service.js'
 import { registerAssets, registerRoutes } from './host/routes.js'
 import { KEY_PROVIDERS } from './providers/key/index.js'
 import { createRuntimeProviders } from './providers/runtime/index.js'
+import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/index.js'
 import { openState, resolveStateDir } from './store/state.js'
 
 export const name = 'forge-subscription'
@@ -37,6 +39,14 @@ export function apply(ctx, rawConfig) {
   const normalized = normalizeConfig(rawConfig)
   const config = 'value' in normalized ? normalized.value : { ...DEFAULTS, commands: { ...DEFAULTS.commands } }
 
+  // Grok 的令牌管理与目录缓存只有一份：服务层（登录、额度、面板的模型目录）与模型路由共用。
+  const grok = createGrokProvider({ clientVersion: config.grokClientVersion, baseUrl: config.grokBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
+  /** 账号或模型设置变了就让 DSH 重新列这条路由的模型（目录取决于启用了哪些账号、哪些模型）。 @param {string} provider */
+  const onAccountsChanged = (provider) => {
+    if (provider !== GROK_PROVIDER || ctx.get('llm') === undefined) return
+    ctx.emit('llm/models-updated', GROK_ROUTE)
+  }
+
   /** 服务就绪前的调用一律等它；打开状态失败时每次调用都如实失败，不假装有数据。 */
   const stateDir = resolveStateDir({ stateDir: config.stateDir })
   const ready = openState({ stateDir }).then((state) => {
@@ -45,7 +55,7 @@ export function apply(ctx, rawConfig) {
       state,
       keyProviders: KEY_PROVIDERS,
       // 官方 runtime 的子进程在状态目录下的一个空目录里起，免得它把别的目录当成项目。
-      runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), kimiRegion: config.kimiRegion }),
+      runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), kimiRegion: config.kimiRegion, grok: grok.runtime }),
       credentials: () => ctx.get('credentials'),
       // 面板登录时为每个新账号建目录的地方：各家官方工具把自己的登录状态存在里面，由它们自己管理。
       accountsDir: join(stateDir, 'accounts'),
@@ -59,6 +69,7 @@ export function apply(ctx, rawConfig) {
       logger,
       config,
       version: packageVersion(),
+      onAccountsChanged,
     })
   })
   // 打开失败不能变成未处理的 rejection（那会让整个进程退出）；失败原因留给每次调用时抛出。
@@ -67,7 +78,26 @@ export function apply(ctx, rawConfig) {
   /** 进程内服务的外壳：一个普通对象，每个方法都先等就绪（因此全部是异步的）。 */
   const api = Object.freeze(Object.fromEntries(API_METHODS.map((method) => [method, async (...args) => (await ready).api[method](...args)])))
 
+  /** 模型路由要的那几个方法（只在进程内）：同样先等服务就绪。 @type {import('./providers/grok/adapter.js').GrokHost} */
+  const nativeHost = Object.freeze({
+    accounts: async (provider) => (await ready).native.accounts(provider),
+    accessor: async (provider, accountId) => (await ready).native.accessor(provider, accountId),
+    usableModels: async (provider, models) => (await ready).native.usableModels(provider, models),
+    acquire: async (request) => (await ready).native.acquire(request),
+    failBeforeOutput: async (bindingId, error) => (await ready).native.failBeforeOutput(bindingId, error),
+    failAfterOutput: async (bindingId, error) => (await ready).native.failAfterOutput(bindingId, error),
+    commit: async (bindingId) => (await ready).native.commit(bindingId),
+    release: async (bindingId) => (await ready).native.release(bindingId),
+    cooldowns: async () => (await ready).native.cooldowns(),
+    reportAuthLost: async (provider, accountId, message) => (await ready).native.reportAuthLost(provider, accountId, message),
+  })
+
   ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')
   ctx.provide('forgeSubscription', api)
   ctx.inject(['connection'], (scoped) => { registerRoutes(scoped, api); registerAssets(scoped, fileURLToPath(new URL('./client/assets/', import.meta.url))) })
+  ctx.inject(['llm'], (scoped) => {
+    const adapter = grok.createAdapter({ host: nativeHost })
+    scoped.effect(() => () => adapter.dispose(), 'forge-subscription: dispose grok adapter')
+    scoped.llm.registerAdapter([GROK_ROUTE], adapter)
+  })
 }

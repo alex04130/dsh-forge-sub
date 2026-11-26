@@ -29,6 +29,7 @@
  *
  * 约束（与计划里的硬约束一致）：
  *   - 只驱动官方 runtime（Claude Agent SDK / codex app-server / agy acp），登录由官方工具完成；
+ *     唯一的例外是用户批准的 Grok：由 providers/grok 原生接入（自己登录、刷新、发模型请求），不经官方 runtime；
  *   - 不读、不刷新、不转发 runtime 自己保存的登录凭据；不直连订阅后端；不伪造客户端标识；
  *   - quota() 拿不到就返回 null，由上层显示「查不到」。
  */

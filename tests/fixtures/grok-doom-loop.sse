@@ -1,0 +1,30 @@
+: 来源：grok-build 2bdd1d6 crates/codegen/xai-grok-test-support/src/sse.rs responses_api_with_doom_loop_frame(SAMPLE_CHECK_EVENT_DATA, "Let me think about it", "The answer is 42", "grok-4.6")
+: SAMPLE_CHECK_EVENT_DATA 取自 crates/codegen/xai-grok-sampling-types/src/doom_loop.rs:37
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_test","object":"response","created_at":1234567890,"model":"grok-4.6","status":"in_progress","output":[]}}
+
+event: response.doom_loop_check
+data: {"sequence_number":4176,"type":"response.doom_loop_check","doom_loop_check":{"triggers":["tail_repetition:4@response"]}}
+
+data: {"type":"response.reasoning_summary_text.delta","sequence_number":1,"item_id":"reasoning_item_1","output_index":0,"summary_index":0,"delta":"Let "}
+
+data: {"type":"response.reasoning_summary_text.delta","sequence_number":2,"item_id":"reasoning_item_1","output_index":0,"summary_index":0,"delta":"me "}
+
+data: {"type":"response.reasoning_summary_text.delta","sequence_number":3,"item_id":"reasoning_item_1","output_index":0,"summary_index":0,"delta":"think "}
+
+data: {"type":"response.reasoning_summary_text.delta","sequence_number":4,"item_id":"reasoning_item_1","output_index":0,"summary_index":0,"delta":"about "}
+
+data: {"type":"response.reasoning_summary_text.delta","sequence_number":5,"item_id":"reasoning_item_1","output_index":0,"summary_index":0,"delta":"it "}
+
+data: {"type":"response.output_text.delta","sequence_number":6,"item_id":"item_test","output_index":1,"content_index":0,"delta":"The "}
+
+data: {"type":"response.output_text.delta","sequence_number":7,"item_id":"item_test","output_index":1,"content_index":0,"delta":"answer "}
+
+data: {"type":"response.output_text.delta","sequence_number":8,"item_id":"item_test","output_index":1,"content_index":0,"delta":"is "}
+
+data: {"type":"response.output_text.delta","sequence_number":9,"item_id":"item_test","output_index":1,"content_index":0,"delta":"42 "}
+
+data: {"type":"response.completed","sequence_number":10,"response":{"id":"resp_test","object":"response","created_at":1234567890,"model":"grok-4.6","status":"completed","output":[{"type":"reasoning","id":"reasoning_item_1","summary":[{"type":"summary_text","text":"Let me think about it"}],"status":"completed"},{"type":"message","id":"msg_test","role":"assistant","status":"completed","content":[{"type":"output_text","text":"The answer is 42","annotations":[]}]}],"usage":{"input_tokens":10,"output_tokens":10,"total_tokens":20,"input_tokens_details":{"cached_tokens":0},"output_tokens_details":{"reasoning_tokens":5}}}}
+
+data: [DONE]
+

@@ -1,0 +1,6 @@
+: 来源：grok-build 2bdd1d6 crates/codegen/xai-grok-test-support/src/tool_call_turn.rs truncated_reply_events(Responses, "partial reply", "grok-4.6")：没有终止事件，也没有 [DONE]
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_test","object":"response","created_at":1234567890,"model":"grok-4.6","status":"in_progress","output":[]}}
+
+data: {"type":"response.output_text.delta","sequence_number":1,"item_id":"item_test","output_index":0,"content_index":0,"delta":"partial reply"}
+

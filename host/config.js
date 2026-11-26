@@ -2,6 +2,10 @@
 // 这样宿主半部在运行时不依赖任何 DSH 包。配置里不放任何密钥；密钥只通过宿主凭据库的引用名取得。
 //
 // 运行期会变的设置（每供应商的自动切换、模型启停等）不在这里，在状态目录的 settings.json 里。
+import { DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, validateBaseUrl } from '../providers/grok/wire.js'
+
+// 真实发布过的 Grok CLI 版本号的样子（代理按真实版本放行，门槛会涨）。
+const GROK_VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,6}$/
 
 export const DEFAULTS = Object.freeze({
   /** 状态目录；空字符串表示用缺省位置 <DSH 家目录>/state/forge-subscription。 */
@@ -13,9 +17,13 @@ export const DEFAULTS = Object.freeze({
   /** 官方 runtime 给出的模型目录缓存多久。 */
   catalogTtlMs: 10 * 60_000,
   /** 官方 CLI 的命令名或绝对路径。 */
-  commands: Object.freeze({ agy: 'agy', claude: 'claude', codex: 'codex', kimi: 'kimi', grok: 'grok' }),
+  commands: Object.freeze({ agy: 'agy', claude: 'claude', codex: 'codex', kimi: 'kimi' }),
   /** Kimi 官方 CLI 登录的地区：mainland-cn（kimi.com）或 global（kimi.ai）。 */
   kimiRegion: 'mainland-cn',
+  /** Grok 请求里的 x-grok-client-version 与 User-Agent 版本。代理回 426 时，把它改成 426 里要求的版本。 */
+  grokClientVersion: DEFAULT_CLIENT_VERSION,
+  /** Grok 订阅接口的基地址（只认 https 的 grok.com / x.ai 主机；测试时可用本机回环地址）。 */
+  grokBaseUrl: DEFAULT_BASE_URL,
 })
 
 /**
@@ -39,6 +47,18 @@ export function normalizeConfig(input) {
     if (raw.kimiRegion !== 'mainland-cn' && raw.kimiRegion !== 'global') issues.push({ message: 'kimiRegion 必须是 mainland-cn 或 global', path: ['kimiRegion'] })
     else value.kimiRegion = raw.kimiRegion
   }
+  if (raw.grokClientVersion !== undefined) {
+    if (typeof raw.grokClientVersion !== 'string' || !GROK_VERSION.test(raw.grokClientVersion.trim())) issues.push({ message: 'grokClientVersion 必须是真实发布过的 Grok CLI 版本号，形如 1.0.92', path: ['grokClientVersion'] })
+    else value.grokClientVersion = raw.grokClientVersion.trim()
+  }
+  if (raw.grokBaseUrl !== undefined) {
+    try {
+      if (typeof raw.grokBaseUrl !== 'string') throw new TypeError('not a string')
+      value.grokBaseUrl = validateBaseUrl(raw.grokBaseUrl.trim())
+    } catch {
+      issues.push({ message: 'grokBaseUrl 只能是 https 的 grok.com / x.ai 主机（测试时可用 http://127.0.0.1 或 http://localhost）', path: ['grokBaseUrl'] })
+    }
+  }
   for (const key of /** @type {const} */ (['requestTimeoutMs', 'cliTimeoutMs', 'catalogTtlMs'])) {
     if (raw[key] === undefined) continue
     if (!Number.isInteger(raw[key]) || /** @type {number} */ (raw[key]) < 1000) issues.push({ message: key + ' 必须是不小于 1000 的整数（毫秒）', path: [key] })
@@ -48,7 +68,8 @@ export function normalizeConfig(input) {
     if (raw.commands === null || typeof raw.commands !== 'object') issues.push({ message: 'commands 必须是对象', path: ['commands'] })
     else {
       for (const [name, command] of Object.entries(/** @type {Record<string, unknown>} */ (raw.commands))) {
-        if (!(name in DEFAULTS.commands)) issues.push({ message: '不认识的命令名 ' + name, path: ['commands', name] })
+        if (name === 'grok') issues.push({ message: 'commands.grok 已不再使用：Grok 改由插件原生接入，不调用 grok 命令；请删掉这一项', path: ['commands', name] })
+        else if (!(name in DEFAULTS.commands)) issues.push({ message: '不认识的命令名 ' + name, path: ['commands', name] })
         else if (typeof command !== 'string' || command.trim() === '') issues.push({ message: 'commands.' + name + ' 必须是非空字符串', path: ['commands', name] })
         else value.commands[name] = command.trim()
       }

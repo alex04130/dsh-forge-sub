@@ -2,12 +2,19 @@
 //
 // 这里把四样东西接在一起：账号登记（store）、读数与新鲜度（core/freshness）、对外契约（core/inventory、core/models）、
 // 选号与冷却（core/selection）。所有外部依赖（凭据、fetch、官方 CLI、时钟）都由调用方注入，方便测试。
+//
+// 账号有两种存法（由供应商条目的 storage 决定）：
+//   dir     每个账号一个官方工具的配置目录（槽），登录状态由官方工具自己管理；
+//   secret  账号没有目录，槽只是一个生成的 id，登录结果整份写进 DSH 凭据库（引用名带插件前缀），账号登记里只有引用名。
+//           每次调用供应商（额度、目录），都交给它绑定到那一条的 accessor { read, write }。目前只有原生接入的 Grok 是这种。
+// 原生接入的模型路由要的东西（某家的账号表、某个账号的 accessor、只在这些账号里选号）由 native 给出，只在进程内用：
+// 不进 ctx.forgeSubscription，也不进任何路由。
 import { PROVIDERS, accountIdFor, canonicalProviderId, providerInfo } from '../core/ids.js'
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
 import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS } from '../core/inventory.js'
 import { buildModels, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
 import { createQuotaFreshness, ageOf } from '../core/freshness.js'
-import { createSelector, windowKey } from '../core/selection.js'
+import { FAILURE, createSelector, windowKey } from '../core/selection.js'
 import { groupAgyModels } from '../providers/runtime/agy-usage.js'
 import { DEFAULT_SLOT } from '../providers/runtime/index.js'
 import { readingKey, upsertDiscovered } from '../store/state.js'
@@ -43,8 +50,11 @@ const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
  *   logger?: { warn: (...args: unknown[]) => void },
  *   config: { requestTimeoutMs: number, cliTimeoutMs: number, catalogTtlMs: number },
  *   version?: string,
+ *   onAccountsChanged?: (provider: string) => void,
  * }} deps  accountsDir：面板登录时为每个新账号建目录的地方（各家官方工具把自己的登录状态存在里面）。
  *           spawnTerminal：宿主提供的伪终端（只有 Claude 的长期 token 登录要用）；没有就不提供那种登录方式。
+ *           onAccountsChanged：某家的账号（登录、移除、启停、置顶）或模型设置（启停、allowlist）变了之后调用
+ *           （插件入口据此通知 DSH 重新列原生路由的模型：那份目录取决于启用了哪些账号、哪些模型）。
  */
 export function createService(deps) {
   const now = typeof deps.now === 'function' ? deps.now : Date.now
@@ -80,6 +90,83 @@ export function createService(deps) {
   const allAccounts = () => state.accounts.get().accounts
   /** @param {string} provider @param {string} accountId */
   const findRecord = (provider, accountId) => allAccounts().find((account) => account.provider === provider && account.accountId === accountId)
+  /** 这家的账号凭据整份存在 DSH 凭据库里（没有目录）。 @param {string} provider */
+  const secretStorage = (provider) => runtimeProvider(provider)?.storage === 'secret'
+  /** storage 为 secret 的账号在凭据库里的引用名前缀：插件前缀 + 供应商。 @param {string} provider */
+  const secretPrefix = (provider) => ('FORGE_SUBSCRIPTION_' + provider + '_').toUpperCase().replace(/[^A-Z0-9_]/g, '_')
+  /** storage 为 secret 的账号在凭据库里的引用名：前缀 + 槽 id。 @param {string} provider @param {string} slot */
+  const secretRefFor = (provider, slot) => secretPrefix(provider) + slot.toUpperCase().replace(/[^A-Z0-9_]/g, '_')
+  /**
+   * 原生登录的账号：凭据在 DSH 凭据库里那一条（引用名带本插件的前缀）。只看供应商不够：
+   * 旧版经官方 CLI 登记的同一家账号（缺省槽、或带自己目录的槽）也是 runtime-slot，却没有这样的一条。
+   * @param {import('../store/state.js').AccountRecord} record
+   */
+  const isSecretRecord = (record) => record.source.kind === 'runtime-slot' && secretStorage(record.provider)
+    && typeof record.source.tokenRef === 'string' && record.source.tokenRef.startsWith(secretPrefix(record.provider))
+  /** @param {string} provider */
+  const notifyAccounts = (provider) => { try { deps.onAccountsChanged?.(provider) } catch (error) { warn('forge-subscription: 通知账号变化失败', error) } }
+  /** 每个 secret 引用名的「代」：重新登录写进新凭据、账号被移除、登录没成撤掉凭据时加一。旧一代的读写口从此不能写。 @type {Map<string, number>} */
+  const generations = new Map()
+  /** @param {string} ref */
+  const nextGeneration = (ref) => { generations.set(ref, (generations.get(ref) ?? 0) + 1) }
+  /**
+   * 本进程交给凭据库、还没落盘的 secret 写入（引用名 → 值，null 是删除）。凭据库落盘之前 resolve 还给旧值；
+   * 读写口以这里为准，令牌管理「写之前重读」才看得到刚写进去的新登录或刚发出的删除。
+   * @type {Map<string, { value: string | null }>}
+   */
+  const unsettled = new Map()
+  /**
+   * 写一条 secret（null 是删除）；落盘之前本进程的读都看到它。调用与凭据库的 set / unset 之间没有 await，排队顺序不变。
+   * @param {any} credentials @param {string} ref @param {string | null} value
+   */
+  async function storeSecret(credentials, ref, value) {
+    const entry = { value }
+    unsettled.set(ref, entry)
+    try {
+      if (value === null) await credentials?.unset?.(ref)
+      else await credentials.set(ref, value)
+    } finally {
+      if (unsettled.get(ref) === entry) unsettled.delete(ref)
+    }
+  }
+
+  /**
+   * 绑定到一个 secret 账号那一条凭据的读写口。每次读写都经 DSH 凭据库按引用名现取，这里不留任何值。
+   * 凭据服务不在时读会抛错（不是「没有凭据」）：令牌管理据此只当作暂时失败，不会要求重新登录。
+   * 写之前确认这一条还归这个账号、而且还是拿到读写口时的那一代：刷新写回与移除、重新登录撞在一起时，
+   * 不把已删的凭据写回来，也不拿旧的一串盖掉新登录的。确认与 set 之间没有 await，而凭据库按调用先后排队落盘，
+   * 所以确认之后才开始的移除，它的 unset 排在这次写之后。拒绝时带 CREDENTIAL_SUPERSEDED（tokens.js 认这个码）。
+   * 读先看本进程还没落盘的写入：新一代的读写口在新登录落盘之前就去重读，读到的也是新登录，不会把旧的一串当成存储里的。
+   * 只管得住本进程；另一个进程同时刷新同一个账号，要靠凭据库自己的读改写（见 README「Grok 原生接入」）。
+   * @param {import('../store/state.js').AccountRecord} record
+   * @returns {{ read(): Promise<string | undefined>, write(value: string): Promise<void> } | undefined}
+   */
+  function accessorFor(record) {
+    if (!isSecretRecord(record) || record.source.kind !== 'runtime-slot' || typeof record.source.tokenRef !== 'string') return undefined
+    const ref = record.source.tokenRef
+    const generation = generations.get(ref) ?? 0
+    const { provider, accountId } = record
+    return Object.freeze({
+      async read() {
+        const credentials = deps.credentials()
+        if (credentials === undefined) throw new Error('DSH 的凭据服务不可用')
+        const value = unsettled.has(ref) ? undefined : (await credentials.resolve(ref))?.value
+        // resolve 期间本进程可能刚发出一次写：以它为准。
+        const latest = unsettled.get(ref)
+        const result = latest === undefined ? value : latest.value
+        return typeof result === 'string' && result !== '' ? result : undefined
+      },
+      async write(/** @type {string} */ value) {
+        const credentials = deps.credentials()
+        if (typeof credentials?.set !== 'function') throw new Error('这个 DSH 的凭据库不能写')
+        const current = findRecord(provider, accountId)
+        if (current === undefined || current.source.kind !== 'runtime-slot' || current.source.tokenRef !== ref || (generations.get(ref) ?? 0) !== generation) {
+          throw Object.assign(new Error('这一条凭据已经不归这个账号了（账号被移除或重新登录过）'), { code: 'CREDENTIAL_SUPERSEDED' })
+        }
+        await storeSecret(credentials, ref, value)
+      },
+    })
+  }
 
   /**
    * 这家（给了 accountId 就是这个账号）能不能按需现查额度。
@@ -180,9 +267,9 @@ export function createService(deps) {
         const at = now()
         await state.accounts.update((file) => found.reduce((next, entry) => upsertDiscovered(next, entry, at), file))
         const seen = new Set(found.map((entry) => readingKey(entry.provider, entry.accountId)))
-        // 面板登录加的账号（非缺省槽）不靠发现判断在不在：登记了就算在，登录没登录由现查结果说话。
+        // 面板登录加的账号（非缺省槽）与原生登录的账号不靠发现判断在不在：登记了就算在，登录没登录由现查结果说话。
         for (const account of allAccounts()) {
-          if (account.source.kind === 'runtime-slot' && account.source.slot !== DEFAULT_SLOT) seen.add(readingKey(account.provider, account.accountId))
+          if (account.source.kind === 'runtime-slot' && (account.source.slot !== DEFAULT_SLOT || isSecretRecord(account))) seen.add(readingKey(account.provider, account.accountId))
         }
         present = seen
       } finally {
@@ -217,15 +304,22 @@ export function createService(deps) {
         }
         result = await keyed.quota({ apiKey, fetch: deps.fetch, timeoutMs: deps.config.requestTimeoutMs })
       } else if (typeof runtime?.quota === 'function' && record.source.kind === 'runtime-slot') {
-        /** @type {{ oauthToken?: string }} */
+        /** @type {{ oauthToken?: string, accessor?: ReturnType<typeof accessorFor>, accountKey?: string }} */
         const secrets = {}
-        if (typeof record.source.tokenRef === 'string') {
+        if (secretStorage(target.provider)) {
+          // 凭据在 DSH 凭据库里：交给供应商一个读写口，它自己读、刷新后自己写回；值不经过这里。
+          const accessor = accessorFor(record)
+          if (accessor === undefined) throw Object.assign(new Error('这个账号没有保存的登录凭据，需要重新登录'), { code: ERROR_CODES.QUOTA_AUTH_REQUIRED })
+          secrets.accessor = accessor
+          secrets.accountKey = record.accountId
+        } else if (typeof record.source.tokenRef === 'string') {
           // 用长期 token 登录的账号：token 只从凭据库现取，交给官方二进制，别处不留。
           const token = (await deps.credentials()?.resolve(record.source.tokenRef))?.value
           if (typeof token !== 'string' || token === '') throw Object.assign(new Error('凭据库里找不到这个账号的长期 token'), { code: ERROR_CODES.QUOTA_AUTH_REQUIRED })
           secrets.oauthToken = token
         }
-        result = await runtime.quota(record.source.slot, { timeoutMs: deps.config.cliTimeoutMs, ...secrets })
+        // secret 型是 HTTP 读数，用 HTTP 的超时；其余是起官方 CLI，用 CLI 的超时。
+        result = await runtime.quota(record.source.slot, { timeoutMs: secretStorage(target.provider) ? deps.config.requestTimeoutMs : deps.config.cliTimeoutMs, ...secrets })
         if (target.provider === 'agy' && Array.isArray(result.groups)) agyGroups = result.groups
         // 有的官方 runtime 一次读取就顺带给出模型目录（Claude）：直接记进目录缓存，省一次子进程。
         if (Array.isArray(/** @type {any} */ (result).models)) catalogs.set(target.provider, { at: now(), models: /** @type {any} */ (result).models })
@@ -313,8 +407,11 @@ export function createService(deps) {
   function loginMethods(provider, record) {
     const runtime = runtimeProvider(provider)
     if (runtime?.login === undefined || loginReady.get(provider) === false) return []
-    const terminal = typeof deps.spawnTerminal?.() === 'function' && typeof deps.credentials()?.set === 'function'
-    const isToken = record !== undefined && record.source.kind === 'runtime-slot' && typeof record.source.tokenRef === 'string'
+    const writable = typeof deps.credentials()?.set === 'function'
+    // secret 型的登录结果只能存进凭据库：凭据库不能写就没法登录。
+    if (runtime.storage === 'secret' && !writable) return []
+    const terminal = typeof deps.spawnTerminal?.() === 'function' && writable
+    const isToken = runtime.storage !== 'secret' && record !== undefined && record.source.kind === 'runtime-slot' && typeof record.source.tokenRef === 'string'
     return runtime.login.methods
       .filter((method) => method.needs !== 'terminal' || terminal)
       .filter((method) => record === undefined || (method.needs === 'terminal') === isToken)
@@ -387,16 +484,18 @@ export function createService(deps) {
     return { models }
   }
 
-  /** runtime 型的目录来自官方 runtime 自己。结果带时间缓存；失败不拿旧目录顶替。 */
+  /** runtime 型的目录来自官方 runtime 自己（secret 型来自供应商自己的接口）。结果带时间缓存；失败不拿旧目录顶替。 */
   async function runtimeCatalog(provider) {
     const runtime = runtimeProvider(provider)
     if (typeof runtime?.models !== 'function') return { error: '官方 runtime 尚未接入，暂时读不到模型目录' }
     const cached = catalogs.get(provider)
     if (cached !== undefined && now() - cached.at <= deps.config.catalogTtlMs && cached.models !== undefined) return { models: cached.models }
-    const account = allAccounts().find((entry) => entry.provider === provider && entry.enabled && entry.source.kind === 'runtime-slot')
-    if (account === undefined || account.source.kind !== 'runtime-slot') return { error: '没有找到已登录的官方 runtime' }
+    const secret = secretStorage(provider)
+    const account = allAccounts().find((entry) => entry.provider === provider && entry.enabled && entry.source.kind === 'runtime-slot' && (!secret || accessorFor(entry) !== undefined))
+    if (account === undefined || account.source.kind !== 'runtime-slot') return { error: secret ? '还没有登录的账号' : '没有找到已登录的官方 runtime' }
     try {
-      const models = await runtime.models(account.source.slot, { timeoutMs: deps.config.cliTimeoutMs })
+      const extras = secret ? { accessor: accessorFor(account), accountKey: account.accountId } : {}
+      const models = await runtime.models(account.source.slot, { timeoutMs: secret ? deps.config.requestTimeoutMs : deps.config.cliTimeoutMs, ...extras })
       catalogs.set(provider, { at: now(), models })
       return { models }
     } catch (/** @type {any} */ error) {
@@ -452,7 +551,9 @@ export function createService(deps) {
     /** @type {Record<string, { catalog?: any[] | null, catalogError?: string | null, local?: any[] }>} */
     const sources = {}
     for (const info of PROVIDERS) {
-      const result = info.kind === 'key' ? await hostCatalog(info.id) : await runtimeCatalog(info.id)
+      // secret 型（原生接入）的目录来自它自己的接口；没有这种账号时，key 型照旧看 DSH 的路由。
+      const native = secretStorage(info.id) && allAccounts().some((account) => account.provider === info.id && isSecretRecord(account))
+      const result = info.kind === 'key' && !native ? await hostCatalog(info.id) : await runtimeCatalog(info.id)
       sources[info.id] = {
         catalog: 'models' in result && result.models !== undefined ? result.models : null,
         catalogError: 'error' in result ? result.error : null,
@@ -537,7 +638,8 @@ export function createService(deps) {
 
   /**
    * 发起一次登录：调起这家官方工具自己的登录流程，把链接、设备码交给面板，把面板贴回的代码交给官方工具。
-   * 带 accountId 是给已有账号重新登录；不带是新增一个账号（为它建一个专用目录）。
+   * 带 accountId 是给已有账号重新登录；不带是新增一个账号（为它建一个专用目录；secret 型不建目录，只生成一个 id）。
+   * secret 型登录成功后，登录结果（凭据包）写进 DSH 凭据库，账号登记里只记引用名；重新登录覆盖同一个引用名。
    * @param {{ provider?: unknown, method?: unknown, accountId?: unknown, label?: unknown }} body
    */
   async function loginStart(body) {
@@ -553,14 +655,23 @@ export function createService(deps) {
     const method = body?.method === undefined || body.method === null ? methods[0].id : String(body.method)
     if (!methods.some((entry) => entry.id === method)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这里不能用这种登录方式：' + method, { methods: methods.map((entry) => entry.id) })
 
-    // 新账号：先建它的专用目录；登录没成就删掉。
+    const secret = runtime.storage === 'secret'
+    // 旧版经官方 CLI 登记的这家账号（没有本插件的那一条凭据）：重新登录等于换成一个新的原生账号，成功后旧的那条随之拿掉。
+    const legacy = secret && existing !== undefined && !isSecretRecord(existing)
+    /** 这次登录会登记一个新账号（登录没成就不留下它）。 */
+    const fresh = existing === undefined || legacy
+    // 新账号：先建它的专用目录；登录没成就删掉。secret 型没有目录，槽只是一个生成的 id。
     /** @type {string | null} */
     let created = null
+    /** 这次登录新写进凭据库、登录没成时要撤掉的引用名。 @type {string | null} */
+    let storedRef = null
     let registered = false
     /** @type {string} */
     let slot
-    if (existing !== undefined && existing.source.kind === 'runtime-slot') {
+    if (existing !== undefined && existing.source.kind === 'runtime-slot' && !legacy) {
       slot = existing.source.slot
+    } else if (secret) {
+      slot = randomBytes(6).toString('hex')
     } else {
       slot = join(accountsDir, provider, randomBytes(4).toString('hex'))
       await mkdir(slot, { recursive: true, mode: 0o700 })
@@ -578,18 +689,24 @@ export function createService(deps) {
       start: (update) => /** @type {NonNullable<typeof runtime.login>} */ (runtime.login).start(slot, method, update, { spawnTerminal: deps.spawnTerminal?.() }),
       complete: async (result) => {
         /** @type {string | undefined} */
-        let tokenRef = existing?.source.kind === 'runtime-slot' ? existing.source.tokenRef : undefined
-        if (method === 'token') {
-          if (typeof result.secret !== 'string' || result.secret === '') throw new Error('官方工具没有给出 token')
+        let tokenRef = existing?.source.kind === 'runtime-slot' && !legacy ? existing.source.tokenRef : undefined
+        if (secret || method === 'token') {
+          if (typeof result.secret !== 'string' || result.secret === '') throw new Error(secret ? '登录没有给出凭据' : '官方工具没有给出 token')
           const credentials = deps.credentials()
           if (typeof credentials?.set !== 'function') throw new Error('这个 DSH 的凭据库不能写')
-          tokenRef = tokenRef ?? 'FORGE_SUBSCRIPTION_CLAUDE_TOKEN_' + basename(slot).toUpperCase().replace(/[^A-Z0-9]/g, '_')
-          await credentials.set(tokenRef, result.secret)
+          const newRef = tokenRef === undefined
+          tokenRef = tokenRef ?? (secret ? secretRefFor(provider, slot) : 'FORGE_SUBSCRIPTION_CLAUDE_TOKEN_' + basename(slot).toUpperCase().replace(/[^A-Z0-9]/g, '_'))
+          // 换代与 set 之间不 await：还在跑的刷新拿着的旧读写口从此写不进来，不会用旧的一串盖掉这次登录。
+          if (secret) nextGeneration(tokenRef)
+          await storeSecret(credentials, tokenRef, result.secret)
+          if (newRef) storedRef = tokenRef
+          // 新凭据先写进去，再让供应商丢掉内存里这个账号的旧状态（未写回的旧令牌、目录缓存）。
+          if (secret) runtime.forget?.(accountId)
         }
         /** @type {import('../store/state.js').AccountSource} */
         const source = {
           kind: 'runtime-slot', slot, auth: method,
-          ...(slot === DEFAULT_SLOT ? {} : { managed: existing === undefined ? true : (existing.source.kind === 'runtime-slot' && existing.source.managed === true) }),
+          ...(slot === DEFAULT_SLOT ? {} : { managed: fresh ? true : (existing?.source.kind === 'runtime-slot' && existing.source.managed === true) }),
           ...(tokenRef === undefined ? {} : { tokenRef }),
         }
         const key = readingKey(provider, accountId)
@@ -600,19 +717,28 @@ export function createService(deps) {
         ))
         present.add(key)
         registered = true
+        // 重新登录过了：之前因为登录失效记下的冷却不再成立（额度、限流的冷却照旧）。
+        selector.clearCooldown({ provider, accountId, reasons: [FAILURE.AUTH, FAILURE.INVALID_CREDENTIAL, FAILURE.MISSING_CREDENTIAL] })
         // 向官方工具再确认一次：读这个账号。它说没登录，这次登录就不算成。别的读取失败不算登录失败（比如长期 token 读不了额度）。
         try {
           await fetchOne({ provider, accountId })
         } catch (/** @type {any} */ error) {
           if (error?.code === ERROR_CODES.QUOTA_AUTH_REQUIRED) {
-            if (existing === undefined) { await dropAccount(provider, accountId); registered = false }
-            throw new Error('官方工具仍然说没有登录：' + String(error.message ?? error))
+            if (fresh) { await dropAccount(provider, accountId); registered = false }
+            throw new Error((secret ? '这家仍然不认这次登录：' : '官方工具仍然说没有登录：') + String(error.message ?? error))
           }
         }
+        if (legacy && existing !== undefined) await retireLegacy(existing)
+        notifyAccounts(provider)
         return { accountId, inventory: snapshot() }
       },
       abandon: async () => {
         if (created !== null && !registered && insideAccountsDir(created)) await rm(created, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 })
+        if (storedRef !== null && !registered) {
+          if (secret) nextGeneration(storedRef)
+          await storeSecret(deps.credentials(), storedRef, null)
+          if (secret) runtime.forget?.(accountId)
+        }
       },
     })
     return { ok: true, login }
@@ -633,6 +759,36 @@ export function createService(deps) {
     })
     present.delete(key)
     selector.clearCooldown({ provider, accountId })
+  }
+
+  /**
+   * 拿掉一个账号，连同插件替它建的东西：专用目录、它在凭据库里的那一条（长期 token 或原生登录的凭据包）、供应商内存里的状态。
+   * 缺省登录与凭据库里的 key 不是插件建的：只从面板里拿掉并记住（发现逻辑不再加回来），不动官方工具的登录、不删 key。
+   * @param {import('../store/state.js').AccountRecord} record
+   */
+  async function discardAccount(record) {
+    const secretAccount = isSecretRecord(record)
+    const owned = record.source.kind === 'runtime-slot' && (record.source.managed === true || secretAccount)
+    // 先换代：此刻还在跑的刷新拿着的读写口从此写不进来，不会在 unset 之后把凭据写回去。
+    if (secretAccount && record.source.kind === 'runtime-slot' && typeof record.source.tokenRef === 'string') nextGeneration(record.source.tokenRef)
+    await dropAccount(record.provider, record.accountId, !owned)
+    if (record.source.kind !== 'runtime-slot' || !owned) return
+    if (typeof record.source.tokenRef === 'string') await storeSecret(deps.credentials(), record.source.tokenRef, null).catch((error) => warn('forge-subscription: 删除凭据库里的登录凭据失败', error))
+    if (secretAccount) {
+      try { runtimeProvider(record.provider)?.forget?.(record.accountId) } catch (error) { warn('forge-subscription: 清理账号的内存状态失败', error) }
+    } else if (insideAccountsDir(record.source.slot)) {
+      // 包括旧版为这家账号建的官方 CLI 目录（里面有它的登录状态）。
+      await rm(record.source.slot, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }).catch((error) => warn('forge-subscription: 删除账号目录失败', error))
+    }
+  }
+
+  /** 旧版登记的账号重新登录成了原生账号之后，拿掉旧的那条。 @param {import('../store/state.js').AccountRecord} record */
+  async function retireLegacy(record) {
+    try {
+      await discardAccount(record)
+    } catch (error) {
+      warn('forge-subscription: 拿掉旧版登记的账号失败', error)
+    }
   }
 
   /**
@@ -694,21 +850,26 @@ export function createService(deps) {
     if (action === 'relogin') return loginStart(body ?? {})
     const record = requireAccount(body ?? {})
     switch (action) {
+      // 启停与置顶会改变原生路由的目录（没有启用账号时它是空的；目录取自置顶的那个），所以都要通知。
       case 'pin':
         // 每家只有一个置顶：置顶这个，同时取消同家其它账号的置顶。
         await state.accounts.update((file) => ({
           ...file,
           accounts: file.accounts.map((account) => (account.provider !== record.provider ? account : { ...account, pinned: account.accountId === record.accountId })),
         }))
+        notifyAccounts(record.provider)
         break
       case 'unpin':
         await patchAccount(record, (account) => ({ ...account, pinned: false }))
+        notifyAccounts(record.provider)
         break
       case 'disable':
         await patchAccount(record, (account) => ({ ...account, enabled: false, pinned: false }))
+        notifyAccounts(record.provider)
         break
       case 'enable':
         await patchAccount(record, (account) => ({ ...account, enabled: true }))
+        notifyAccounts(record.provider)
         break
       case 'rename': {
         const label = typeof body.label === 'string' ? body.label.trim() : ''
@@ -719,17 +880,10 @@ export function createService(deps) {
         await patchAccount(record, (account) => ({ ...account, ...(label === '' ? {} : { label }), ...(multiplier === undefined ? {} : { multiplier }) }))
         break
       }
-      case 'remove': {
-        // 缺省登录与凭据库里的 key：只从面板里拿掉并记住，不动官方工具的登录、不删 key。
-        // 面板加的账号：连同它的专用目录、它的长期 token 一起删掉。
-        const managed = record.source.kind === 'runtime-slot' && record.source.managed === true
-        await dropAccount(record.provider, record.accountId, !managed)
-        if (record.source.kind === 'runtime-slot' && managed) {
-          if (typeof record.source.tokenRef === 'string') await deps.credentials()?.unset?.(record.source.tokenRef).catch((error) => warn('forge-subscription: 删除长期 token 失败', error))
-          if (insideAccountsDir(record.source.slot)) await rm(record.source.slot, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }).catch((error) => warn('forge-subscription: 删除账号目录失败', error))
-        }
+      case 'remove':
+        await discardAccount(record)
+        notifyAccounts(record.provider)
         break
-      }
       default:
         break
     }
@@ -752,6 +906,8 @@ export function createService(deps) {
       const next = setModelEnabled(file.disabledModels, provider, model, enabled)
       return JSON.stringify(next) === JSON.stringify(file.disabledModels) ? file : { ...file, disabledModels: next }
     })
+    // 原生路由只列启用的模型：让 DSH 重新列一次。
+    notifyAccounts(provider)
     return { ok: true, provider, model, enabled, models: await models() }
   }
 
@@ -762,6 +918,8 @@ export function createService(deps) {
       ...(body?.limits === undefined ? {} : { limits: normalizeLimits(body.limits) }),
       ...(body?.allowlist === undefined ? {} : { allowlist: normalizeAllowlist(body.allowlist) }),
     }))
+    // allowlist 决定原生路由能列哪些模型。
+    if (body?.allowlist !== undefined) for (const provider of Object.keys(deps.runtimeProviders)) if (secretStorage(provider)) notifyAccounts(provider)
     return { ok: true, limits: effectiveLimits(), allowlist: state.settings.get().allowlist }
   }
 
@@ -807,6 +965,75 @@ export function createService(deps) {
     })
   }
 
+  /**
+   * 原生接入的模型路由用的选号：候选只有这家 secret 型的账号（同一家的 API key 账号走不了这条路由）。
+   * 不做发现：这些账号只来自面板登录，登记表就在内存里；每一步只有内存里的查找。
+   * @param {{ provider?: unknown, model?: unknown, sessionId?: unknown }} request
+   */
+  function acquireNative(request) {
+    const provider = requireProvider(request?.provider)
+    if (typeof request?.model !== 'string' || request.model === '') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'model 必填')
+    if (!isModelEnabled(provider, request.model)) throw new ServiceError(ERROR_CODES.UNKNOWN_MODEL, '这个模型已被停用：' + request.model)
+    const native = new Set(allAccounts().filter((account) => account.provider === provider && isSecretRecord(account)).map((account) => account.accountId))
+    return selector.begin({
+      provider,
+      model: request.model,
+      ...(typeof request.sessionId === 'string' ? { sessionId: request.sessionId } : {}),
+      candidates: candidatesFor(provider).filter((candidate) => native.has(candidate.accountId)),
+      allowlist: state.settings.get().allowlist,
+      limits: effectiveLimits(),
+    })
+  }
+
+  /**
+   * 模型请求发现这个账号的登录已经失效：记进读数的 lastError，面板据此显示「需要重新登录」。
+   * @param {string} provider @param {string} accountId @param {string} message 不含任何令牌
+   */
+  async function reportAuthLost(provider, accountId, message) {
+    if (findRecord(provider, accountId) === undefined) return
+    const key = readingKey(provider, accountId)
+    const at = now()
+    await state.readings.update((file) => {
+      const previous = file.readings[key] ?? { fetchedAt: null, windows: [] }
+      return { ...file, readings: { ...file.readings, [key]: { ...previous, lastError: { code: ERROR_CODES.QUOTA_AUTH_REQUIRED, message: String(message).slice(0, 500), at } } } }
+    })
+  }
+
+  /** 只在进程内给原生接入的模型路由用的方法（不进 ctx.forgeSubscription，不进任何路由）。 */
+  const native = Object.freeze({
+    /** 这家 secret 型的账号（不含任何凭据）。 @param {string} provider */
+    accounts: (provider) => allAccounts()
+      .filter((account) => account.provider === provider && isSecretRecord(account))
+      .map((account) => ({ accountId: account.accountId, label: account.label, enabled: account.enabled, pinned: account.pinned })),
+    /** @param {string} provider @param {string} accountId */
+    accessor: (provider, accountId) => {
+      const record = findRecord(provider, accountId)
+      return record === undefined ? undefined : accessorFor(record)
+    },
+    /**
+     * 这些模型里，选号此刻不会一口拒绝的那些：没在插件里停用，allowlist 也放行了至少一个启用的这家原生账号。
+     * @param {string} provider @param {string[]} models
+     */
+    usableModels: (provider, models) => {
+      const enabled = new Set(allAccounts().filter((account) => account.provider === provider && account.enabled && isSecretRecord(account)).map((account) => account.accountId))
+      const allowlist = state.settings.get().allowlist
+      return models.filter((model) => isModelEnabled(provider, model) && (!Array.isArray(allowlist?.[model]) || allowlist[model].some((accountId) => enabled.has(accountId))))
+    },
+    acquire: acquireNative,
+    /** @param {string} bindingId @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error */
+    failBeforeOutput: (bindingId, error) => selector.onFailureBeforeOutput(bindingId, error),
+    /** @param {string} bindingId @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error */
+    failAfterOutput: (bindingId, error) => selector.onFailureAfterOutput(bindingId, error),
+    /** @param {string} bindingId */
+    commit: (bindingId) => selector.commit(bindingId),
+    /** @param {string} bindingId */
+    release: (bindingId) => selector.release(bindingId),
+    cooldowns: () => selector.cooldowns(),
+    reportAuthLost,
+    /** 选号的内部表有多大（只给测试与诊断：绑定数、会话游标数）。 */
+    stats: () => selector.stats(),
+  })
+
   function describe() {
     return {
       name: '@forge/subscription',
@@ -817,7 +1044,8 @@ export function createService(deps) {
         id: info.id,
         name: info.name,
         kind: info.kind,
-        capabilities: (keyProvider(info.id) ?? runtimeProvider(info.id))?.capabilities ?? null,
+        // 原生接入的那一家以它自己的能力为准（同一家的 API key 查不了额度，不代表这家查不了）。
+        capabilities: (secretStorage(info.id) ? runtimeProvider(info.id) : keyProvider(info.id) ?? runtimeProvider(info.id))?.capabilities ?? null,
         autoSwitch: state.autoSwitch(info.id),
       })),
       accountActions: ACCOUNT_ACTIONS,
@@ -864,5 +1092,5 @@ export function createService(deps) {
     },
   })
 
-  return { api, close: () => { logins.close(); return state.flush() } }
+  return { api, native, close: () => { logins.close(); return state.flush() } }
 }

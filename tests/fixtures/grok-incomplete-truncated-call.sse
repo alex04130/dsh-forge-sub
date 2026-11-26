@@ -1,0 +1,16 @@
+: 自己写的：response.incomplete（max_output_tokens），第一个调用完整，第二个在流里开了头却没进终止输出（被截断）
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_cut","model":"grok-4.6","status":"in_progress","output":[]}}
+
+data: {"type":"response.output_item.added","sequence_number":1,"output_index":0,"item":{"type":"function_call","id":"fc_1","call_id":"call_1","name":"write_file","arguments":"","status":"in_progress"}}
+
+data: {"type":"response.function_call_arguments.delta","sequence_number":2,"item_id":"fc_1","output_index":0,"delta":"{\"path\":\"x\",\"body\":\"ok\"}"}
+
+data: {"type":"response.output_item.added","sequence_number":3,"output_index":1,"item":{"type":"function_call","id":"fc_2","call_id":"call_2","name":"write_file","arguments":"","status":"in_progress"}}
+
+data: {"type":"response.function_call_arguments.delta","sequence_number":4,"item_id":"fc_2","output_index":1,"delta":"{\"path\":\"y\",\"body\":\"trunc"}
+
+data: {"type":"response.incomplete","sequence_number":5,"response":{"id":"resp_cut","model":"grok-4.6","status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[{"type":"function_call","id":"fc_1","call_id":"call_1","name":"write_file","arguments":"{\"path\":\"x\",\"body\":\"ok\"}","status":"completed"}],"usage":{"input_tokens":50,"output_tokens":64,"total_tokens":114,"input_tokens_details":{"cached_tokens":0},"output_tokens_details":{"reasoning_tokens":0}}}}
+
+data: [DONE]
+

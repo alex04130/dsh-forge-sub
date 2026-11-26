@@ -25,6 +25,8 @@ export const FAILURE = Object.freeze({
 })
 
 const MINUTE = 60 * 1000
+/** 会话游标最多留这么多个（最近用过的）：游标只是排序提示，丢掉老会话的无妨，但不能随会话数无限增长、整份落盘。 */
+export const MAX_CURSORS = 500
 export const DEFAULT_QUOTA_COOLDOWN_MS = 5 * MINUTE
 /** 凭据类失败只冷却一小时：一次网络抖动被误判成 AUTH 时，不至于把这个号停掉一整天。 */
 export const AUTH_COOLDOWN_MS = 60 * MINUTE
@@ -206,6 +208,7 @@ export function cooldownBlocks(entry, provider, accountId, model, now) {
  *   cooldowns?: CooldownEntry[],
  *   cursors?: Record<string, string>,
  *   maxCooldownMs?: number,
+ *   maxCursors?: number,
  *   onChange?: (state: { cooldowns: CooldownEntry[], cursors: Record<string, string> }) => void,
  * }} [options]
  */
@@ -213,10 +216,11 @@ export function createSelector(options = {}) {
   const now = typeof options.now === 'function' ? options.now : Date.now
   const autoSwitch = typeof options.autoSwitch === 'function' ? options.autoSwitch : () => true
   const maxCooldownMs = Number.isFinite(options.maxCooldownMs) ? Number(options.maxCooldownMs) : DEFAULT_MAX_COOLDOWN_MS
+  const maxCursors = Number.isSafeInteger(options.maxCursors) && Number(options.maxCursors) > 0 ? Number(options.maxCursors) : MAX_CURSORS
   /** @type {CooldownEntry[]} */
   let cooldowns = Array.isArray(options.cooldowns) ? options.cooldowns.map((entry) => ({ ...entry })) : []
-  /** 会话 → 上次成功用的 provider/accountId/model。 @type {Map<string, string>} */
-  const cursors = new Map(Object.entries(options.cursors ?? {}))
+  /** 会话 → 上次成功用的 provider/accountId/model。按最近使用排序（Map 保持插入顺序，最旧的在前）。 @type {Map<string, string>} */
+  const cursors = new Map(Object.entries(options.cursors ?? {}).slice(-maxCursors))
   /** @type {Map<string, any>} */
   const bindings = new Map()
   let seq = 0
@@ -349,8 +353,17 @@ export function createSelector(options = {}) {
       if (bindingRecord.committed) return
       bindingRecord.committed = true
       if (bindingRecord.sessionId !== undefined) {
-        cursors.set(bindingRecord.sessionId, stickyKey(bindingRecord.provider, bindingRecord.current, bindingRecord.model))
-        changed()
+        const cursor = stickyKey(bindingRecord.provider, bindingRecord.current, bindingRecord.model)
+        const unchanged = cursors.get(bindingRecord.sessionId) === cursor
+        // 挪到最近的一端；超出上限就丢掉最久没用的。
+        cursors.delete(bindingRecord.sessionId)
+        cursors.set(bindingRecord.sessionId, cursor)
+        for (const oldest of cursors.keys()) {
+          if (cursors.size <= maxCursors) break
+          cursors.delete(oldest)
+        }
+        // 游标没变就不交给 onChange：模型桥每一步都会 commit，不能每一步都落一次盘。
+        if (!unchanged) changed()
       }
     },
 
@@ -377,14 +390,15 @@ export function createSelector(options = {}) {
     },
 
     /**
-     * 手动清除冷却。model 省略时清掉该账号的全部冷却。
-     * @param {{ provider: string, accountId: string, model?: string | null }} target
+     * 手动清除冷却。model 省略时清掉该账号的全部冷却；给了 reasons 就只清这些原因的（重新登录只该清掉凭据类的冷却）。
+     * @param {{ provider: string, accountId: string, model?: string | null, reasons?: string[] }} target
      * @returns {number} 清掉的条数
      */
     clearCooldown(target) {
       const before = cooldowns.length
       cooldowns = cooldowns.filter((entry) => !(entry.provider === target.provider && entry.accountId === target.accountId
-        && (target.model === undefined || target.model === null || entry.model === target.model)))
+        && (target.model === undefined || target.model === null || entry.model === target.model)
+        && (target.reasons === undefined || target.reasons.includes(entry.reason))))
       const removed = before - cooldowns.length
       if (removed > 0) changed()
       return removed
@@ -393,6 +407,11 @@ export function createSelector(options = {}) {
     /** @param {string} sessionId */
     cursorOf(sessionId) {
       return cursors.get(sessionId) ?? null
+    },
+
+    /** 内部表的大小（给测试与诊断：这几张表都不该随请求数增长）。 */
+    stats() {
+      return { bindings: bindings.size, cursors: cursors.size, cooldowns: cooldowns.length }
     },
   }
 }

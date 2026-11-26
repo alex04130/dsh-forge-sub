@@ -1,0 +1,6 @@
+: 来源：grok-build 2bdd1d6 crates/codegen/xai-grok-test-support/src/tool_call_turn.rs stream_error_events(Responses, StreamError { position: Midway, message: "upstream exploded" })
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_test","object":"response","created_at":1234567890,"model":"grok-4.6","status":"in_progress","output":[]}}
+
+data: {"type":"error","code":null,"message":"upstream exploded","param":null,"sequence_number":1}
+

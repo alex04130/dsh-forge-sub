@@ -177,6 +177,35 @@ test('会话游标跨请求生效，且状态变化会交给 onChange 落盘', (
   assert.equal(restored.begin({ provider: 'chatgpt', model: 'm', sessionId: 's1', candidates }).accountId, 'b')
 })
 
+test('会话游标有上限：只留最近用过的那些，最久没用的先丢；游标没变不落盘；从更大的旧文件重建也只留上限内最新的', () => {
+  const saved = []
+  const selector = createSelector({ now: () => 1000, maxCursors: 3, onChange: (state) => saved.push(state) })
+  const candidates = [acct('a', 10)]
+  const turn = (sessionId) => {
+    const binding = selector.begin({ provider: 'grok', model: 'm', sessionId, candidates })
+    selector.commit(binding.bindingId)
+    selector.release(binding.bindingId)
+  }
+  for (const id of ['s1', 's2', 's3']) turn(id)
+  assert.equal(saved.length, 3)
+  // 同一会话再来一步：游标没变，不落盘，但它成了最近用过的
+  turn('s1')
+  assert.equal(saved.length, 3)
+  turn('s4')
+  assert.deepEqual(Object.keys(saved.at(-1).cursors), ['s3', 's1', 's4'])
+  assert.equal(selector.cursorOf('s2'), null)
+  // 几千个会话之后：表的大小不变，绑定也都放掉了
+  for (let i = 0; i < 5000; i++) turn('many-' + i)
+  assert.deepEqual(selector.stats(), { bindings: 0, cursors: 3, cooldowns: 0 })
+  assert.deepEqual(Object.keys(saved.at(-1).cursors), ['many-4997', 'many-4998', 'many-4999'])
+  const restored = createSelector({ maxCursors: 2, cursors: { old: 'grok/a/m', mid: 'grok/a/m', recent: 'grok/a/m' } })
+  assert.deepEqual([restored.cursorOf('old'), restored.cursorOf('mid'), restored.cursorOf('recent')], [null, 'grok/a/m', 'grok/a/m'])
+  // 缺省上限是 500
+  const defaults = createSelector({ now: () => 1000 })
+  for (let i = 0; i < 600; i++) { const binding = defaults.begin({ provider: 'grok', model: 'm', sessionId: 'x' + i, candidates }); defaults.commit(binding.bindingId); defaults.release(binding.bindingId) }
+  assert.equal(defaults.stats().cursors, 500)
+})
+
 test('手动清除冷却', () => {
   const selector = createSelector({ now: () => 1000 })
   selector.reportFailure({ provider: 'claude', accountId: 'a', model: 'opus' }, { code: 'QUOTA' })
@@ -186,4 +215,13 @@ test('手动清除冷却', () => {
   assert.equal(selector.clearCooldown({ provider: 'claude', accountId: 'a' }), 1)
   assert.equal(selector.cooldowns().length, 0)
   assert.equal(selector.reportFailure({ provider: 'claude', accountId: 'a', model: 'opus' }, { code: 'ABORTED' }), null)
+})
+
+test('按原因清除冷却：重新登录只清凭据类的，别的冷却照旧', () => {
+  const selector = createSelector({ now: () => 1000 })
+  selector.reportFailure({ provider: 'grok', accountId: 'a', model: 'm' }, { code: 'AUTH' })
+  selector.reportFailure({ provider: 'grok', accountId: 'a', model: 'm' }, { code: 'SERVER' })
+  assert.equal(selector.cooldowns().length, 2)
+  assert.equal(selector.clearCooldown({ provider: 'grok', accountId: 'a', reasons: ['AUTH', 'INVALID_CREDENTIAL', 'MISSING_CREDENTIAL'] }), 1)
+  assert.deepEqual(selector.cooldowns().map((entry) => entry.reason), ['SERVER'])
 })
