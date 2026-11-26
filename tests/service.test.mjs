@@ -95,8 +95,9 @@ test('首次盘点：七家都在；能发现的账号出现但还没读数；�
   assert.equal(byId(first, 'deepseek').accounts[0].state, 'unknown')
   assert.equal(byId(first, 'deepseek').accounts[0].label, 'DEEPSEEK_API_KEY')
   assert.equal(byId(first, 'opencode').state, 'unknown')
-  assert.match(byId(first, 'opencode').reason, /OPENCODE_API_KEY/)
-  assert.equal(byId(first, 'chatgpt').reason, '没有找到已登录的官方 runtime')
+  // 还没有账号不是故障：只说现状，不罗列凭据引用名。
+  assert.equal(byId(first, 'opencode').reason, '还没有账号')
+  assert.equal(byId(first, 'chatgpt').reason, '还没有登录')
   // claude 有账号，但这一阶段读不到额度：如实说明原因，不是 blocked。
   const claude = byId(first, 'claude').accounts[0]
   assert.equal(claude.state, 'unknown')

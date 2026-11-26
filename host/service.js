@@ -336,12 +336,13 @@ export function createService(deps) {
   /** @param {string} provider */
   function emptyReason(provider) {
     const keyed = keyProvider(provider)
+    // 「还没有账号」不是故障：只说现状，不罗列内部的凭据引用名。
     if (keyed !== undefined) {
-      return deps.credentials() === undefined
-        ? 'DSH 的凭据服务不可用'
-        : '凭据库里没有配置 ' + keyed.credentialRefs.join(' / ')
+      if (deps.credentials() === undefined) return 'DSH 的凭据服务不可用'
+      if (typeof deps.credentials()?.set === 'function' || runtimeProvider(provider)?.login !== undefined) return '还没有账号'
+      return '凭据库里没有配置 ' + (keyed.addableRefs ?? keyed.credentialRefs)[0]
     }
-    return '没有找到已登录的官方 runtime'
+    return loginReady.get(provider) === false ? '这台机器上没有装这家的官方 CLI' : '还没有登录'
   }
 
   function buildSources() {
