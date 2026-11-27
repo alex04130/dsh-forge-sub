@@ -5,6 +5,8 @@
 //       任何未结束的状态都可以 → cancelled | expired。结束后保留一段时间供面板读取结果，然后丢弃。
 //       贴回的回调地址没被官方进程收下时，回到 pending 并带一句原因（可以再贴）。
 // 贴回的代码与回调地址都只经过这里交给驱动：不存进会话、不进视图、不进错误信息。
+// 回调地址交给驱动的 relay：官方工具的驱动转交给它在本机监听的端口；插件原生的驱动（chatgpt 的 codex-browser）自己校验、换令牌。
+// 会话另带两样给面板看的：hint（等待这种登录时的一句说明，由登录方式声明）、pool（这次登录的账号进哪个池）。
 import { randomBytes } from 'node:crypto'
 import { ERROR_CODES, ServiceError } from '../core/errors.js'
 import { cleanCode } from '../providers/runtime/login.js'
@@ -22,6 +24,7 @@ const ENDED = new Set(['authorized', 'failed', 'cancelled', 'expired'])
  *   id: string, provider: string, method: string, accountId: string | null, key: string,
  *   state: 'starting' | 'pending' | 'verifying' | 'authorized' | 'failed' | 'cancelled' | 'expired',
  *   url: string | null, userCode: string | null, needsCode: boolean, acceptsCallback: boolean, message: string | null,
+ *   hint: string | null, pool: string | null,
  *   expiresAt: number, endedAt: number | null, inventory: unknown,
  *   driver: LoginDriver | null, timer: ReturnType<typeof setTimeout> | null,
  * }} LoginSession
@@ -63,6 +66,8 @@ export function createLoginManager(options = {}) {
     needsCode: session.needsCode && !ENDED.has(session.state),
     acceptsCallback: session.acceptsCallback && !ENDED.has(session.state),
     message: session.message,
+    ...(session.hint === null ? {} : { hint: session.hint }),
+    ...(session.pool === null ? {} : { pool: session.pool }),
     expiresAt: new Date(session.expiresAt).toISOString(),
     inventory: session.state === 'authorized' ? session.inventory : null,
   })
@@ -87,12 +92,13 @@ export function createLoginManager(options = {}) {
   /**
    * 发起一次登录。同一个 key（同一个账号，或同一家的「新增」）同时只有一次在进行：先取消上一次。
    * @param {{
-   *   provider: string, method: string, accountId: string | null, key: string,
+   *   provider: string, method: string, accountId: string | null, key: string, hint?: string, pool?: string,
    *   start: (update: (patch: LoginPatch) => void) => LoginDriver | Promise<LoginDriver>,
    *   complete: (result: Extract<LoginResult, { ok: true }>) => Promise<{ accountId: string, inventory: unknown }>,
    *   abandon?: () => Promise<void> | void,
    * }} spec complete：官方工具说成功之后的收尾（登记账号、存 token、读一次额度确认）；它抛错就算登录失败。
    *              abandon：没成功时的清理（比如删掉为新账号建的空目录）。
+   *              hint：等待时给用户看的一句说明；pool：这次登录的账号进哪个池（都只是带给面板看）。
    */
   function start(spec) {
     sweep()
@@ -102,6 +108,8 @@ export function createLoginManager(options = {}) {
       id: 'lg_' + randomBytes(6).toString('hex'),
       provider: spec.provider, method: spec.method, accountId: spec.accountId, key: spec.key,
       state: 'starting', url: null, userCode: null, needsCode: false, acceptsCallback: false, message: null,
+      hint: typeof spec.hint === 'string' && spec.hint !== '' ? spec.hint : null,
+      pool: typeof spec.pool === 'string' && spec.pool !== '' ? spec.pool : null,
       expiresAt: now() + ttlMs, endedAt: null, inventory: null, driver: null, timer: null,
     }
     sessions.set(session.id, session)
@@ -171,8 +179,9 @@ export function createLoginManager(options = {}) {
   }
 
   /**
-   * 贴回浏览器最后停在的本机回调地址（浏览器方式、回调落在 DSH 这台机器的回环端口上时）。
-   * 驱动校验它对不对得上这次登录的回调地址，对得上就交给官方登录进程；成败等官方进程自己的完成通知。
+   * 贴回浏览器最后停在的回调地址（浏览器方式，回调地址指向本机回环、浏览器却在别的机器上时）。
+   * 驱动校验它对不对得上这次登录：官方工具的驱动对得上就交给官方登录进程，成败等官方进程自己的完成通知；
+   * 插件原生的驱动自己核对 state、换令牌。驱动同步回答收不收；收下之后会话进 verifying，结果由驱动报出。
    * 地址里有授权码：只交给驱动，不存、不回显，拒绝的原因里也不带它的任何部分。
    * @param {unknown} id @param {unknown} callbackUrl
    */
@@ -180,7 +189,7 @@ export function createLoginManager(options = {}) {
     const session = requireSession(id)
     if (ENDED.has(session.state)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这次登录已经结束')
     if (!session.acceptsCallback || typeof session.driver?.relay !== 'function') throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这次登录不接受贴回地址')
-    if (session.state !== 'pending') throw new ServiceError(ERROR_CODES.BAD_REQUEST, session.state === 'verifying' ? '上一次贴回的地址还在等官方登录进程的结果' : '登录链接还没准备好')
+    if (session.state !== 'pending') throw new ServiceError(ERROR_CODES.BAD_REQUEST, session.state === 'verifying' ? '上一次贴回的地址还在处理，等它的结果' : '登录链接还没准备好')
     const answer = session.driver.relay(callbackUrl)
     if (answer?.ok !== true) throw new ServiceError(ERROR_CODES.BAD_REQUEST, typeof answer?.message === 'string' && answer.message !== '' ? answer.message : '贴回的不是这次登录的回调地址')
     return view(session)

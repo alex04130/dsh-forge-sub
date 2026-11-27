@@ -1,0 +1,8 @@
+: 自己写的：内容过滤截断了回答，response.incomplete 的 incomplete_details.reason 为 content_filter（Codex 当作 ContentFilter 错误）。
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_cg_cf","model":"gpt-6.2-sol","status":"in_progress","output":[]}}
+
+data: {"type":"response.output_text.delta","sequence_number":1,"item_id":"msg_cg_cf","output_index":0,"content_index":0,"delta":"I can"}
+
+data: {"type":"response.incomplete","sequence_number":2,"response":{"id":"resp_cg_cf","model":"gpt-6.2-sol","status":"incomplete","incomplete_details":{"reason":"content_filter"},"output":[],"usage":{"input_tokens":15,"output_tokens":2,"total_tokens":17}}}
+

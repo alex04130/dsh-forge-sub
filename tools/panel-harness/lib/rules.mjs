@@ -5,6 +5,7 @@
 // 每个函数返回违规说明的列表；空列表就是通过。
 import { readFileSync } from 'node:fs'
 import { BASELINE, ORIGIN } from './env.mjs'
+import { HINTS } from './host.mjs'
 
 /** 关闭图标一类的字符：哪里都不许出现。 */
 const CLOSE_GLYPHS = /[✕✖✗✘╳⨯×❌⊗]/u
@@ -26,6 +27,11 @@ const KIND_LABELS = { oauth: ['OAuth 登录', 'OAuth sign-in'], device: ['设备
 const EXPERIMENTAL_MARK = /（实验性）$| \(experimental\)$/
 /** DSH 自己登录的 DeepSeek 账号的固定名字（不用宿主的 label）。 */
 const DSH_NAMES = ['DeepSeek 账号', 'DeepSeek account']
+/** 有池的一家里不在任何池里的账号（只读的旧账号）那枚徽章，两种语言。 */
+const READ_ONLY = ['只读', 'Read-only']
+/** 池的小标题上的两种徽章：实验性、不自动换号。 */
+const POOL_EXPERIMENTAL = ['实验性', 'Experimental']
+const POOL_NO_ROTATION = ['不自动换号', 'No auto-switching']
 /** 红色：主页的 --p-danger、详情页的 error-primary、气泡的 #e45151。 */
 const REDS = ['var(--p-danger)', 'var(--dsw-alias-state-error-primary)', '#e45151']
 const WARNS = ['var(--p-warn)', 'var(--dsw-alias-state-warn-primary)', '#e59c18']
@@ -478,6 +484,33 @@ const addMethods = (entry) => (entry.login?.canAdd === true && Array.isArray(ent
 /** 账号在页面上的名字：DSH 自己登录的 DeepSeek 账号是固定的名字（两种语言之一），其余是别名，没有别名是 id。 */
 const namesOf = (account) => (account.origin === 'dsh' ? DSH_NAMES : [account.label || account.accountId])
 
+// ── 账号池（契约 §1 Pool、§2「设为当前」） ──
+
+/** 这家的账号池；没有池的供应商是空表。 */
+const poolsOfEntry = (entry) => (Array.isArray(entry?.pools) ? entry.pools.filter((pool) => pool && typeof pool.id === 'string' && pool.id !== '') : [])
+const hasPool = (account) => typeof account.pool === 'string' && account.pool !== ''
+/** 只读的账号：这家有池，它却不在任何池里（chatgpt 经官方 codex app-server 登录的旧账号：只读额度，不跑模型）。 */
+const readOnlyAccount = (entry, account) => poolsOfEntry(entry).length > 0 && !hasPool(account)
+/** 这个号该不该带「当前」：在池里的看它那个池的 current（置顶且启用的恰好那一个），别的看 pinned；只读的号从不算当前。 */
+function currentExpected(entry, account) {
+  if (readOnlyAccount(entry, account)) return false
+  const pool = hasPool(account) ? poolsOfEntry(entry).find((candidate) => candidate.id === account.pool) : undefined
+  if (pool !== undefined && (pool.current === null || typeof pool.current === 'string')) return pool.current === account.accountId
+  return account.pinned === true
+}
+/**
+ * 详情页上这家的账号怎么排：两个以上的池里有账号、或有账号的池里有不自动换号的，按池分组——不在这些池里的在最前、不带小标题，
+ * 其余每个池一个小标题、按盘点里池的先后；否则照盘点的顺序、没有小标题。
+ * @returns {{ order: any[], heads: any[] }}
+ */
+function poolLayout(entry) {
+  const accounts = accountsOf(entry)
+  const pools = poolsOfEntry(entry).filter((pool) => accounts.some((account) => account.pool === pool.id))
+  if (pools.length < 2 && !pools.some((pool) => pool.rotation === 'none')) return { order: accounts, heads: [] }
+  const loose = accounts.filter((account) => !pools.some((pool) => pool.id === account.pool))
+  return { order: [...loose, ...pools.flatMap((pool) => accounts.filter((account) => account.pool === pool.id))], heads: pools }
+}
+
 /** 主页上一家该有的提醒：读数是旧的（一条，警示色，只写多久之前）；每个要重新登录 / key 被拒的启用账号各一条（红字）。 */
 function flagsExpected(entry) {
   const enabled = accountsOf(entry).filter((account) => account.enabled !== false)
@@ -714,12 +747,36 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
         if (hasReason(entry) && !allDisabled(entry) && !total.textContent.includes(entry.reason)) problems.push('详情页 ' + entry.id + '：没有原样显示原因「' + entry.reason + '」')
         if (entry.aggregate.windows.length === 0 && entry.aggregate.balances.length === 0 && total.querySelector('.fsub-headline') === null) problems.push('详情页 ' + entry.id + '：总额度里什么都没有（应写未接入 / 已停用 / 查不到 / 待刷新）')
       }
+      // 账号池：两个以上的池里有账号时每个池一个小标题（池名；实验性的、不自动换号的各一枚安静的徽章），账号卡排在自己那个池的
+      // 小标题下面，不在这些池里的排在所有小标题之前；只有一个池里有账号时一个小标题都没有（页面和没有池时一样）。
+      const layout = poolLayout(entry)
+      const heads = part.filter((node) => node.classList.contains('fsub-pool-head'))
+      if (heads.length !== layout.heads.length) problems.push('详情页 ' + entry.id + '：池的小标题画了 ' + heads.length + ' 个，应为 ' + layout.heads.length + ' 个（两个以上的池里有账号、或有账号的池里有不自动换号的，才分组）')
+      else heads.forEach((head, at) => {
+        const pool = layout.heads[at]
+        const name = head.querySelector('.fsub-pool-name')?.textContent ?? null
+        if (head.getAttribute('data-pool') !== pool.id || name !== (pool.name || pool.id)) problems.push('详情页 ' + entry.id + '：第 ' + (at + 1) + ' 个池的小标题应是「' + (pool.name || pool.id) + '」（' + pool.id + '），实际「' + name + '」（' + head.getAttribute('data-pool') + '）')
+        const badges = [...head.querySelectorAll('.sbh-badge')]
+        const expected = [...(pool.experimental === true ? [POOL_EXPERIMENTAL] : []), ...(pool.rotation === 'none' ? [POOL_NO_ROTATION] : [])]
+        if (badges.length !== expected.length || badges.some((badge, index) => !expected[index].includes(badge.textContent))) problems.push('详情页 ' + entry.id + '：池「' + pool.id + '」的徽章是 [' + badges.map((badge) => badge.textContent).join(',') + ']，应为 [' + expected.map((words) => words[0]).join(',') + ']')
+        if (badges.some((badge) => badge.className !== 'sbh-badge')) problems.push('详情页 ' + entry.id + '：池「' + pool.id + '」的徽章应是安静的（不带色调）')
+      })
+      let under = null
+      for (const node of part) {
+        if (node.classList.contains('fsub-pool-head')) { under = node.getAttribute('data-pool'); continue }
+        const account = node.hasAttribute('data-account') ? accountsOf(entry).find((candidate) => candidate.accountId === node.getAttribute('data-account')) : undefined
+        if (account === undefined) continue
+        const want = layout.heads.some((pool) => pool.id === account.pool) ? account.pool : null
+        if (under !== want) problems.push('详情页 ' + entry.id + '：账号 ' + account.accountId + ' 应' + (want === null ? '在所有池的小标题之前' : '在池「' + want + '」的小标题下面') + '，实际' + (under === null ? '不在任何小标题下' : '在池「' + under + '」下面'))
+      }
       for (const account of accountsOf(entry)) {
         const card = page.querySelector('[data-account="' + account.accountId + '"]')
         if (card === null) { problems.push('详情页 ' + entry.id + '：没有画账号 ' + account.accountId); continue }
         const where = '账号 ' + account.accountId
         const buttons = [...card.querySelectorAll('.sbh-acc-actions button')].map((button) => button.getAttribute('data-action'))
-        const allowed = KNOWN_ACTIONS.filter((action) => account.actions.includes(action) && !(action === 'clear-cooldown' && cooldownOver(account)))
+        // 只读的旧账号：宿主给了「设为当前」「取消当前」也不画（它不跑模型）。
+        const allowed = KNOWN_ACTIONS.filter((action) => account.actions.includes(action) && !(action === 'clear-cooldown' && cooldownOver(account))
+          && !(readOnlyAccount(entry, account) && (action === 'pin' || action === 'unpin')))
         if (JSON.stringify(buttons) !== JSON.stringify(allowed)) problems.push(where + '：动作画的是 [' + buttons.join(',') + ']，应为 [' + allowed.join(',') + ']（盘点列的是 [' + account.actions.join(',') + ']）')
         const editing = card.querySelector('.fsub-rename') !== null
         const extra = [...card.querySelectorAll('button')].filter((button) => !button.hasAttribute('data-action') && !(editing && button.closest('.fsub-rename')))
@@ -746,6 +803,15 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
         if (dangerBadges.length !== (account.needsLogin === true ? 1 : 0) || dangerBadges.some((badge) => !RELOGIN_TEXT.test(badge.textContent))) problems.push(where + '：红色徽章是 [' + dangerBadges.map((badge) => badge.textContent).join(',') + ']，' + (account.needsLogin === true ? '应恰好一枚「重新登录」' : '不该有'))
         const staleBadges = [...card.querySelectorAll('.sbh-badge.warn')].filter((badge) => AGE_TEXT.test(badge.textContent))
         if (staleBadges.length !== (account.quotaSource === 'stale' ? 1 : 0)) problems.push(where + '：读数旧了的徽章（只写多久之前）有 ' + staleBadges.length + ' 枚，应为 ' + (account.quotaSource === 'stale' ? 1 : 0) + ' 枚')
+        // 「当前」按池算（契约 §2）：恰好一枚绿色徽章，只在这个号是它那个池的当前（没有池的看 pinned）时有。
+        const current = currentExpected(entry, account) ? 1 : 0
+        if (card.querySelectorAll('.sbh-badge.active').length !== current) problems.push(where + '：「当前」徽章有 ' + card.querySelectorAll('.sbh-badge.active').length + ' 枚，应为 ' + current + ' 枚（按池算：池的 current，没有池看 pinned）')
+        // 只读：有池的一家里不在任何池里的账号，一枚安静的徽章（不跑模型）。
+        const readOnly = [...card.querySelectorAll('.sbh-badge')].filter((badge) => READ_ONLY.includes(badge.textContent))
+        if (readOnly.length !== (readOnlyAccount(entry, account) ? 1 : 0)) problems.push(where + '：「只读」徽章有 ' + readOnly.length + ' 枚，应为 ' + (readOnlyAccount(entry, account) ? 1 : 0) + ' 枚（有池的一家里不在任何池里的账号才有）')
+        if (readOnly.some((badge) => badge.className !== 'sbh-badge')) problems.push(where + '：「只读」应是安静的徽章（不带色调），实际 ' + readOnly.map((badge) => badge.className).join(','))
+        // 只读的号不跑模型：没有「设为当前」「取消当前」，也从不带「当前」（上面按 currentExpected 已查）。
+        if (readOnlyAccount(entry, account) && card.querySelector('[data-action="pin"], [data-action="unpin"]') !== null) problems.push(where + '：只读的账号画了「设为当前」或「取消当前」')
         // 余额：每个币种一组，总数两位小数；宿主给了充值 / 赠金就在右边写出来（照原型的 DeepSeek 余额卡），没给的那一部分不写。
         const money = [...card.querySelectorAll('.p-money > div')]
         const balances = moneyOrder(Object.entries(account.balances && typeof account.balances === 'object' ? account.balances : {}).filter(([, entry]) => isNum(entry?.total)), ([, entry]) => entry.total)
@@ -761,7 +827,7 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
       }
     })
     const cards = [...page.querySelectorAll('[data-account]')].map((card) => card.getAttribute('data-account'))
-    const expected = sections.flatMap((entry) => accountsOf(entry).map((account) => account.accountId))
+    const expected = sections.flatMap((entry) => poolLayout(entry).order.map((account) => account.accountId))
     if (JSON.stringify(cards) !== JSON.stringify(expected)) problems.push('详情页 ' + seriesId + '：账号卡是 [' + cards.join(',') + ']，盘点里是 [' + expected.join(',') + ']')
     // 「登录成功 / 已保存」写在发起它的那一家的工具条下面（原型）。
     for (const notice of page.querySelectorAll('.sbh-login-notice')) if (!notice.previousElementSibling?.classList.contains('p-quota-toolbar')) problems.push('登录成功的提示没有紧跟在工具条下面')
@@ -773,6 +839,12 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
   if (modal !== null) {
     const panel = modal.querySelector('[role=dialog]')
     if (panel.querySelector('.sbh-seg, [data-method], button[aria-pressed]') !== null) problems.push('弹窗里不该有切换登录方式的地方（一种方式一个按钮，在工具条上）')
+    // 弹窗里不放解释性的句子（用户的规矩）：宿主给的 hint 不画；弹窗里只有标题、一行行的进度 / 链接 / 设备码 / 输入框、原话、底部按钮。
+    for (const hint of Object.values(HINTS)) if (panel.textContent.includes(hint) || [...panel.querySelectorAll('[placeholder]')].some((field) => field.getAttribute('placeholder') === hint)) problems.push('弹窗里画了宿主给的说明句子（hint）：「' + hint.slice(0, 24) + '…」')
+    const flow = panel.querySelector('.sbh-flow')
+    for (const child of flow === null ? [] : flow.children) {
+      if (!['sbh-head', 'sbh-flow-row', 'sbh-err', 'sbh-flow-actions'].some((name) => child.classList.contains(name))) problems.push('弹窗里多出了说明文字一类的东西：' + child.tagName.toLowerCase() + '.' + [...child.classList].join('.'))
+    }
     for (const field of panel.querySelectorAll('[data-paste] input')) if ((field.getAttribute('placeholder') ?? '') === '') problems.push('贴回的输入框没有占位文字（要说明贴什么）')
     const progress = panel.querySelector('[data-login-state]')
     if (progress !== null) {
@@ -917,6 +989,9 @@ function checkBubbleContent(bubble, id, inventory, problems) {
     if (staleBadges.length !== (account.quotaSource === 'stale' ? 1 : 0)) problems.push(at + '：读数旧了的徽章应只写多久之前（' + [...title.querySelectorAll('.sbh-badge.warn')].map((badge) => badge.textContent).join(',') + '）')
     const dangerBadges = [...title.querySelectorAll('.sbh-badge.danger')]
     if (dangerBadges.length !== (account.needsLogin === true ? 1 : 0) || dangerBadges.some((badge) => !RELOGIN_TEXT.test(badge.textContent))) problems.push(at + '：红色徽章是 [' + dangerBadges.map((badge) => badge.textContent).join(',') + ']，' + (account.needsLogin === true ? '应恰好一枚「重新登录」' : '不该有'))
+    // 「当前」和详情页一样按池算。
+    const current = currentExpected(accounts[index].entry, account) ? 1 : 0
+    if (title.querySelectorAll('.sbh-badge.active').length !== current) problems.push(at + '：「当前」徽章有 ' + title.querySelectorAll('.sbh-badge.active').length + ' 枚，应为 ' + current + ' 枚（按池算）')
     if (typeof account.quotaError === 'string' && account.quotaError !== '' && !detail.textContent.includes(account.quotaError)) problems.push(at + '：没有原样显示原因「' + account.quotaError + '」')
     // 收起时右侧那几个字：只许写读得到的窗口，最多两条。
     const known = windows.filter((window) => remainingOf(window) !== null)

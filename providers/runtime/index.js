@@ -2,7 +2,8 @@
 //
 // 这一阶段只做「不需要长驻会话」的部分：
 //   - agy：额度（agy -p "/usage"）与模型目录（agy models）都由官方 CLI 直接给出，零成本，所以已经是真实数据。
-//   - chatgpt：额度与模型目录由官方 codex app-server 的只读接口给出，不发起对话回合，所以也已经是真实数据。
+//   - chatgpt：新账号由插件原生登录（providers/chatgpt，常规登录，进账号池 codex）；经官方 codex app-server 登录的旧账号
+//     照旧由 app-server 的只读接口读额度（account/rateLimits/read），不发起对话回合，不跑模型。
 //   - claude：账号信息、模型目录与套餐额度由官方 Agent SDK 给出（不发消息、不发起对话回合），
 //     所以也已经是真实数据。额度由 SDK 自带的 Claude Code 二进制自己去取，这里不碰任何 token。
 // 真正的 RuntimeProvider（start / prompt / steer / close）在后续阶段实现，契约见 ./types.js。
@@ -16,11 +17,13 @@
 //   kimi    → KIMI_CODE_HOME            缺省槽 = ~/.kimi-code（官方 Kimi Code CLI；OAuth 账号，实验性）
 // 非缺省槽是一个绝对路径的目录。本模块只看这些目录在不在，从不打开里面的任何文件。
 //
-// grok 是唯一的例外（用户批准）：由插件原生接入（providers/grok），不经官方 CLI。它的条目声明 storage: 'secret'——
-// 账号没有目录，槽只是一个生成的 id，凭据整份存在 DSH 凭据库里，服务层每次调用都交来绑定到那一条的 accessor。
+// grok 与 chatgpt 是例外（用户批准）：由插件原生接入（providers/grok、providers/chatgpt），不经官方 CLI。它们的条目声明
+// storage: 'secret'——新账号没有目录，槽只是一个生成的 id，凭据整份存在 DSH 凭据库里，服务层每次调用都交来绑定到那一条的 accessor。
+// 存储按记录判断（服务层的 isSecretRecord）：同一家里经官方 CLI 登记的旧账号仍是带目录的槽。chatgpt 的条目另声明
+// legacy: 'read-only'——这些旧账号照旧按槽读额度（调用时不带 accessor），只是不跑模型；grok 的旧账号读额度也要重新登录。
 // kimi 与 grok 同时还是 key 型供应商（见 providers/key）：同一家下面可以既有 API key 账号、又有登录的账号。
 //
-// 登录：各家的 login.start 调起官方工具自己的登录流程（见 ./login.js）；grok 的是插件自己的设备码登录。
+// 登录：各家的 login.start 调起官方工具自己的登录流程（见 ./login.js）；grok 与 chatgpt 的是插件自己的登录。
 import { execFile } from 'node:child_process'
 import { access, mkdir } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -28,10 +31,10 @@ import { delimiter, join } from 'node:path'
 import { parseAgyModels, parseAgyUsage } from './agy-usage.js'
 import { parseCodexAccount, parseCodexModels, parseCodexRateLimits, withCodexAppServer } from './codex-appserver.js'
 import { readClaudeSlot } from './claude-sdk.js'
-import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, codexLogin, kimiEnv, kimiLogin } from './login.js'
+import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, kimiEnv, kimiLogin } from './login.js'
 import { parseKimiManagedUsage, parseKimiModels, parseKimiUserinfo, withKimiServer } from './kimi-kap.js'
-import { openCodexAppServer } from './codex-appserver.js'
 import { createGrokProvider } from '../grok/index.js'
+import { createChatgptProvider } from '../chatgpt/index.js'
 
 export const DEFAULT_SLOT = 'default'
 const AGY_DEFAULT_APP_DATA_DIR = 'antigravity-cli'
@@ -91,6 +94,7 @@ function run(file, args, options) {
  *   id: string,
  *   kind: 'runtime',
  *   storage?: 'dir' | 'secret',
+ *   legacy?: 'read-only',
  *   capabilities: { quota: 'live' | 'unknown', models: boolean, stream: boolean, steer: boolean, resume: boolean },
  *   unavailable?: string,
  *   discoverSlots: () => Promise<string[]>,
@@ -98,15 +102,24 @@ function run(file, args, options) {
  *   login?: {
  *     experimental?: boolean,
  *     ready?: () => Promise<boolean>,
- *     methods: Array<{ id: string, label: string, kind?: 'oauth' | 'device' | 'token' | 'api-key', needs?: 'terminal' | 'dedicated-dir' }>,
- *     start: (slot: string, method: string, update: (patch: import('./login.js').LoginPatch) => void, extras: { spawnTerminal?: Function }) => Promise<import('./login.js').LoginDriver>,
+ *     methods: Array<{ id: string, label: string, kind?: 'oauth' | 'device' | 'token' | 'api-key', needs?: 'terminal' | 'dedicated-dir', pool?: string, hint?: string }>,
+ *     start: (slot: string, method: string, update: (patch: import('./login.js').LoginPatch) => void, extras: { spawnTerminal?: Function, expect?: unknown }) => Promise<import('./login.js').LoginDriver>,
  *   },
  *   quota?: (slot: string, options: CallOptions) => Promise<{ windows: any[], balances?: any, groups?: any[], account?: { email?: string, plan?: string }, resetCredits?: number, models?: Array<{ id: string, label: string, resolved?: string }> }>,
  *   models?: (slot: string, options: CallOptions) => Promise<Array<{ id: string, label: string, resolved?: string, contextWindow?: number, maxOutput?: number }>>,
+ *   identity?: (call: { accessor: CredentialAccessor }) => Promise<Record<string, unknown> | null>,
+ *   sameAccount?: (expected: unknown, actual: unknown) => boolean,
+ *   revoke?: (secret: string | undefined) => Promise<{ ok: true } | { ok: false, message: string }>,
  *   forget?: (accountKey: string) => void,
  * }} RuntimeProviderM1
- *   storage：缺省 'dir'（每个账号一个官方工具的配置目录）；'secret'（账号没有目录，凭据整份在 DSH 凭据库里）。
+ *   storage：缺省 'dir'（每个账号一个官方工具的配置目录）；'secret'（新账号没有目录，凭据整份在 DSH 凭据库里）。
+ *   legacy：storage 为 secret 的这一家里，经官方 CLI 登录的旧账号（带目录的槽、没有本插件的那一条凭据）怎么办：
+ *           'read-only' 是照旧按槽读额度（调 quota 时不带 accessor），不跑模型；不写（Grok）是读额度也说要重新登录。
  *   login.methods[].kind：这种方式的种类（core/ids 的 LOGIN_KINDS，面板按它写按钮名）；没写时服务层按 id 认（loginKindOf）。
+ *   login.methods[].pool：这种方式登录的账号进哪个池（core/ids 的 POOLS）；hint：等待这种登录时给用户看的一句说明。
+ *   login.start 的 extras.expect：重新登录时这个账号原来是谁（由 identity 读出，或旧记录的邮箱）；驱动核对不上就拒绝。
+ *   identity / sameAccount：这个账号是谁（只读凭据包里的身份，不含令牌）、两份身份是不是同一个人（重新登录核对、新登录去重）。
+ *   revoke：移除账号时注销它在服务端的登录；没能确认时 message 给出要告诉用户的话。从不抛错。
  *   forget：storage 为 secret 时，账号移除或重新登录（新凭据已写入）之后由服务层调用，丢掉内存里这个账号的一切。
  */
 
@@ -118,14 +131,16 @@ function run(file, args, options) {
  *   kimiRegion?: 'mainland-cn' | 'global',
  *   loadClaudeSdk?: () => Promise<{ query: Function }>,
  *   grok?: RuntimeProviderM1,
+ *   chatgpt?: RuntimeProviderM1,
  * }} [options] workDir：官方 runtime 子进程的工作目录（一个空目录，免得它把别的目录当成项目）
- *   grok：providers/grok 给出的条目（插件入口传入与模型路由共用的那一个；不传就新建一个）
+ *   grok / chatgpt：providers/grok、providers/chatgpt 给出的原生条目（插件入口传入与模型路由共用的那一个；不传就新建一个）
  * @returns {Record<string, RuntimeProviderM1>}
  */
 export function createRuntimeProviders(options = {}) {
   const env = options.env ?? process.env
   const home = homedir()
   const commands = { agy: 'agy', claude: 'claude', codex: 'codex', kimi: 'kimi', ...(options.commands ?? {}) }
+  const nativeChatgpt = options.chatgpt ?? createChatgptProvider().runtime
   /** 这家的官方 CLI 装了没有（没装就不提供它的登录方式）。 @param {keyof typeof commands} name */
   const installed = async (name) => (await findExecutable(commands[name], env)) !== null
 
@@ -196,10 +211,14 @@ export function createRuntimeProviders(options = {}) {
       models: async (slot, { timeoutMs }) => (await readClaude(slot, timeoutMs, false)).models,
     },
     chatgpt: {
+      // 原生的那一半（providers/chatgpt）：新账号的登录、额度（wham/usage）、目录（/codex/models）、身份、注销，都要带 accessor 调。
+      ...nativeChatgpt,
       id: 'chatgpt',
       kind: 'runtime',
-      // 额度与模型目录由官方 app-server 的只读接口给出（account/rateLimits/read、model/list），不发起对话回合。
-      capabilities: { quota: 'live', models: true, stream: false, steer: false, resume: false },
+      storage: 'secret',
+      // 经官方 codex app-server 登录的旧账号（每个账号一个 CODEX_HOME，不属于任何池）：照旧经 app-server 的只读接口读额度
+      // （account/rateLimits/read），不发起对话回合，不跑模型。它们的「重新登录」走上面的原生登录，成功后换成常规池里的账号。
+      legacy: 'read-only',
       discoverSlots: async () => {
         if ((await findExecutable(commands.codex, env)) === null) return []
         return (await exists(env.CODEX_HOME ?? join(home, '.codex'))) ? [DEFAULT_SLOT] : []
@@ -207,30 +226,20 @@ export function createRuntimeProviders(options = {}) {
       loginCommand: (slot) => (slot === DEFAULT_SLOT
         ? { command: 'codex login --device-auth', note: '在终端里执行；按提示在浏览器里输入设备码。登录由 Codex 自己完成并保存。' }
         : { command: 'codex login --device-auth', env: { CODEX_HOME: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
-      login: {
-        ready: () => installed('codex'),
-        // 浏览器方式算 oauth 一类：回调落在这台机器的回环端口上，浏览器在别处时把它停在的地址贴回来转交。
-        // 它排在前面（面板的主按钮）：用户要的是「一个 oauth 登录、一个设备码登录」，devbox 上以贴回地址为主。
-        methods: [{ id: 'browser', label: '浏览器', kind: 'oauth' }, { id: 'device', label: '设备码', kind: 'device' }],
-        start: async (slot, method, update) => {
-          const command = await requireBinary('codex')
-          return codexLogin({
-            method: method === 'browser' ? 'browser' : 'device',
-            open: (onNotification, onExit) => openCodexAppServer({ command, env: codexEnv(slot), timeoutMs: 30000, onNotification, onExit }),
-          }, update)
-        },
-      },
-      quota: async (slot, { timeoutMs }) => {
+      // 带 accessor 的是原生账号；不带的是旧账号的槽（CODEX_HOME），经官方 app-server 读。
+      quota: async (slot, call) => {
+        if (call.accessor !== undefined) return /** @type {NonNullable<RuntimeProviderM1['quota']>} */ (nativeChatgpt.quota)(slot, call)
         const file = await requireBinary('codex')
-        return withCodexAppServer({ command: file, env: codexEnv(slot), timeoutMs }, async (request) => {
+        return withCodexAppServer({ command: file, env: codexEnv(slot), timeoutMs: call.timeoutMs }, async (request) => {
           const account = parseCodexAccount(await request('account/read', { refreshToken: false }))
           const limits = parseCodexRateLimits(await request('account/rateLimits/read'))
           return { windows: limits.windows, account: { ...account, ...(limits.plan === undefined ? {} : { plan: limits.plan }) }, ...(limits.resetCredits === undefined ? {} : { resetCredits: limits.resetCredits }) }
         })
       },
-      models: async (slot, { timeoutMs }) => {
+      models: async (slot, call) => {
+        if (call.accessor !== undefined) return /** @type {NonNullable<RuntimeProviderM1['models']>} */ (nativeChatgpt.models)(slot, call)
         const file = await requireBinary('codex')
-        return withCodexAppServer({ command: file, env: codexEnv(slot), timeoutMs }, async (request) => parseCodexModels(await request('model/list', { includeHidden: false })))
+        return withCodexAppServer({ command: file, env: codexEnv(slot), timeoutMs: call.timeoutMs }, async (request) => parseCodexModels(await request('model/list', { includeHidden: false })))
       },
     },
     agy: {

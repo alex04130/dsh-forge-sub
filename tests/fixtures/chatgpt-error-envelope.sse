@@ -1,0 +1,4 @@
+: 自己写的：没有 type 的嵌套错误信封（上下文超长，OpenAI 的 invalid_request_error 写法）。
+
+data: {"error":{"message":"Your input exceeds the context window of this model. Please adjust your input and try again.","type":"invalid_request_error","param":"input","code":"context_length_exceeded"}}
+

@@ -16,7 +16,8 @@
 // 界面规则：读不到不等于 0——百分比是 null 时画空条、不写数字、不标红；读得到的 0% 一律是红的（读数旧了也是）；
 // 宿主给的原因和报错原样显示；只画盘点里列出的账号动作和登录方式（一种方式一个按钮）；
 // 宿主给的链接只有 https、或 http://127.0.0.1 / localhost 才会被打开或做成链接；
-// 贴进来的代码、回调地址和 key 不进任何状态、不记日志，提交后立刻清空输入框。
+// 贴进来的代码、回调地址和 key 不进任何状态、不记日志，提交后立刻清空输入框；
+// 有账号池的一家（chatgpt）：「当前」按池算，不在任何池里的账号标「只读」，两个以上的池里有账号时才按池分组。
 window.__ModuleLoader__.load({
   id: '@forge/subscription',
   factory: (require) => {
@@ -136,6 +137,9 @@ window.__ModuleLoader__.load({
         'badge.cooling': '冷却至 {time}',
         'badge.staleUnknown': '待刷新',
         'badge.multiplier': '{value} 倍',
+        'badge.readOnly': '只读',
+        'poolGroup.experimental': '实验性',
+        'poolGroup.noRotation': '不自动换号',
         'balance.toppedUp': '充值 {amount}',
         'balance.granted': '赠金 {amount}',
         'dsh.name': 'DeepSeek 账号',
@@ -257,6 +261,9 @@ window.__ModuleLoader__.load({
         'badge.cooling': 'Cooling down until {time}',
         'badge.staleUnknown': 'Needs refresh',
         'badge.multiplier': '{value}x',
+        'badge.readOnly': 'Read-only',
+        'poolGroup.experimental': 'Experimental',
+        'poolGroup.noRotation': 'No auto-switching',
         'balance.toppedUp': 'Top-up {amount}',
         'balance.granted': 'Granted {amount}',
         'dsh.name': 'DeepSeek account',
@@ -413,7 +420,8 @@ window.__ModuleLoader__.load({
     /**
      * 正在做的事和它们的结果，放在组件之外：离开详情页、甚至离开整个面板，请求照样跑完，失败的原文也不会丢——
      * 回到页面时还在。三样：
-     *   refreshing / alerts：刷新（与关掉弹窗后才失败的取消登录、保存 key）的进度和失败原文；
+     *   refreshing / alerts：刷新（与关掉弹窗后才失败的取消登录、保存 key）的进度和失败原文；alerts.notes 是不算失败、
+     *             但要原样告诉用户的宿主原话（移除账号时远端没有确认注销）；
      *   accounts：每个账号的动作进度与失败原文。失败时它的卡片不在页面上，就记成 unseen，主页的提示里列出来；
      *             卡片再出现时（打开详情页）改由卡片自己显示。
      */
@@ -470,13 +478,18 @@ window.__ModuleLoader__.load({
           ))).then((results) => {
             const errors = results.map((result) => result.error).filter((error) => error !== null)
             const failures = results.flatMap((result) => result.failures)
-            patch({ refreshing: false, alerts: errors.length > 0 || failures.length > 0 ? { errors, failures } : null })
+            patch({ refreshing: false, alerts: errors.length > 0 || failures.length > 0 ? { errors, failures, notes: [] } : null })
           })
         },
         /** 弹窗已经关掉之后才出现的失败（取消登录没成、保存 key 时离开了面板）：写进页面的提示。 */
         alert(message) {
           const before = store.getSnapshot().alerts
-          patch({ alerts: { errors: [...(before ? before.errors : []), message], failures: before ? before.failures : [] } })
+          patch({ alerts: { errors: [...(before ? before.errors : []), message], failures: before ? before.failures : [], notes: before ? before.notes : [] } })
+        },
+        /** 不是失败、但要原样告诉用户的宿主原话：写进页面的提示（不是红字）。 */
+        note(message) {
+          const before = store.getSnapshot().alerts
+          patch({ alerts: { errors: before ? before.errors : [], failures: before ? before.failures : [], notes: [...(before ? before.notes : []), message] } })
         },
       }
     }
@@ -579,6 +592,37 @@ window.__ModuleLoader__.load({
 
     /** 登录失效的提醒写哪一句（红字）：能重新登录的写「重新登录」；用 key 的账号是 key 被拒了，写「需更换 key」。 */
     const loginBadge = (account) => (!list(account.actions).includes('relogin') && list(account.actions).includes('set-key') ? 'badge.needsKey' : 'badge.needsLogin')
+
+    // ── 账号池（契约 §1 Pool）：一家之内走不同 DSH 模型路由的几组账号。目前只有 chatgpt 有，没有池的供应商是空表。 ──
+
+    /** 这家的账号池（形状不对的条目丢掉）。 */
+    const poolsOf = (provider) => records(provider && provider.pools).filter((pool) => text(pool.id) !== null)
+    /** 账号所在的池；不属于任何池、或池不在这家的列表里，是 null。 */
+    const poolOfAccount = (provider, account) => (text(account.pool) === null ? null : poolsOf(provider).find((pool) => pool.id === account.pool) || null)
+    /** 只读的账号：这家有账号池，它却不在任何池里——不走任何模型路由，只读额度（chatgpt 经官方 codex app-server 登录的旧账号）。 */
+    const isReadOnly = (provider, account) => poolsOf(provider).length > 0 && text(account.pool) === null
+    /** 「当前」按池算：在池里的账号看它那个池的 current，别的账号看 pinned；只读的账号不跑模型，从不算当前（旧状态里置顶着也不算）。 */
+    function isCurrent(provider, account) {
+      if (isReadOnly(provider, account)) return false
+      const pool = poolOfAccount(provider, account)
+      if (pool !== null && (pool.current === null || typeof pool.current === 'string')) return pool.current === account.accountId
+      return account.pinned === true
+    }
+    /**
+     * 详情页上按池分组：这家有两个以上的池里有账号，或者有账号的那个池不自动换号时才分，否则是 null（眼下只有常规登录一个池，页面和以前一样）。
+     * 不自动换号的池只要有账号就带小标题与「不自动换号」徽章：哪怕它是唯一有账号的池，也要让人看得出它不会自己换号。
+     * 不在任何池里的账号排在最前、不带小标题；其余每个池一组，按盘点里池的先后。
+     * @returns {Array<{ pool: any, accounts: any[] }> | null}
+     */
+    function poolGroups(provider, accounts) {
+      const pools = poolsOf(provider).filter((pool) => accounts.some((account) => account.pool === pool.id))
+      if (pools.length < 2 && !pools.some((pool) => pool.rotation === 'none')) return null
+      const loose = accounts.filter((account) => poolOfAccount(provider, account) === null)
+      return [
+        ...(loose.length > 0 ? [{ pool: null, accounts: loose }] : []),
+        ...pools.map((pool) => ({ pool, accounts: accounts.filter((account) => account.pool === pool.id) })),
+      ]
+    }
 
     /**
      * 有没有读数还在路上：读盘点时宿主会在后台重读已过期的、和还没读过的（no-reading，比如 DSH 重启后的 DeepSeek 账号），
@@ -1104,7 +1148,7 @@ window.__ModuleLoader__.load({
     // ── 提示：读取 / 刷新 / 取消登录失败的原文 ──
 
     /**
-     * @param {{ loadError: string | null, alerts: { errors: string[], failures: any[] } | null, accounts?: Record<string, any>, inventory: any, only?: string[] }} props
+     * @param {{ loadError: string | null, alerts: { errors: string[], failures: any[], notes: string[] } | null, accounts?: Record<string, any>, inventory: any, only?: string[] }} props
      *   accounts：账号动作的失败里卡片不在页面上时出的那些（只在主页列出）
      */
     function Alerts({ t, loadError, alerts, accounts, inventory, only }) {
@@ -1124,8 +1168,12 @@ window.__ModuleLoader__.load({
         for (const failure of alerts.failures) if (!only || only.includes(failure.provider)) lines.push(named(failure))
       }
       for (const entry of Object.values(accounts || {})) if (entry.unseen && entry.error !== '') lines.push(named({ provider: entry.provider, accountId: entry.accountId, message: entry.error }))
-      if (lines.length === 0) return null
-      return h('div', { className: 'fsub-alerts', role: 'alert' }, lines.map((line, index) => h('div', { className: 'sbh-err', key: index }, line)))
+      // 不算失败的宿主原话：同一处，普通字色。
+      const notes = alerts !== null ? list(alerts.notes) : []
+      if (lines.length === 0 && notes.length === 0) return null
+      return h(React.Fragment, null,
+        lines.length === 0 ? null : h('div', { className: 'fsub-alerts', role: 'alert' }, lines.map((line, index) => h('div', { className: 'sbh-err', key: index }, line))),
+        notes.length === 0 ? null : h('div', { className: 'fsub-alerts', role: 'status' }, notes.map((line, index) => h('div', { className: 'fsub-note', key: index }, line))))
     }
 
     // ── 详情页：账号卡 ──
@@ -1165,7 +1213,9 @@ window.__ModuleLoader__.load({
       /** 改过一次名之后，名字再出现时淡入（和编辑框的退场接上）。 */
       const swapped = useRef(false)
       const listed = list(account.actions)
-      const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)))
+      // 只读的账号没有「设为当前」：宿主不给；万一给了（旧宿主）也不画，免得点了以后它显示「当前」却没有哪条路由用它。
+      const readOnlyCard = isReadOnly(provider, account)
+      const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)) && !(readOnlyCard && (id === 'pin' || id === 'unpin')))
       const cooldownEnd = timeMs(account.cooldownUntil)
       const cooling = cooldownEnd !== null && cooldownEnd > now
       const windows = windowsOf(account)
@@ -1174,6 +1224,12 @@ window.__ModuleLoader__.load({
       const flows = flowMethods(provider)
       // 这家有几种登录方式时，标出这个账号用的是哪一种（和工具条上的按钮按同一个种类称呼）。
       const auth = flows.length > 1 ? flows.find((method) => method.id === account.auth) : undefined
+      const readOnly = readOnlyCard
+      // 重新登录沿用这个账号原来的登录方式；不知道原来是哪种就让宿主挑。只读的旧账号原来的方式已经没有了：
+      // 用这家第一种进自动换号池的方式（宿主不带 method 时挑的也是它），标题里写得出是哪一种。
+      const reloginMethod = flows.find((method) => method.id === account.auth)
+        || (readOnly ? flows.find((method) => poolsOf(provider).some((pool) => pool.id === method.pool && pool.rotation !== 'none')) : undefined)
+        || null
       const pending = entry ? entry.pending : null
       const error = entry ? entry.error : ''
       const busy = pending !== null
@@ -1214,11 +1270,18 @@ window.__ModuleLoader__.load({
         enable: () => run('enable', () => service.account('enable', target)),
         disable: () => run('disable', () => service.account('disable', target)),
         rename: () => { activity.clearAccount(key); setEditing(true) },
-        // 重新登录沿用这个账号原来的登录方式；不知道原来是哪种就让宿主挑。
-        relogin: () => onRelogin(provider, flows.find((method) => method.id === account.auth) || null, account),
+        relogin: () => onRelogin(provider, reloginMethod, account),
         'set-key': () => onKey(provider, account),
         'clear-cooldown': () => run('clear-cooldown', () => service.clearCooldown(target)),
-        remove: () => { if (armed) run('remove', () => service.account('remove', target)); else setArmed(true) },
+        // 移除原生账号时宿主会去远端注销；远端没有确认时账号照样移除了，宿主的原话写进页面的提示（不算失败）。
+        remove: () => {
+          if (!armed) { setArmed(true); return }
+          run('remove', () => service.account('remove', target).then((result) => {
+            const revoke = result && result.revoke
+            if (revoke && revoke.ok === false && text(revoke.message) !== null) activity.note(revoke.message)
+            return result
+          }))
+        },
       }
       const badge = (key, tone, label) => h('span', { className: 'sbh-badge' + (tone === '' ? '' : ' ' + tone), key }, label)
 
@@ -1235,10 +1298,11 @@ window.__ModuleLoader__.load({
               h('button', { type: 'button', className: 'sbh-mini', disabled: editor.closing, onClick: saveName }, t('save')),
               h('button', { type: 'button', className: 'sbh-mini', disabled: editor.closing, onClick: close }, t('cancel')))
             : h('span', { className: 'sbh-name' + (swapped.current ? ' fsub-swap-in' : ''), key: 'name' }, nameOf(t, account)),
-          account.pinned === true ? badge('current', 'active', t('badge.current')) : null,
+          isCurrent(provider, account) ? badge('current', 'active', t('badge.current')) : null,
           text(account.plan) === null ? null : badge('plan', '', account.plan),
           auth ? badge('auth', '', methodName(t, auth)) : null,
           attributed ? badge('via', '', t('badge.via', { name: titleOf(provider) })) : account.origin === 'default' ? badge('origin', '', t('badge.system')) : null,
+          readOnly ? badge('readOnly', '', t('badge.readOnly')) : null,
           account.needsLogin === true ? badge('login', 'danger', t(loginBadge(account))) : null,
           account.enabled === false ? badge('disabled', 'off', t('badge.disabled')) : null,
           cooling ? badge('cooling', 'warn', t('badge.cooling', { time: clock(cooldownEnd, false) })) : null,
@@ -1272,6 +1336,8 @@ window.__ModuleLoader__.load({
       const blank = summary.windows.length === 0 && summary.balances.length === 0
       const reason = headline.kind === 'none' ? (methods.length === 0 ? text(provider.reason) : null)
         : headline.kind === 'disabled' ? null : text(provider.reason) || (blank ? headline.reason : null)
+      const card = (account) => h(AccountCard, { key: account.accountId, t, provider, account, attributed, now, service, activity, onRelogin, onKey })
+      const groups = poolGroups(provider, accounts)
       return h(React.Fragment, null,
         h('div', { className: 'p-quota-toolbar', 'data-provider': provider.id },
           attributed
@@ -1292,7 +1358,15 @@ window.__ModuleLoader__.load({
             summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now })),
             blank ? h('div', { className: 'sbh-empty fsub-headline' }, headline.value) : null,
             reason === null ? null : h('div', { className: 'fsub-reason' }, reason)),
-        accounts.map((account) => h(AccountCard, { key: account.accountId, t, provider, account, attributed, now, service, activity, onRelogin, onKey })))
+        groups === null
+          ? accounts.map(card)
+          // 分组时每个池一个小标题：池名；实验性的、不自动换号的各一枚徽章。
+          : groups.map((group) => h(React.Fragment, { key: group.pool === null ? 'loose' : 'pool:' + group.pool.id },
+            group.pool === null ? null : h('div', { className: 'fsub-pool-head', 'data-pool': group.pool.id },
+              h('h3', { className: 'fsub-pool-name' }, text(group.pool.name) || group.pool.id),
+              group.pool.experimental === true ? h('span', { className: 'sbh-badge' }, t('poolGroup.experimental')) : null,
+              group.pool.rotation === 'none' ? h('span', { className: 'sbh-badge' }, t('poolGroup.noRotation')) : null),
+            group.accounts.map(card))))
     }
 
     function DetailPage({ t, series, inventory, now, service, activity, refreshing, loadError, alerts, notice, onBack, onRefresh, onAdd, onRelogin, onKey }) {
@@ -1513,7 +1587,10 @@ window.__ModuleLoader__.load({
         h('button', { type: 'button', className: 'sbh-btn', disabled: !filled || sending, onClick: submit }, button))
     }
 
-    /** 弹窗里正在进行的那次登录：进度、链接、设备码、贴回代码或回调地址、原因、取消 / 关闭。 */
+    /**
+     * 弹窗里正在进行的那次登录：进度、链接、设备码、贴回代码或回调地址、原因、取消 / 关闭。
+     * 宿主给的 hint（等待时的一句说明）不画：弹窗里不放解释性的句子（用户的规矩），要贴什么由输入框的占位文字说。
+     */
     function LoginBody({ t, session, state, closing, onClose, onAuthorized }) {
       const login = state.login
       // 宿主那边已经没有这次登录（或者发起就失败）：按失败算，最后一次的回答不再当真。
@@ -1868,7 +1945,7 @@ window.__ModuleLoader__.load({
      * 气泡下半的一个账号：一行标题（带状态徽章：要重新登录是红字，读数旧了只写多久之前），展开后是它自己的余额与各窗口。
      * 读不到的窗口只有名字和空条；0% 一律红。
      */
-    function BubbleAccount({ t, account, expanded, now }) {
+    function BubbleAccount({ t, provider, account, expanded, now }) {
       const windows = windowsOf(account)
       const balances = accountBalances(account)
       const reason = text(account.quotaError)
@@ -1877,7 +1954,7 @@ window.__ModuleLoader__.load({
       return h('article', { className: 'p-bubble-account', 'data-account': account.accountId },
         h('button', { type: 'button', className: 'p-bubble-account-title', 'aria-expanded': expanded },
           h('strong', null, nameOf(t, account)),
-          account.pinned === true ? h('span', { className: 'sbh-badge active' }, t('badge.current')) : null,
+          isCurrent(provider, account) ? h('span', { className: 'sbh-badge active' }, t('badge.current')) : null,
           account.needsLogin === true ? h('span', { className: 'sbh-badge danger' }, t(loginBadge(account))) : null,
           account.enabled === false ? h('span', { className: 'sbh-badge off' }, t('badge.disabled')) : null,
           cooling ? h('span', { className: 'sbh-badge warn' }, t('badge.cooling', { time: clock(cooldownEnd, false) })) : null,
@@ -1962,7 +2039,7 @@ window.__ModuleLoader__.load({
       expandable ? h('div', {
         className: 'p-bubble-accounts', ref: accountList, role: 'group', 'aria-label': t('bubble.accounts'),
         style: { maxHeight: (expanded ? placement.room : BUBBLE_ROWS_HEIGHT) + 'px' },
-      }, rows.map(({ provider, account }) => h(BubbleAccount, { key: provider.id + ':' + account.accountId, t, account, expanded, now }))) : null)
+      }, rows.map(({ provider, account }) => h(BubbleAccount, { key: provider.id + ':' + account.accountId, t, provider, account, expanded, now }))) : null)
     }
 
     // ── 小人 ──
@@ -2401,6 +2478,11 @@ window.__ModuleLoader__.load({
           '.fsub-root .sbh-empty{color:var(--dsw-alias-label-tertiary);font-size:12.5px}',
           '.fsub-root .sbh-acc-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:2px;margin-top:12px}',
           '.fsub-root .sbh-login-notice{font:var(--dsw-font-xxs-12);color:var(--dsw-alias-label-secondary);animation:fsub-enter var(--p-enter) var(--p-ease) both}',
+          // 不算失败的宿主原话（移除时远端没有确认注销）：和报错同一处，普通字色。
+          '.fsub-root .fsub-note{color:var(--p-secondary);font-size:12.5px;overflow-wrap:anywhere}',
+          // 一家有两个以上的池里有账号时，每个池一个小标题（池名 + 徽章）。
+          '.fsub-root .fsub-pool-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}',
+          '.fsub-root .fsub-pool-name{font-size:14px;font-weight:600;margin:0}',
           // —— 弹窗：登录与 API key ——
           '.fsub-root .sbh-modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;padding:24px;animation:fsub-fade var(--p-fast) var(--p-ease) both}',
           '.fsub-root .sbh-modal[data-closing=true]{animation:fsub-fade-out var(--p-fast) var(--p-ease) forwards;pointer-events:none}',

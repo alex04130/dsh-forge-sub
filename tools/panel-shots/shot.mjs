@@ -2,7 +2,8 @@
 //
 //   node tools/panel-shots/shot.mjs <场景>[,<场景>…]
 //
-// 场景：main picker claude login zero floatmenu bubbles drag idle toolbars dsh
+// 场景：main picker claude login zero floatmenu bubbles drag idle toolbars dsh reminders chatgpt
+//   chatgpt 自己在浏览器里接管盘点与登录的回答（见那一场的说明），从不发起真的登录、不碰 OpenAI；CHATGPT_POOLS=2 再加一个假的 SIWC 池
 // 环境变量：
 //   DSH_BASE         正在运行的 DSH 地址，默认 http://127.0.0.1:3080
 //   DSH_COOKIE_JAR   curl 格式的 cookie 文件（用启动链接换来的那份会话）；只交给浏览器，不打印
@@ -19,6 +20,8 @@
 //                    Grok 的读数改成「一分钟前、剩余 0%」：看红字「重新登录」、只写「N 前」、过期的 0% 是红的。
 //
 // login 场景会真的调起一次官方登录流程（在托管的临时账号目录里），截完图就取消，不会完成登录。
+//   ChatGPT 的原生登录（codex-browser、codex-device）由插件自己向 auth.openai.com 发起：login 场景拒绝点它们，
+//   除非明确设了 LIVE=1（主人自己要做真实登录时）；只看样子请用 chatgpt 场景（全在浏览器里回答，不到宿主）。
 import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -191,6 +194,11 @@ const scenes = {
     const start = process.env.METHOD
       ? page.locator('.fsub-root .p-quota-actions button[data-method="' + process.env.METHOD + '"]').first()
       : page.locator('.fsub-root .p-quota-actions button').first()
+    // 插件原生的 ChatGPT 登录会真的去打 auth.openai.com（设备码一点就申请用户码）：没有 LIVE=1 就不点。
+    const method = (await start.getAttribute('data-method')) ?? ''
+    if (/^codex-/.test(method) && process.env.LIVE !== '1') {
+      throw new Error('login 场景不点 ChatGPT 的原生登录（' + method + '）：它会真的向 auth.openai.com 发起登录。只看样子请用 chatgpt 场景；真要登录请设 LIVE=1')
+    }
     await start.click()
     await page.waitForTimeout(700)
     await shot('login-0')
@@ -367,6 +375,153 @@ const scenes = {
     await pet.locator('.sbh-pet-hit').click()
     await page.waitForTimeout(1000)
     await shot('drag-left-bubble')
+  },
+  /**
+   * ChatGPT 原生常规登录的详情页与两个登录弹窗（新契约：账号池、codex-browser / codex-device）。
+   * 这一场自己在浏览器里接管宿主的回答，从不发起真的登录：
+   *   - 盘点：从宿主取一次（之后都回同一份），把 ChatGPT 一栏改成新契约的样子——现有账号是经官方 codex 登录的旧账号
+   *     （pool: null，只读），另加一个假的原生账号（pool: codex，当前）；CHATGPT_POOLS=2 时再加一个假的 SIWC 池和两个账号，看分组。
+   *   - /login/*：整段在浏览器里回答（假的会话），一个请求也不到宿主；贴回的地址也只在浏览器里核对。
+   *   - window.open 返回 null（弹出窗口被拦），另把发往 openai.com / chatgpt.com 的请求一律掐掉：截图时不会碰到 OpenAI。
+   */
+  async chatgpt() {
+    const FAKE_STATE = 'FakeShotState-0000'
+    const AUTHORIZE = 'https://auth.openai.com/oauth/authorize?response_type=code&client_id=app_fake&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=openid+profile+email+offline_access&code_challenge=fake&code_challenge_method=S256&state=' + FAKE_STATE + '&originator=forge_subscription'
+    const HINTS = {
+      'codex-browser': '在任何一台电脑的浏览器里打开链接、登录并同意；浏览器最后停在打不开的 http://localhost:1455/auth/callback?… 页面时，把地址栏里的整段地址贴回这里。',
+      'codex-device': '打开链接、输入设备码并同意。输码后一直没有反应的话，到 ChatGPT 设置 → 安全里打开「设备码登录」，或改用「OAuth 登录」。',
+    }
+    await context.route(/^https?:\/\/([^/]*\.)?(openai\.com|chatgpt\.com)(:\d+)?\//, (route) => route.abort())
+    await page.addInitScript(() => { window.open = () => null })
+    const iso = (ms) => new Date(ms).toISOString()
+    const fakeAccount = (accountId, label, email, fields) => ({
+      accountId, label, email, plan: 'plus', state: 'available', enabled: true, pinned: false, origin: 'managed', needsLogin: false,
+      auth: 'codex-browser', pool: 'codex', multiplier: 1, cooldownUntil: null, balances: null,
+      windows: [
+        { kind: '5h', scope: null, usedPercent: 3, remainingPercent: 97, resetsAt: iso(Date.now() + 3.5 * 3600_000), status: null },
+        { kind: 'weekly', scope: null, usedPercent: 36, remainingPercent: 64, resetsAt: iso(Date.now() + 4.2 * 86400_000), status: null },
+      ],
+      quotaSource: 'live', quotaError: null, quotaErrorCode: null, ageMs: 1800, actions: ['refresh', 'pin', 'disable', 'rename', 'relogin', 'remove'], ...fields,
+    })
+    const reshape = (inventory) => {
+      for (const provider of inventory.providers ?? []) {
+        if (!Array.isArray(provider.pools)) provider.pools = []
+        for (const method of provider.login?.methods ?? []) if (method.kind === undefined && KIND_BY_ID[method.id]) method.kind = KIND_BY_ID[method.id]
+        if (provider.id !== 'chatgpt') continue
+        provider.login = { methods: [{ id: 'codex-browser', label: 'OAuth 登录', kind: 'oauth', pool: 'codex' }, { id: 'codex-device', label: '设备码登录', kind: 'device', pool: 'codex' }], canAdd: true }
+        for (const account of provider.accounts) account.pool = null
+        const native = fakeAccount('fake-native-1', 'ChatGPT 3', 'you@example.com', { pinned: true, actions: ['refresh', 'unpin', 'disable', 'rename', 'relogin', 'remove'] })
+        const added = [native]
+        provider.pools = [{ id: 'codex', name: 'ChatGPT（常规登录）', route: 'forge-chatgpt-codex', rotation: 'auto', current: native.accountId }]
+        if (process.env.CHATGPT_POOLS === '2') {
+          const siwc = (id, label, email, fields) => fakeAccount(id, label, email, { auth: 'siwc', pool: 'siwc', windows: [], quotaSource: 'unavailable', quotaError: '这种登录读不到剩余额度', quotaErrorCode: 'not-queryable', ageMs: null, state: 'unknown', ...fields })
+          added.push(fakeAccount('fake-native-2', 'ChatGPT 4', 'device@example.com', { auth: 'codex-device', plan: 'pro' }))
+          added.push(siwc('fake-siwc-1', 'SIWC', 'siwc@example.com', { pinned: true, actions: ['unpin', 'disable', 'rename', 'relogin', 'remove'] }))
+          added.push(siwc('fake-siwc-2', 'SIWC 2', 'siwc2@example.com', { enabled: false, actions: ['enable', 'rename', 'relogin', 'remove'] }))
+          provider.pools.push({ id: 'siwc', name: 'ChatGPT（SIWC）', route: 'forge-chatgpt-siwc', rotation: 'none', experimental: true, current: 'fake-siwc-1' })
+        }
+        provider.accounts = [...provider.accounts, ...added]
+        provider.aggregate.totalCount += added.length
+      }
+      return inventory
+    }
+    let cached = null
+    let session = null
+    const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+    const view = () => ({ ...session, expiresAt: iso(Date.now() + 10 * 60_000), inventory: null })
+    await page.route('**/api/subscription/**', async (route) => {
+      const request = route.request()
+      const path = new URL(request.url()).pathname
+      if (path.endsWith('/inventory') && request.method() === 'GET') {
+        if (cached === null) {
+          const response = await route.fetch()
+          cached = reshape(await response.json())
+        }
+        return json(route, 200, { ...cached, at: iso(Date.now()) })
+      }
+      if (!path.includes('/login/')) return route.fallback()
+      const body = JSON.parse(request.postData() || '{}')
+      // 登录：整段在浏览器里回答，从不交给宿主。
+      if (path.endsWith('/login/start')) {
+        if (body.provider !== 'chatgpt') return json(route, 400, { ok: false, error: { code: 'BAD_REQUEST', message: '截图里只假装 ChatGPT 的登录' } })
+        session = { id: 'lg_fakeshot' + Date.now(), provider: 'chatgpt', method: body.method, accountId: body.accountId ?? null, state: 'starting', needsCode: false, acceptsCallback: false, message: null, hint: HINTS[body.method], pool: 'codex', steps: 1 }
+        return json(route, 200, { ok: true, login: view() })
+      }
+      if (session === null) return json(route, 404, { ok: false, error: { code: 'NOT_FOUND', message: '没有这次登录（可能已经结束太久）' } })
+      if (path.endsWith('/login/status')) {
+        if (session.state === 'starting') {
+          Object.assign(session, session.method === 'codex-device'
+            ? { state: 'pending', url: 'https://auth.openai.com/codex/device', userCode: 'J4QK-7ZP2M' }
+            : { state: 'pending', url: AUTHORIZE, acceptsCallback: true })
+        }
+        return json(route, 200, { ok: true, login: view() })
+      }
+      if (path.endsWith('/login/submit')) {
+        const pasted = typeof body.callbackUrl === 'string' ? body.callbackUrl : ''
+        if (!pasted.includes('state=' + FAKE_STATE)) return json(route, 400, { ok: false, error: { code: 'BAD_REQUEST', message: '这不是这次登录的回调地址（state 对不上，可能来自另一次登录）' } })
+        Object.assign(session, { state: 'verifying', message: null })
+        return json(route, 200, { ok: true, login: view() })
+      }
+      if (path.endsWith('/login/cancel')) {
+        Object.assign(session, { state: 'cancelled', acceptsCallback: false })
+        return json(route, 200, { ok: true, login: view() })
+      }
+      return json(route, 404, { ok: false, error: { code: 'NOT_FOUND', message: 'not faked' } })
+    })
+    await open()
+    if (!(await panel())) return
+    const tag = (process.env.SCHEME === 'dark' ? 'dark' : 'light') + '-' + (Number(process.env.W) || 1440)
+    await page.locator('.fsub-root .p-choice').nth(2).click()
+    await page.waitForTimeout(700)
+    await page.locator('.fsub-root .p-hero').first().click()
+    await page.waitForTimeout(1200)
+    await shot('chatgpt-detail-' + tag)
+    await shot('chatgpt-detail-full-' + tag, { fullPage: true })
+    const sizes = await page.locator('.fsub-root .p-quota-toolbar .p-quota-actions button').evaluateAll((all) => all.map((button) => ({ text: button.textContent, h: Math.round(button.getBoundingClientRect().height), squeezed: button.scrollWidth > button.clientWidth + 1 })))
+    console.log('工具条按钮', JSON.stringify(sizes))
+    // 页面在面板自己的滚动区里：滚到底再截一张（原生账号、分组时的各池在下面）。
+    const scroller = page.locator('.fsub-root .fsub-scroll').first()
+    await scroller.evaluate((element) => { element.scrollTop = element.scrollHeight })
+    await page.waitForTimeout(400)
+    await shot('chatgpt-detail-bottom-' + tag)
+    const heads = await page.locator('.fsub-root .fsub-pool-head').evaluateAll((all) => all.map((head) => ({ text: head.textContent, h: Math.round(head.getBoundingClientRect().height) })))
+    if (heads.length > 0) {
+      console.log('池的小标题', JSON.stringify(heads))
+      await page.locator('.fsub-root .fsub-pool-head').first().scrollIntoViewIfNeeded()
+      await page.waitForTimeout(300)
+      await shot('chatgpt-detail-pools-' + tag)
+    }
+    await scroller.evaluate((element) => { element.scrollTop = 0 })
+    await page.waitForTimeout(300)
+    const cancel = async () => {
+      const button = page.locator('.fsub-root [role=dialog] .sbh-flow-actions button').first()
+      if (await button.count()) { await button.click(); await page.waitForTimeout(900) }
+    }
+    // 「OAuth 登录」：链接 + 贴回地址那一行；贴一个别的登录的地址（被拒，原话照写）；再贴这一次的（换令牌中）。
+    await page.locator('.fsub-root .p-quota-actions button[data-method="codex-browser"]').click()
+    await page.waitForTimeout(2400)
+    await shot('chatgpt-oauth-pending-' + tag)
+    const field = page.locator('.fsub-root [role=dialog] [data-paste="callback"] input').first()
+    const submit = page.locator('.fsub-root [role=dialog] [data-paste="callback"] button').first()
+    await field.fill('http://localhost:1455/auth/callback?code=not-a-real-code&state=OtherLogin-1111')
+    await page.waitForTimeout(250)
+    await shot('chatgpt-oauth-filled-' + tag)
+    await submit.click()
+    await page.waitForTimeout(700)
+    await shot('chatgpt-oauth-refused-' + tag)
+    await field.fill('http://localhost:1455/auth/callback?code=not-a-real-code&scope=openid&state=' + FAKE_STATE)
+    await submit.click()
+    await page.waitForTimeout(700)
+    await shot('chatgpt-oauth-verifying-' + tag)
+    say('OAuth 弹窗（换令牌中）：', await page.locator('.fsub-root [role=dialog]').first().innerText())
+    await cancel()
+    // 「设备码登录」：链接 + 码。
+    await page.locator('.fsub-root .p-quota-actions button[data-method="codex-device"]').click()
+    await page.waitForTimeout(2400)
+    await shot('chatgpt-device-pending-' + tag)
+    say('设备码弹窗：', await page.locator('.fsub-root [role=dialog]').first().innerText())
+    await cancel()
+    await shot('chatgpt-after-cancel-' + tag)
   },
   /** 接在 bubbles 之后：二十秒里小人换过哪些图（待机动图有没有播）。 */
   async idle() {

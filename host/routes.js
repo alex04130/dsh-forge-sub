@@ -65,6 +65,10 @@ export function routeTable(api) {
     // API key：写进 DSH 凭据库；任何路由都不回显它。
     { path: '/credentials/set', method: 'POST', handle: (body) => api.credentialsSet(body) },
     { path: '/credentials/unset', method: 'POST', handle: (body) => api.credentialsUnset(body) },
+    // 账号池与 leader 的切号接口：查一个池的当前账号、设为当前（经这里缺省记作面板发起）、看哪个会话最近在哪个账号上。
+    { path: '/pools/current', method: 'POST', handle: (body) => api.currentAccount(body) },
+    { path: '/pools/set-current', method: 'POST', handle: (body) => api.setCurrent({ ...body, by: body.by ?? 'panel' }) },
+    { path: '/pools/sessions', method: 'POST', handle: (body) => api.sessionsByAccount(body) },
   ]
 }
 

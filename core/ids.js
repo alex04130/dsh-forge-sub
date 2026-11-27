@@ -41,6 +41,9 @@ const LEGACY_PROVIDER_IDS = Object.freeze({
   // 本插件原生接入的 Grok 在 DSH 里的路由名。
   'forge-grok': 'grok',
   xai: 'grok',
+  // 本插件原生接入的 ChatGPT 在 DSH 里的路由名：每个账号池一条（见 POOLS）。
+  'forge-chatgpt-codex': 'chatgpt',
+  'forge-chatgpt-siwc': 'chatgpt',
   'deepseek-account': 'deepseek',
   'deepseek-api': 'deepseek',
   'deepseek-official': 'deepseek',
@@ -60,6 +63,84 @@ export function canonicalProviderId(id) {
 /** @param {string} id */
 export function providerInfo(id) {
   return PROVIDERS.find((provider) => provider.id === id) ?? null
+}
+
+/**
+ * @typedef {{ id: string, name: string, route: string, rotation: 'auto' | 'none', experimental?: boolean }} PoolInfo
+ */
+
+/**
+ * 一家之内的账号池：登录方式不同、请求走不同 DSH 路由的几组账号。每个池一条路由、一个适配器实例，
+ * 所以一个池的请求在构造上就落不到别的池的账号上。没列在这里的供应商没有池，它的账号不属于任何池（和以前一样）。
+ *   route     这个池在 DSH 里的路由名（canonicalProviderId 认得它，归到这一家）。
+ *   rotation  auto：照这家的自动切换开关换号，和没有池的供应商一样；
+ *             none：只用这个池「设为当前」的那一个号，从不自动换号（额度用完、登录失效都只是失败，等人来换）。
+ * chatgpt：codex 是本插件自己的常规登录（Codex 客户端的 OAuth，直连订阅后端）；siwc 是 OpenAI 的 Sign in with ChatGPT（实验性）。
+ * 经官方 codex app-server 登录的旧账号不属于任何池：只读额度，不跑模型。
+ * @type {Readonly<Record<string, Readonly<Record<string, Readonly<PoolInfo>>>>>}
+ */
+export const POOLS = Object.freeze({
+  chatgpt: Object.freeze({
+    codex: Object.freeze({ id: 'codex', name: 'ChatGPT（常规登录）', route: 'forge-chatgpt-codex', rotation: /** @type {const} */ ('auto') }),
+    siwc: Object.freeze({ id: 'siwc', name: 'ChatGPT（SIWC）', route: 'forge-chatgpt-siwc', rotation: /** @type {const} */ ('none'), experimental: true }),
+  }),
+})
+
+/**
+ * 这一家的一个池；不认识就是 null（不猜）。
+ * @param {unknown} provider
+ * @param {unknown} pool
+ * @returns {Readonly<PoolInfo> | null}
+ */
+export function poolInfo(provider, pool) {
+  if (typeof provider !== 'string' || typeof pool !== 'string') return null
+  const pools = Object.prototype.hasOwnProperty.call(POOLS, provider) ? POOLS[provider] : undefined
+  return pools !== undefined && Object.prototype.hasOwnProperty.call(pools, pool) ? pools[pool] : null
+}
+
+/**
+ * 这一家的池 id，按 POOLS 里的顺序；没有池的供应商是空表。
+ * @param {unknown} provider
+ * @returns {string[]}
+ */
+export function poolIdsOf(provider) {
+  return typeof provider === 'string' && Object.prototype.hasOwnProperty.call(POOLS, provider) ? Object.keys(POOLS[provider]) : []
+}
+
+/**
+ * 这个池换不换号。不属于任何池（null）或不认识的池都是 auto：和以前一样，由这家的自动切换开关决定。
+ * @param {unknown} provider
+ * @param {unknown} pool
+ * @returns {'auto' | 'none'}
+ */
+export function poolRotation(provider, pool) {
+  return poolInfo(provider, pool)?.rotation === 'none' ? 'none' : 'auto'
+}
+
+/**
+ * 一个账号属于哪个池：账号记录 source.pool 里写的、这一家确实有的那个池。
+ * 没写、写了不认识的（例如 'app-server'）、API key 账号，都是 null，即不属于任何池、不进任何池的选号。
+ * 旧记录没有这个字段，读出来就是 null：不需要迁移，经官方 CLI 登录的旧账号照旧只读额度，不会因此变成「需要重新登录」。
+ * @param {{ provider?: unknown, source?: { kind?: unknown, pool?: unknown } | null } | null | undefined} record
+ * @returns {string | null}
+ */
+export function poolOf(record) {
+  const source = record?.source
+  if (source === null || source === undefined || source.kind !== 'runtime-slot' || typeof source.pool !== 'string') return null
+  return poolInfo(record?.provider, source.pool) === null ? null : source.pool
+}
+
+/**
+ * DSH 路由名 → 它服务的那一家的那个池；不是哪个池的路由就是 null。
+ * @param {unknown} route
+ * @returns {{ provider: string, pool: string } | null}
+ */
+export function poolOfRoute(route) {
+  if (typeof route !== 'string' || route === '') return null
+  for (const [provider, pools] of Object.entries(POOLS)) {
+    for (const info of Object.values(pools)) if (info.route === route) return { provider, pool: info.id }
+  }
+  return null
 }
 
 /**

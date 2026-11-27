@@ -75,13 +75,14 @@ test('账号契约字段齐全', () => {
     reading: { fetchedAt: NOW - MIN, windows: [{ kind: 'session', usedPercent: 40, resetsAt: future(60 * MIN), status: 'allowed' }] },
   }, { now: NOW })
   assert.deepEqual(Object.keys(account).sort(), [
-    'accountId', 'actions', 'ageMs', 'auth', 'cooldownUntil', 'email', 'enabled', 'label', 'multiplier', 'needsLogin', 'origin', 'pinned', 'plan',
+    'accountId', 'actions', 'ageMs', 'auth', 'cooldownUntil', 'email', 'enabled', 'label', 'multiplier', 'needsLogin', 'origin', 'pinned', 'plan', 'pool',
     'quotaError', 'quotaErrorCode', 'quotaSource', 'state', 'windows',
   ])
   // 服务层没给的时候的缺省值：缺省登录、不知道怎么登录的、没有可做的动作。
   assert.equal(account.origin, 'default')
   assert.equal(account.needsLogin, false)
   assert.equal(account.auth, null)
+  assert.equal(account.pool, null)
   assert.deepEqual(account.actions, [])
   assert.equal(account.state, 'available')
   assert.equal(account.quotaSource, 'live')

@@ -70,6 +70,18 @@ test('选号：停用、不在 allowlist、对该模型已用尽 的账号被排
   ])
 })
 
+test('选号：调用方标了 blocked 的号被排除、原因照写；只剩它时是 POOL_EXHAUSTED 而不是「没有被允许的账号」', () => {
+  const picked = pickAccounts({ model: 'm', candidates: [acct('a', 10, { blocked: 'NEEDS_LOGIN' }), acct('b', 50)] })
+  assert.deepEqual(picked.ordered.map((c) => c.accountId), ['b'])
+  assert.deepEqual(picked.excluded, [{ accountId: 'a', reason: 'NEEDS_LOGIN' }])
+  const selector = createSelector({ now: () => 1000 })
+  assert.throws(() => selector.begin({ provider: 'grok', model: 'm', candidates: [acct('a', 10, { blocked: 'NEEDS_LOGIN' })] }), (error) => {
+    assert.equal(error.code, 'POOL_EXHAUSTED')
+    assert.deepEqual(error.details.excluded, [{ accountId: 'a', reason: 'NEEDS_LOGIN' }])
+    return true
+  })
+})
+
 test('选号：别的模型池打满不影响不受它约束的模型', () => {
   const candidates = [{ accountId: 'a', windows: [{ kind: '5h', usedPercent: 10 }, { kind: '7d_oi', usedPercent: 100, exhausted: true }] }]
   const picked = pickAccounts({ model: 'claude-sonnet', limits: { '7d_oi': { models: ['claude-fable'] } }, candidates })

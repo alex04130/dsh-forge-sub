@@ -339,16 +339,20 @@ const isLoopbackHost = (url) => url.hostname === '127.0.0.1' || url.hostname.toL
 const hasExtras = (url) => url.username !== '' || url.password !== '' || url.search !== '' || url.hash !== ''
 
 /**
- * 配置项 grokBaseUrl 的检查：https 的 grok.com、*.grok.com、x.ai、*.x.ai；测试另外只放行 http 的 127.0.0.1 与 localhost。
+ * 基地址的检查：https 的 grok.com、*.grok.com、x.ai、*.x.ai。
+ * 测试经构造参数另外放行 http 的 127.0.0.1 与 localhost；用户配置（host/config.js 的 grokBaseUrl）不放行：
+ * 配错一个值就会把会话令牌明文送给本机那个端口上的随便哪个进程。
  * @param {unknown} value
+ * @param {{ allowLoopback?: boolean }} [options] allowLoopback 缺省为真（构造参数、测试）；配置项传 false
  * @returns {string} 去掉末尾斜杠的基地址
  */
-export function validateBaseUrl(value) {
+export function validateBaseUrl(value, options = {}) {
+  const allowLoopback = options.allowLoopback !== false
   const url = parseUrl(value)
   if (url === null) throw new GrokWireError('Grok 的 baseUrl 不是合法地址', 'INVALID_CONFIG')
-  const allowed = (url.protocol === 'https:' && isXaiHost(url)) || (url.protocol === 'http:' && isLoopbackHost(url))
+  const allowed = (url.protocol === 'https:' && isXaiHost(url)) || (allowLoopback && url.protocol === 'http:' && isLoopbackHost(url))
   if (!allowed || hasExtras(url)) {
-    throw new GrokWireError('Grok 的 baseUrl 只能是 https 的 grok.com / x.ai 主机（测试时可用 http://127.0.0.1 或 http://localhost）', 'INVALID_CONFIG')
+    throw new GrokWireError(allowLoopback ? 'Grok 的 baseUrl 只能是 https 的 grok.com / x.ai 主机（测试时可用 http://127.0.0.1 或 http://localhost）' : 'Grok 的 baseUrl 只能是 https 的 grok.com / x.ai 主机', 'INVALID_CONFIG')
   }
   return url.href.replace(/\/+$/, '')
 }

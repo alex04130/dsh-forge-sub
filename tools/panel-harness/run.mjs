@@ -21,6 +21,7 @@ const outDir = variant === null ? join(here, 'out') : join(here, 'out', '_varian
 const { createRuntime, ORIGIN } = await import('./lib/env.mjs')
 const { checkDom, checkOverlay, checkStatic, createCascade, isAllowedUrl, floatStateOf, petPositionOf, bubblePlacementOf } = await import('./lib/rules.mjs')
 const fixtures = await import('./fixtures/inventory.mjs')
+const { NATIVE_AUTHORIZE_URL, NATIVE_STATE, PASTE_MESSAGES, HINTS } = await import('./lib/host.mjs')
 
 const FLOAT_KEY = 'forge-subscription.float.v1'
 const print = (line) => process.stdout.write(line + '\n')
@@ -338,9 +339,9 @@ await scenario('02-full', { inventory: fixtures.full() }, async (s) => {
   await s.openDetail('gpt')
   s.equal(app.need('.sbh-updated').textContent, '更新于 23:03:11', '详情页的更新时间带秒')
   s.equal(app.need('.p-quota-toolbar .p-count').textContent, '2 个账号', '工具条上的账号数')
-  s.equal(s.toolbar('chatgpt'), [['browser', 'OAuth 登录', true], ['device', '设备码登录', false]], 'ChatGPT：一种方式一个按钮，按种类称呼，第一个是主按钮（OAuth 在前，和 Claude 一致）')
-  s.equal(await opens('chatgpt', 'device'), [{ provider: 'chatgpt', method: 'device' }, '登录 ChatGPT · 设备码'], 'ChatGPT「设备码登录」：直接按设备码发起')
-  s.equal(await opens('chatgpt', 'browser'), [{ provider: 'chatgpt', method: 'browser' }, '登录 ChatGPT · OAuth'], 'ChatGPT「OAuth 登录」：直接按浏览器方式发起')
+  s.equal(s.toolbar('chatgpt'), [['codex-browser', 'OAuth 登录', true], ['codex-device', '设备码登录', false]], 'ChatGPT：常规登录的两种方式各一个按钮，按种类称呼，「OAuth 登录」在前、是主按钮')
+  s.equal(await opens('chatgpt', 'codex-device'), [{ provider: 'chatgpt', method: 'codex-device' }, '登录 ChatGPT · 设备码'], 'ChatGPT「设备码登录」：直接按设备码发起')
+  s.equal(await opens('chatgpt', 'codex-browser'), [{ provider: 'chatgpt', method: 'codex-browser' }, '登录 ChatGPT · OAuth'], 'ChatGPT「OAuth 登录」：直接按浏览器授权发起')
   s.equal(app.$$('.p-total-section .sbh-group').map((group) => [...group.querySelectorAll('span')].map((span) => span.textContent)),
     [['5h 窗口', '剩余 64%', '2 小时后重置'], ['周窗口', '剩余 26%', '3 天后重置']], 'ChatGPT 的总额度')
   const work = s.card('gpt-work')
@@ -430,7 +431,7 @@ await scenario('03-edge', { inventory: fixtures.edge() }, async (s) => {
   s.equal([...unreadable.querySelectorAll('.sbh-group')].map((group) => group.className + ' | ' + [...group.querySelectorAll('span')].map((span) => span.textContent).join(',') + ' | ' + group.querySelector('.sbh-bar').children.length),
     ['sbh-group unknown | 5h 窗口 | 0', 'sbh-group unknown | 周窗口 | 0'], '读不到的账号窗口：只有名字和空条')
   s.expect(unreadable.querySelector('.fsub-reason').textContent === R.nullWindows, '读不到的原因原样显示')
-  s.equal([...s.card('gpt-stale').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['plus', '设备码', '系统登录', '4 小时前'], '读数旧了的徽章只写多久之前')
+  s.equal([...s.card('gpt-stale').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['plus', '系统登录', '只读', '4 小时前'], '读数旧了的徽章只写多久之前（这是经官方 codex 登录的旧账号：标「只读」，原来的登录方式已经没有了，不标方式）')
   s.equal([...s.card('gpt-stale').querySelectorAll('.sbh-reset')].map((reset) => reset.textContent), ['已重置', '3 天后重置'], '旧读数里已经过去的重置时刻')
   s.expect(s.card('gpt-off').classList.contains('muted') && s.card('gpt-off').textContent.includes('已停用'), '停用的账号变淡并标「已停用」')
   s.equal([...s.card('gpt-off').querySelectorAll('[data-action]')].map((button) => button.textContent), ['启用', '设为当前', '重命名', '重新登录', '移除'], '停用账号的动作（原型的先后：启用在前）')
@@ -695,13 +696,17 @@ await scenario('06-float-menu', { inventory: fixtures.full() }, async (s) => {
 
 // ── 07 登录：三种流程 × 成功 / 失败 / 取消 / 过期 ─────────────────────────
 
-// paste：这种方式等着贴回什么——授权码（code）、浏览器最后停在的本机回调地址（callback），或者什么都不用贴（null）。
-// browser 的「成功」是回调自己到了（端口转发着）：不贴也照样成；贴回地址的各种结局在 23-login-callback-* 里。
+// paste：这种方式等着贴回什么——授权码（code）、浏览器最后停下的回调地址（callback），或者什么都不用贴（null）。
+// chatgpt 的两种是插件原生的常规登录：device 是设备码，browser 是浏览器授权（回调 http://localhost:1455/auth/callback 本机不监听，
+// 成功只能靠贴回地址）；贴回地址的各种结局在 23-login-callback-* 里，设备码的在 27-chatgpt-device-* 里。
 const FLOWS = {
-  device: { title: '设备码', series: 'gpt', provider: 'chatgpt', method: 'device', modalTitle: '登录 ChatGPT · 设备码', url: 'https://auth.openai.com/codex/device', paste: null, waiting: '等待设备码确认' },
-  browser: { title: '浏览器（回调落在本机）', series: 'gpt', provider: 'chatgpt', method: 'browser', modalTitle: '登录 ChatGPT · OAuth', url: 'https://auth.openai.com/oauth/authorize?response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback', paste: 'callback', waiting: '等待浏览器授权' },
+  device: { title: '设备码', series: 'gpt', provider: 'chatgpt', method: 'codex-device', modalTitle: '登录 ChatGPT · 设备码', url: 'https://auth.openai.com/codex/device', userCode: '7K2P-QX9MW', paste: null, waiting: '等待设备码确认' },
+  browser: { title: '浏览器授权（贴回地址）', series: 'gpt', provider: 'chatgpt', method: 'codex-browser', modalTitle: '登录 ChatGPT · OAuth', url: NATIVE_AUTHORIZE_URL, paste: 'callback', waiting: '等待浏览器授权' },
   oauth: { title: '链接加贴回代码', series: 'xiaoke', provider: 'claude', method: 'oauth', modalTitle: '登录 Claude · OAuth', url: 'https://claude.ai/oauth/authorize?code=true&client_id=9d1c250a&response_type=code', paste: 'code', waiting: '等待输入授权码' },
 }
+/** 浏览器最后停下的那个地址（假的授权码；state 是这次登录的）。授权码是秘密：哪里都不该再找得到它。 */
+const NATIVE_CODE = 'ac_NativeCode-1f2e3d4c5b6a'
+const NATIVE_CALLBACK = 'http://localhost:1455/auth/callback?code=' + NATIVE_CODE + '&scope=openid+profile+email+offline_access&state=' + NATIVE_STATE
 const PASTE = {
   code: { placeholder: '粘贴授权码或回调链接', button: '提交授权码' },
   callback: { placeholder: '粘贴浏览器地址栏里的回调地址', button: '提交地址' },
@@ -757,7 +762,8 @@ for (const [flowId, flow] of Object.entries(FLOWS)) {
       const anchor = app.need('a.sbh-flow-link')
       s.equal([anchor.getAttribute('href'), anchor.getAttribute('target'), anchor.getAttribute('rel'), anchor.textContent], [flow.url, '_blank', 'noopener noreferrer', '在新标签页打开'], '弹窗里的链接')
       s.equal(app.need('[data-login-state]').textContent, flow.waiting, '等待中的进度')
-      s.equal(app.$('.sbh-flow-code')?.textContent ?? null, flowId === 'device' ? '2D9Y-GOCOH' : null, '设备码')
+      s.equal(app.$('.sbh-flow-code')?.textContent ?? null, flow.userCode ?? null, '设备码')
+      s.expect(!Object.values(HINTS).some((hint) => s.dialog().textContent.includes(hint)), '宿主给的说明句子（hint）不画')
       const codeInput = () => app.$('.sbh-modal input:not([readonly])')
       s.expect((codeInput() !== null) === (flow.paste !== null), flow.paste !== null ? '等着贴回：有输入框' : '不用贴回：没有输入框')
       if (flow.paste !== null) {
@@ -796,6 +802,14 @@ for (const [flowId, flow] of Object.entries(FLOWS)) {
           await app.press('Enter', codeInput())
           s.equal(s.last('login/submit').body, { id: 'lg_000001', code: SECRETS[1] }, '回车也能提交')
           noTrace(s, SECRETS[1], '第二次贴回代码')
+        } else if (flow.paste === 'callback') {
+          // 插件原生的浏览器授权：本机不监听回调，贴回浏览器最后停下的地址才会成。
+          await app.type(codeInput(), NATIVE_CALLBACK)
+          await app.click(app.need('.sbh-modal [data-paste] button'))
+          s.equal(s.calls().map((call) => [call.path, call.body]), [['login/submit', { id: sid, callbackUrl: NATIVE_CALLBACK }]], '贴回地址的请求')
+          noTrace(s, NATIVE_CODE, '贴回地址')
+          s.equal(app.need('[data-login-state]').textContent, '正在校验授权码', '宿主在换令牌：校验中')
+          await s.dump('换令牌中')
         } else {
           host.step({ state: 'authorized' })
         }
@@ -883,7 +897,7 @@ await scenario('08-esc-layers', { inventory: fixtures.full() }, async (s) => {
   const { app } = s
   await app.mount()
   await s.openDetail('gpt')
-  await s.begin('chatgpt', 'device')
+  await s.begin('chatgpt', 'codex-device')
   await app.advance(1500)
   await app.press('Escape')
   s.equal(s.last('login/cancel')?.body ?? null, { id: 'lg_000001' }, '第一次 Esc：取消登录')
@@ -898,7 +912,7 @@ await scenario('08-esc-layers', { inventory: fixtures.full() }, async (s) => {
   s.expect(app.$('.p-picker') !== null, '主页上再按 Esc 没有东西可关')
   // 弹窗在退场的那一小段时间里再按 Esc，不会连带把详情页也关掉之外的东西弄乱。
   await s.openDetail('gpt')
-  await s.begin('chatgpt', 'browser')
+  await s.begin('chatgpt', 'codex-browser')
   await app.press('Escape')
   await app.press('Escape')
   await s.exit()
@@ -912,7 +926,7 @@ await scenario('08-cancel-before-start', { inventory: fixtures.full() }, async (
   await s.openDetail('gpt')
   const release = host.hold('POST login/start')
   app.events.length = 0
-  await s.begin('chatgpt', 'device')
+  await s.begin('chatgpt', 'codex-device')
   await s.dump('发起请求还没回来')
   await app.press('Escape')
   await s.exit()
@@ -1012,7 +1026,7 @@ await scenario('08-cancel-failed', { inventory: fixtures.full() }, async (s) => 
   const { app, host } = s
   await app.mount()
   await s.openDetail('gpt')
-  await s.begin('chatgpt', 'device')
+  await s.begin('chatgpt', 'codex-device')
   await app.advance(1500)
   host.failOnce('POST login/cancel', 500, 'INTERNAL', 'codex app-server 没有响应 account/login/cancel')
   await app.click(app.need('.sbh-flow-actions button'))
@@ -1063,7 +1077,7 @@ await scenario('08-popup-blocked', { inventory: fixtures.full(), popupBlocked: t
   const { app } = s
   await app.mount()
   await s.openDetail('gpt')
-  await s.begin('chatgpt', 'device')
+  await s.begin('chatgpt', 'codex-device')
   await app.advance(1500)
   s.equal(app.tabs.length, 0, '没有开出标签页')
   s.equal(app.need('a.sbh-flow-link').getAttribute('href'), 'https://auth.openai.com/codex/device', '链接照样在弹窗里')
@@ -1199,9 +1213,9 @@ await scenario('10-english', { inventory: fixtures.full(), locale: 'en' }, async
   await s.openDetail('gpt')
   s.equal(app.$$('.sbh-head button').map((button) => button.textContent), ['‹ Back', 'Refresh'], '英文详情页的按钮')
   s.equal([...s.card('gpt-work').querySelectorAll('[data-action]')].map((button) => button.textContent), ['Refresh', 'Disable', 'Make current', 'Rename', 'Sign in again', 'Remove'], '英文动作')
-  s.equal(s.toolbar('chatgpt'), [['browser', 'OAuth sign-in', true], ['device', 'Device code sign-in', false]], '英文的登录按钮')
+  s.equal(s.toolbar('chatgpt'), [['codex-browser', 'OAuth sign-in', true], ['codex-device', 'Device code sign-in', false]], '英文的登录按钮')
   await s.dump('detail')
-  await s.begin('chatgpt', 'browser')
+  await s.begin('chatgpt', 'codex-browser')
   await app.advance(1500)
   s.equal(s.dialog().getAttribute('aria-label'), 'Sign in to ChatGPT · OAuth', '英文的弹窗标题')
   s.equal([app.need('.sbh-modal [data-paste] input').getAttribute('placeholder'), app.need('.sbh-modal [data-paste] button').textContent], ["Paste the callback address from the browser's address bar", 'Submit address'], '英文的贴回地址那一行')
@@ -2210,10 +2224,10 @@ await scenario('16-refresh-and-replies', { inventory: fixtures.full() }, async (
   // 登录成了，回答里却没带盘点：同样重读，新账号马上出现。
   await s.openDetail('gpt')
   const before = app.$$('[data-account]').length
-  await s.begin('chatgpt', 'device')
+  await s.begin('chatgpt', 'codex-device')
   await app.advance(1500)
-  host.respondOnce('POST login/status', 200, { ok: true, login: { id: 'lg_000001', provider: 'chatgpt', method: 'device', accountId: null, state: 'authorized', needsCode: false, message: null, inventory: null } })
-  host.edit((inventory) => { const gpt = inventory.providers.find((entry) => entry.id === 'chatgpt'); gpt.accounts.push(fixtures.account('gpt-new', 'New', { windows: [fixtures.win('5h', 100)] })); return inventory })
+  host.respondOnce('POST login/status', 200, { ok: true, login: { id: 'lg_000001', provider: 'chatgpt', method: 'codex-device', accountId: null, state: 'authorized', needsCode: false, message: null, inventory: null } })
+  host.edit((inventory) => { const gpt = inventory.providers.find((entry) => entry.id === 'chatgpt'); gpt.accounts.push(fixtures.account('gpt-new', 'New', { auth: 'codex-device', pool: 'codex', windows: [fixtures.win('5h', 100)] })); return inventory })
   s.calls()
   await app.advance(1500)
   s.equal(s.calls().map((call) => call.method + ' ' + call.path), ['POST login/status', 'GET inventory'], '登录成功却没带盘点：重读一次')
@@ -2336,7 +2350,7 @@ await scenario('18-esc-repeat', { inventory: fixtures.full() }, async (s) => {
   const { app } = s
   await app.mount()
   await s.openDetail('gpt')
-  await s.begin('chatgpt', 'device')
+  await s.begin('chatgpt', 'codex-device')
   await app.advance(1500)
   s.equal(await app.press('Escape'), true, '第一下 Esc：用掉')
   s.equal(s.count('POST', 'login/cancel'), 1, '第一下 Esc：取消登录')
@@ -2395,7 +2409,7 @@ await scenario('20-cancel-failed-after-leaving', { inventory: fixtures.full() },
   const { app, host } = s
   await app.mount()
   await s.openDetail('gpt')
-  await s.begin('chatgpt', 'device')
+  await s.begin('chatgpt', 'codex-device')
   await app.advance(1500)
   host.failOnce('POST login/cancel', 500, 'INTERNAL', 'codex app-server did not respond to cancel')
   await app.unmountPanel()
@@ -2485,31 +2499,37 @@ await scenario('22-login-methods', { inventory: fixtures.methods3() }, async (s)
   await s.exit()
 })
 
-// ── 23 贴回回调地址：浏览器方式的回调落在 DSH 这台机器的回环端口上，浏览器在别处时把地址贴回来，宿主转交 ──────
+// ── 23 贴回回调地址：ChatGPT「OAuth 登录」（插件原生的浏览器授权）。授权链接的回调 http://localhost:1455/auth/callback 本机不监听，
+//    用户在任何一台电脑的浏览器里同意之后，把浏览器最后停下的地址贴回来；宿主自己核对 state、换令牌（契约 §3「贴回回调地址」） ──────
 
-const CALLBACK_SECRET = 'CALLBACK-CODE-5e6f7a8b'
-const CALLBACK = 'http://localhost:1455/auth/callback?code=' + CALLBACK_SECRET + '&state=STATE-1c2d'
-const LISTENER_GONE = '本机上没有官方登录进程在等这个回调（连接被拒绝）'
-for (const outcome of ['成功', '拒绝', '监听不在', '取消', '已经到了']) {
+const DEVICE_SWITCHED_OFF = '这个登录服务端没有开放设备码登录（HTTP 404），请改用「OAuth 登录」'
+const EXCHANGE_RETRY = 'ChatGPT 换取令牌失败（HTTP 503）：可以再贴一次同一个地址；仍然不行就取消后重新登录'
+const CODE_DEAD = 'ChatGPT 换取令牌失败（HTTP 400，invalid_grant）：授权码已失效或已经用过，请重新发起登录'
+const BROWSER_EXPIRED = '登录已过期：10 分钟内没有贴回地址，请重新发起登录'
+for (const outcome of ['成功', '拒绝', 'state不对', '授权页拒绝', '换令牌失败', '授权码失效', '取消', '过期']) {
   await scenario('23-login-callback-' + outcome, { inventory: fixtures.full() }, async (s) => {
     const { app, host } = s
     await app.mount()
     await s.openDetail('gpt')
     const accountsBefore = app.$$('[data-account]').length
-    const sid = await s.begin('chatgpt', 'browser')
+    const sid = await s.begin('chatgpt', 'codex-browser')
     await app.advance(1500)
     const field = () => app.$('.sbh-modal [data-paste="callback"] input')
     const submit = () => app.need('.sbh-modal [data-paste="callback"] button')
     const alerts = () => app.$$('.sbh-modal [role=alert]').map((line) => line.textContent)
-    s.expect(field() !== null, '浏览器方式在等着：有贴回地址的那一行')
+    const phase = () => app.need('[data-login-state]').getAttribute('data-login-state')
+    s.equal(app.need('[data-login-state]').textContent, '等待浏览器授权', '在等浏览器授权')
+    s.equal(app.need('.sbh-flow-link.sbh-input').value, NATIVE_AUTHORIZE_URL, '授权链接写在弹窗里')
+    s.expect(field() !== null, '浏览器授权在等着：有贴回地址的那一行')
     s.equal(app.$$('.sbh-modal [data-paste]').map((row) => row.getAttribute('data-paste')), ['callback'], '只有贴回地址这一行（这种方式不贴代码）')
     s.equal([field().getAttribute('placeholder'), field().getAttribute('type'), field().value, submit().textContent, submit().disabled], ['粘贴浏览器地址栏里的回调地址', 'text', '', '提交地址', true], '输入框说明要贴什么；没填之前不能提交')
-    // 不写解释性的句子：弹窗里只有进度、链接、这一行、取消。
+    // 不写解释性的句子：弹窗里只有进度、链接、这一行、取消；宿主给的 hint 不画。
     s.equal([...s.dialog().querySelectorAll('.sbh-flow > *')].map((child) => child.className.split(' ')[0] + (child.getAttribute('data-paste') ? '[' + child.getAttribute('data-paste') + ']' : '')),
       ['sbh-head', 'sbh-flow-row', 'sbh-flow-row', 'sbh-flow-row[callback]', 'sbh-flow-actions'], '弹窗里没有多出来的说明文字')
+    s.hides(HINTS['codex-browser'], '宿主给的说明句子不画')
     s.calls()
 
-    /** 贴一段地址并提交；返回发给宿主的请求。 */
+    /** 贴一段东西并提交；返回发给宿主的贴回请求。 */
     const paste = async (value, viaEnter) => {
       await app.type(field(), value)
       s.expect(!submit().disabled, '填了之后可以提交')
@@ -2517,60 +2537,103 @@ for (const outcome of ['成功', '拒绝', '监听不在', '取消', '已经到�
       else await app.click(submit())
       return s.calls().filter((call) => call.path === 'login/submit').map((call) => [call.path, call.body])
     }
+    /** 宿主拒绝了这一次贴回：原话紧跟在输入框那一行下面，输入框清空、还能再贴，仍在等待。 */
+    const refused = (message, what) => {
+      s.equal(alerts(), [message], what + '：宿主拒绝的原话')
+      s.expect(app.need('.sbh-modal [role=alert]').previousElementSibling === app.need('.sbh-modal [data-paste]'), what + '：原话紧跟在输入框那一行下面')
+      s.expect(field() !== null && field().value === '' && !field().disabled, what + '：输入框清空，可以再贴')
+      s.equal(phase(), 'pending', what + '：还在等着')
+      s.expect(app.$('.sbh-spinner') === null, what + '：有原话摆着时不转圈')
+    }
+    /** 贴回被收下之后：进度是「正在校验授权码」，转圈，不能再贴。 */
+    const verifying = (what) => {
+      s.equal([phase(), app.need('[data-login-state]').textContent], ['verifying', '正在校验授权码'], what + '：宿主在换令牌')
+      s.expect(field() === null && app.$('.sbh-spinner') !== null, what + '：换令牌期间不能再贴，转圈')
+    }
+    const succeeded = async (what) => {
+      await app.advance(1500)
+      s.equal(app.need('.sbh-modal').getAttribute('data-closing'), 'true', what + '：登录成了，弹窗退场')
+      await s.exit()
+      s.equal(app.need('.sbh-login-notice').textContent, '登录成功', what + '：成功的提示')
+      s.equal(app.$$('[data-account]').length, accountsBefore + 1, what + '：新账号出现')
+    }
 
     if (outcome === '成功') {
-      s.equal(await paste('  ' + CALLBACK + '  '), [['login/submit', { id: sid, callbackUrl: CALLBACK }]], '贴回地址：去掉首尾空白，原样交给宿主（字段是 callbackUrl，不是 code）')
-      noTrace(s, CALLBACK_SECRET, '贴回地址')
-      s.equal(app.need('[data-login-state]').textContent, '正在校验授权码', '宿主在转交：沿用校验中的样子')
-      s.expect(field() === null && app.$('.sbh-spinner') !== null, '转交期间不能再贴，转圈')
-      await s.dump('转交中')
-      await app.advance(1500)
-      s.equal(app.need('.sbh-modal').getAttribute('data-closing'), 'true', '官方登录进程给出成功：弹窗退场')
-      await s.exit()
-      s.equal(app.need('.sbh-login-notice').textContent, '登录成功', '成功的提示')
-      s.equal(app.$$('[data-account]').length, accountsBefore + 1, '新账号出现')
-      noTrace(s, CALLBACK_SECRET, '登录成功之后')
+      s.equal(await paste('  ' + NATIVE_CALLBACK + '  '), [['login/submit', { id: sid, callbackUrl: NATIVE_CALLBACK }]], '贴回地址：去掉首尾空白，原样交给宿主（字段是 callbackUrl，不是 code）')
+      noTrace(s, NATIVE_CODE, '贴回地址')
+      verifying('贴回地址')
+      await s.dump('换令牌中')
+      await succeeded('贴回地址')
+      s.equal(fixtures.full().providers.find((entry) => entry.id === 'chatgpt').accounts.length + 1, s.host.inventory().providers.find((entry) => entry.id === 'chatgpt').accounts.length, '宿主那边多了一个账号')
+      noTrace(s, NATIVE_CODE, '登录成功之后')
     } else if (outcome === '拒绝') {
-      // 贴了不是这次登录的地址（端口不对）：宿主拒绝，原话写在输入框下面；输入框清空，可以再贴。
-      const wrong = 'http://localhost:1456/auth/callback?code=' + CALLBACK_SECRET
-      s.equal(await paste(wrong), [['login/submit', { id: sid, callbackUrl: wrong }]], '贴回地址的请求')
-      s.equal(alerts(), ['贴回的不是这次登录的回调地址'], '宿主拒绝的原话')
-      s.expect(app.need('.sbh-modal [role=alert]').previousElementSibling === app.need('.sbh-modal [data-paste]'), '原话紧跟在输入框那一行下面')
-      s.expect(field() !== null && field().value === '' && !field().disabled, '输入框清空，可以再贴')
-      s.equal(app.need('[data-login-state]').getAttribute('data-login-state'), 'pending', '还在等着')
-      noTrace(s, CALLBACK_SECRET, '贴回被拒')
-      await s.dump('贴回被拒')
+      // 贴了授权页本身的地址、端口不对的地址：宿主各自拒绝，原话照写；贴对的（回车提交）照常成功。
+      s.equal(await paste(NATIVE_AUTHORIZE_URL), [['login/submit', { id: sid, callbackUrl: NATIVE_AUTHORIZE_URL }]], '贴了授权页的地址：照样交给宿主（面板不自己判断）')
+      refused(PASTE_MESSAGES['sign-in-page'], '贴了授权页的地址')
+      await s.dump('贴了授权页的地址')
+      const wrongPort = 'http://localhost:1456/auth/callback?code=' + NATIVE_CODE + '&state=' + NATIVE_STATE
+      await paste(wrongPort)
+      refused(PASTE_MESSAGES['not-redirect'], '端口不对')
+      noTrace(s, NATIVE_CODE, '贴回被拒')
       await app.advance(1500)
-      s.equal(alerts(), ['贴回的不是这次登录的回调地址'], '问过一次状态之后原话还在')
-      // 再贴对的（回车提交）：照常成功。
-      s.equal(await paste(CALLBACK, true), [['login/submit', { id: sid, callbackUrl: CALLBACK }]], '回车也能提交')
+      s.equal(alerts(), [PASTE_MESSAGES['not-redirect']], '问过一次状态之后原话还在')
+      s.equal(await paste(NATIVE_CALLBACK, true), [['login/submit', { id: sid, callbackUrl: NATIVE_CALLBACK }]], '回车也能提交')
       s.equal(alerts(), [], '提交之后上一次的拒绝不再显示')
+      await succeeded('再贴对的')
+    } else if (outcome === 'state不对') {
+      // 另一次登录的地址（state 对不上）：只拒绝这一次贴回，登录照旧等着；再贴 code#state 的写法照常成功。
+      await paste('http://127.0.0.1:1455/auth/callback?code=' + NATIVE_CODE + '&state=SomeOtherLogin-0000')
+      refused(PASTE_MESSAGES['wrong-state'], 'state 对不上')
+      await s.dump('state对不上')
+      s.equal(await paste(NATIVE_CODE + '#' + NATIVE_STATE), [['login/submit', { id: sid, callbackUrl: NATIVE_CODE + '#' + NATIVE_STATE }]], 'code#state 的写法也原样交给宿主')
+      verifying('code#state')
+      await succeeded('code#state')
+      noTrace(s, NATIVE_CODE, 'state 对不上之后')
+    } else if (outcome === '授权页拒绝') {
+      // 在授权页点了不授权：浏览器停下的地址带着 error；宿主收下这一次（state 对得上），登录随即失败，原话照写。
+      await paste('http://localhost:1455/auth/callback?error=access_denied&error_description=denied&state=' + NATIVE_STATE)
+      verifying('授权页报了错')
       await app.advance(1500)
+      s.equal([phase(), app.need('[data-login-state]').textContent], ['failed', '失败'], '登录失败')
+      s.equal(alerts(), ['在授权页选择了不授权'], '宿主的原话')
+      s.expect(field() === null && app.$('a.sbh-flow-link') === null && app.$('.sbh-spinner') === null, '结束后链接、输入框收起，不转圈')
+      s.equal(app.$$('.sbh-flow-actions button').map((button) => button.textContent), ['关闭'], '只剩「关闭」')
+      await s.dump('授权页拒绝')
+      await app.click(app.need('.sbh-flow-actions button'))
       await s.exit()
-      s.expect(s.dialog() === null && app.need('.sbh-login-notice').textContent === '登录成功', '再贴对的：登录成功')
-    } else if (outcome === '监听不在') {
-      // 宿主收下了，但本机上没有官方登录进程在听：回到等待，带一句原话，可以再贴；之后官方进程的完成通知晚到也算数。
-      host.setRelayOutcome({ state: 'pending', message: LISTENER_GONE })
-      await paste(CALLBACK)
-      s.equal(app.need('[data-login-state]').textContent, '正在校验授权码', '先是在转交')
+      s.equal(app.$$('[data-account]').length, accountsBefore, '账号没有变')
+    } else if (outcome === '换令牌失败') {
+      // 换令牌一时失败（5xx、断网）：回到等待，带一句原话，可以再贴同一个地址；再贴就成了。
+      host.setExchangeOutcome({ state: 'pending', message: EXCHANGE_RETRY })
+      await paste(NATIVE_CALLBACK)
+      verifying('贴回地址')
       await app.advance(1500)
-      s.equal(app.need('[data-login-state]').getAttribute('data-login-state'), 'pending', '回到等待')
-      s.equal(alerts(), [LISTENER_GONE], '官方登录进程不在：宿主的原话')
-      s.expect(field() !== null && field().value === '', '可以再贴')
-      s.expect(app.$('.sbh-spinner') === null, '有原话摆着时不转圈')
-      noTrace(s, CALLBACK_SECRET, '官方登录进程不在')
-      await s.dump('官方登录进程不在')
-      host.step({ state: 'authorized' })
+      s.equal(phase(), 'pending', '回到等待')
+      s.equal(alerts(), [EXCHANGE_RETRY], '换令牌失败：宿主的原话')
+      s.expect(field() !== null && field().value === '' && app.$('.sbh-spinner') === null, '可以再贴；有原话摆着时不转圈')
+      noTrace(s, NATIVE_CODE, '换令牌失败')
+      await s.dump('换令牌失败')
+      host.setExchangeOutcome({ state: 'authorized' })
+      await paste(NATIVE_CALLBACK)
+      s.equal(alerts(), [], '再贴之后上一句原话不再显示')
+      verifying('再贴一次')
+      await succeeded('再贴一次')
+    } else if (outcome === '授权码失效') {
+      // 授权码已经用过（贴的是带 state 的地址）：直接失败。
+      host.setExchangeOutcome({ state: 'failed', message: CODE_DEAD })
+      await paste(NATIVE_CALLBACK)
       await app.advance(1500)
-      await s.exit()
-      s.expect(s.dialog() === null && app.need('.sbh-login-notice').textContent === '登录成功', '完成通知晚到也照样成功')
+      s.equal(phase(), 'failed', '登录失败')
+      s.equal(alerts(), [CODE_DEAD], '宿主的原话')
+      s.equal(app.$$('.sbh-flow-actions button').map((button) => button.textContent), ['关闭'], '只剩「关闭」')
+      await s.dump('授权码失效')
     } else if (outcome === '取消') {
       // 贴回的请求还在路上就取消：宿主那边取消这次登录；之后回来的回答不再显示任何东西。
       const release = host.hold('POST login/submit')
-      await paste(CALLBACK)
+      await paste(NATIVE_CALLBACK)
       s.expect(field() !== null && field().disabled && submit().disabled, '贴回的请求在路上：输入框和按钮都不能点')
       s.equal(field().value, '', '提交即清空')
-      await s.dump('转交请求在路上')
+      await s.dump('贴回请求在路上')
       s.equal(app.$$('.sbh-flow-actions button').map((button) => button.textContent), ['取消'], '只有「取消」')
       await app.click(app.need('.sbh-flow-actions button'))
       s.equal(s.calls().map((call) => [call.path, call.body]), [['login/cancel', { id: sid }]], '取消的请求')
@@ -2579,21 +2642,26 @@ for (const outcome of ['成功', '拒绝', '监听不在', '取消', '已经到�
       await s.exit()
       s.expect(s.dialog() === null && app.$('.fsub-alerts') === null, '取消之后弹窗关掉，页面上没有多出提示')
       s.equal(host.session().state, 'cancelled', '宿主那边这次登录已取消')
-      noTrace(s, CALLBACK_SECRET, '取消之后')
+      noTrace(s, NATIVE_CODE, '取消之后')
       const asked = s.count('POST', 'login/status')
       await app.advance(6000)
       s.equal(s.count('POST', 'login/status'), asked, '取消之后不再问')
     } else {
-      // 端口转发着，回调已经自己到了：再贴会被拒（「官方登录进程已经给出这次登录的结果」），原话照写；下一次问状态就是成了。
-      host.failOnce('POST login/submit', 400, 'BAD_REQUEST', '官方登录进程已经给出这次登录的结果')
-      host.step({ state: 'authorized' })
-      await paste(CALLBACK)
-      s.equal(alerts(), ['官方登录进程已经给出这次登录的结果'], '回调已经自己到了：宿主的原话')
-      await s.dump('回调已经自己到了')
+      // 10 分钟内没贴回：宿主把这次登录判失败，原话照写；面板一直在等，没有自己的倒计时。
+      await app.advance(9 * 60_000)
+      s.equal(phase(), 'pending', '9 分钟后还在等（面板没有自己的倒计时）')
+      host.step({ state: 'failed', message: BROWSER_EXPIRED })
       await app.advance(1500)
+      s.equal([phase(), app.need('[data-login-state]').textContent], ['failed', '失败'], '过期：失败')
+      s.equal(alerts(), [BROWSER_EXPIRED], '宿主的原话')
+      s.expect(field() === null && app.$('a.sbh-flow-link') === null, '结束后链接和输入框收起')
+      await s.dump('过期')
+      const asked = s.count('POST', 'login/status')
+      await app.advance(6000)
+      s.equal(s.count('POST', 'login/status'), asked, '结束之后不再问')
+      await app.click(app.need('.sbh-flow-actions button'))
       await s.exit()
-      s.expect(s.dialog() === null && app.need('.sbh-login-notice').textContent === '登录成功', '随后问到的是成功')
-      noTrace(s, CALLBACK_SECRET, '回调自己到了之后')
+      s.equal(s.count('POST', 'login/cancel'), 0, '已经结束的登录不发取消')
     }
   })
 }
@@ -2605,7 +2673,7 @@ await scenario('23-login-callback-不接受', { inventory: fixtures.full() }, as
   host.setFirstStep({ state: 'pending', url: 'https://auth.openai.com/oauth/authorize?response_type=code&redirect_uri=' + encodeURIComponent('https://example.com/cb'), needsCode: false, acceptsCallback: false })
   await app.mount()
   await s.openDetail('gpt')
-  await s.begin('chatgpt', 'browser')
+  await s.begin('chatgpt', 'codex-browser')
   await app.advance(1500)
   s.equal(app.need('[data-login-state]').textContent, '等待浏览器授权', '在等浏览器授权')
   s.equal(app.$$('.sbh-modal [data-paste]').map((row) => row.getAttribute('data-paste')), [], '不接受贴回地址的登录：没有贴回地址那一行')
@@ -2810,6 +2878,215 @@ await scenario('26-reminders-english', { inventory: fixtures.edge(), locale: 'en
   await s.openDetail('xiaoke')
   s.equal([...s.card('cl-expired').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['pro', 'OAuth', 'Sign in again', '1 d ago'], '英文的徽章')
   await s.dump('detail')
+})
+
+// ── 27 ChatGPT「设备码登录」（插件原生）：链接 + 码，宿主自己轮询；成功 / 服务端没开放 / 在验证页拒绝 / 过期 ──────
+
+const DEVICE_DENIED = '已在验证页拒绝了这次登录'
+const DEVICE_EXPIRED = '设备码已过期：15 分钟内没有完成授权。若在验证页输码后一直没有反应，多半是这个 ChatGPT 账号或工作区没有开设备码登录：到 ChatGPT 设置 → 安全里打开，或改用「OAuth 登录」'
+for (const outcome of ['成功', '未开放', '拒绝', '过期']) {
+  await scenario('27-chatgpt-device-' + outcome, { inventory: fixtures.full() }, async (s) => {
+    const { app, host } = s
+    // 服务端没开放设备码登录：宿主还没拿到码就失败了（第一次问状态就是 failed，没有链接）。
+    if (outcome === '未开放') host.setFirstStep({ state: 'failed', message: DEVICE_SWITCHED_OFF })
+    await app.mount()
+    await s.openDetail('gpt')
+    const accountsBefore = app.$$('[data-account]').length
+    app.events.length = 0
+    await s.begin('chatgpt', 'codex-device')
+    s.equal(s.last('login/start').body, { provider: 'chatgpt', method: 'codex-device' }, '按设备码发起')
+    s.equal(s.dialog().getAttribute('aria-label'), '登录 ChatGPT · 设备码', '弹窗标题')
+    const tab = app.tabs.at(-1)
+    await app.advance(1500)
+    const alerts = () => app.$$('.sbh-modal [role=alert]').map((line) => line.textContent)
+    const phase = () => [app.need('[data-login-state]').getAttribute('data-login-state'), app.need('[data-login-state]').textContent]
+    const closeAndCheck = async () => {
+      s.equal(app.$$('.sbh-flow-actions button').map((button) => button.textContent), ['关闭'], '结束后只剩「关闭」')
+      const asked = s.count('POST', 'login/status')
+      await app.advance(6000)
+      s.equal(s.count('POST', 'login/status'), asked, '结束之后不再问')
+      await app.click(app.need('.sbh-flow-actions button'))
+      await s.exit()
+      s.equal(s.count('POST', 'login/cancel'), 0, '已经结束的登录不发取消')
+      s.equal(app.$$('[data-account]').length, accountsBefore, '账号没有变')
+    }
+    if (outcome === '未开放') {
+      s.equal(phase(), ['failed', '失败'], '服务端没开放：失败')
+      s.equal(alerts(), [DEVICE_SWITCHED_OFF], '宿主的原话')
+      s.expect(app.$('.sbh-flow-link') === null && app.$('.sbh-flow-code') === null, '没有链接、没有码')
+      s.equal([tab.navigations, tab.closed], [[], true], '预先开的空白页没用上：关掉')
+      await s.dump('服务端没开放')
+      await closeAndCheck()
+      return
+    }
+    // 链接和码到了：标签页导过去，弹窗里写链接和码；没有输入框，不画宿主给的说明句子。
+    s.equal(tab.navigations, ['https://auth.openai.com/codex/device'], '链接到了：预先开好的标签页被导过去')
+    s.equal([phase()[1], app.need('.sbh-flow-code').textContent], ['等待设备码确认', '7K2P-QX9MW'], '等待设备码确认，码写在弹窗里')
+    s.equal([...s.dialog().querySelectorAll('.sbh-flow > *')].map((child) => child.className.split(' ')[0]), ['sbh-head', 'sbh-flow-row', 'sbh-flow-row', 'sbh-flow-row', 'sbh-flow-actions'], '弹窗里只有进度、链接、码、取消')
+    s.expect(app.$('.sbh-modal input:not([readonly])') === null, '设备码不用贴回：没有输入框')
+    s.hides(HINTS['codex-device'], '宿主给的说明句子不画')
+    await s.dump('等待设备码确认')
+    if (outcome === '成功') {
+      host.step({ state: 'verifying' })
+      await app.advance(1500)
+      s.equal(phase(), ['verifying', '正在校验授权码'], '用户同意了：宿主在换令牌')
+      s.expect(app.$('.sbh-spinner') !== null && alerts().length === 0, '换令牌期间转圈')
+      await s.dump('换令牌中')
+      host.step({ state: 'authorized' })
+      await app.advance(1500)
+      await s.exit()
+      s.equal(app.need('.sbh-login-notice').textContent, '登录成功', '成功的提示')
+      s.equal(app.$$('[data-account]').length, accountsBefore + 1, '新账号出现')
+      const added = host.inventory().providers.find((entry) => entry.id === 'chatgpt').accounts.at(-1)
+      s.equal([added.auth, added.pool], ['codex-device', 'codex'], '新账号进 codex 池')
+      s.equal([...s.card(added.accountId).querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['设备码'], '新账号标出它是设备码登录的，不是只读')
+      await s.dump('登录成功')
+      return
+    }
+    const message = outcome === '拒绝' ? DEVICE_DENIED : DEVICE_EXPIRED
+    host.step({ state: 'failed', message })
+    await app.advance(1500)
+    s.equal(phase(), ['failed', '失败'], outcome + '：失败')
+    s.equal(alerts(), [message], outcome + '：宿主的原话（整句照写）')
+    s.expect(app.$('.sbh-flow-code') === null && app.$('a.sbh-flow-link') === null && app.$('.sbh-spinner') === null, '结束后码和链接收起，不转圈')
+    await s.dump(outcome)
+    await closeAndCheck()
+  })
+}
+
+// ── 28 ChatGPT 的账号池：原生账号和经官方 codex 登录的旧账号并排；「设为当前」按池算；两个池里都有账号时按池分组 ──────
+
+const gptCard = (s, id) => [...s.card(id).querySelectorAll('.sbh-badge')].map((badge) => badge.textContent)
+const currents = (app) => app.$$('.sbh-badge.active').map((badge) => badge.closest('[data-account]').getAttribute('data-account'))
+await scenario('28-chatgpt-mixed', { inventory: fixtures.chatgptPools('mixed'), storage: preset({ enabled: ['gpt'], pos: {} }) }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('gpt')
+  s.equal(app.$$('[data-account]').map((card) => card.getAttribute('data-account')), ['gpt-legacy', 'gpt-legacy-2', 'gpt-native', 'gpt-native-2'], '只有一个池（自动换号的）里有账号：不分组，照盘点的顺序')
+  s.equal(app.$$('.fsub-pool-head').length, 0, '没有池的小标题（页面和没有池时一样）')
+  s.equal(gptCard(s, 'gpt-legacy'), ['plus', '系统登录', '只读'], '缺省 ~/.codex 的旧账号：系统登录、只读；旧状态里置顶着也不带「当前」')
+  s.equal(gptCard(s, 'gpt-legacy-2'), ['plus', '只读'], '以前面板加的旧账号：只读（原来的方式已经没有了，不标方式）')
+  s.equal(gptCard(s, 'gpt-native'), ['当前', 'plus', 'OAuth'], '原生账号：当前、套餐、登录方式')
+  s.equal(gptCard(s, 'gpt-native-2'), ['pro', '设备码'], '另一个原生账号')
+  s.equal([s.card('gpt-native').querySelector('.sbh-email').textContent, s.card('gpt-legacy').querySelector('.sbh-email').textContent], ['native@example.com', 'legacy@example.com'], '邮箱写在右边')
+  s.equal([...s.card('gpt-legacy').querySelectorAll('[data-action]')].map((button) => button.textContent), ['刷新', '停用', '重命名', '重新登录', '移除'], '旧账号的动作照盘点：没有「设为当前」（只读，不跑模型）')
+  s.equal(currents(app), ['gpt-native'], '只有 codex 池的当前带「当前」')
+  s.equal(s.toolbar('chatgpt'), [['codex-browser', 'OAuth 登录', true], ['codex-device', '设备码登录', false]], '工具条：常规登录两种')
+  await s.dump('原生账号和旧账号并排')
+
+  // 设为当前：只换掉同一个池里的当前；旧账号那一组不受影响。
+  s.calls()
+  await app.click(s.action('gpt-native-2', 'pin'))
+  s.equal(s.calls().map((call) => [call.path, call.body]), [['accounts/pin', { accountId: 'gpt-native-2', provider: 'chatgpt' }]], '设为当前的请求')
+  s.equal(currents(app), ['gpt-native-2'], '「当前」换到了 Device')
+  s.equal(host.inventory().providers.find((entry) => entry.id === 'chatgpt').pools.map((pool) => pool.id + ':' + pool.current), ['codex:gpt-native-2'], '宿主那边 codex 池的当前')
+  await s.dump('设为当前之后')
+
+  // 旧账号重新登录：走常规登录（这家第一种进自动换号池的方式，标题里写出来），登进同一个人后换成池里的一个新账号。
+  await app.click(s.action('gpt-legacy-2', 'relogin'))
+  s.equal(s.last('login/start').body, { provider: 'chatgpt', method: 'codex-browser', accountId: 'gpt-legacy-2' }, '旧账号重新登录：带上常规登录的 OAuth')
+  s.equal(s.dialog().getAttribute('aria-label'), '重新登录 ChatGPT 2 · OAuth', '标题写出是哪一种')
+  await app.advance(1500)
+  await app.type(app.need('.sbh-modal [data-paste="callback"] input'), NATIVE_CALLBACK)
+  await app.click(app.need('.sbh-modal [data-paste="callback"] button'))
+  await app.advance(1500)
+  await s.exit()
+  s.expect(app.$('[data-account="gpt-legacy-2"]') === null, '旧的那一行消失')
+  const fresh = host.inventory().providers.find((entry) => entry.id === 'chatgpt').accounts.at(-1)
+  s.equal([fresh.label, fresh.pool, fresh.auth], ['ChatGPT 2', 'codex', 'codex-browser'], '换成 codex 池里的一个新账号')
+  s.equal(gptCard(s, fresh.accountId), ['plus', 'OAuth'], '新账号不再是只读')
+  s.equal(app.$$('[data-account]').length, 4, '账号数不变')
+  noTrace(s, NATIVE_CODE, '旧账号重新登录之后')
+  await s.dump('旧账号换成原生账号')
+
+  // 移除原生账号：远端没有确认注销时账号照样移除了，宿主的原话写在页面上（普通字色，不是红字）。
+  host.setRevoke({ ok: false, message: fixtures.REVOKE_UNCONFIRMED })
+  await app.click(s.action('gpt-native', 'remove'))
+  await app.click(s.action('gpt-native', 'remove'))
+  s.expect(app.$('[data-account="gpt-native"]') === null, '账号移除了')
+  s.equal(app.$$('.fsub-note').map((line) => line.textContent), [fixtures.REVOKE_UNCONFIRMED], '远端没有确认注销：宿主的原话')
+  s.expect(!app.$$('.sbh-err').some((line) => line.textContent.includes(fixtures.REVOKE_UNCONFIRMED)), '不当成失败（不写成红字）')
+  s.equal(app.need('.fsub-note').parentElement.getAttribute('role'), 'status', '这句提示是 status，不是 alert')
+  await s.dump('远端没有确认注销')
+  // 远端确认了：什么也不多写。
+  host.setRevoke({ ok: true })
+  await app.click(s.action('gpt-native-2', 'remove'))
+  await app.click(s.action('gpt-native-2', 'remove'))
+  s.expect(app.$('[data-account="gpt-native-2"]') === null, '第二个也移除了')
+  s.equal(app.$$('.fsub-note').length, 1, '远端确认注销：不多写')
+  // 回到主页：提示还在（离开详情页不丢）。
+  await app.press('Escape')
+  s.equal(app.$$('.fsub-note').map((line) => line.textContent), [fixtures.REVOKE_UNCONFIRMED], '回到主页：提示还在')
+  await s.dump('回到主页')
+  // 气泡：「当前」同样按池算（规则里逐行对照）。
+  await app.unmountPanel()
+  await tapPet(app, 'gpt')
+  await app.hover(mascot(app, 'gpt').bubble)
+  s.equal(bubbleOf(app, 'gpt').rows.map((row) => row[0]), ['ChatGPT', 'ChatGPT 2'], '气泡里的账号行（旧账号、换来的原生账号）')
+  await s.dump('气泡')
+})
+
+await scenario('28-chatgpt-two-pools', { inventory: fixtures.chatgptPools('twoPools'), storage: preset({ enabled: ['gpt'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('gpt')
+  const layout = () => app.$$('.p-detail-content > *').filter((node) => node.classList.contains('fsub-pool-head') || node.hasAttribute('data-account'))
+    .map((node) => (node.classList.contains('fsub-pool-head') ? '# ' + [...node.children].map((child) => child.textContent).join(' | ') : node.getAttribute('data-account')))
+  s.equal(layout(), ['gpt-legacy', '# ChatGPT（常规登录）', 'gpt-native', 'gpt-native-2', '# ChatGPT（SIWC） | 实验性 | 不自动换号', 'gpt-siwc', 'gpt-siwc-2', 'gpt-siwc-off'], '两个池里都有账号：按池分组，旧账号在最前、不带小标题')
+  s.equal(app.$$('.fsub-pool-head .sbh-badge').map((badge) => badge.className), ['sbh-badge', 'sbh-badge'], '池的徽章是安静的')
+  s.equal(currents(app), ['gpt-native', 'gpt-siwc'], '每个池各有自己的当前')
+  s.equal([...s.card('gpt-siwc-off').querySelectorAll('[data-action]')].map((button) => button.getAttribute('data-action')), ['enable', 'rename', 'relogin', 'remove'], '不自动换号的池里停用的号：没有「设为当前」')
+  s.equal(gptCard(s, 'gpt-legacy'), ['plus', '系统登录', '只读'], '旧账号照样标只读')
+  await s.dump('两个池')
+  s.calls()
+  await app.click(s.action('gpt-siwc-2', 'pin'))
+  s.equal(s.calls().map((call) => [call.path, call.body]), [['accounts/pin', { accountId: 'gpt-siwc-2', provider: 'chatgpt' }]], 'SIWC 池设为当前的请求')
+  s.equal(currents(app), ['gpt-native', 'gpt-siwc-2'], 'SIWC 池的当前换了，常规登录池的当前不动')
+  await s.dump('SIWC 池设为当前之后')
+  await app.press('Escape')
+  await app.unmountPanel()
+  await tapPet(app, 'gpt')
+  await app.hover(mascot(app, 'gpt').bubble)
+  s.equal(bubbleOf(app, 'gpt').rows.filter((row) => row.includes('当前')).map((row) => row[0]), ['Native', 'SIWC 2'], '气泡里「当前」同样按池算')
+  await s.dump('气泡')
+})
+
+await scenario('28-chatgpt-two-pools-english', { inventory: fixtures.chatgptPools('twoPools'), locale: 'en' }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('gpt')
+  s.equal(app.$$('.fsub-pool-head').map((head) => [...head.children].map((child) => child.textContent)), [['ChatGPT（常规登录）'], ['ChatGPT（SIWC）', 'Experimental', 'No auto-switching']], '英文：池名照宿主给的，徽章是英文')
+  s.equal(gptCard(s, 'gpt-legacy'), ['plus', 'System sign-in', 'Read-only'], '英文：只读')
+  s.equal(gptCard(s, 'gpt-native'), ['Current', 'plus', 'OAuth'], '英文：当前')
+  await s.dump('detail')
+})
+
+// 只有不自动换号的池里有账号：也按池分组，带上「不自动换号」（哪怕它是唯一有账号的池）；旧账号在最前、不带小标题。
+await scenario('28-chatgpt-siwc-only', { inventory: fixtures.chatgptPools('siwcOnly'), storage: preset({ enabled: ['gpt'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('gpt')
+  const layout = app.$$('.p-detail-content > *').filter((node) => node.classList.contains('fsub-pool-head') || node.hasAttribute('data-account'))
+    .map((node) => (node.classList.contains('fsub-pool-head') ? '# ' + [...node.children].map((child) => child.textContent).join(' | ') : node.getAttribute('data-account')))
+  s.equal(layout, ['gpt-legacy', 'gpt-legacy-2', '# ChatGPT（SIWC） | 实验性 | 不自动换号', 'gpt-siwc', 'gpt-siwc-2', 'gpt-siwc-off'], '唯一有账号的池不自动换号：照样有小标题与徽章')
+  s.equal(currents(app), ['gpt-siwc'], '只读的旧账号不带「当前」（旧状态里置顶着也不算）')
+  await s.dump('只有 SIWC 池')
+})
+
+// 置顶着却停用了的号：停用的号设为当前也不算当前号（池的 current 是 null），它不带「当前」；动作照盘点（取消当前、启用）。
+await scenario('28-chatgpt-stale-pin', { inventory: fixtures.chatgptPools('stalePin'), storage: preset({ enabled: ['gpt'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('gpt')
+  s.equal(currents(app), [], '池里没有当前')
+  s.equal(gptCard(s, 'gpt-native'), ['plus', 'OAuth', '已停用'], '置顶着却停用的号：不带「当前」')
+  s.equal([...s.card('gpt-native').querySelectorAll('[data-action]')].map((button) => button.getAttribute('data-action')), ['enable', 'unpin', 'rename', 'relogin', 'remove'], '动作照盘点：启用、取消当前')
+  await s.dump('置顶却停用')
+  await app.press('Escape')
+  await app.unmountPanel()
+  await tapPet(app, 'gpt')
+  s.equal(bubbleOf(app, 'gpt').rows.filter((row) => row.includes('当前')).length, 0, '气泡里也不带「当前」')
+  await s.dump('气泡')
 })
 
 // ── 结果 ────────────────────────────────────────────────────────────────

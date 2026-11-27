@@ -489,6 +489,7 @@ test('路由：表里的地址与方法；JSON 往返；错误收敛成 { ok:fal
     'POST /accounts/pin', 'POST /accounts/unpin', 'POST /accounts/rename', 'POST /accounts/disable', 'POST /accounts/enable', 'POST /accounts/relogin', 'POST /accounts/remove',
     'POST /providers/auto-switch', 'POST /cooldown/clear', 'POST /models/policy', 'GET /models', 'POST /models/enable', 'POST /models/disable',
     'POST /login/start', 'POST /login/status', 'POST /login/submit', 'POST /login/cancel', 'POST /credentials/set', 'POST /credentials/unset',
+    'POST /pools/current', 'POST /pools/set-current', 'POST /pools/sessions',
   ])
   const logger = { warn: () => {} }
   const call = async (path, method, body, headers = { 'content-type': 'application/json' }) => {

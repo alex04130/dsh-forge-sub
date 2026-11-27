@@ -3,24 +3,30 @@
 // 这里把四样东西接在一起：账号登记（store）、读数与新鲜度（core/freshness）、对外契约（core/inventory、core/models）、
 // 选号与冷却（core/selection）。所有外部依赖（凭据、fetch、官方 CLI、时钟）都由调用方注入，方便测试。
 //
-// 账号有两种存法（由供应商条目的 storage 决定）：
+// 账号有两种存法，按记录判断（同一家里可以两种都有）：
 //   dir     每个账号一个官方工具的配置目录（槽），登录状态由官方工具自己管理；
 //   secret  账号没有目录，槽只是一个生成的 id，登录结果整份写进 DSH 凭据库（引用名带插件前缀），账号登记里只有引用名。
-//           每次调用供应商（额度、目录），都交给它绑定到那一条的 accessor { read, write }。目前只有原生接入的 Grok 是这种。
-// 原生接入的模型路由要的东西（某家的账号表、某个账号的 accessor、只在这些账号里选号）由 native 给出，只在进程内用：
-// 不进 ctx.forgeSubscription，也不进任何路由。
+//           每次调用供应商（额度、目录），都交给它绑定到那一条的 accessor { read, write }。原生接入的 Grok、ChatGPT 的新账号是这种。
+//           供应商条目声明 storage: 'secret' 只说明「这一家的新账号这样存」；经官方 CLI 登记的旧账号仍是带目录的槽（isSecretRecord）。
+// 账号池（core/ids 的 POOLS）：一家之内登录方式不同、走不同 DSH 路由的几组账号（chatgpt：常规登录的 codex、以后的 siwc）。
+// 账号记录的 source.pool 写它在哪个池；原生登录的方式各自声明进哪个池。没有池的供应商照旧整家一组。
+// 原生接入的模型路由要的东西（某家某个池的账号表、某个账号的 accessor、只在这些账号里选号、响应头里的额度）由 native 给出，
+// 只在进程内用：不进 ctx.forgeSubscription，也不进任何路由。
+// 给 leader 的切号接口只有三样：查一个池的当前账号、把一个账号设为它所在池的当前账号（记一条切号记录）、看哪个会话最近在哪个账号上。
+// 没有「额度用尽时自动换下一个」的方法，不换号的池在这里也就不存在自动轮换。
 //
 // DeepSeek 一栏另有一行「DSH 自己登录的 DeepSeek 账号」（host/dsh-account.js）：只读，不进登记表、不进选号，
 // 只能刷新；DSH 没登录或没有账号服务时没有这一行。
-import { PROVIDERS, accountIdFor, canonicalProviderId, loginKindOf, providerInfo } from '../core/ids.js'
+import { PROVIDERS, accountIdFor, canonicalProviderId, loginKindOf, poolIdsOf, poolInfo, poolOf, poolRotation, providerInfo } from '../core/ids.js'
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
 import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS } from '../core/inventory.js'
 import { buildModels, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
 import { createQuotaFreshness, ageOf } from '../core/freshness.js'
-import { FAILURE, createSelector, windowKey } from '../core/selection.js'
+import { EXCLUSION, FAILURE, ROTATION, createSelector, currentOfPool, routeAccounts, windowKey } from '../core/selection.js'
+import { quotaChanged } from '../providers/chatgpt/quota.js'
 import { groupAgyModels } from '../providers/runtime/agy-usage.js'
 import { DEFAULT_SLOT } from '../providers/runtime/index.js'
-import { readingKey, upsertDiscovered } from '../store/state.js'
+import { pinAccount, pinOnFirstLogin, readingKey, upsertDiscovered } from '../store/state.js'
 import { DSH_ACCOUNT_ID, accountClientMetadata } from '../providers/deepseek-account/index.js'
 import { createDshAccountRow } from './dsh-account.js'
 import { createLoginManager } from './login.js'
@@ -35,9 +41,14 @@ export const API_METHODS = Object.freeze([
   'describe', 'inventory', 'refresh', 'accountAction', 'setAutoSwitch', 'models', 'setModel', 'setPolicy', 'isModelEnabled',
   'acquire', 'failBeforeOutput', 'failAfterOutput', 'commit', 'release', 'reportFailure', 'cooldowns', 'clearCooldown',
   'loginStart', 'loginStatus', 'loginSubmit', 'loginCancel', 'credentialsSet', 'credentialsUnset',
+  'currentAccount', 'setCurrent', 'sessionsByAccount',
 ])
 
 const CREDENTIAL_REF = /^[A-Za-z_][A-Za-z0-9_]*$/
+/** 对外的 acquire 开的绑定在选号里的标记（原生路由的绑定没有它）。 */
+const EXTERNAL_BINDING = 'external'
+/** 响应头里的额度读数没有明显变化时，最多这么久写一次读数文件（chatgpt-native-wire.md 第 4.4 节）。 */
+export const HEADER_QUOTA_WRITE_MS = 60_000
 /** 面板里填的 API key：一段不带空白与控制字符的文字。 */
 const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
 
@@ -75,8 +86,10 @@ export function createService(deps) {
   let present = new Set()
   /** agy 最近一次 /usage 给出的模型组（用来推导「哪个模型吃哪个池」）。 @type {Array<{ name: string, modelNames: string[] }>} */
   let agyGroups = []
-  /** 模型目录缓存：provider → { at, models } 或 { at, error }。 @type {Map<string, { at: number, models?: Array<{ id: string, label: string }>, error?: string }>} */
+  /** 模型目录缓存：provider（有账号池的是「provider/池」）→ { at, models } 或 { at, error }。 @type {Map<string, { at: number, models?: Array<{ id: string, label: string }>, error?: string }>} */
   const catalogs = new Map()
+  /** 响应头额度最近一次写盘的那份（readingKey → 窗口与时刻）：只用来比对，账号拿掉时一起拿掉。 @type {Map<string, { windows: any[], at: number }>} */
+  const headerQuota = new Map()
 
   const selector = createSelector({
     now,
@@ -122,10 +135,22 @@ export function createService(deps) {
   /**
    * 原生登录的账号：凭据在 DSH 凭据库里那一条（引用名带本插件的前缀）。只看供应商不够：
    * 旧版经官方 CLI 登记的同一家账号（缺省槽、或带自己目录的槽）也是 runtime-slot，却没有这样的一条。
+   * 有账号池的供应商（chatgpt）另要账号属于某个池：经官方 codex app-server 登录的旧账号不属于任何池，照旧按槽只读额度。
    * @param {import('../store/state.js').AccountRecord} record
    */
   const isSecretRecord = (record) => record.source.kind === 'runtime-slot' && secretStorage(record.provider)
     && typeof record.source.tokenRef === 'string' && record.source.tokenRef.startsWith(secretPrefix(record.provider))
+    && (poolIdsOf(record.provider).length === 0 || poolOf(record) !== null)
+  /**
+   * 原生接入那一家里不是原生登录的旧账号：带目录的槽、没有本插件的那一条凭据。
+   * legacy 为 read-only 的供应商（chatgpt）照旧按槽读额度、不跑模型；没写的（grok）读额度也说要重新登录。
+   * @param {import('../store/state.js').AccountRecord} record
+   */
+  const isLegacyRecord = (record) => record.source.kind === 'runtime-slot' && secretStorage(record.provider) && !isSecretRecord(record)
+  /** @param {string} provider */
+  const legacyReadOnly = (provider) => runtimeProvider(provider)?.legacy === 'read-only'
+  /** 只读的旧账号（chatgpt 经官方 app-server 登录的）：不在任何池里、不跑模型、不能设为当前。 @param {import('../store/state.js').AccountRecord} record */
+  const isReadOnlyRecord = (record) => isLegacyRecord(record) && legacyReadOnly(record.provider)
   /** @param {string} provider */
   const notifyAccounts = (provider) => { try { deps.onAccountsChanged?.(provider) } catch (error) { warn('forge-subscription: 通知账号变化失败', error) } }
   /** 每个 secret 引用名的「代」：重新登录写进新凭据、账号被移除、登录没成撤掉凭据时加一。旧一代的读写口从此不能写。 @type {Map<string, number>} */
@@ -338,20 +363,24 @@ export function createService(deps) {
       } else if (typeof runtime?.quota === 'function' && record.source.kind === 'runtime-slot') {
         /** @type {{ oauthToken?: string, accessor?: ReturnType<typeof accessorFor>, accountKey?: string }} */
         const secrets = {}
-        if (secretStorage(target.provider)) {
+        // 按记录判断存法：同一家里可以既有原生登录的账号，又有经官方 CLI 登记的旧账号。
+        const native = isSecretRecord(record)
+        if (native) {
           // 凭据在 DSH 凭据库里：交给供应商一个读写口，它自己读、刷新后自己写回；值不经过这里。
           const accessor = accessorFor(record)
           if (accessor === undefined) throw Object.assign(new Error('这个账号没有保存的登录凭据，需要重新登录'), { code: ERROR_CODES.QUOTA_AUTH_REQUIRED })
           secrets.accessor = accessor
           secrets.accountKey = record.accountId
+        } else if (isLegacyRecord(record) && !legacyReadOnly(target.provider)) {
+          throw Object.assign(new Error('这个账号没有保存的登录凭据，需要重新登录'), { code: ERROR_CODES.QUOTA_AUTH_REQUIRED })
         } else if (typeof record.source.tokenRef === 'string') {
           // 用长期 token 登录的账号：token 只从凭据库现取，交给官方二进制，别处不留。
           const token = (await deps.credentials()?.resolve(record.source.tokenRef))?.value
           if (typeof token !== 'string' || token === '') throw Object.assign(new Error('凭据库里找不到这个账号的长期 token'), { code: ERROR_CODES.QUOTA_AUTH_REQUIRED })
           secrets.oauthToken = token
         }
-        // secret 型是 HTTP 读数，用 HTTP 的超时；其余是起官方 CLI，用 CLI 的超时。
-        result = await runtime.quota(record.source.slot, { timeoutMs: secretStorage(target.provider) ? deps.config.requestTimeoutMs : deps.config.cliTimeoutMs, ...secrets })
+        // 原生账号是 HTTP 读数，用 HTTP 的超时；其余是起官方 CLI，用 CLI 的超时。
+        result = await runtime.quota(record.source.slot, { timeoutMs: native ? deps.config.requestTimeoutMs : deps.config.cliTimeoutMs, ...secrets })
         if (target.provider === 'agy' && Array.isArray(result.groups)) agyGroups = result.groups
         // 有的官方 runtime 一次读取就顺带给出模型目录（Claude）：直接记进目录缓存，省一次子进程。
         if (Array.isArray(/** @type {any} */ (result).models)) catalogs.set(target.provider, { at: now(), models: /** @type {any} */ (result).models })
@@ -409,8 +438,29 @@ export function createService(deps) {
       reading,
       origin: record.source.kind === 'credential-ref' ? 'credential' : (record.source.managed === true ? 'managed' : 'default'),
       auth: record.source.kind === 'credential-ref' ? 'api-key' : (record.source.auth ?? null),
+      pool: poolOf(record),
       actions: actionsOf(record, !missing),
     }
+  }
+
+  /**
+   * 一家的账号池在契约里的样子：只列这家此刻用得上的池（有登录方式进它、或已经有账号在里面的）。
+   * current 是这个池「设为当前」的账号（置顶且启用的恰好那一个，见 core/selection 的 currentOfPool），没有就是 null。
+   * @param {string} provider
+   */
+  function poolsOf(provider) {
+    const declared = new Set((runtimeProvider(provider)?.login?.methods ?? []).map((method) => method.pool).filter((pool) => typeof pool === 'string'))
+    const accounts = allAccounts()
+    return poolIdsOf(provider)
+      .filter((pool) => declared.has(pool) || accounts.some((account) => account.provider === provider && poolOf(account) === pool))
+      .map((pool) => {
+        const info = /** @type {import('../core/ids.js').PoolInfo} */ (poolInfo(provider, pool))
+        return {
+          id: info.id, name: info.name, route: info.route, rotation: info.rotation,
+          ...(info.experimental === true ? { experimental: true } : {}),
+          current: currentOfPool(accounts, provider, pool)?.accountId ?? null,
+        }
+      })
   }
 
   /**
@@ -421,7 +471,10 @@ export function createService(deps) {
   function actionsOf(record, exists) {
     const actions = []
     if (exists && canFetch(record.provider, record.accountId)) actions.push('refresh')
-    actions.push(record.pinned ? 'unpin' : 'pin', record.enabled ? 'disable' : 'enable', 'rename')
+    // 不换号的池里，停用的号设为当前也不算当前号：先启用才能设。只读的旧账号（不在任何池里、不跑模型）没有「当前」可言。
+    const pinnable = !isReadOnlyRecord(record) && (record.pinned || record.enabled || poolRotation(record.provider, poolOf(record)) !== ROTATION.none)
+    if (pinnable) actions.push(record.pinned ? 'unpin' : 'pin')
+    actions.push(record.enabled ? 'disable' : 'enable', 'rename')
     if (record.source.kind === 'runtime-slot' && loginMethods(record.provider, record).length > 0) actions.push('relogin')
     if (record.source.kind === 'credential-ref' && typeof deps.credentials()?.set === 'function') actions.push('set-key')
     if (selector.cooldowns().some((entry) => entry.provider === record.provider && entry.accountId === record.accountId && entry.untilMs > now())) actions.push('clear-cooldown')
@@ -433,6 +486,8 @@ export function createService(deps) {
    * 这家（或这个账号）此刻能走的官方登录流程。
    * 官方 CLI 没装就没有；长期 token 要宿主给终端、要凭据库能写；已有账号重新登录时只给和它原来同一类的方式
    * （token 账号的目录是空的，往里做普通登录会让两种登录混在一起，反过来也一样）。
+   * 有账号池的供应商：原生账号重新登录只给进它自己那个池的方式；旧账号（经官方 CLI 登记、不属于任何池）的重新登录
+   * 只给进自动换号的池的方式（chatgpt 是常规登录的两种），成功后换成那个池里的一个原生账号。
    * @param {string} provider
    * @param {import('../store/state.js').AccountRecord} [record]
    */
@@ -445,11 +500,21 @@ export function createService(deps) {
     const terminal = typeof deps.spawnTerminal?.() === 'function' && writable
     const isToken = runtime.storage !== 'secret' && record !== undefined && record.source.kind === 'runtime-slot' && typeof record.source.tokenRef === 'string'
     const experimental = runtime.login.experimental === true
+    /** @param {{ pool?: string }} method */
+    const poolFits = (method) => {
+      if (record === undefined || method.pool === undefined) return true
+      return isSecretRecord(record) ? method.pool === poolOf(record) : poolRotation(provider, method.pool) !== ROTATION.none
+    }
     return runtime.login.methods
       .filter((method) => method.needs !== 'terminal' || terminal)
       .filter((method) => record === undefined || (method.needs === 'terminal') === isToken)
-      // kind：方式的种类，面板按它给每种方式一个按钮（条目没声明时按 id 认，grok 的条目就是这样）。
-      .map((method) => ({ id: method.id, label: method.label, ...kindOf(method), ...(experimental ? { experimental: true } : {}) }))
+      .filter(poolFits)
+      // kind：方式的种类，面板按它给每种方式一个按钮（条目没声明时按 id 认，grok 的条目就是这样）。pool：这种方式登录的账号进哪个池。
+      .map((method) => ({
+        id: method.id, label: method.label, ...kindOf(method),
+        ...(typeof method.pool === 'string' ? { pool: method.pool } : {}),
+        ...(experimental ? { experimental: true } : {}),
+      }))
   }
 
   /** @param {{ id: string, kind?: string }} method */
@@ -483,13 +548,13 @@ export function createService(deps) {
   }
 
   function buildSources() {
-    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, login: { methods: Array<{ id: string, label: string, kind?: string, experimental?: boolean }>, canAdd: boolean } }>} */
+    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, pools: ReturnType<typeof poolsOf>, login: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } }>} */
     const sources = {}
     for (const info of PROVIDERS) {
       const accounts = allAccounts().filter((account) => account.provider === info.id).map(rawAccount)
       // DSH 自己登录的 DeepSeek 账号排在这一栏最前面（它是 DSH 缺省模型用的那个登录）。
       if (info.id === DSH_TARGET.provider && dshAccount.present()) accounts.unshift(dshAccount.raw())
-      sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), login: loginInfo(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
+      sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), pools: poolsOf(info.id), login: loginInfo(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
     }
     return sources
   }
@@ -526,25 +591,56 @@ export function createService(deps) {
     return { models }
   }
 
-  /** runtime 型的目录来自官方 runtime 自己（secret 型来自供应商自己的接口）。结果带时间缓存；失败不拿旧目录顶替。 */
-  async function runtimeCatalog(provider) {
+  /**
+   * runtime 型的目录来自官方 runtime 自己（原生账号来自供应商自己的接口）。结果带时间缓存；失败不拿旧目录顶替。
+   * 有账号池的供应商按池读（缓存键是「供应商/池」）：一个池的目录只用这个池的路由此刻能碰的账号读（core/selection 的 routeAccounts，
+   * 不换号的池只用设为当前的那个）。pool 为 null 是不分池的读法：没有池的供应商照旧；有池的供应商只用不属于任何池的旧账号（经官方 CLI 读）。
+   * @param {string} provider @param {string | null} [pool]
+   */
+  async function runtimeCatalog(provider, pool = null) {
     const runtime = runtimeProvider(provider)
     if (typeof runtime?.models !== 'function') return { error: '官方 runtime 尚未接入，暂时读不到模型目录' }
-    const cached = catalogs.get(provider)
+    const key = pool === null ? provider : provider + '/' + pool
+    const cached = catalogs.get(key)
     if (cached !== undefined && now() - cached.at <= deps.config.catalogTtlMs && cached.models !== undefined) return { models: cached.models }
-    const secret = secretStorage(provider)
-    const account = allAccounts().find((entry) => entry.provider === provider && entry.enabled && entry.source.kind === 'runtime-slot' && (!secret || accessorFor(entry) !== undefined))
-    if (account === undefined || account.source.kind !== 'runtime-slot') return { error: secret ? '还没有登录的账号' : '没有找到已登录的官方 runtime' }
+    const pooled = poolIdsOf(provider).length > 0
+    const candidates = pool !== null
+      ? routeAccounts(allAccounts(), provider, pool).filter((entry) => entry.enabled && isSecretRecord(entry))
+      : allAccounts().filter((entry) => entry.provider === provider && entry.enabled && entry.source.kind === 'runtime-slot'
+        && (pooled ? poolOf(entry) === null && !isSecretRecord(entry) : (!secretStorage(provider) || isSecretRecord(entry))))
+    const account = candidates.find((entry) => !isLegacyRecord(entry) || legacyReadOnly(provider))
+    const secret = account !== undefined && isSecretRecord(account)
+    if (account === undefined || account.source.kind !== 'runtime-slot') return { error: pool !== null || secretStorage(provider) ? '还没有登录的账号' : '没有找到已登录的官方 runtime' }
     try {
       const extras = secret ? { accessor: accessorFor(account), accountKey: account.accountId } : {}
       const models = await runtime.models(account.source.slot, { timeoutMs: secret ? deps.config.requestTimeoutMs : deps.config.cliTimeoutMs, ...extras })
-      catalogs.set(provider, { at: now(), models })
+      catalogs.set(key, { at: now(), models })
       return { models }
     } catch (/** @type {any} */ error) {
       const message = '读取模型目录失败：' + String(error?.message ?? error)
-      catalogs.set(provider, { at: now(), error: message })
+      catalogs.set(key, { at: now(), error: message })
       return { error: message }
     }
+  }
+
+  /**
+   * 面板「模型」页用的一家的目录。有账号池的供应商：各个池（按 POOLS 的顺序）读到的目录合在一起（同一个 id 只留先读到的）；
+   * 没有一个池有能用的账号时，再看不属于任何池的旧账号（chatgpt 经官方 app-server 读）。没有池的供应商照旧。
+   * @param {string} provider
+   */
+  async function providerCatalog(provider) {
+    const pools = poolIdsOf(provider).filter((pool) => routeAccounts(allAccounts(), provider, pool).some((entry) => entry.enabled && isSecretRecord(entry)))
+    if (pools.length === 0) return runtimeCatalog(provider, null)
+    /** @type {Array<{ id: string, label: string }>} */
+    const merged = []
+    const errors = []
+    for (const pool of pools) {
+      const result = await runtimeCatalog(provider, pool)
+      if ('models' in result && result.models !== undefined) {
+        for (const model of result.models) if (!merged.some((entry) => entry.id === model.id)) merged.push(model)
+      } else if ('error' in result && result.error !== undefined) errors.push(result.error)
+    }
+    return merged.length > 0 ? { models: merged } : { error: errors[0] ?? '还没有登录的账号' }
   }
 
   /**
@@ -595,7 +691,7 @@ export function createService(deps) {
     for (const info of PROVIDERS) {
       // secret 型（原生接入）的目录来自它自己的接口；没有这种账号时，key 型照旧看 DSH 的路由。
       const native = secretStorage(info.id) && allAccounts().some((account) => account.provider === info.id && isSecretRecord(account))
-      const result = info.kind === 'key' && !native ? await hostCatalog(info.id) : await runtimeCatalog(info.id)
+      const result = info.kind === 'key' && !native ? await hostCatalog(info.id) : await providerCatalog(info.id)
       sources[info.id] = {
         catalog: 'models' in result && result.models !== undefined ? result.models : null,
         catalogError: 'error' in result ? result.error : null,
@@ -691,6 +787,45 @@ export function createService(deps) {
   }
 
   /**
+   * 重新登录前，这个账号原来是谁：原生账号读凭据包里的身份（不含令牌）；读不出（凭据已经没了）或是旧账号，就只按邮箱核对；
+   * 连邮箱都没有就不核对（undefined）。
+   * @param {import('../providers/runtime/index.js').RuntimeProviderM1} runtime @param {import('../store/state.js').AccountRecord} record
+   */
+  async function expectedIdentity(runtime, record) {
+    if (typeof runtime.identity === 'function' && isSecretRecord(record)) {
+      const accessor = accessorFor(record)
+      try {
+        const known = accessor === undefined ? null : await runtime.identity({ accessor })
+        if (known !== null && known !== undefined) return known
+      } catch (error) {
+        warn('forge-subscription: 读不出要重新登录的账号原来的身份，改按邮箱核对', error)
+      }
+    }
+    return typeof record.email === 'string' && record.email !== '' ? { email: record.email } : undefined
+  }
+
+  /**
+   * 这个池里已经是这个人的原生账号（凭据包里的身份对得上）；没有就是 undefined。新登录据此并进已有账号，不登记第二个。
+   * @param {import('../providers/runtime/index.js').RuntimeProviderM1} runtime @param {string} provider @param {string} pool @param {Record<string, unknown>} loggedIn
+   */
+  async function sameAccountIn(runtime, provider, pool, loggedIn) {
+    if (typeof runtime.identity !== 'function' || typeof runtime.sameAccount !== 'function') return undefined
+    for (const record of allAccounts()) {
+      if (record.provider !== provider || poolOf(record) !== pool || !isSecretRecord(record)) continue
+      const accessor = accessorFor(record)
+      if (accessor === undefined) continue
+      let known
+      try {
+        known = await runtime.identity({ accessor })
+      } catch {
+        continue
+      }
+      if (known !== null && known !== undefined && runtime.sameAccount(known, loggedIn)) return record
+    }
+    return undefined
+  }
+
+  /**
    * 发起一次登录：调起这家官方工具自己的登录流程，把链接、设备码交给面板，把面板贴回的代码交给官方工具。
    * 带 accountId 是给已有账号重新登录；不带是新增一个账号（为它建一个专用目录；secret 型不建目录，只生成一个 id）。
    * secret 型登录成功后，登录结果（凭据包）写进 DSH 凭据库，账号登记里只记引用名；重新登录覆盖同一个引用名。
@@ -710,10 +845,13 @@ export function createService(deps) {
     if (!methods.some((entry) => entry.id === method)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这里不能用这种登录方式：' + method, { methods: methods.map((entry) => entry.id) })
 
     const secret = runtime.storage === 'secret'
+    // 这种方式登录的账号进哪个池（没有池的供应商是 null）。
+    const declared = runtime.login.methods.find((entry) => entry.id === method)
+    const pool = typeof declared?.pool === 'string' && poolInfo(provider, declared.pool) !== null ? declared.pool : null
     // 旧版经官方 CLI 登记的这家账号（没有本插件的那一条凭据）：重新登录等于换成一个新的原生账号，成功后旧的那条随之拿掉。
     const legacy = secret && existing !== undefined && !isSecretRecord(existing)
-    /** 这次登录会登记一个新账号（登录没成就不留下它）。 */
-    const fresh = existing === undefined || legacy
+    /** 这次登录会登记一个新账号（登录没成就不留下它）。登进来的人在这个池里已经有原生账号时，改成给那个账号重新登录。 */
+    let fresh = existing === undefined || legacy
     // 新账号：先建它的专用目录；登录没成就删掉。secret 型没有目录，槽只是一个生成的 id。
     /** @type {string | null} */
     let created = null
@@ -731,19 +869,41 @@ export function createService(deps) {
       await mkdir(slot, { recursive: true, mode: 0o700 })
       created = slot
     }
-    const label = typeof body?.label === 'string' && body.label.trim() !== '' ? body.label.trim().slice(0, 80) : (existing?.label ?? nextLabel(provider))
-    const identity = 'slot:' + slot
-    const accountId = accountIdFor(provider, identity)
+    const askedLabel = typeof body?.label === 'string' && body.label.trim() !== '' ? body.label.trim().slice(0, 80) : undefined
+    let label = askedLabel ?? existing?.label ?? nextLabel(provider)
+    let identity = 'slot:' + slot
+    let accountId = accountIdFor(provider, identity)
+    // 重新登录时这个账号原来是谁：驱动据此核对，登进来的不是同一个人就拒绝，凭据库原样不动（只给认得身份的原生接入）。
+    const expect = existing !== undefined && typeof runtime.identity === 'function' ? await expectedIdentity(runtime, existing) : undefined
 
     const login = logins.start({
       provider,
       method,
       accountId: existing?.accountId ?? null,
       key: provider + ':' + (existing?.accountId ?? 'new'),
-      start: (update) => /** @type {NonNullable<typeof runtime.login>} */ (runtime.login).start(slot, method, update, { spawnTerminal: deps.spawnTerminal?.() }),
+      ...(typeof declared?.hint === 'string' ? { hint: declared.hint } : {}),
+      ...(pool === null ? {} : { pool }),
+      start: (update) => /** @type {NonNullable<typeof runtime.login>} */ (runtime.login).start(slot, method, update, { spawnTerminal: deps.spawnTerminal?.(), ...(expect === undefined ? {} : { expect }) }),
       complete: async (result) => {
+        const loggedIn = /** @type {any} */ (result).identity === undefined ? undefined : { ...(/** @type {any} */ (result).identity), ...(result.account?.email === undefined ? {} : { email: result.account.email }) }
+        /** 新凭据写进哪个账号：重新登录是原来那个；新登录的人在这个池里已经有原生账号，就是那个。 @type {import('../store/state.js').AccountRecord | undefined} */
+        let target = existing !== undefined && !legacy ? existing : undefined
+        // 驱动已经核对过；这里再核一次，任何一层漏了都不拿别人的凭据盖掉这个账号。
+        if (target !== undefined && expect !== undefined && loggedIn !== undefined && typeof runtime.sameAccount === 'function' && !runtime.sameAccount(expect, loggedIn)) {
+          throw new Error('登录的是另一个账号，没有覆盖这个账号的凭据；要添加它，请新增账号')
+        }
+        if (target === undefined && secret && pool !== null && loggedIn !== undefined) {
+          target = await sameAccountIn(runtime, provider, pool, loggedIn)
+          if (target !== undefined && target.source.kind === 'runtime-slot') {
+            slot = target.source.slot
+            identity = target.identity
+            accountId = target.accountId
+            label = askedLabel ?? target.label
+            fresh = false
+          }
+        }
         /** @type {string | undefined} */
-        let tokenRef = existing?.source.kind === 'runtime-slot' && !legacy ? existing.source.tokenRef : undefined
+        let tokenRef = target?.source.kind === 'runtime-slot' ? target.source.tokenRef : undefined
         if (secret || method === 'token') {
           if (typeof result.secret !== 'string' || result.secret === '') throw new Error(secret ? '登录没有给出凭据' : '官方工具没有给出 token')
           const credentials = deps.credentials()
@@ -760,15 +920,21 @@ export function createService(deps) {
         /** @type {import('../store/state.js').AccountSource} */
         const source = {
           kind: 'runtime-slot', slot, auth: method,
-          ...(slot === DEFAULT_SLOT ? {} : { managed: fresh ? true : (existing?.source.kind === 'runtime-slot' && existing.source.managed === true) }),
+          ...(slot === DEFAULT_SLOT ? {} : { managed: target === undefined ? true : (target.source.kind === 'runtime-slot' && target.source.managed === true) }),
           ...(tokenRef === undefined ? {} : { tokenRef }),
+          ...(pool === null ? {} : { pool }),
         }
         const key = readingKey(provider, accountId)
-        await state.accounts.update((file) => upsertDiscovered(
-          { ...file, removed: file.removed.filter((entry) => entry !== key) },
-          { provider, accountId, identity, label, source, ...(result.account?.email === undefined ? {} : { email: result.account.email }), ...(result.account?.plan === undefined ? {} : { plan: result.account.plan }) },
-          now(),
-        ))
+        const at = now()
+        await state.accounts.update((file) => {
+          const next = upsertDiscovered(
+            { ...file, removed: file.removed.filter((entry) => entry !== key) },
+            { provider, accountId, identity, label, source, ...(result.account?.email === undefined ? {} : { email: result.account.email }), ...(result.account?.plan === undefined ? {} : { plan: result.account.plan }) },
+            at,
+          )
+          // 新登录进一个池、池里没有别的启用账号：它就是这个池的当前账号（用户刚亲手登录它，等于选了它）。别的情况不动置顶。
+          return fresh ? pinOnFirstLogin(next, { provider, accountId }, at) : next
+        })
         present.add(key)
         registered = true
         // 重新登录过了：之前因为登录失效记下的冷却不再成立（额度、限流的冷却照旧）。
@@ -812,27 +978,42 @@ export function createService(deps) {
       return { ...file, readings: rest }
     })
     present.delete(key)
+    headerQuota.delete(key)
     selector.clearCooldown({ provider, accountId })
   }
 
   /**
    * 拿掉一个账号，连同插件替它建的东西：专用目录、它在凭据库里的那一条（长期 token 或原生登录的凭据包）、供应商内存里的状态。
    * 缺省登录与凭据库里的 key 不是插件建的：只从面板里拿掉并记住（发现逻辑不再加回来），不动官方工具的登录、不删 key。
+   * 原生账号若供应商能注销（chatgpt）：本地先删干净，再拿删之前读出的凭据去服务端注销；没能确认时返回要告诉用户的那句话。
    * @param {import('../store/state.js').AccountRecord} record
+   * @returns {Promise<{ ok: true } | { ok: false, message: string } | undefined>} 注销的结果；没有注销这一步时是 undefined
    */
   async function discardAccount(record) {
     const secretAccount = isSecretRecord(record)
     const owned = record.source.kind === 'runtime-slot' && (record.source.managed === true || secretAccount)
+    const runtime = runtimeProvider(record.provider)
+    /** 删之前读出的凭据（只交给供应商的注销，别处不留）。 @type {string | undefined} */
+    let revocable
+    if (secretAccount && typeof runtime?.revoke === 'function') {
+      try { revocable = await accessorFor(record)?.read() } catch (error) { warn('forge-subscription: 移除前读不出凭据，跳过注销', error) }
+    }
     // 先换代：此刻还在跑的刷新拿着的读写口从此写不进来，不会在 unset 之后把凭据写回去。
     if (secretAccount && record.source.kind === 'runtime-slot' && typeof record.source.tokenRef === 'string') nextGeneration(record.source.tokenRef)
     await dropAccount(record.provider, record.accountId, !owned)
-    if (record.source.kind !== 'runtime-slot' || !owned) return
+    if (record.source.kind !== 'runtime-slot' || !owned) return undefined
     if (typeof record.source.tokenRef === 'string') await storeSecret(deps.credentials(), record.source.tokenRef, null).catch((error) => warn('forge-subscription: 删除凭据库里的登录凭据失败', error))
     if (secretAccount) {
-      try { runtimeProvider(record.provider)?.forget?.(record.accountId) } catch (error) { warn('forge-subscription: 清理账号的内存状态失败', error) }
+      try { runtime?.forget?.(record.accountId) } catch (error) { warn('forge-subscription: 清理账号的内存状态失败', error) }
     } else if (insideAccountsDir(record.source.slot)) {
       // 包括旧版为这家账号建的官方 CLI 目录（里面有它的登录状态）。
       await rm(record.source.slot, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }).catch((error) => warn('forge-subscription: 删除账号目录失败', error))
+    }
+    if (revocable === undefined || typeof runtime?.revoke !== 'function') return undefined
+    try {
+      return await runtime.revoke(revocable)
+    } catch {
+      return { ok: false, message: '远端没有确认注销，本地凭据已经清掉' }
     }
   }
 
@@ -903,15 +1084,13 @@ export function createService(deps) {
     // 重新登录与新增账号都是一次登录会话（不带 accountId 就是新增）。
     if (action === 'relogin') return loginStart(body ?? {})
     const record = requireAccount(body ?? {})
+    /** 移除时注销的结果（只有能注销的原生账号才有）。 @type {{ ok: true } | { ok: false, message: string } | undefined} */
+    let revoke
     switch (action) {
       // 启停与置顶会改变原生路由的目录（没有启用账号时它是空的；目录取自置顶的那个），所以都要通知。
       case 'pin':
-        // 每家只有一个置顶：置顶这个，同时取消同家其它账号的置顶。
-        await state.accounts.update((file) => ({
-          ...file,
-          accounts: file.accounts.map((account) => (account.provider !== record.provider ? account : { ...account, pinned: account.accountId === record.accountId })),
-        }))
-        notifyAccounts(record.provider)
+        // 「设为当前」：置顶这个，同时取消同一家、同一个池里其它账号的置顶（没有池的供应商整家一组，和以前一样）；记一条切号记录。
+        await applyCurrent(record, 'panel')
         break
       case 'unpin':
         await patchAccount(record, (account) => ({ ...account, pinned: false }))
@@ -935,13 +1114,34 @@ export function createService(deps) {
         break
       }
       case 'remove':
-        await discardAccount(record)
+        revoke = await discardAccount(record)
         notifyAccounts(record.provider)
         break
       default:
         break
     }
-    return { ok: true, accountId: record.accountId, inventory: snapshot() }
+    return { ok: true, accountId: record.accountId, ...(revoke === undefined ? {} : { revoke }), inventory: snapshot() }
+  }
+
+  /**
+   * 把一个账号设为它所在池的当前账号（同一家、同一个池里别的取消置顶），记一条切号记录，通知 DSH 重新列模型。
+   * 不换号的池里，停用的号不能设为当前（停用的号置顶了也不算当前号，设了等于没设）。
+   * @param {import('../store/state.js').AccountRecord} record @param {'panel' | 'leader'} by
+   * @returns {Promise<string | null>} 之前的当前账号
+   */
+  async function applyCurrent(record, by) {
+    const pool = poolOf(record)
+    // 有账号池的一家，不在任何池里的号（只读的旧账号）不跑模型：设了也没有哪条路由会用它。
+    if (pool === null && poolIdsOf(record.provider).length > 0) {
+      throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个账号只读额度、不跑模型，不能设为当前；要用它请重新登录')
+    }
+    if (!record.enabled && poolRotation(record.provider, pool) === ROTATION.none) {
+      throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个账号已停用：先启用它，再设为当前')
+    }
+    const from = currentOfPool(allAccounts(), record.provider, pool)?.accountId ?? null
+    await state.accounts.update((file) => pinAccount(file, { provider: record.provider, accountId: record.accountId }, { by, at: now() }))
+    notifyAccounts(record.provider)
+    return from
   }
 
   /** @param {{ provider?: unknown, enabled?: unknown }} body */
@@ -983,7 +1183,13 @@ export function createService(deps) {
     return id === null ? false : !(state.settings.get().disabledModels[id] ?? []).includes(model)
   }
 
-  /** 把一家的账号拼成选号候选：窗口带上「此刻是否算用尽」的判定。 @param {string} provider */
+  /**
+   * 把一家的账号拼成选号候选：窗口带上「此刻是否算用尽」的判定，带上账号所在的池。
+   * 不换号的池里，最近一次读取说登录失效（同 core/inventory 的 needsLogin）的号标成 NEEDS_LOGIN 排除：它是唯一的候选，
+   * 不能让请求一次次撞上去。自动换号的池与没有池的供应商不这样标（照旧由失败冷却来管，和 Grok 一样）。
+   * 每个账号只用它自己的读数，不借同一个人别的账号的。
+   * @param {string} provider
+   */
   function candidatesFor(provider) {
     const at = now()
     return allAccounts().filter((account) => account.provider === provider).map((account) => {
@@ -996,39 +1202,75 @@ export function createService(deps) {
         resetsAtMs: window.resetsAt === null ? null : Date.parse(window.resetsAt),
         exhausted: isExhaustedEvidence(window, age, at),
       }))
-      return { accountId: account.accountId, enabled: account.enabled, pinned: account.pinned, multiplier: account.multiplier, windows }
+      const pool = poolOf(account)
+      const lastError = stored?.lastError
+      const needsLogin = lastError?.code === ERROR_CODES.QUOTA_AUTH_REQUIRED && typeof lastError.at === 'number'
+        && (typeof stored?.fetchedAt !== 'number' || lastError.at > stored.fetchedAt)
+      const blocked = needsLogin && poolRotation(provider, pool) === ROTATION.none ? EXCLUSION.needsLogin : null
+      return { accountId: account.accountId, enabled: account.enabled, pinned: account.pinned, multiplier: account.multiplier, pool, blocked, windows }
     })
   }
 
   /**
    * 为一次模型请求选号（给之后的模型桥用）。模型被停用时直接拒绝。
-   * @param {{ provider: string, model: string, sessionId?: string }} request
+   * pool 只能是自动换号的池：不换号的池（SIWC）的选号只经它自己的路由，外面的插件碰不到；不给池时 core 也会把它们的账号排除在外。
+   * @param {{ provider: string, model: string, sessionId?: string, pool?: string }} request
    */
   async function acquire(request) {
     const provider = requireProvider(request?.provider)
     if (typeof request?.model !== 'string' || request.model === '') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'model 必填')
     if (!isModelEnabled(provider, request.model)) throw new ServiceError(ERROR_CODES.UNKNOWN_MODEL, '这个模型已被停用：' + request.model)
+    const pool = request?.pool === undefined || request.pool === null ? null : requirePool(provider, request.pool)
+    if (pool !== null && poolRotation(provider, pool) === ROTATION.none) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个池不自动换号，只能经它自己的模型路由用')
     await discover()
+    // 只读的旧账号（chatgpt 经官方 app-server 登录的）不跑模型：不给出去。
+    const readOnly = new Set(allAccounts().filter((account) => account.provider === provider && isLegacyRecord(account) && legacyReadOnly(provider)).map((account) => account.accountId))
     return selector.begin({
       provider,
       model: request.model,
       sessionId: request.sessionId,
-      candidates: candidatesFor(provider),
+      candidates: candidatesFor(provider).filter((candidate) => !readOnly.has(candidate.accountId)),
       allowlist: state.settings.get().allowlist,
       limits: effectiveLimits(),
+      ...(pool === null ? {} : { pool }),
+      origin: EXTERNAL_BINDING,
     })
   }
 
   /**
-   * 原生接入的模型路由用的选号：候选只有这家 secret 型的账号（同一家的 API key 账号走不了这条路由）。
+   * 对外的绑定方法（ctx.forgeSubscription 的 failBeforeOutput、failAfterOutput、commit）只认对外的 acquire 开的绑定：
+   * 原生路由的绑定（不换号的池也在内）外面的插件碰不到——不能替它记冷却、提交或放掉，免得从外面把一个池锁住。
+   * 没有这个绑定与不是对外开的，给同一个错误（不透露原生绑定在不在）。
+   * @param {unknown} bindingId
+   * @returns {string}
+   */
+  function externalBinding(bindingId) {
+    if (typeof bindingId !== 'string' || selector.originOf(bindingId) !== EXTERNAL_BINDING) {
+      throw new ServiceError(ERROR_CODES.NOT_FOUND, '没有这个绑定（只能用 acquire 给你的绑定）')
+    }
+    return bindingId
+  }
+
+  /** @param {string} provider @param {unknown} pool @returns {string} */
+  function requirePool(provider, pool) {
+    if (typeof pool !== 'string' || poolInfo(provider, pool) === null) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这一家没有这个账号池：' + String(pool), { pools: poolIdsOf(provider) })
+    return pool
+  }
+
+  /**
+   * 原生接入的模型路由用的选号：候选只有这家 secret 型的账号（同一家的 API key 账号、经官方 CLI 登记的旧账号走不了这条路由）。
+   * 有账号池的供应商必须带池：候选只有这个池的原生账号，换不换号照池的声明（core/selection 的 begin 自己定，这里不传 rotation）。
    * 不做发现：这些账号只来自面板登录，登记表就在内存里；每一步只有内存里的查找。
-   * @param {{ provider?: unknown, model?: unknown, sessionId?: unknown }} request
+   * @param {{ provider?: unknown, pool?: unknown, model?: unknown, sessionId?: unknown }} request
    */
   function acquireNative(request) {
     const provider = requireProvider(request?.provider)
     if (typeof request?.model !== 'string' || request.model === '') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'model 必填')
     if (!isModelEnabled(provider, request.model)) throw new ServiceError(ERROR_CODES.UNKNOWN_MODEL, '这个模型已被停用：' + request.model)
-    const native = new Set(allAccounts().filter((account) => account.provider === provider && isSecretRecord(account)).map((account) => account.accountId))
+    const pooled = poolIdsOf(provider).length > 0
+    if (pooled && (request?.pool === undefined || request.pool === null)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, provider + ' 的模型路由选号必须带账号池')
+    const pool = pooled ? requirePool(provider, request.pool) : null
+    const native = new Set(allAccounts().filter((account) => account.provider === provider && isSecretRecord(account) && poolOf(account) === pool).map((account) => account.accountId))
     return selector.begin({
       provider,
       model: request.model,
@@ -1036,7 +1278,31 @@ export function createService(deps) {
       candidates: candidatesFor(provider).filter((candidate) => native.has(candidate.accountId)),
       allowlist: state.settings.get().allowlist,
       limits: effectiveLimits(),
+      ...(pool === null ? {} : { pool }),
     })
+  }
+
+  /**
+   * 原生路由的上游响应头里带来的额度读数（适配器每次响应后交来，含错误响应）：只在内存里比对，变化明显
+   * （quota.js 的 quotaChanged：任一窗口用量变动 ≥ 1 个百分点、重置时刻挪了、窗口增减、用尽标记变了）或离上次写盘满 60 秒才写读数文件。
+   * 模型桥每一步都会来一次，不能每步落盘。只收原生账号的、只收窗口（点数不是余额，不进读数）；读不到窗口就什么也不记。
+   * @param {string} provider @param {string} accountId @param {{ windows?: unknown }} quota
+   */
+  async function reportQuota(provider, accountId, quota) {
+    const record = findRecord(provider, accountId)
+    if (record === undefined || !isSecretRecord(record)) return
+    const windows = Array.isArray(quota?.windows) ? /** @type {any[]} */ (quota.windows) : []
+    if (windows.length === 0) return
+    const key = readingKey(provider, accountId)
+    const at = now()
+    const stored = readingOf(provider, accountId)
+    const last = headerQuota.get(key) ?? (typeof stored?.fetchedAt === 'number' ? { windows: stored.windows ?? [], at: stored.fetchedAt } : undefined)
+    if (last !== undefined && !quotaChanged(last, { windows }) && at - last.at < HEADER_QUOTA_WRITE_MS) return
+    headerQuota.set(key, { windows, at })
+    await state.readings.update((file) => ({
+      ...file,
+      readings: { ...file.readings, [key]: { ...(file.readings[key] ?? {}), fetchedAt: at, windows, lastError: null } },
+    }))
   }
 
   /**
@@ -1053,23 +1319,35 @@ export function createService(deps) {
     })
   }
 
+  /**
+   * 这家原生账号里属于这个池的（pool 省略：不分池，这家全部原生账号；Grok 就是这样调的）。
+   * @param {string} provider @param {string | undefined} pool
+   */
+  const nativeOf = (provider, pool) => allAccounts().filter((account) => account.provider === provider && isSecretRecord(account) && (pool === undefined || poolOf(account) === pool))
+
   /** 只在进程内给原生接入的模型路由用的方法（不进 ctx.forgeSubscription，不进任何路由）。 */
   const native = Object.freeze({
-    /** 这家 secret 型的账号（不含任何凭据）。 @param {string} provider */
-    accounts: (provider) => allAccounts()
-      .filter((account) => account.provider === provider && isSecretRecord(account))
-      .map((account) => ({ accountId: account.accountId, label: account.label, enabled: account.enabled, pinned: account.pinned })),
+    /**
+     * 这家（这个池）的原生账号（不含任何凭据）。不换号的池也全给：适配器自己只用当前那一个，其余的只用来清理目录缓存。
+     * @param {string} provider @param {string} [pool]
+     */
+    accounts: (provider, pool) => nativeOf(provider, pool)
+      .map((account) => ({ accountId: account.accountId, label: account.label, enabled: account.enabled, pinned: account.pinned, plan: account.plan ?? null })),
     /** @param {string} provider @param {string} accountId */
     accessor: (provider, accountId) => {
       const record = findRecord(provider, accountId)
       return record === undefined ? undefined : accessorFor(record)
     },
     /**
-     * 这些模型里，选号此刻不会一口拒绝的那些：没在插件里停用，allowlist 也放行了至少一个启用的这家原生账号。
-     * @param {string} provider @param {string[]} models
+     * 这些模型里，选号此刻不会一口拒绝的那些：没在插件里停用，allowlist 也放行了至少一个这条路由能用的原生账号
+     * （启用的；不换号的池只有设为当前的那一个）。
+     * @param {string} provider @param {string[]} models @param {string} [pool]
      */
-    usableModels: (provider, models) => {
-      const enabled = new Set(allAccounts().filter((account) => account.provider === provider && account.enabled && isSecretRecord(account)).map((account) => account.accountId))
+    usableModels: (provider, models, pool) => {
+      const usable = pool === undefined
+        ? nativeOf(provider, undefined).filter((account) => account.enabled)
+        : routeAccounts(allAccounts(), provider, pool).filter((account) => account.enabled && isSecretRecord(account))
+      const enabled = new Set(usable.map((account) => account.accountId))
       const allowlist = state.settings.get().allowlist
       return models.filter((model) => isModelEnabled(provider, model) && (!Array.isArray(allowlist?.[model]) || allowlist[model].some((accountId) => enabled.has(accountId))))
     },
@@ -1084,9 +1362,67 @@ export function createService(deps) {
     release: (bindingId) => selector.release(bindingId),
     cooldowns: () => selector.cooldowns(),
     reportAuthLost,
-    /** 选号的内部表有多大（只给测试与诊断：绑定数、会话游标数）。 */
-    stats: () => selector.stats(),
+    reportQuota,
+    /** 选号的内部表有多大（只给测试与诊断：绑定数、会话游标数、冷却条数、响应头额度的比对表）。 */
+    stats: () => ({ ...selector.stats(), headerQuota: headerQuota.size }),
   })
+
+  // ── leader 的切号接口 ──────────────────────────────────────────────────────
+
+  /**
+   * 请求里的 (provider, pool)：没有池的供应商 pool 省略或 null（整家一组）；有池的供应商必须说是哪个池——
+   * 不在任何池里的号（只读的旧账号）不跑模型，没有「当前」可言，查它、设它只会让调用方以为切了号。
+   * @param {{ provider?: unknown, pool?: unknown }} body
+   */
+  function requirePoolScope(body) {
+    const provider = requireProvider(body?.provider)
+    const pool = body?.pool === undefined || body.pool === null ? null : requirePool(provider, body.pool)
+    if (pool === null && poolIdsOf(provider).length > 0) throw new ServiceError(ERROR_CODES.BAD_REQUEST, provider + ' 有账号池：必须给 pool', { pools: poolIdsOf(provider) })
+    return { provider, pool }
+  }
+
+  /** @param {import('../store/state.js').AccountRecord | null | undefined} record */
+  const currentView = (record) => (record === null || record === undefined ? null : { accountId: record.accountId, label: record.label, email: record.email ?? null, enabled: record.enabled })
+
+  /**
+   * 一个池的当前账号（置顶且启用的恰好那一个；没有就是 null）。
+   * @param {{ provider?: unknown, pool?: unknown }} body
+   */
+  async function currentAccount(body) {
+    const { provider, pool } = requirePoolScope(body)
+    return { ok: true, provider, pool, current: currentView(currentOfPool(allAccounts(), provider, pool)) }
+  }
+
+  /**
+   * 把一个账号设为它所在池的当前账号：就是面板上的「设为当前」，另记一条切号记录（谁、何时、从哪个号到哪个号）。
+   * 对整个池立即生效：在跑的会话下一步就用新号（自动换号的池里它只是排在最前）。账号必须在请求说的那个池里。
+   * 这里没有、插件里也没有「额度用尽时自动换下一个」：什么时候换由调用方决定。
+   * @param {{ provider?: unknown, pool?: unknown, accountId?: unknown, by?: unknown }} body by：'leader'（缺省）或 'panel'
+   */
+  async function setCurrent(body) {
+    const { provider, pool } = requirePoolScope(body)
+    const by = body?.by === undefined || body.by === null ? 'leader' : body.by
+    if (by !== 'leader' && by !== 'panel') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'by 只能是 leader 或 panel')
+    const record = requireAccount({ provider, accountId: body?.accountId })
+    if (poolOf(record) !== pool) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这个账号不在这个池里', { pool: poolOf(record) })
+    const from = await applyCurrent(record, by)
+    return { ok: true, provider, pool, from, current: currentView(currentOfPool(allAccounts(), provider, pool)), inventory: snapshot() }
+  }
+
+  /**
+   * 哪个会话最近在哪个账号上产出过内容（选号的会话游标，最近的在前，最多 500 条）。是「最近一次」，不是「此刻正在跑」。
+   * @param {{ provider?: unknown, pool?: unknown, accountId?: unknown }} [body] 都可省略；给了 pool 就只看这个池的账号
+   */
+  async function sessionsByAccount(body = {}) {
+    const provider = body?.provider === undefined || body.provider === null ? undefined : requireProvider(body.provider)
+    // 给了池就必须给是哪一家。
+    const pool = body?.pool === undefined ? undefined : body.pool === null ? null : requirePool(requireProvider(body?.provider), body.pool)
+    const accountId = typeof body?.accountId === 'string' && body.accountId !== '' ? body.accountId : undefined
+    const sessions = selector.sessions({ ...(provider === undefined ? {} : { provider }), ...(accountId === undefined ? {} : { accountId }) })
+      .map((entry) => ({ ...entry, pool: poolOf(findRecord(entry.provider, entry.accountId)) }))
+      .filter((entry) => pool === undefined || entry.pool === pool)
+    return { ok: true, sessions }
+  }
 
   function describe() {
     return {
@@ -1122,7 +1458,8 @@ export function createService(deps) {
     /** @param {{ id?: unknown }} body */
     loginStatus: (body) => ({ ok: true, login: logins.status(body?.id) }),
     /**
-     * 贴回：授权页给的代码（code），或浏览器最后停在的那个本机回调地址（callbackUrl，转交给官方登录进程）。
+     * 贴回：授权页给的代码（code），或浏览器最后停在的那个回调地址（callbackUrl，交给这次登录的驱动：
+     * 官方工具的登录是转交给它在本机监听的端口，插件原生的登录（chatgpt 的 codex-browser）是驱动自己校验、换令牌）。
      * callbackUrl 含授权码，是秘密：不记日志、不存、不回显，错误信息里也不带它的任何部分。
      * @param {{ id?: unknown, code?: unknown, callbackUrl?: unknown }} body
      */
@@ -1132,22 +1469,37 @@ export function createService(deps) {
     credentialsSet,
     credentialsUnset,
     acquire,
+    // 下面四个只认 acquire 开的绑定（见 externalBinding）；release 对已经放掉的绑定什么也不做（可以重复调）。
     /** @param {string} bindingId @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error */
-    failBeforeOutput: (bindingId, error) => selector.onFailureBeforeOutput(bindingId, error),
+    failBeforeOutput: (bindingId, error) => selector.onFailureBeforeOutput(externalBinding(bindingId), error),
     /** @param {string} bindingId @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error */
-    failAfterOutput: (bindingId, error) => selector.onFailureAfterOutput(bindingId, error),
+    failAfterOutput: (bindingId, error) => selector.onFailureAfterOutput(externalBinding(bindingId), error),
     /** @param {string} bindingId */
-    commit: (bindingId) => selector.commit(bindingId),
+    commit: (bindingId) => selector.commit(externalBinding(bindingId)),
     /** @param {string} bindingId */
-    release: (bindingId) => selector.release(bindingId),
-    /** @param {{ provider: string, accountId: string, model: string }} target @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error */
-    reportFailure: (target, error) => selector.reportFailure(target, error),
+    release: (bindingId) => {
+      if (typeof bindingId === 'string' && selector.originOf(bindingId) === undefined) return
+      selector.release(externalBinding(bindingId))
+    },
+    /**
+     * 在选号之外记一次失败。账号所在的池按登记表来定，不信调用方给的：不换号的池里的账号，外面的观察者记不下冷却。
+     * @param {{ provider: string, accountId: string, model: string }} target @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error
+     */
+    reportFailure: (target, error) => {
+      const provider = canonicalProviderId(target?.provider) ?? target?.provider
+      const record = typeof provider === 'string' && typeof target?.accountId === 'string' ? findRecord(provider, target.accountId) : undefined
+      return selector.reportFailure({ provider, accountId: target?.accountId, model: target?.model, pool: poolOf(record) }, error)
+    },
     cooldowns: () => selector.cooldowns(),
     /** @param {{ provider?: unknown, accountId?: unknown, model?: string | null }} body */
     clearCooldown: (body) => {
       const record = requireAccount(body ?? {})
       return { ok: true, cleared: selector.clearCooldown({ provider: record.provider, accountId: record.accountId, model: body?.model ?? null }), inventory: snapshot() }
     },
+    // leader 的切号接口：查一个池的当前账号、设为当前、看哪个会话最近在哪个账号上。
+    currentAccount,
+    setCurrent,
+    sessionsByAccount,
   })
 
   return {

@@ -1008,7 +1008,8 @@ test('插件入口：有 DSH 的模型服务时登记 forge-grok，卸载时撤�
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
   apply(ctx, { stateDir: dir, grokClientVersion: '1.0.99' })
-  assert.equal(registered.length, 1)
+  // 另一条是 ChatGPT 常规登录的路由（见 chatgpt-adapter.test.mjs）。
+  assert.deepEqual(registered.map((entry) => entry.routes), [[GROK_ROUTE], ['forge-chatgpt-codex']])
   const { routes, adapter } = registered[0]
   assert.deepEqual(routes, [GROK_ROUTE])
   assert.deepEqual(adapter.providerInfo(GROK_ROUTE), { id: GROK_ROUTE, name: GROK_ROUTE_NAME })
@@ -1023,7 +1024,7 @@ test('插件入口：有 DSH 的模型服务时登记 forge-grok，卸载时撤�
   // （不用 setModel：它会顺带盘点各家官方 runtime，测试里不该起任何官方 CLI。）
   await services.forgeSubscription.setPolicy({ allowlist: { 'grok-4.6': [] } })
   await services.forgeSubscription.setPolicy({ limits: {} })
-  assert.deepEqual(emitted, [['llm/models-updated', GROK_ROUTE]])
+  assert.deepEqual(emitted.filter(([, route]) => route === GROK_ROUTE), [['llm/models-updated', GROK_ROUTE]])
   for (const dispose of disposers.reverse()) await dispose?.()
   const afterDispose = await collect(adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')] }))
   assert.equal(afterDispose.error.code, 'NO_ADAPTER')
@@ -1031,7 +1032,9 @@ test('插件入口：有 DSH 的模型服务时登记 forge-grok，卸载时撤�
 
   assert.equal(normalizeConfig({}).value.grokClientVersion, '1.0.92')
   assert.equal(normalizeConfig({}).value.grokBaseUrl, 'https://cli-chat-proxy.grok.com/v1')
-  assert.equal(normalizeConfig({ grokBaseUrl: 'http://127.0.0.1:8123/v1/' }).value.grokBaseUrl, 'http://127.0.0.1:8123/v1')
+  // 用户配置不放行 http 的回环地址（测试经构造参数用它）；https 的 xAI 主机照常规整。
+  for (const loopback of ['http://127.0.0.1:8123/v1/', 'http://localhost:9/v1']) assert.equal(normalizeConfig({ grokBaseUrl: loopback }).issues[0]?.path[0], 'grokBaseUrl', loopback)
+  assert.equal(normalizeConfig({ grokBaseUrl: 'https://cli-chat-proxy.grok.com/v1/' }).value.grokBaseUrl, 'https://cli-chat-proxy.grok.com/v1')
   assert.equal(normalizeConfig({ grokBaseUrl: 'https://evil.example.com/v1' }).issues[0].path[0], 'grokBaseUrl')
   assert.equal(normalizeConfig({ grokBaseUrl: 'http://cli-chat-proxy.grok.com/v1' }).issues[0].path[0], 'grokBaseUrl')
   assert.equal(normalizeConfig({ grokClientVersion: 'forge-0.1.0' }).issues[0].path[0], 'grokClientVersion')

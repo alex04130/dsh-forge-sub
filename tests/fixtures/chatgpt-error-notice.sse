@@ -1,0 +1,12 @@
+: 自己写的：流里先来一条不认识的 error 事件（Codex 的 parse_error_event 对认不出的码当作通知、不中断），之后照常回答完。
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_cg_notice","model":"gpt-6.2-sol","status":"in_progress","output":[]}}
+
+data: {"type":"error","sequence_number":1,"error":{"code":"heads_up","message":"Something non-fatal happened upstream"}}
+
+data: {"type":"response.output_text.delta","sequence_number":2,"item_id":"msg_cg_n","output_index":0,"content_index":0,"delta":"Still fine."}
+
+data: {"type":"response.output_item.done","sequence_number":3,"output_index":0,"item":{"type":"message","id":"msg_cg_n","role":"assistant","status":"completed","content":[{"type":"output_text","text":"Still fine.","annotations":[]}]}}
+
+data: {"type":"response.completed","sequence_number":4,"response":{"id":"resp_cg_notice","model":"gpt-6.2-sol","status":"completed","output":[],"usage":{"input_tokens":20,"output_tokens":4,"total_tokens":24}}}
+

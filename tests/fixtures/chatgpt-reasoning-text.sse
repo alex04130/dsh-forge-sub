@@ -1,0 +1,31 @@
+: 自己写的：带密文的推理（两段摘要，中间有 reasoning_summary_part.added）+ 一句回答。推理条目与消息都在 output_item.done 里定稿，
+: 密文只在 output_item.done 里；response.completed 的 output 是空的（Codex 的 ResponseCompleted 只读 id 与用量）。
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_cg_rt","object":"response","model":"gpt-6.2-sol","status":"in_progress","output":[]}}
+
+data: {"type":"response.output_item.added","sequence_number":1,"output_index":0,"item":{"type":"reasoning","id":"rs_cg_1","summary":[]}}
+
+data: {"type":"response.reasoning_summary_part.added","sequence_number":2,"item_id":"rs_cg_1","output_index":0,"summary_index":0,"part":{"type":"summary_text","text":""}}
+
+data: {"type":"response.reasoning_summary_text.delta","sequence_number":3,"item_id":"rs_cg_1","output_index":0,"summary_index":0,"delta":"先看"}
+
+data: {"type":"response.reasoning_summary_text.delta","sequence_number":4,"item_id":"rs_cg_1","output_index":0,"summary_index":0,"delta":"需求。"}
+
+data: {"type":"response.reasoning_summary_text.done","sequence_number":5,"item_id":"rs_cg_1","output_index":0,"summary_index":0,"text":"先看需求。"}
+
+data: {"type":"response.reasoning_summary_part.added","sequence_number":6,"item_id":"rs_cg_1","output_index":0,"summary_index":1,"part":{"type":"summary_text","text":""}}
+
+data: {"type":"response.reasoning_summary_text.delta","sequence_number":7,"item_id":"rs_cg_1","output_index":0,"summary_index":1,"delta":"再回答。"}
+
+data: {"type":"response.output_item.done","sequence_number":8,"output_index":0,"item":{"type":"reasoning","id":"rs_cg_1","summary":[{"type":"summary_text","text":"先看需求。"},{"type":"summary_text","text":"再回答。"}],"encrypted_content":"gAAAAABcgrt1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}}
+
+data: {"type":"response.output_item.added","sequence_number":9,"output_index":1,"item":{"type":"message","id":"msg_cg_2","role":"assistant","status":"in_progress","content":[]}}
+
+data: {"type":"response.output_text.delta","sequence_number":10,"item_id":"msg_cg_2","output_index":1,"content_index":0,"delta":"答案是 "}
+
+data: {"type":"response.output_text.delta","sequence_number":11,"item_id":"msg_cg_2","output_index":1,"content_index":0,"delta":"42。"}
+
+data: {"type":"response.output_item.done","sequence_number":12,"output_index":1,"item":{"type":"message","id":"msg_cg_2","role":"assistant","status":"completed","phase":"final_answer","content":[{"type":"output_text","text":"答案是 42。","annotations":[]}]}}
+
+data: {"type":"response.completed","sequence_number":13,"response":{"id":"resp_cg_rt","object":"response","model":"gpt-6.2-sol","status":"completed","output":[],"usage":{"input_tokens":200,"input_tokens_details":{"cached_tokens":0},"output_tokens":40,"output_tokens_details":{"reasoning_tokens":28},"total_tokens":240}}}
+

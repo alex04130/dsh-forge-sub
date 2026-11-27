@@ -8,7 +8,15 @@
 //   - 没有数据的账号放行（未知 ≠ 不可用），只是排在有读数的账号后面。
 //   - 冷却与会话游标由本引擎跨请求持有，变化时通过 onChange 交给调用方落盘。
 //     （旧内核每个请求新建一个 binding 对象，游标粘性因此从未生效。）
+//
+// 账号池（core/ids 的 POOLS）：
+//   - 请求带了池，就只在这个池的账号里选；没带池，就不碰不换号的池（rotation none）里的账号。
+//   - rotation none 的池只用「设为当前」的那一个号（置顶且启用，恰好一个）：没有就失败；它用尽、冷却、要重新登录也只是失败。
+//     不在快照里换号，不因 autoSwitch 换号，下一次请求、冷却到期之后也仍然只看它。当前号只由人（或 leader）定。
+//   - rotation none 的请求失败时只为额度与登录类失败记冷却；服务端、超时、限流、断流交给适配器对同一个号重试。
+//   - rotation auto 的池照旧（读数、置顶、会话游标、autoSwitch），只是候选限在这个池里。
 import { ServiceError, ERROR_CODES } from './errors.js'
+import { poolOf, poolRotation } from './ids.js'
 
 export const FAILURE = Object.freeze({
   QUOTA_EXCEEDED: 'QUOTA_EXCEEDED',
@@ -36,6 +44,12 @@ export const DEFAULT_MAX_COOLDOWN_MS = 8 * 24 * 60 * MINUTE
 
 /** 这些供应商的额度按「模型（或模型组）」记，冷却也只挡住同一个模型，不挡整个账号。 */
 export const MODEL_SCOPED_QUOTA_PROVIDERS = new Set(['claude', 'agy'])
+
+/** 一次请求换不换号：auto 照这家的自动切换开关；none 只用池里设为当前的那一个号。 */
+export const ROTATION = Object.freeze({ auto: 'auto', none: 'none' })
+
+/** rotation none 的池里还没有当前号（没人设、或当前号被停用 / 移除）：POOL_EXHAUSTED 的 details.reason。 */
+export const NO_CURRENT_ACCOUNT = 'NO_CURRENT_ACCOUNT'
 
 /** 各家实际抛出的错误码别名 → 本文件的分类。 */
 const CODE_ALIASES = Object.freeze({
@@ -130,7 +144,11 @@ export const EXCLUSION = Object.freeze({
   notAllowedForModel: 'MODEL_ALLOWLIST',
   exhausted: 'QUOTA_EXHAUSTED',
   coolingDown: 'COOLDOWN',
+  needsLogin: 'NEEDS_LOGIN',
 })
+
+/** rotation none 的请求失败时，只为这些原因记冷却：额度用完、登录失效。只有一个号可用时，一次 503 记下的冷却会让之后的请求全部撞上「没有可用账号」。 */
+const PINNED_COOLDOWN_REASONS = new Set([FAILURE.QUOTA_EXCEEDED, FAILURE.AUTH, FAILURE.INVALID_CREDENTIAL, FAILURE.MISSING_CREDENTIAL])
 
 /**
  * @typedef {{
@@ -138,12 +156,116 @@ export const EXCLUSION = Object.freeze({
  *   enabled?: boolean,
  *   pinned?: boolean,
  *   multiplier?: number,
+ *   pool?: string | null,
+ *   blocked?: string | null,
  *   windows?: Array<{ kind: string, scope?: string | null, usedPercent: number | null, resetsAtMs?: number | null, exhausted?: boolean }>,
  * }} Candidate  windows[].exhausted 必须是「新鲜证据下已用尽」（由调用方用 inventory.isExhaustedEvidence 算好）。
+ *   pool：账号所在的池（core/ids 的 poolOf）；不属于任何池就不写或写 null。
+ *   blocked：调用方已经知道这个号此刻不能用时给出的排除原因（例如 EXCLUSION.needsLogin）；给了就排除，原因照写。
+ */
+
+/** @param {{ pool?: unknown } | null | undefined} candidate @returns {string | null} */
+const candidatePool = (candidate) => (typeof candidate?.pool === 'string' && candidate.pool !== '' ? candidate.pool : null)
+
+/**
+ * 置顶且启用的恰好那一个；没有、或不止一个（只会出现在手改状态文件时）都是 null：不替人猜。
+ * @template {{ pinned?: boolean, enabled?: boolean }} T
+ * @param {T[]} list
+ * @returns {T | null}
+ */
+function soleCurrent(list) {
+  const pinned = list.filter((entry) => entry.pinned === true && entry.enabled !== false)
+  return pinned.length === 1 ? pinned[0] : null
+}
+
+/**
+ * @typedef {{ provider: string, accountId: string, enabled?: boolean, pinned?: boolean, source?: { kind?: unknown, pool?: unknown } | null }} PoolMember  账号登记里的一条（只用到这几个字段）。
  */
 
 /**
+ * 这一家、这个池的全部账号（不论启停）。pool 为 null 是「不属于任何池」的那些。纯函数，保持登记表里的顺序。
+ * @template {PoolMember} T
+ * @param {ReadonlyArray<T>} accounts 登记表里的账号（各家混在一起也行）
+ * @param {string} provider
+ * @param {string | null} pool
+ * @returns {T[]}
+ */
+export function accountsOfPool(accounts, provider, pool) {
+  return (Array.isArray(accounts) ? accounts : []).filter((account) => account?.provider === provider && poolOf(account) === pool)
+}
+
+/**
+ * 一个池「设为当前」的账号：这一家、这个池里置顶且启用的那一个；没有就是 null。纯函数。
+ * 不做「池里只剩一个启用账号就算它」的兜底：当前号只由人（或 leader）定。停用、移除当前号之后池里就没有当前号，
+ * 直到有人再设一个；池里只有一个未置顶的号时再登录一个，也不会突然换了当前号。
+ * @template {PoolMember} T
+ * @param {ReadonlyArray<T>} accounts 登记表里的账号（各家混在一起也行）
+ * @param {string} provider
+ * @param {string | null} pool null 是「不属于任何池」的那些账号
+ * @returns {T | null}
+ */
+export function currentOfPool(accounts, provider, pool) {
+  return soleCurrent(accountsOfPool(accounts, provider, pool))
+}
+
+/**
+ * 这个池的路由此刻可以碰的账号（发请求、读模型目录都只用它们）。纯函数。
+ * rotation none：只有当前号（没有就是空表），池里别的号一概不碰；rotation auto：全部启用的，置顶的在前（同 Grok）。
+ * @template {PoolMember} T
+ * @param {ReadonlyArray<T>} accounts
+ * @param {string} provider
+ * @param {string | null} pool
+ * @returns {T[]}
+ */
+export function routeAccounts(accounts, provider, pool) {
+  if (poolRotation(provider, pool) === ROTATION.none) {
+    const current = currentOfPool(accounts, provider, pool)
+    return current === null ? [] : [current]
+  }
+  const enabled = accountsOfPool(accounts, provider, pool).filter((account) => account.enabled !== false)
+  return [...enabled.filter((account) => account.pinned === true), ...enabled.filter((account) => account.pinned !== true)]
+}
+
+/**
+ * 一次请求的候选限在它的池里。请求带了池：只要这个池的；没带池：不要不换号的池里的（对外的 acquire 碰不到它们）。
+ * @param {unknown} candidates @param {string} provider @param {string | null} pool
+ * @returns {Candidate[]}
+ */
+function membersOf(candidates, provider, pool) {
+  const list = Array.isArray(candidates) ? candidates : []
+  if (pool !== null) return list.filter((candidate) => candidatePool(candidate) === pool)
+  return list.filter((candidate) => poolRotation(provider, candidatePool(candidate)) !== ROTATION.none)
+}
+
+/**
+ * 这次请求按哪种方式换号。池声明了 none 就只能是 none：显式要 auto 是实现错误，直接抛。
+ * @param {{ provider: string, rotation?: unknown }} request @param {string | null} pool
+ * @returns {'auto' | 'none'}
+ */
+function rotationFor(request, pool) {
+  const asked = request.rotation
+  if (asked !== undefined && asked !== ROTATION.auto && asked !== ROTATION.none) throw new TypeError('rotation 只能是 auto 或 none：' + String(asked))
+  const declared = pool === null ? ROTATION.auto : poolRotation(request.provider, pool)
+  if (declared === ROTATION.none && asked === ROTATION.auto) throw new TypeError(request.provider + ' 的 ' + pool + ' 池不自动换号，不能按 auto 选号')
+  return /** @type {'auto' | 'none'} */ (asked ?? declared)
+}
+
+/**
+ * 会话游标「provider/accountId/model」拆开；认不出（旧文件里的坏值）是 null。
+ * @param {unknown} cursor
+ * @returns {{ provider: string, accountId: string, model: string } | null}
+ */
+function parseCursor(cursor) {
+  if (typeof cursor !== 'string') return null
+  const first = cursor.indexOf('/')
+  const second = first < 0 ? -1 : cursor.indexOf('/', first + 1)
+  if (first <= 0 || second <= first + 1 || second === cursor.length - 1) return null
+  return { provider: cursor.slice(0, first), accountId: cursor.slice(first + 1, second), model: cursor.slice(second + 1) }
+}
+
+/**
  * 选号：过滤 → 加权 → 排序。纯函数。
+ * 排除的顺序：停用、不在 allowlist、调用方标了 blocked、对该模型已用尽。
  * 分数 = 约束该模型的窗口里最紧的剩余百分比 × 倍数；没有读数记 0 分（排在后面，但不排除）。
  * 置顶（pinned）的账号只要没被排除就排第一。
  * @param {{
@@ -165,6 +287,7 @@ export function pickAccounts(input) {
     if (accountId === '') continue
     if (candidate.enabled === false) { excluded.push({ accountId, reason: EXCLUSION.disabled }); continue }
     if (allow !== null && !allow.has(accountId)) { excluded.push({ accountId, reason: EXCLUSION.notAllowedForModel }); continue }
+    if (typeof candidate.blocked === 'string' && candidate.blocked !== '') { excluded.push({ accountId, reason: candidate.blocked }); continue }
     const applicable = (candidate.windows ?? []).filter((window) => windowAppliesToModel(windowKey(window), input.model, input.limits))
     const exhausted = applicable.find((window) => window.exhausted === true)
     if (exhausted !== undefined) { excluded.push({ accountId, reason: EXCLUSION.exhausted + ':' + windowKey(exhausted) }); continue }
@@ -271,27 +394,51 @@ export function createSelector(options = {}) {
   return {
     /**
      * 为一次请求选号。候选由调用方从账号登记与读数表拼好（见 Candidate）。
-     * @param {{ provider: string, model: string, sessionId?: string, candidates: Candidate[], allowlist?: Record<string, string[]> | null, limits?: Record<string, { models?: string[] }> | null }} request
-     * @returns {{ bindingId: string, provider: string, model: string, accountId: string, candidates: string[] }}
+     * pool：这次请求属于哪个池（core/ids 的 POOLS）；不给就是不分池的老请求，碰不到不换号的池里的账号。
+     * rotation：缺省取池的声明（没有池就是 auto）；池声明了 none 时不许要 auto。
+     * rotation none 时：只有池里设为当前的那个号是候选；没有当前号 → POOL_EXHAUSTED（details.reason = NO_CURRENT_ACCOUNT）；
+     * 它被排除或在冷却 → POOL_EXHAUSTED（excluded 写明原因，带 earliestRecoveryMs）；不看会话游标。
+     * origin：谁开的这个绑定（调用方自己定的标记，例如 'external'），之后由 originOf 查；选号本身不看它。
+     * @param {{
+     *   provider: string, model: string, sessionId?: string, candidates: Candidate[],
+     *   allowlist?: Record<string, string[]> | null, limits?: Record<string, { models?: string[] }> | null,
+     *   pool?: string | null, rotation?: 'auto' | 'none', origin?: string,
+     * }} request
+     * @returns {{ bindingId: string, provider: string, model: string, accountId: string, candidates: string[], pool: string | null, rotation: 'auto' | 'none' }}
      */
     begin(request) {
-      const picked = pickAccounts({ candidates: request.candidates, model: request.model, allowlist: request.allowlist, limits: request.limits })
+      const pool = typeof request.pool === 'string' && request.pool !== '' ? request.pool : null
+      const rotation = rotationFor(request, pool)
+      const where = { ...(pool === null ? {} : { pool }), ...(rotation === ROTATION.none ? { rotation } : {}) }
+      const label = pool === null ? request.provider : request.provider + '（' + pool + '）'
+      let candidates = membersOf(request.candidates, request.provider, pool)
+      if (rotation === ROTATION.none) {
+        const current = soleCurrent(candidates)
+        if (current === null) {
+          throw new ServiceError(ERROR_CODES.POOL_EXHAUSTED, label + ' 还没有设为当前的账号', { provider: request.provider, model: request.model, ...where, reason: NO_CURRENT_ACCOUNT, excluded: [] })
+        }
+        candidates = [current]
+      }
+      const picked = pickAccounts({ candidates, model: request.model, allowlist: request.allowlist, limits: request.limits })
       const usable = picked.ordered.filter((candidate) => !isCooling(request.provider, candidate.accountId, request.model))
       const cooling = picked.ordered.filter((candidate) => isCooling(request.provider, candidate.accountId, request.model))
       if (usable.length === 0) {
         const excluded = [...picked.excluded, ...cooling.map((candidate) => ({ accountId: candidate.accountId, reason: EXCLUSION.coolingDown }))]
         const onlyAllowlist = excluded.length > 0 && excluded.every((entry) => entry.reason === EXCLUSION.notAllowedForModel || entry.reason === EXCLUSION.disabled)
         if (onlyAllowlist) {
-          throw new ServiceError(ERROR_CODES.MODEL_NO_ALLOWED_ACCOUNT, '没有被允许使用 ' + request.model + ' 的启用账号', { provider: request.provider, model: request.model, excluded })
+          throw new ServiceError(ERROR_CODES.MODEL_NO_ALLOWED_ACCOUNT, '没有被允许使用 ' + request.model + ' 的启用账号', { provider: request.provider, model: request.model, ...where, excluded })
         }
         const earliestRecoveryMs = earliestRecovery(request.provider, request.model, cooling.map((candidate) => candidate.accountId))
-        throw new ServiceError(ERROR_CODES.POOL_EXHAUSTED, request.provider + ' 没有可用账号可以跑 ' + request.model, {
-          provider: request.provider, model: request.model, excluded, ...(earliestRecoveryMs === undefined ? {} : { earliestRecoveryMs }),
+        const message = rotation === ROTATION.none
+          ? label + ' 设为当前的账号此刻不能跑 ' + request.model + '（这个池不换号）'
+          : label + ' 没有可用账号可以跑 ' + request.model
+        throw new ServiceError(ERROR_CODES.POOL_EXHAUSTED, message, {
+          provider: request.provider, model: request.model, ...where, excluded, ...(earliestRecoveryMs === undefined ? {} : { earliestRecoveryMs }),
         })
       }
-      // 游标只做排序提示：上次成功的号排到最前（置顶的号仍优先）。
+      // 游标只做排序提示：上次成功的号排到最前（置顶的号仍优先）。不换号的池只有一个候选，用不着。
       let ordered = usable
-      const sticky = request.sessionId === undefined ? undefined : cursors.get(request.sessionId)
+      const sticky = request.sessionId === undefined || rotation === ROTATION.none ? undefined : cursors.get(request.sessionId)
       if (sticky !== undefined) {
         const index = ordered.findIndex((candidate) => stickyKey(request.provider, candidate.accountId, request.model) === sticky)
         if (index > 0 && ordered[0].pinned !== true) ordered = [ordered[index], ...ordered.slice(0, index), ...ordered.slice(index + 1)]
@@ -303,16 +450,20 @@ export function createSelector(options = {}) {
         provider: request.provider,
         model: request.model,
         sessionId: request.sessionId,
+        pool,
+        rotation,
         snapshot: ordered.map((candidate) => candidate.accountId),
         current: ordered[0].accountId,
         tried: new Set([ordered[0].accountId]),
         committed: false,
+        origin: typeof request.origin === 'string' ? request.origin : null,
       })
-      return { bindingId, provider: request.provider, model: request.model, accountId: ordered[0].accountId, candidates: ordered.map((candidate) => candidate.accountId) }
+      return { bindingId, provider: request.provider, model: request.model, accountId: ordered[0].accountId, candidates: ordered.map((candidate) => candidate.accountId), pool, rotation }
     },
 
     /**
      * 请求在产出任何内容之前失败。返回 switch（带下一个账号）或 throw（调用方把原失败抛回）。
+     * rotation none 的绑定一律 throw（suppressed），不看 autoSwitch；只为额度与登录类失败记冷却。
      * @param {string} bindingId
      * @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error
      */
@@ -322,6 +473,10 @@ export function createSelector(options = {}) {
       if (bindingRecord.committed) throw new Error('已经产出内容之后不允许换号（binding ' + bindingId + '）')
       const classification = classifyFailure(error?.code, bindingRecord.provider, error?.retryAfterMs, error?.message)
       if (classification.action === 'throw') return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown: null }
+      if (bindingRecord.rotation === ROTATION.none) {
+        const kept = PINNED_COOLDOWN_REASONS.has(classification.reason) ? record(bindingRecord, classification, true) : null
+        return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown: kept, suppressed: true }
+      }
       const cooldown = record(bindingRecord, classification, true)
       if (!autoSwitch(bindingRecord.provider)) return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown, suppressed: true }
       const next = bindingRecord.snapshot.find((accountId) => !bindingRecord.tried.has(accountId) && !isCooling(bindingRecord.provider, accountId, bindingRecord.model))
@@ -334,7 +489,7 @@ export function createSelector(options = {}) {
     },
 
     /**
-     * 请求在已经产出内容之后失败：只按需记冷却，绝不换号重发。
+     * 请求在已经产出内容之后失败：只按需记冷却，绝不换号重发。rotation none 的绑定只为额度与登录类失败记冷却。
      * @param {string} bindingId
      * @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error
      */
@@ -342,7 +497,8 @@ export function createSelector(options = {}) {
       const bindingRecord = bindings.get(bindingId)
       if (bindingRecord === undefined) throw new Error('unknown binding: ' + bindingId)
       const classification = classifyFailure(error?.code, bindingRecord.provider, error?.retryAfterMs, error?.message)
-      const cooldown = classification.action === 'switch' ? record(bindingRecord, classification, false) : null
+      const keep = classification.action === 'switch' && (bindingRecord.rotation !== ROTATION.none || PINNED_COOLDOWN_REASONS.has(classification.reason))
+      const cooldown = keep ? record(bindingRecord, classification, false) : null
       return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown }
     },
 
@@ -373,11 +529,22 @@ export function createSelector(options = {}) {
     },
 
     /**
+     * 这个绑定是谁开的（begin 时给的 origin，没给是 null）；没有这个绑定（从没有过、或已释放）是 undefined。
+     * @param {string} bindingId
+     * @returns {string | null | undefined}
+     */
+    originOf(bindingId) {
+      return bindings.get(bindingId)?.origin
+    },
+
+    /**
      * 在选号之外记录一次失败（例如只观察宿主的失败事件、请求不是本引擎发起的）。
-     * @param {{ provider: string, accountId: string, model: string }} target
+     * target.pool 是不换号的池时什么也不记（返回 null）：这种池的冷却只由它自己的请求记，外面的观察者碰不到。
+     * @param {{ provider: string, accountId: string, model: string, pool?: string | null }} target
      * @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error
      */
     reportFailure(target, error) {
+      if (poolRotation(target.provider, target.pool ?? null) === ROTATION.none) return null
       const classification = classifyFailure(error?.code, target.provider, error?.retryAfterMs, error?.message)
       if (classification.action === 'throw') return null
       return record({ provider: target.provider, model: target.model, current: target.accountId }, classification, false)
@@ -407,6 +574,25 @@ export function createSelector(options = {}) {
     /** @param {string} sessionId */
     cursorOf(sessionId) {
       return cursors.get(sessionId) ?? null
+    },
+
+    /**
+     * 哪个会话最近在哪个账号上产出过内容（会话游标），最近的在前；给 leader 看，只读。
+     * 条数和游标表一样有上限（maxCursors），不随会话数增长；认不出的旧游标跳过。是「最近一次」，不是「此刻正在跑」。
+     * @param {{ provider?: string, accountId?: string }} [filter]
+     * @returns {Array<{ sessionId: string, provider: string, accountId: string, model: string }>}
+     */
+    sessions(filter = {}) {
+      /** @type {Array<{ sessionId: string, provider: string, accountId: string, model: string }>} */
+      const found = []
+      for (const [sessionId, cursor] of cursors) {
+        const parsed = parseCursor(cursor)
+        if (parsed === null) continue
+        if (filter.provider !== undefined && parsed.provider !== filter.provider) continue
+        if (filter.accountId !== undefined && parsed.accountId !== filter.accountId) continue
+        found.push({ sessionId, ...parsed })
+      }
+      return found.reverse()
     },
 
     /** 内部表的大小（给测试与诊断：这几张表都不该随请求数增长）。 */

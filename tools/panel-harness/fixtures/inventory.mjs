@@ -42,6 +42,7 @@ export function account(accountId, label, fields = {}) {
     origin: 'managed',
     needsLogin: false,
     auth: null,
+    pool: null,
     windows: [],
     balances: null,
     multiplier: 1,
@@ -96,15 +97,41 @@ export function aggregate(accounts, now = BASE) {
 const NAMES = { claude: 'Claude', chatgpt: 'ChatGPT', agy: 'Antigravity', opencode: 'OpenCode', kimi: 'Kimi', grok: 'Grok', deepseek: 'DeepSeek' }
 const KINDS = { claude: 'runtime', chatgpt: 'runtime', agy: 'runtime', opencode: 'key', kimi: 'key', grok: 'key', deepseek: 'key' }
 const MASCOTS = { claude: 'xiaoke', chatgpt: 'gpt', agy: 'gemini', opencode: null, kimi: 'kimi', grok: 'grok', deepseek: 'whale' }
-/** 各家的登录方式：契约 §1 的 { id, label, kind, experimental? }（照 host/service.js 与 providers/runtime/index.js 现在交出的样子）。 */
+/**
+ * 各家的登录方式：契约 §1 的 { id, label, kind, pool?, experimental? }（照 host/service.js 与 providers/runtime/index.js 现在交出的样子）。
+ * chatgpt 是插件原生的常规登录两种，都进 codex 池；经官方 codex app-server 的 browser / device 已经没有了。
+ */
 export const LOGIN = {
   claude: { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }, { id: 'token', label: '长期 token', kind: 'token' }], canAdd: true },
-  chatgpt: { methods: [{ id: 'browser', label: '浏览器', kind: 'oauth' }, { id: 'device', label: '设备码', kind: 'device' }], canAdd: true },
+  chatgpt: { methods: [{ id: 'codex-browser', label: 'OAuth 登录', kind: 'oauth', pool: 'codex' }, { id: 'codex-device', label: '设备码登录', kind: 'device', pool: 'codex' }], canAdd: true },
   agy: { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }], canAdd: true },
   opencode: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
   kimi: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }, { id: 'device', label: 'OAuth（实验性）', kind: 'device', experimental: true }], canAdd: true },
   grok: { methods: [{ id: 'device', label: '登录', kind: 'device' }, { id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
   deepseek: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
+}
+
+/** 账号池（照 core/ids.js 的 POOLS）：一家之内走不同 DSH 模型路由的几组账号。目前只有 chatgpt 有。 */
+export const POOL_INFO = {
+  chatgpt: {
+    codex: { id: 'codex', name: 'ChatGPT（常规登录）', route: 'forge-chatgpt-codex', rotation: 'auto' },
+    siwc: { id: 'siwc', name: 'ChatGPT（SIWC）', route: 'forge-chatgpt-siwc', rotation: 'none', experimental: true },
+  },
+}
+
+/**
+ * 宿主的 poolsOf（host/service.js）在夹具里的一份照抄：只列有登录方式进它、或已经有账号在里面的池，按 POOL_INFO 的先后；
+ * current 是池里置顶且启用的恰好那一个（core/selection 的 currentOfPool），没有就是 null。
+ */
+export function poolsFor(id, accounts, login) {
+  const info = POOL_INFO[id] ?? {}
+  const declared = new Set((login?.methods ?? []).map((method) => method?.pool).filter((pool) => typeof pool === 'string'))
+  return Object.values(info)
+    .filter((pool) => declared.has(pool.id) || accounts.some((entry) => entry.pool === pool.id))
+    .map((pool) => {
+      const pinned = accounts.filter((entry) => entry.pool === pool.id && entry.pinned === true && entry.enabled !== false)
+      return { ...pool, current: pinned.length === 1 ? pinned[0].accountId : null }
+    })
 }
 
 /** 一家供应商；state / reason 按宿主的规则从账号推出来，除非夹具另外指定。 */
@@ -129,16 +156,17 @@ export function provider(id, accounts, fields = {}) {
     availableCount: summary.availableCount,
     accounts,
     aggregate: summary,
+    pools: poolsFor(id, accounts, fields.login ?? LOGIN[id]),
     login: LOGIN[id],
     ...fields,
   }
 }
 
-/** 重新算一遍 state / reason / aggregate（假宿主改了账号之后用）。 */
+/** 重新算一遍 state / reason / aggregate / pools（假宿主改了账号之后用）。 */
 export function recompute(entry) {
   const { aggregate: _aggregate, state: _state, reason: _reason, availableCount: _count, ...rest } = entry
   const fresh = provider(entry.id, entry.accounts, { login: entry.login })
-  return { ...rest, state: fresh.state, reason: entry.accounts.length === 0 ? entry.emptyReason ?? fresh.reason : fresh.reason, availableCount: fresh.availableCount, aggregate: fresh.aggregate }
+  return { ...rest, state: fresh.state, reason: entry.accounts.length === 0 ? entry.emptyReason ?? fresh.reason : fresh.reason, availableCount: fresh.availableCount, aggregate: fresh.aggregate, pools: fresh.pools }
 }
 
 const ORDER = ['claude', 'chatgpt', 'agy', 'opencode', 'kimi', 'grok', 'deepseek']
@@ -166,13 +194,14 @@ export function full() {
         windows: [win('5h', 60), win('weekly', 29), win('weekly', 71, RESET_WEEK, 'fable')],
       }),
     ]),
+    // 插件原生常规登录的两个账号（都在 codex 池里，还没有设为当前的）。
     provider('chatgpt', [
       account('gpt-personal', 'Personal', {
-        email: 'personal@example.com', plan: 'plus', origin: 'default', auth: 'device',
+        email: 'personal@example.com', plan: 'plus', auth: 'codex-device', pool: 'codex',
         windows: [win('5h', 92), win('weekly', 52)],
       }),
       account('gpt-work', 'Work', {
-        email: 'work@example.com', plan: 'pro', auth: 'browser', state: 'blocked',
+        email: 'work@example.com', plan: 'pro', auth: 'codex-browser', pool: 'codex', state: 'blocked',
         windows: [win('5h', 36), win('weekly', 0)],
       }),
     ]),
@@ -230,11 +259,11 @@ export function states() {
     ]),
     provider('chatgpt', [
       account('gpt-old-full', 'Old', {
-        auth: 'device', state: 'unknown', quotaSource: 'stale', ageMs: 26 * HOUR,
+        auth: 'codex-device', pool: 'codex', state: 'unknown', quotaSource: 'stale', ageMs: 26 * HOUR,
         quotaError: STATE_REASONS.staleExhausted, quotaErrorCode: 'stale-exhausted',
         windows: [win('5h', 0), win('weekly', 60)],
       }),
-      account('gpt-ok', 'Fresh', { auth: 'browser', windows: [win('weekly', 70)] }),
+      account('gpt-ok', 'Fresh', { auth: 'codex-browser', pool: 'codex', windows: [win('weekly', 70)] }),
     ]),
     provider('agy', [
       account('agy-old', 'Antigravity', {
@@ -301,26 +330,28 @@ export function edge() {
       }),
     ]),
     provider('chatgpt', [
-      // 旧读数：五小时窗口的重置时刻已经过去。
+      // 经官方 codex app-server 登录的旧账号（不在任何池里，只读）；旧读数：五小时窗口的重置时刻已经过去。
       account('gpt-stale', 'Personal', {
         email: 'personal@example.com', plan: 'plus', origin: 'default', auth: 'device', quotaSource: 'stale', ageMs: 4 * HOUR + 11 * MINUTE,
         windows: [win('5h', 100, iso(BASE - 47 * MINUTE)), win('weekly', 40)],
+        // 只读的旧账号：宿主不给「设为当前」。
+        actions: ['refresh', 'disable', 'rename', 'relogin', 'remove'],
       }),
       // 两个窗口都读不到。
       account('gpt-null', 'Unreadable', {
-        email: 'unreadable@example.com', auth: 'device', state: 'unknown', quotaSource: 'unavailable',
+        email: 'unreadable@example.com', auth: 'codex-device', pool: 'codex', state: 'unknown', quotaSource: 'unavailable',
         quotaError: REASONS.nullWindows, quotaErrorCode: 'QUOTA_UPSTREAM_ERROR', ageMs: null,
         windows: [win('5h', null, null), win('weekly', null, null)],
       }),
       // 冷却中：多出「清除冷却」。
       account('gpt-cooling', 'Cooling', {
-        email: 'cooling@example.com', plan: 'pro', auth: 'browser', cooldownUntil: cooldown,
+        email: 'cooling@example.com', plan: 'pro', auth: 'codex-browser', pool: 'codex', cooldownUntil: cooldown,
         windows: [win('5h', 55), win('weekly', 63)],
         actions: ['refresh', 'pin', 'disable', 'rename', 'relogin', 'clear-cooldown', 'remove'],
       }),
       // 已停用：只有「启用」。
       account('gpt-off', 'Disabled', {
-        email: 'off@example.com', auth: 'device', enabled: false,
+        email: 'off@example.com', auth: 'codex-device', pool: 'codex', enabled: false,
         windows: [win('5h', 77), win('weekly', 81)],
         actions: ['pin', 'enable', 'rename', 'relogin', 'remove'],
       }),
@@ -432,4 +463,75 @@ export function staleZero() {
     quotaError: STATE_REASONS.staleExhausted, quotaErrorCode: 'stale-exhausted', windows: [win('weekly', 0)],
   })
   return inventory(base.providers.map((entry) => (entry.id !== 'grok' ? entry : provider('grok', [old]))))
+}
+
+// ── ChatGPT 的账号池（契约 §1 Pool、§2「设为当前」、§4） ─────────────────────
+
+/** 宿主移除原生账号、远端没有确认注销时的原话（契约 §2）。 */
+export const REVOKE_UNCONFIRMED = '远端没有确认注销（注销 ChatGPT 登录失败（HTTP 503）），本地凭据照样清掉；可以到 ChatGPT 设置里断开这个应用'
+
+/**
+ * chatgptPools(variant) —— full() 的盘点，ChatGPT 一栏换成：
+ *   mixed     经官方 codex app-server 登录的两个旧账号（不在任何池里，只读；一个是缺省 ~/.codex、旧状态里还置顶着，
+ *             一个是以前面板加的；都没有「设为当前」，也都不算当前）和常规登录的两个原生账号并排；codex 池的当前是 Native。
+ *             只有一个池里有账号、它会自动换号：页面不分组。
+ *   twoPools  另有 SIWC 池（实验性、不自动换号）里的三个账号，和 codex 池的账号在盘点里交错着排：两个池里都有账号，
+ *             页面按池分组（旧账号在最前、不带小标题）。两个池各有自己的当前；SIWC 池里停用的号没有「设为当前」。
+ *   stalePin  codex 池里置顶着的号被停用了（以前的状态文件里会有）：池的 current 是 null（停用的号设为当前也不算当前号），
+ *             它不带「当前」，动作照盘点（取消当前、启用）。
+ *   siwcOnly  只有 SIWC 池（不自动换号）里有账号，另有两个旧账号：只有一个池里有账号也要分组，好让它带上「不自动换号」。
+ */
+export function chatgptPools(variant) {
+  const base = full()
+  const legacy = [
+    // 只读的旧账号：宿主不给「设为当前」。第一个在旧状态里还置顶着：它也不算当前。
+    account('gpt-legacy', 'ChatGPT', {
+      email: 'legacy@example.com', plan: 'plus', origin: 'default', auth: null, pinned: true,
+      windows: [win('5h', 100), win('weekly', 11)],
+      actions: ['refresh', 'disable', 'rename', 'relogin', 'remove'],
+    }),
+    // 这一个照旧宿主的样子还带着「设为当前」：面板也不画（它不跑模型）。
+    account('gpt-legacy-2', 'ChatGPT 2', {
+      email: 'legacy2@example.com', plan: 'plus', auth: 'device',
+      windows: [win('5h', 100), win('weekly', 84)],
+      actions: ['refresh', 'pin', 'disable', 'rename', 'relogin', 'remove'],
+    }),
+  ]
+  const native = [
+    account('gpt-native', 'Native', {
+      email: 'native@example.com', plan: 'plus', auth: 'codex-browser', pool: 'codex', pinned: true,
+      windows: [win('5h', 97), win('weekly', 61)],
+      actions: ['refresh', 'unpin', 'disable', 'rename', 'relogin', 'remove'],
+    }),
+    account('gpt-native-2', 'Device', {
+      email: 'device@example.com', plan: 'pro', auth: 'codex-device', pool: 'codex',
+      windows: [win('5h', 88), win('weekly', 70)],
+    }),
+  ]
+  const siwc = [
+    account('gpt-siwc', 'SIWC', {
+      email: 'siwc@example.com', plan: 'plus', auth: 'siwc', pool: 'siwc', pinned: true,
+      quotaSource: 'unavailable', quotaError: '这种登录读不到剩余额度', quotaErrorCode: 'not-queryable', ageMs: null, state: 'unknown',
+      actions: ['unpin', 'disable', 'rename', 'relogin', 'remove'],
+    }),
+    account('gpt-siwc-2', 'SIWC 2', {
+      email: 'siwc2@example.com', plan: 'plus', auth: 'siwc', pool: 'siwc',
+      quotaSource: 'unavailable', quotaError: '这种登录读不到剩余额度', quotaErrorCode: 'not-queryable', ageMs: null, state: 'unknown',
+      actions: ['pin', 'disable', 'rename', 'relogin', 'remove'],
+    }),
+    // 不自动换号的池里停用的号：没有「设为当前」（契约 §1 actions）。
+    account('gpt-siwc-off', 'SIWC off', {
+      email: 'siwcoff@example.com', plan: 'plus', auth: 'siwc', pool: 'siwc', enabled: false,
+      quotaSource: 'unavailable', quotaError: '这种登录读不到剩余额度', quotaErrorCode: 'not-queryable', ageMs: null, state: 'unknown',
+      actions: ['enable', 'rename', 'relogin', 'remove'],
+    }),
+  ]
+  if (variant === 'stalePin') {
+    native[0] = { ...native[0], enabled: false, actions: ['unpin', 'enable', 'rename', 'relogin', 'remove'] }
+  }
+  const accounts = variant === 'twoPools'
+    ? [siwc[0], legacy[0], native[0], siwc[1], native[1], siwc[2]]
+    : variant === 'stalePin' ? native
+      : variant === 'siwcOnly' ? [...legacy, ...siwc] : [...legacy, ...native]
+  return inventory(base.providers.map((entry) => (entry.id !== 'chatgpt' ? entry : provider('chatgpt', accounts))))
 }

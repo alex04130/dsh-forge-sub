@@ -5,7 +5,8 @@
 //
 // 依赖全部写成可选：没有 connection 的 profile（headless / sdk / acp）里只是不挂 HTTP 路由，
 // 进程内服务 ctx.forgeSubscription 照常提供；必需依赖缺失会让插件永远停在 PENDING。
-// DSH 的模型服务（llm）在时，再登记原生接入的 Grok 路由 forge-grok，随插件一起卸载。
+// DSH 的模型服务（llm）在时，再登记原生接入的模型路由，随插件一起卸载：Grok 的 forge-grok，
+// ChatGPT 每个账号池一条（眼下只有常规登录的 forge-chatgpt-codex；SIWC 的 forge-chatgpt-siwc 以后再接）。
 // DSH 的 DeepSeek 账号服务（deepseekAccount）同样是可选的：每次用时 ctx.get 现取，不在（headless）就没有那一行。
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,10 +17,15 @@ import { registerAssets, registerRoutes } from './host/routes.js'
 import { KEY_PROVIDERS } from './providers/key/index.js'
 import { createRuntimeProviders } from './providers/runtime/index.js'
 import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/index.js'
+import { createChatgptProvider, CHATGPT_PROVIDER } from './providers/chatgpt/index.js'
+import { poolOfRoute, poolInfo } from './core/ids.js'
 import { DSH_ACCOUNT_CREDENTIAL_KEY, accountClientMetadata, dshVersionFrom } from './providers/deepseek-account/index.js'
 import { openState, resolveStateDir } from './store/state.js'
 
 export const name = 'forge-subscription'
+
+/** 登记给 DSH 的 ChatGPT 路由：眼下只有常规登录的池（SIWC 是实验性的，等它的登录与线上格式做完再加）。 */
+const CHATGPT_ROUTES = Object.freeze([/** @type {string} */ (poolInfo('chatgpt', 'codex')?.route)])
 export const inject = []
 export const Config = ConfigSchema
 
@@ -43,10 +49,15 @@ export function apply(ctx, rawConfig) {
 
   // Grok 的令牌管理与目录缓存只有一份：服务层（登录、额度、面板的模型目录）与模型路由共用。
   const grok = createGrokProvider({ clientVersion: config.grokClientVersion, baseUrl: config.grokBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
-  /** 账号或模型设置变了就让 DSH 重新列这条路由的模型（目录取决于启用了哪些账号、哪些模型）。 @param {string} provider */
+  // ChatGPT 同样只有一份令牌管理与目录缓存：服务层与它每个池的路由共用。
+  const chatgpt = createChatgptProvider({ clientVersion: config.codexClientVersion, baseUrl: config.chatgptBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
+  /** 已经登记了的 ChatGPT 路由（每个池一条）。 @type {Set<string>} */
+  const chatgptRoutes = new Set()
+  /** 账号或模型设置变了就让 DSH 重新列这一家路由的模型（目录取决于启用了哪些账号、哪些模型、池里当前是谁）。 @param {string} provider */
   const onAccountsChanged = (provider) => {
-    if (provider !== GROK_PROVIDER || ctx.get('llm') === undefined) return
-    ctx.emit('llm/models-updated', GROK_ROUTE)
+    if (ctx.get('llm') === undefined) return
+    if (provider === GROK_PROVIDER) ctx.emit('llm/models-updated', GROK_ROUTE)
+    if (provider === CHATGPT_PROVIDER) for (const route of chatgptRoutes) ctx.emit('llm/models-updated', route)
   }
 
   // 读 DeepSeek 账号余额时交给 DSH 的 client 参数：版本号用正在运行的 DSH 自己的（和它的网页发的一样）。
@@ -61,7 +72,7 @@ export function apply(ctx, rawConfig) {
       state,
       keyProviders: KEY_PROVIDERS,
       // 官方 runtime 的子进程在状态目录下的一个空目录里起，免得它把别的目录当成项目。
-      runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), kimiRegion: config.kimiRegion, grok: grok.runtime }),
+      runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), kimiRegion: config.kimiRegion, grok: grok.runtime, chatgpt: chatgpt.runtime }),
       credentials: () => ctx.get('credentials'),
       // 面板登录时为每个新账号建目录的地方：各家官方工具把自己的登录状态存在里面，由它们自己管理。
       accountsDir: join(stateDir, 'accounts'),
@@ -87,11 +98,14 @@ export function apply(ctx, rawConfig) {
   /** 进程内服务的外壳：一个普通对象，每个方法都先等就绪（因此全部是异步的）。 */
   const api = Object.freeze(Object.fromEntries(API_METHODS.map((method) => [method, async (...args) => (await ready).api[method](...args)])))
 
-  /** 模型路由要的那几个方法（只在进程内）：同样先等服务就绪。 @type {import('./providers/grok/adapter.js').GrokHost} */
+  /**
+   * 模型路由要的那几个方法（只在进程内）：同样先等服务就绪。Grok 与 ChatGPT 的路由共用；ChatGPT 的另带账号池。
+   * @type {import('./providers/grok/adapter.js').GrokHost & import('./providers/chatgpt/adapter.js').ChatgptHost}
+   */
   const nativeHost = Object.freeze({
-    accounts: async (provider) => (await ready).native.accounts(provider),
+    accounts: async (provider, pool) => (await ready).native.accounts(provider, pool),
     accessor: async (provider, accountId) => (await ready).native.accessor(provider, accountId),
-    usableModels: async (provider, models) => (await ready).native.usableModels(provider, models),
+    usableModels: async (provider, models, pool) => (await ready).native.usableModels(provider, models, pool),
     acquire: async (request) => (await ready).native.acquire(request),
     failBeforeOutput: async (bindingId, error) => (await ready).native.failBeforeOutput(bindingId, error),
     failAfterOutput: async (bindingId, error) => (await ready).native.failAfterOutput(bindingId, error),
@@ -99,6 +113,7 @@ export function apply(ctx, rawConfig) {
     release: async (bindingId) => (await ready).native.release(bindingId),
     cooldowns: async () => (await ready).native.cooldowns(),
     reportAuthLost: async (provider, accountId, message) => (await ready).native.reportAuthLost(provider, accountId, message),
+    reportQuota: async (provider, accountId, quota) => (await ready).native.reportQuota(provider, accountId, quota),
   })
 
   ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')
@@ -115,5 +130,15 @@ export function apply(ctx, rawConfig) {
     const adapter = grok.createAdapter({ host: nativeHost })
     scoped.effect(() => () => adapter.dispose(), 'forge-subscription: dispose grok adapter')
     scoped.llm.registerAdapter([GROK_ROUTE], adapter)
+    // ChatGPT：每个池一个适配器实例、一条路由，一个池的请求在构造上就落不到别的池的账号上，replayState 也不会交错。
+    for (const route of CHATGPT_ROUTES) {
+      const pool = /** @type {{ pool: string }} */ (poolOfRoute(route)).pool
+      const routed = chatgpt.createAdapter({ host: nativeHost, pool, logger })
+      scoped.effect(() => {
+        chatgptRoutes.add(route)
+        return () => { chatgptRoutes.delete(route); routed.dispose() }
+      }, 'forge-subscription: dispose chatgpt adapter ' + route)
+      scoped.llm.registerAdapter([route], routed)
+    }
   })
 }

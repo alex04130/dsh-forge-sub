@@ -45,14 +45,20 @@ function exceedsBaseline(baseline) {
   return Object.entries(now).filter(([name, count]) => count > (baseline[name] ?? 0)).map(([name, count]) => `${name} ${baseline[name] ?? 0}→${count}`)
 }
 
-async function settledHeap() {
+/**
+ * 强制回收之后的三个读数：V8 堆、ArrayBuffer（Buffer、Uint8Array 的底层内存）与 external（含前者）。
+ * 只看 heapUsed 看不见读进来的块这类不在 V8 堆里的内存。没有 --expose-gc 是 undefined。
+ * @returns {Promise<{ heapUsed: number, arrayBuffers: number, external: number } | undefined>}
+ */
+async function settledMemory() {
   const gc = /** @type {(() => void) | undefined} */ (globalThis.gc)
   if (gc === undefined) return undefined
   for (let round = 0; round < 6; round++) {
     gc()
     await sleep(15)
   }
-  return process.memoryUsage().heapUsed
+  const { heapUsed, arrayBuffers, external } = process.memoryUsage()
+  return { heapUsed, arrayBuffers, external }
 }
 
 function startServer() {
@@ -254,12 +260,12 @@ test('压力：几千个回合（大部分中途放弃）之后连接、句柄�
   await awaitCloses(0, CHECKPOINT)
   sharedListeners.push(getEventListeners(shared.signal, 'abort').length)
   await quiesce(baselineResources)
-  const heapAtCheckpoint = await settledHeap()
+  const heapAtCheckpoint = await settledMemory()
   await runRange(CHECKPOINT, TURNS)
   await awaitCloses(CHECKPOINT, TURNS)
   sharedListeners.push(getEventListeners(shared.signal, 'abort').length)
   const leftover = await quiesce(baselineResources)
-  const heapAtEnd = await settledHeap()
+  const heapAtEnd = await settledMemory()
   const elapsed = performance.now() - started
 
   /** @type {number[]} */
@@ -284,7 +290,8 @@ test('压力：几千个回合（大部分中途放弃）之后连接、句柄�
   t.diagnostic(`回合 ${TURNS}，并发 ${CONCURRENCY}，用时 ${(elapsed / 1000).toFixed(1)} 秒；各模式完成数 ${JSON.stringify(outcome)}`)
   t.diagnostic(`被放弃的 ${latencies.length} 个请求：连接关闭延迟 p50 ${percentile(0.5)?.toFixed(2)} ms，p99 ${percentile(0.99)?.toFixed(2)} ms，最大 ${latencies.at(-1)?.toFixed(2)} ms；被丢下的 ${dropLatencies.length} 个：空闲时限 ${DROP_IDLE_MS} ms 之后关闭，最大 ${dropLatencies.at(-1)?.toFixed(0)} ms`)
   if (heapAtCheckpoint !== undefined && heapAtEnd !== undefined) {
-    t.diagnostic(`强制回收后的 heapUsed：${CHECKPOINT} 回合 ${(heapAtCheckpoint / 1048576).toFixed(2)} MiB，${TURNS} 回合 ${(heapAtEnd / 1048576).toFixed(2)} MiB，差 ${((heapAtEnd - heapAtCheckpoint) / 1024).toFixed(0)} KiB`)
+    const line = (/** @type {'heapUsed' | 'arrayBuffers' | 'external'} */ key) => `${key} ${(heapAtCheckpoint[key] / 1048576).toFixed(2)} → ${(heapAtEnd[key] / 1048576).toFixed(2)} MiB（差 ${((heapAtEnd[key] - heapAtCheckpoint[key]) / 1024).toFixed(0)} KiB）`
+    t.diagnostic(`强制回收后，${CHECKPOINT} → ${TURNS} 回合：${line('heapUsed')}；${line('arrayBuffers')}；${line('external')}`)
   }
 
   await new Promise(resolve => server.close(() => resolve(undefined)))
@@ -299,8 +306,10 @@ test('压力：几千个回合（大部分中途放弃）之后连接、句柄�
   assert.equal(getEventListeners(shared.signal, 'abort').length, 0)
   for (const [index, mode] of MODES.entries()) assert.equal(outcome[mode], Math.ceil((TURNS - index) / MODES.length), mode)
 
-  await t.test('强制回收后堆不随回合数增长', { skip: heapAtCheckpoint === undefined ? '没有 --expose-gc，跳过堆检查（npm test 会带上它）' : false }, () => {
-    assert.ok(/** @type {number} */ (heapAtEnd) - /** @type {number} */ (heapAtCheckpoint) < HEAP_TOLERANCE_BYTES,
-      `${CHECKPOINT} 回合后 ${heapAtCheckpoint}，${TURNS} 回合后 ${heapAtEnd}`)
+  await t.test('强制回收后 V8 堆、ArrayBuffer、external 都不随回合数增长', { skip: heapAtCheckpoint === undefined ? '没有 --expose-gc，跳过内存检查（npm test 会带上它）' : false }, () => {
+    for (const key of /** @type {const} */ (['heapUsed', 'arrayBuffers', 'external'])) {
+      const grew = /** @type {any} */ (heapAtEnd)[key] - /** @type {any} */ (heapAtCheckpoint)[key]
+      assert.ok(grew < HEAP_TOLERANCE_BYTES, `${key}：${CHECKPOINT} 回合后 ${/** @type {any} */ (heapAtCheckpoint)[key]}，${TURNS} 回合后 ${/** @type {any} */ (heapAtEnd)[key]}，多了 ${grew}`)
+    }
   })
 })

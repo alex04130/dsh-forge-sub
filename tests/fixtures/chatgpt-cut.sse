@@ -1,0 +1,8 @@
+: 自己写的：流到一半就断了，没有任何终止事件（也没有 [DONE]）。
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_cg_cut","model":"gpt-6.2-sol","status":"in_progress","output":[]}}
+
+data: {"type":"response.output_item.added","sequence_number":1,"output_index":0,"item":{"type":"message","id":"msg_cg_cut","role":"assistant","status":"in_progress","content":[]}}
+
+data: {"type":"response.output_text.delta","sequence_number":2,"item_id":"msg_cg_cut","output_index":0,"content_index":0,"delta":"Half an ans"}
+

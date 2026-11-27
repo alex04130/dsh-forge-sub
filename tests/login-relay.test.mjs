@@ -411,7 +411,7 @@ test('会话管理器：贴回地址只在接受它、正在等待时转交；�
   assert.equal(view.state, 'verifying')
   assertNoSecrets(view)
   assert.deepEqual(one.events, ['string'])
-  assert.throws(() => manager.relay(started.id, secret), { code: 'BAD_REQUEST', message: '上一次贴回的地址还在等官方登录进程的结果' })
+  assert.throws(() => manager.relay(started.id, secret), { code: 'BAD_REQUEST', message: '上一次贴回的地址还在处理，等它的结果' })
   one.finish({ ok: true })
   await tick()
   const done = manager.status(started.id)

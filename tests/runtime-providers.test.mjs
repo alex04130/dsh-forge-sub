@@ -32,13 +32,20 @@ test('agy：每个账号一个 HOME；登录命令与登录方式', async () => 
   await assert.rejects(agy.login.start('/accounts/agy/b', 'oauth', () => {}, {}), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
 })
 
-test('登录方式：chatgpt 是浏览器（OAuth，排在前面）与设备码；claude 是登录与长期 token（后者要终端，且只能是单独的账号）', async () => {
+test('登录方式：chatgpt 是插件原生的常规登录（OAuth 贴回排在前面，再是设备码，都进常规池 codex）；claude 是登录与长期 token（后者要终端，且只能是单独的账号）', async () => {
   const { chatgpt, claude } = createRuntimeProviders({ commands: { claude: process.execPath, codex: '/nonexistent/codex' } })
-  assert.deepEqual(chatgpt.login.methods.map((m) => m.id), ['browser', 'device'])
+  assert.deepEqual(chatgpt.login.methods.map((m) => [m.id, m.kind, m.pool]), [['codex-browser', 'oauth', 'codex'], ['codex-device', 'device', 'codex']])
+  // 原生登录不需要装 codex；凭据整份进 DSH 凭据库。经官方 app-server 登录的旧账号只读额度。
+  assert.equal(await chatgpt.login.ready(), true)
+  assert.deepEqual([chatgpt.storage, chatgpt.legacy], ['secret', 'read-only'])
   assert.deepEqual(claude.login.methods.map((m) => [m.id, m.needs ?? null]), [['oauth', null], ['token', 'terminal']])
   await assert.rejects(claude.login.start('/accounts/claude/t', 'token', () => {}, {}), { code: 'ACTION_UNSUPPORTED' })
   await assert.rejects(claude.login.start(DEFAULT_SLOT, 'token', () => {}, { spawnTerminal: async () => ({}) }), { code: 'BAD_REQUEST' })
-  await assert.rejects(chatgpt.login.start(DEFAULT_SLOT, 'device', () => {}, {}), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
+  // 经官方 app-server 的两种登录（browser、device）已经不在了；这里不发起真的登录（那会连到 OpenAI）。
+  await assert.rejects(chatgpt.login.start('abc123', 'device', () => {}, {}), { code: 'BAD_REQUEST' })
+  await assert.rejects(chatgpt.login.start('abc123', 'browser', () => {}, {}), { code: 'BAD_REQUEST' })
+  // 旧账号（不带 accessor）的额度照旧找官方 codex：没装就是「上游不可达」，不会去读原生账号的接口。
+  await assert.rejects(chatgpt.quota(DEFAULT_SLOT, { timeoutMs: 1000 }), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
 })
 
 test('登录方式的种类：每一家的每一种方式都认得出种类，一家之内不重复（面板一种一个按钮）', () => {
@@ -46,7 +53,7 @@ test('登录方式的种类：每一家的每一种方式都认得出种类，�
   const kinds = Object.fromEntries(Object.values(providers).map((provider) => [provider.id, provider.login.methods.map((method) => [method.id, loginKindOf(method)])]))
   assert.deepEqual(kinds, {
     claude: [['oauth', 'oauth'], ['token', 'token']],
-    chatgpt: [['browser', 'oauth'], ['device', 'device']],
+    chatgpt: [['codex-browser', 'oauth'], ['codex-device', 'device']],
     agy: [['oauth', 'oauth']],
     kimi: [['device', 'device']],
     // grok 的条目没写种类：按 id 认（服务层走同一条路）。

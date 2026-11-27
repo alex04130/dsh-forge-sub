@@ -145,8 +145,10 @@ function isUnconfirmedExhaustion(window, ageMs, now) {
  *   reading?: RawReading | null,
  *   origin?: 'default' | 'managed' | 'credential' | 'dsh',
  *   auth?: string | null,
+ *   pool?: string | null,
  *   actions?: string[],
- * }} RawAccount  origin / auth / actions 由服务层给出，原样带到契约里。dsh：DSH 自己登录的账号（DeepSeek 账号，只读）。
+ * }} RawAccount  origin / auth / pool / actions 由服务层给出，原样带到契约里。dsh：DSH 自己登录的账号（DeepSeek 账号，只读）。
+ *   pool：账号所在的池（core/ids 的 POOLS，例如 chatgpt 的 codex）；不属于任何池是 null。
  *
  * @typedef {{ provider: string, accountId: string, model?: string | null, scope: 'account' | 'member', untilMs: number, reason?: string }} Cooldown
  */
@@ -226,6 +228,7 @@ export function normalizeAccount(provider, account, context) {
     origin: account.origin ?? 'default',
     needsLogin,
     auth: text(account.auth),
+    pool: text(account.pool),
     actions: Array.isArray(account.actions) ? [...account.actions] : [],
     windows,
     ...(balances === null ? {} : { balances }),
@@ -329,18 +332,41 @@ export function aggregateAccounts(accounts, now) {
 }
 
 /**
- * 一种登录方式在契约里的样子：id、label、kind（种类，面板按它写按钮名）；实验性的另带 experimental: true。
- * @param {{ id: string, label: string, kind?: string, experimental?: boolean }} method
+ * 一种登录方式在契约里的样子：id、label、kind（种类，面板按它写按钮名）；登录进某个账号池的另带 pool；实验性的另带 experimental: true。
+ * @param {{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }} method
  */
 function loginMethodView(method) {
   const kind = loginKindOf(method)
-  return { id: method.id, label: method.label, ...(kind === null ? {} : { kind }), ...(method.experimental === true ? { experimental: true } : {}) }
+  return {
+    id: method.id, label: method.label, ...(kind === null ? {} : { kind }),
+    ...(typeof method.pool === 'string' && method.pool !== '' ? { pool: method.pool } : {}),
+    ...(method.experimental === true ? { experimental: true } : {}),
+  }
+}
+
+/**
+ * 一家的账号池在契约里的样子（服务层给出；没有池的供应商是空表）。
+ * @typedef {{ id: string, name: string, route: string, rotation: 'auto' | 'none', experimental?: boolean, current: string | null }} PoolView
+ * @param {unknown} pools
+ * @returns {PoolView[]}
+ */
+function poolViews(pools) {
+  if (!Array.isArray(pools)) return []
+  return pools.filter((pool) => typeof pool?.id === 'string' && pool.id !== '').map((pool) => ({
+    id: pool.id,
+    name: text(pool.name) ?? pool.id,
+    route: text(pool.route) ?? '',
+    rotation: pool.rotation === 'none' ? 'none' : 'auto',
+    ...(pool.experimental === true ? { experimental: true } : {}),
+    current: text(pool.current),
+  }))
 }
 
 /**
  * 供应商归一。供应商级状态是「已启用账号」的汇总：
  * 有任何可用 → available；已启用的账号全部 blocked → blocked；其余 → unknown（必须带 reason）。
- * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, login?: { methods: Array<{ id: string, label: string, kind?: string, experimental?: boolean }>, canAdd: boolean } }} provider
+ * pools：这一家的账号池（服务层给出），原样带到契约里；没有池的供应商是空表。
+ * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, pools?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } }} provider
  * @param {{ now: number, cooldowns?: ReadonlyArray<Cooldown> }} context
  */
 export function normalizeProvider(provider, context) {
@@ -376,6 +402,7 @@ export function normalizeProvider(provider, context) {
     availableCount,
     accounts,
     aggregate: aggregateAccounts(accounts, context.now),
+    pools: poolViews(provider.pools),
     login: { methods: (provider.login?.methods ?? []).map(loginMethodView), canAdd: provider.login?.canAdd === true },
   }
 }
@@ -384,7 +411,7 @@ export function normalizeProvider(provider, context) {
  * 聚合成对外契约。sources 没给的供应商按 unknown 补上（不许消失）。
  * @param {{
  *   now: number,
- *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, login?: { methods: Array<{ id: string, label: string, kind?: string, experimental?: boolean }>, canAdd: boolean } } | undefined>,
+ *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, pools?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } } | undefined>,
  *   cooldowns?: ReadonlyArray<Cooldown>,
  * }} input
  */

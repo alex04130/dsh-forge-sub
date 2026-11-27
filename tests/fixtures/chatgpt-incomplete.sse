@@ -1,0 +1,10 @@
+: 自己写的：回答写到一半撞到输出上限，response.incomplete 的 incomplete_details.reason 为 max_output_tokens，消息条目的 status 是 incomplete。
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_cg_inc","model":"gpt-6.2-sol","status":"in_progress","output":[]}}
+
+data: {"type":"response.output_text.delta","sequence_number":1,"item_id":"msg_cg_inc","output_index":0,"content_index":0,"delta":"The answer is"}
+
+data: {"type":"response.output_item.done","sequence_number":2,"output_index":0,"item":{"type":"message","id":"msg_cg_inc","role":"assistant","status":"incomplete","content":[{"type":"output_text","text":"The answer is","annotations":[]}]}}
+
+data: {"type":"response.incomplete","sequence_number":3,"response":{"id":"resp_cg_inc","model":"gpt-6.2-sol","status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[],"usage":{"input_tokens":10,"output_tokens":3,"total_tokens":13,"input_tokens_details":{"cached_tokens":0},"output_tokens_details":{"reasoning_tokens":0}}}}
+

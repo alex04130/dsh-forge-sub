@@ -1,19 +1,77 @@
 // 假宿主：按 docs/panel-contract.md 从夹具回答 /api/subscription/* 的请求，并实现登录会话的状态机
 // （starting → pending → verifying → authorized | failed，任何未结束的状态 → cancelled | expired）。
-// 贴回分两种（契约 §3）：{ id, code } 是授权页给的代码；{ id, callbackUrl } 是浏览器最后停在的本机回调地址，
-// 宿主核对它和这次登录的 redirect_uri 对得上，再转给官方登录进程（这里用 setRelayOutcome 排好官方进程的反应）。
+// 贴回分两种（契约 §3）：{ id, code } 是授权页给的代码；{ id, callbackUrl } 是浏览器最后停在的回调地址。
+// 回调地址又分两种：插件原生的 chatgpt codex-browser 自己核对（照 providers/chatgpt/codex-oauth.js 的 parsePastedCallback：
+// 先核 state，再看授权页的 error，再取授权码；拒绝的原话照它的 PASTE_MESSAGES），收下后换令牌的结果用 setExchangeOutcome 排；
+// 别的（旧的官方进程转交）核对它和这次登录的 redirect_uri 对得上，再转给官方登录进程（setRelayOutcome 排好官方进程的反应）。
+// 账号池（契约 §1 Pool、§2）：「设为当前」只取消同一家、同一个池里别的账号的置顶；新登录进一个没有启用账号的池时成为当前；
+// 只读的旧账号（有池的一家里不在任何池里）重新登录成功后换成池里的一个新账号；移除原生账号时回带 revoke（setRevoke 排）。
 // 报错的形状和文案照 host/ 里的实现：{ ok: false, error: { code, message } } 加状态码。
 import { account as makeAccount, recompute, win } from '../fixtures/inventory.mjs'
 
 const ENDED = new Set(['authorized', 'failed', 'cancelled', 'expired'])
 const clone = (value) => JSON.parse(JSON.stringify(value))
 
-/** 各种登录方式在官方工具给出链接之后的样子。 */
+/** 插件原生浏览器授权这一次的 state（假的）：授权链接里带着它，贴回的地址要带同一个。 */
+export const NATIVE_STATE = 'FakeState-7c1d2e3f4a5b'
+/** 插件原生浏览器授权的链接（假的，形状照 buildAuthorizeUrl）：redirect_uri 固定是 http://localhost:1455/auth/callback。 */
+export const NATIVE_AUTHORIZE_URL = 'https://auth.openai.com/oauth/authorize?response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback&scope=openid+profile+email+offline_access&state=' + NATIVE_STATE
+/** 贴回被拒时宿主的原话（照 codex-oauth.js 的 PASTE_MESSAGES）。 */
+export const PASTE_MESSAGES = {
+  'empty': '贴回的内容是空的',
+  'not-redirect': '贴回的不是这次登录的回调地址',
+  'sign-in-page': '贴回的是授权页本身的地址：请先在浏览器里完成授权，再贴回最后停下的那一页的地址',
+  'wrong-state': '这不是这次登录的回调地址（state 对不上，可能来自另一次登录）',
+  'no-code': '贴回的地址里没有授权码',
+  'bad-code': '贴回的授权码格式不对',
+}
+const CODE_SHAPE = /^[A-Za-z0-9._~+/=-]{8,4096}$/
+/** 登录方式声明的等待时的一句说明（契约 §3 Login.hint）：宿主带在会话里，面板不画（弹窗里不放解释性的句子）。 */
+export const HINTS = {
+  'codex-browser': '在任何一台电脑的浏览器里打开链接、登录并同意；浏览器最后停在打不开的 http://localhost:1455/auth/callback?… 页面时，把地址栏里的整段地址贴回这里。',
+  'codex-device': '打开链接、输入设备码并同意。输码后一直没有反应的话，到 ChatGPT 设置 → 安全里打开「设备码登录」，或改用「OAuth 登录」。',
+}
+
+/** 各种登录方式在官方工具（或插件原生的驱动）给出链接之后的样子。 */
 const FIRST_STEP = {
   device: { state: 'pending', url: 'https://auth.openai.com/codex/device', userCode: '2D9Y-GOCOH', needsCode: false },
   browser: { state: 'pending', url: 'https://auth.openai.com/oauth/authorize?response_type=code&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback', needsCode: false, acceptsCallback: true },
   oauth: { state: 'pending', url: 'https://claude.ai/oauth/authorize?code=true&client_id=9d1c250a&response_type=code', needsCode: true },
   token: { state: 'pending', url: 'https://claude.ai/oauth/authorize?code=true&scope=user%3Ainference', needsCode: true },
+  'codex-device': { state: 'pending', url: 'https://auth.openai.com/codex/device', userCode: '7K2P-QX9MW', needsCode: false },
+  'codex-browser': { state: 'pending', url: NATIVE_AUTHORIZE_URL, needsCode: false, acceptsCallback: true },
+}
+
+/**
+ * 插件原生驱动读贴回的东西（照 parsePastedCallback）：完整的回调地址、它的查询串、`code#state`、光授权码。
+ * @returns {{ ok: true, code: string } | { ok: false, reason: string, error?: string }}
+ */
+function parsePasted(pasted, expectedState) {
+  const text = typeof pasted === 'string' ? pasted.trim() : ''
+  if (text === '') return { ok: false, reason: 'empty' }
+  if (/[\s\0]/.test(text)) return { ok: false, reason: 'not-redirect' }
+  let params
+  if (/^[a-z][a-z0-9+.-]*:/i.test(text)) {
+    let url
+    try { url = new URL(text) } catch { return { ok: false, reason: 'not-redirect' } }
+    if (url.origin === 'https://auth.openai.com' && url.pathname === '/oauth/authorize') return { ok: false, reason: 'sign-in-page' }
+    const port = url.port === '' ? '80' : url.port
+    if (url.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) || port !== '1455' || url.pathname !== '/auth/callback') return { ok: false, reason: 'not-redirect' }
+    params = url.searchParams
+  } else if (/^\??(?:code|state|error|scope)=/.test(text)) {
+    params = new URLSearchParams(text.replace(/^\?/, ''))
+  } else {
+    const parts = text.split('#')
+    if (parts.length > 2 || !CODE_SHAPE.test(parts[0])) return { ok: false, reason: 'not-redirect' }
+    if (parts.length === 2) return parts[1] === expectedState ? { ok: true, code: parts[0] } : { ok: false, reason: 'wrong-state' }
+    return { ok: true, code: parts[0] }
+  }
+  if (params.get('state') !== expectedState) return { ok: false, reason: 'wrong-state' }
+  if (params.get('error') !== null) return { ok: false, reason: 'provider-error', error: params.get('error') }
+  const code = params.get('code')
+  if (code === null || code === '') return { ok: false, reason: 'no-code' }
+  if (!CODE_SHAPE.test(code)) return { ok: false, reason: 'bad-code' }
+  return { ok: true, code }
 }
 
 /**
@@ -34,6 +92,10 @@ export function createHost({ inventory, clock, events }) {
   let firstStep = null
   /** 回调地址转交给官方登录进程之后，它的反应（下一次查询状态时生效）。缺省：登录成了。 */
   let relayOutcome = { state: 'authorized' }
+  /** 插件原生的驱动收下贴回的授权码之后，换令牌的结果（下一次查询状态时生效）。缺省：登录成了。 */
+  let exchangeOutcome = { state: 'authorized' }
+  /** 移除原生账号时远端注销的结果（契约 §2）。 */
+  let revokeOutcome = { ok: true }
 
   class HttpError extends Error {
     constructor(status, code, message) { super(message); this.status = status; this.code = code }
@@ -67,6 +129,8 @@ export function createHost({ inventory, clock, events }) {
     needsCode: session.needsCode && !ENDED.has(session.state),
     acceptsCallback: session.acceptsCallback && !ENDED.has(session.state),
     message: session.message,
+    ...(session.hint === null ? {} : { hint: session.hint }),
+    ...(session.pool === null ? {} : { pool: session.pool }),
     expiresAt: iso(session.expiresAt),
     inventory: session.state === 'authorized' ? snapshot() : null,
   })
@@ -75,14 +139,27 @@ export function createHost({ inventory, clock, events }) {
     for (const key of ['url', 'userCode', 'needsCode', 'acceptsCallback', 'message', 'state']) if (patch[key] !== undefined) session[key] = patch[key]
     if (session.state === 'authorized') authorize(session)
   }
-  /** 官方工具说成了：新增的登记一个账号，重新登录的把「要登录」清掉。 */
+  /** 这种登录方式的账号进哪个池（没有池是 null）。 */
+  const poolOfMethod = (entry, methodId) => entry.login?.methods?.find((method) => method?.id === methodId)?.pool ?? null
+  /** 有池的一家里不在任何池里的账号：只读的旧账号。 */
+  const isLegacy = (entry, account) => (entry.pools ?? []).length > 0 && (account?.pool ?? null) === null
+  /**
+   * 官方工具（或插件原生的驱动）说成了：新增的登记一个账号（新登录进一个没有启用账号的池时，它成为这个池的当前）；
+   * 只读的旧账号重新登录，换成池里的一个新账号、旧的那一行随之消失；别的重新登录把「要登录」清掉。
+   */
   const authorize = (session) => {
     const entry = providerOf(session.provider)
-    if (session.accountId === null) {
+    const replaced = session.accountId === null ? null : entry.accounts.find((candidate) => candidate.accountId === session.accountId) ?? null
+    if (session.accountId === null || isLegacy(entry, replaced)) {
+      const pool = poolOfMethod(entry, session.method)
+      const first = pool !== null && !entry.accounts.some((other) => other !== replaced && other.pool === pool && other.enabled !== false)
       session.accountId = 'new-' + session.id.slice(3)
-      entry.accounts = [...entry.accounts, makeAccount(session.accountId, entry.name + ' ' + (entry.accounts.length + 1), {
-        email: 'new@example.com', auth: session.method, windows: [win('5h', 100), win('weekly', 97)],
-      })]
+      const fresh = makeAccount(session.accountId, replaced === null ? entry.name + ' ' + (entry.accounts.length + 1) : replaced.label, {
+        email: replaced === null ? 'new@example.com' : replaced.email, plan: replaced === null ? null : replaced.plan,
+        auth: session.method, pool, pinned: first, windows: [win('5h', 100), win('weekly', 97)],
+        actions: ['refresh', first ? 'unpin' : 'pin', 'disable', 'rename', 'relogin', 'remove'],
+      })
+      entry.accounts = [...entry.accounts.filter((candidate) => candidate !== replaced), fresh]
     } else {
       entry.accounts = entry.accounts.map((candidate) => (candidate.accountId !== session.accountId ? candidate : {
         ...candidate, needsLogin: false, state: 'available', quotaSource: 'live', quotaError: null, quotaErrorCode: null, ageMs: 900,
@@ -118,8 +195,11 @@ export function createHost({ inventory, clock, events }) {
         inventory: snapshot(),
       }
     },
+    // 「设为当前」只取消同一家、同一个池里别的账号的置顶（没有池的一家整家一组）；不换号的池里停用的号不能设。
     'POST accounts/pin': (body) => mutate(body, (account, entry) => {
-      entry.accounts = entry.accounts.map((candidate) => (candidate === account ? candidate : { ...candidate, pinned: false, actions: swap(candidate.actions, 'unpin', 'pin') }))
+      const pool = (entry.pools ?? []).find((candidate) => candidate.id === account.pool) ?? null
+      if (pool !== null && pool.rotation === 'none' && account.enabled === false) throw new HttpError(400, 'ACTION_UNSUPPORTED', '这个账号已停用：先启用它，再设为当前')
+      entry.accounts = entry.accounts.map((candidate) => (candidate === account || (candidate.pool ?? null) !== (account.pool ?? null) ? candidate : { ...candidate, pinned: false, actions: swap(candidate.actions, 'unpin', 'pin') }))
       return { ...account, pinned: true, actions: swap(account.actions, 'pin', 'unpin') }
     }),
     'POST accounts/unpin': (body) => mutate(body, (account) => ({ ...account, pinned: false, actions: swap(account.actions, 'unpin', 'pin') })),
@@ -131,7 +211,12 @@ export function createHost({ inventory, clock, events }) {
       if (label.length > 80) throw new HttpError(400, 'BAD_REQUEST', 'label 不能超过 80 个字符')
       return mutate(body, (account) => ({ ...account, label }))
     },
-    'POST accounts/remove': (body) => mutate(body, () => null),
+    // 移除原生账号（在某个池里的）：本地删干净，再去远端注销；回答带 revoke（远端没有确认时账号照样移除了）。
+    'POST accounts/remove': (body) => {
+      const { account } = locate(body)
+      const result = mutate(body, () => null)
+      return typeof account.pool === 'string' ? { ...result, revoke: clone(revokeOutcome) } : result
+    },
     'POST cooldown/clear': (body) => {
       const result = mutate(body, (account) => ({ ...account, cooldownUntil: null, actions: account.actions.filter((action) => action !== 'clear-cooldown') }))
       return { ok: true, cleared: 1, inventory: result.inventory }
@@ -151,6 +236,7 @@ export function createHost({ inventory, clock, events }) {
       const session = {
         id: 'lg_' + String(sequence).padStart(6, '0'), key, provider: entry.id, method, accountId: existing === null ? null : existing.account.accountId,
         state: 'starting', url: null, userCode: null, needsCode: false, acceptsCallback: false, message: null, expiresAt: clock.now + 15 * 60_000,
+        hint: HINTS[method] ?? null, pool: poolOfMethod(entry, method),
         steps: [firstStep ?? FIRST_STEP[method] ?? FIRST_STEP.oauth], codes: [], relayed: 0,
       }
       sessions.set(session.id, session)
@@ -164,7 +250,7 @@ export function createHost({ inventory, clock, events }) {
     },
     'POST login/submit': (body) => {
       const session = sessionOf(body.id)
-      if (body.callbackUrl !== undefined) return relay(session, body.callbackUrl)
+      if (body.callbackUrl !== undefined) return session.method === 'codex-browser' ? nativeRelay(session, body.callbackUrl) : relay(session, body.callbackUrl)
       if (ENDED.has(session.state)) throw new HttpError(400, 'BAD_REQUEST', '这次登录已经结束')
       if (!session.needsCode) throw new HttpError(400, 'BAD_REQUEST', '这次登录不需要贴回代码')
       if (session.state !== 'pending') throw new HttpError(400, 'BAD_REQUEST', session.state === 'verifying' ? '上一段代码还在校验' : '登录链接还没准备好')
@@ -232,6 +318,26 @@ export function createHost({ inventory, clock, events }) {
     return { ok: true, login: view(session) }
   }
 
+  /**
+   * 插件原生的浏览器授权收贴回（照 host/login.js 的 relay 与 codex-oauth.js 的 codexBrowserLogin）：会话那一层先挡已结束、
+   * 不接受、不在等待的；驱动再核 state、看授权页有没有报错、取授权码。对不上就拒绝（400，原话不带贴回的任何部分），
+   * 收下就进 verifying：授权页报了错的下一次问状态是 failed，否则是换令牌的结果（setExchangeOutcome）。
+   */
+  function nativeRelay(session, pasted) {
+    if (ENDED.has(session.state)) throw new HttpError(400, 'BAD_REQUEST', '这次登录已经结束')
+    if (!session.acceptsCallback) throw new HttpError(400, 'BAD_REQUEST', '这次登录不接受贴回地址')
+    if (session.state !== 'pending') throw new HttpError(400, 'BAD_REQUEST', session.state === 'verifying' ? '上一次贴回的地址还在处理，等它的结果' : '登录链接还没准备好')
+    let expected = null
+    try { expected = new URL(session.url).searchParams.get('state') } catch { expected = null }
+    const parsed = parsePasted(pasted, expected)
+    if (!parsed.ok && parsed.reason !== 'provider-error') throw new HttpError(400, 'BAD_REQUEST', PASTE_MESSAGES[parsed.reason])
+    session.relayed += 1
+    session.state = 'verifying'
+    session.message = null
+    session.steps.push(parsed.ok ? exchangeOutcome : { state: 'failed', message: parsed.error === 'access_denied' ? '在授权页选择了不授权' : 'ChatGPT 拒绝了这次登录（' + parsed.error + '）' })
+    return { ok: true, login: view(session) }
+  }
+
   /** 账号类动作：change 返回新账号，或 null 表示移除。 */
   function mutate(body, change) {
     const { provider: entry, account } = locate(body)
@@ -293,6 +399,10 @@ export function createHost({ inventory, clock, events }) {
     setCorrectCode(code) { correctCode = code },
     /** 之后贴回的回调地址被官方登录进程收下后，它给出的反应（下一次查询状态时生效）。 */
     setRelayOutcome(patch) { relayOutcome = patch },
+    /** 之后插件原生的驱动收下贴回的授权码后，换令牌的结果（下一次查询状态时生效）。 */
+    setExchangeOutcome(patch) { exchangeOutcome = patch },
+    /** 之后移除原生账号时远端注销的结果。 */
+    setRevoke(result) { revokeOutcome = result },
     /** 之后发起的登录，官方工具给出的第一步换成这个。 */
     setFirstStep(patch) { firstStep = patch },
     /** 宿主那边把这次登录忘了（结束状态只保留 10 分钟）。 */

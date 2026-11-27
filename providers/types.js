@@ -29,8 +29,15 @@
  *
  * 约束（与计划里的硬约束一致）：
  *   - 只驱动官方 runtime（Claude Agent SDK / codex app-server / agy acp），登录由官方工具完成；
- *     唯一的例外是用户批准的 Grok：由 providers/grok 原生接入（自己登录、刷新、发模型请求），不经官方 runtime；
- *   - 不读、不刷新、不转发 runtime 自己保存的登录凭据；不直连订阅后端；不伪造客户端标识；
+ *     例外是用户批准的 Grok 与 ChatGPT：由 providers/grok、providers/chatgpt 原生接入（自己登录、刷新、发模型请求），不经官方 runtime。
+ *     ChatGPT 经官方 codex app-server 登录的旧账号只读额度、不跑模型；新账号走插件自己的常规登录，按账号池各有一条 DSH 路由；
+ *   - 不读、不刷新、不转发 runtime 自己保存的登录凭据；除上面两家原生接入外不直连订阅后端；不伪造客户端标识
+ *     （原生接入的 originator 与 User-Agent 写本插件自己的名字）；
  *   - quota() 拿不到就返回 null，由上层显示「查不到」。
+ *
+ * 原生接入的模型路由（providers/grok/adapter.js、providers/chatgpt/adapter.js）向服务层要的东西只在进程内（host/service.js 的 native）：
+ *   accounts(provider, pool?)、accessor(provider, accountId)、usableModels(provider, models, pool?)、acquire({ provider, pool?, model, sessionId? })、
+ *   failBeforeOutput、failAfterOutput、commit、release、cooldowns、reportAuthLost、reportQuota(provider, accountId, { windows })。
+ *   有账号池的供应商（chatgpt）一律带 pool；Grok 不带。
  */
 export {}

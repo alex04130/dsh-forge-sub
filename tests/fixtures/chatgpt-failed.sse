@@ -1,0 +1,6 @@
+: 自己写的：response.failed，response.error.code 为 server_is_overloaded（Codex 的 parse_failed_response 按服务端繁忙、可重试处理）。
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_cg_fail","model":"gpt-6.2-sol","status":"in_progress","output":[]}}
+
+data: {"type":"response.failed","sequence_number":1,"response":{"id":"resp_cg_fail","status":"failed","error":{"code":"server_is_overloaded","message":"Our servers are currently overloaded. Please try again later."},"output":[]}}
+

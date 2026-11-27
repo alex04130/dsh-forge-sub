@@ -25,7 +25,7 @@ const MUTATIONS = [
   },
   {
     name: 'unlisted-action', rule: '只画盘点列出的账号动作', expect: '盘点列的是',
-    from: "const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)))", to: "const actions = ACTION_ORDER.filter((id) => id !== 'unpin' && id !== 'enable')",
+    from: "const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)) && !(readOnlyCard && (id === 'pin' || id === 'unpin')))", to: "const actions = ACTION_ORDER.filter((id) => id !== 'unpin' && id !== 'enable')",
   },
   {
     name: 'unlisted-login-method', rule: '工具条上只给盘点列出的登录方式', expect: '工具条上应有',
@@ -86,7 +86,7 @@ const MUTATIONS = [
   },
   {
     name: 'refresh-failures-dropped', rule: '刷新失败不能吞掉', expect: '部分失败',
-    from: 'alerts: errors.length > 0 || failures.length > 0 ? { errors, failures } : null', to: 'alerts: errors.length > 0 ? { errors, failures } : null',
+    from: 'alerts: errors.length > 0 || failures.length > 0 ? { errors, failures, notes: [] } : null', to: 'alerts: errors.length > 0 ? { errors, failures, notes: [] } : null',
   },
   {
     name: 'reason-hidden', rule: '读不到的原因原样显示', expect: '没有原样显示',
@@ -488,7 +488,7 @@ const MUTATIONS = [
   },
   {
     name: 'relogin-first-method', rule: '重新登录沿用账号原来的方式', expect: '重新登录沿用',
-    from: 'relogin: () => onRelogin(provider, flows.find((method) => method.id === account.auth) || null, account),', to: 'relogin: () => onRelogin(provider, flows[0] || null, account),',
+    from: 'relogin: () => onRelogin(provider, reloginMethod, account),', to: 'relogin: () => onRelogin(provider, flows[0] || null, account),',
   },
   {
     name: 'toolbar-buttons-squeeze', rule: '工具条上的按钮不收缩、不折行', expect: '工具条上的登录按钮会被压窄',
@@ -647,11 +647,11 @@ const MUTATIONS = [
   },
   {
     name: 'bubble-window-zero-not-red', rule: '气泡里展开的账号：0% 的字是红的', expect: '标成用尽 / 偏低的字不是红的',
-    from: "          '.fsub-root .p-bubble-window [data-tone=danger]{color:var(--dsw-alias-state-error-primary)}',\n", to: '',
+    from: "          '.fsub-root .p-bubble-window [data-tone=danger],.fsub-root .p-bubble-account-metrics [data-tone=danger]{color:var(--dsw-alias-state-error-primary)}',\n", to: '',
   },
   {
     name: 'bubble-window-low-not-warn', rule: '气泡里展开的账号：偏低的字是警示色', expect: '标成警示的字不是警示色',
-    from: "          '.fsub-root .p-bubble-window [data-tone=warn]{color:var(--dsw-alias-state-warn-primary)}',\n", to: '',
+    from: "          '.fsub-root .p-bubble-window [data-tone=warn],.fsub-root .p-bubble-account-metrics [data-tone=warn]{color:var(--dsw-alias-state-warn-primary)}',\n", to: '',
   },
   {
     name: 'callback-row-always', rule: '贴回地址那一行只在宿主说接受时出现', expect: '不接受贴回地址的登录：没有贴回地址那一行',
@@ -672,6 +672,80 @@ const MUTATIONS = [
   {
     name: 'reason-for-not-connected', rule: '还没有账号只写「未接入」', expect: '还没有账号，却写了原因',
     from: 'if (headline.kind === \'none\' && blank) return h(\'div\', { className: \'p-empty\' }, headline.value)', to: 'if (headline.kind === \'none\' && blank) return h(React.Fragment, null, h(\'div\', { className: \'p-empty\' }, headline.value), h(\'div\', { className: \'fsub-reason\' }, text(provider.reason)))',
+  },
+  // ── ChatGPT 原生登录与账号池（契约 §1 Pool、§2、§3） ──
+  {
+    name: 'pool-current-from-pinned', rule: '「当前」按池算（池的 current），不看 pinned', expect: '「当前」徽章有',
+    from: "      if (pool !== null && (pool.current === null || typeof pool.current === 'string')) return pool.current === account.accountId\n", to: '',
+  },
+  {
+    name: 'bubble-current-unscoped', rule: '气泡里的「当前」同样按池算', expect: '「当前」徽章有',
+    from: "isCurrent(provider, account) ? h('span', { className: 'sbh-badge active' }", to: "account.pinned === true ? h('span', { className: 'sbh-badge active' }",
+  },
+  {
+    name: 'read-only-badge-missing', rule: '不在任何池里的旧账号标「只读」', expect: '「只读」徽章有',
+    from: "          readOnly ? badge('readOnly', '', t('badge.readOnly')) : null,\n", to: '',
+  },
+  {
+    name: 'read-only-badge-toned', rule: '「只读」是安静的徽章', expect: '「只读」应是安静的徽章',
+    from: "badge('readOnly', '', t('badge.readOnly'))", to: "badge('readOnly', 'warn', t('badge.readOnly'))",
+  },
+  {
+    name: 'read-only-unpooled-providers', rule: '没有池的供应商不标「只读」', expect: '「只读」徽章有',
+    from: 'const isReadOnly = (provider, account) => poolsOf(provider).length > 0 && text(account.pool) === null', to: 'const isReadOnly = (provider, account) => text(account.pool) === null',
+  },
+  {
+    name: 'pool-groups-single-pool', rule: '只有一个池里有账号时不分组（页面和以前一样）', expect: '池的小标题画了',
+    from: "      if (pools.length < 2 && !pools.some((pool) => pool.rotation === 'none')) return null\n      const loose", to: '      if (pools.length < 1) return null\n      const loose',
+  },
+  {
+    name: 'pool-groups-never', rule: '两个以上的池里有账号时按池分组', expect: '池的小标题画了',
+    from: '        groups === null\n          ? accounts.map(card)', to: '        true\n          ? accounts.map(card)',
+  },
+  {
+    name: 'no-rotation-pool-ungrouped', rule: '不自动换号的池哪怕是唯一有账号的池也带小标题与徽章', expect: '池的小标题画了',
+    from: "      if (pools.length < 2 && !pools.some((pool) => pool.rotation === 'none')) return null", to: '      if (pools.length < 2) return null',
+  },
+  {
+    name: 'read-only-current', rule: '只读的旧账号从不算「当前」（旧状态里置顶着也不算）', expect: '「当前」徽章有',
+    from: '      if (isReadOnly(provider, account)) return false\n', to: '',
+  },
+  {
+    name: 'read-only-pin-drawn', rule: '只读的旧账号不画「设为当前」「取消当前」', expect: '只读的账号画了',
+    from: " && !(readOnlyCard && (id === 'pin' || id === 'unpin')))", to: ')',
+  },
+  {
+    name: 'pool-badge-missing', rule: '不自动换号的池在小标题上标出来', expect: '的徽章是',
+    from: "              group.pool.rotation === 'none' ? h('span', { className: 'sbh-badge' }, t('poolGroup.noRotation')) : null),", to: '              null),',
+  },
+  {
+    name: 'legacy-cards-last', rule: '分组时不在任何池里的账号排在最前', expect: '应在所有池的小标题之前',
+    from: "        ...(loose.length > 0 ? [{ pool: null, accounts: loose }] : []),\n        ...pools.map((pool) => ({ pool, accounts: accounts.filter((account) => account.pool === pool.id) })),",
+    to: "        ...pools.map((pool) => ({ pool, accounts: accounts.filter((account) => account.pool === pool.id) })),\n        ...(loose.length > 0 ? [{ pool: null, accounts: loose }] : []),",
+  },
+  {
+    name: 'legacy-relogin-no-method', rule: '旧账号重新登录走常规登录，标题写出是哪一种', expect: '旧账号重新登录：带上常规登录的 OAuth',
+    from: "        || (readOnly ? flows.find((method) => poolsOf(provider).some((pool) => pool.id === method.pool && pool.rotation !== 'none')) : undefined)\n", to: '',
+  },
+  {
+    name: 'hint-shown', rule: '弹窗里不画宿主给的说明句子（hint）', expect: '宿主给的说明句子',
+    from: "        message === null ? null : h('div', { className: 'sbh-err', role: 'alert' }, message),\n", to: "        login !== null && text(login.hint) !== null && phase === 'pending' ? h('div', { className: 'sbh-flow-row' }, login.hint) : null,\n        message === null ? null : h('div', { className: 'sbh-err', role: 'alert' }, message),\n",
+  },
+  {
+    name: 'dialog-small-print', rule: '弹窗里不放解释性的小字', expect: '弹窗里多出了说明文字',
+    from: "        state.error === '' ? null : h('div', { className: 'sbh-err', role: 'alert' }, state.error),\n        h('div', { className: 'sbh-flow-actions' },", to: "        state.error === '' ? null : h('div', { className: 'sbh-err', role: 'alert' }, state.error),\n        h('p', { className: 'fsub-reason' }, t('login.open')),\n        h('div', { className: 'sbh-flow-actions' },",
+  },
+  {
+    name: 'revoke-note-dropped', rule: '远端没有确认注销时，宿主的原话写在页面上', expect: '远端没有确认注销：宿主的原话',
+    from: '            if (revoke && revoke.ok === false && text(revoke.message) !== null) activity.note(revoke.message)\n', to: '',
+  },
+  {
+    name: 'revoke-note-as-error', rule: '远端没有确认注销不当成失败（不是红字）', expect: '不当成失败',
+    from: 'text(revoke.message) !== null) activity.note(revoke.message)', to: 'text(revoke.message) !== null) activity.alert(revoke.message)',
+  },
+  {
+    name: 'note-as-alert', rule: '不算失败的原话是 status，不是 alert', expect: '这句提示是 status',
+    from: "h('div', { className: 'fsub-alerts', role: 'status' }", to: "h('div', { className: 'fsub-alerts', role: 'alert' }",
   },
 ]
 

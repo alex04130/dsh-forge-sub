@@ -3,9 +3,12 @@
 //
 // 运行期会变的设置（每供应商的自动切换、模型启停等）不在这里，在状态目录的 settings.json 里。
 import { DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, validateBaseUrl } from '../providers/grok/wire.js'
+import { DEFAULT_BASE_URL as CHATGPT_BASE_URL, DEFAULT_CODEX_CLIENT_VERSION, validateBaseUrl as validateChatgptBaseUrl } from '../providers/chatgpt/wire.js'
 
 // 真实发布过的 Grok CLI 版本号的样子（代理按真实版本放行，门槛会涨）。
 const GROK_VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,6}$/
+// 真实发布过的 Codex CLI 版本号的样子（ChatGPT 后端按它放模型，太旧就看不到新模型）。
+const CODEX_VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,6}$/
 
 export const DEFAULTS = Object.freeze({
   /** 状态目录；空字符串表示用缺省位置 <DSH 家目录>/state/forge-subscription。 */
@@ -24,6 +27,10 @@ export const DEFAULTS = Object.freeze({
   grokClientVersion: DEFAULT_CLIENT_VERSION,
   /** Grok 订阅接口的基地址（只认 https 的 grok.com / x.ai 主机；测试时可用本机回环地址）。 */
   grokBaseUrl: DEFAULT_BASE_URL,
+  /** ChatGPT 常规登录请求里的 version 头与 /codex/models 的 client_version（本机装的真实 Codex 版本，不编版本号）。看不到新模型时改成更新的真实版本。 */
+  codexClientVersion: DEFAULT_CODEX_CLIENT_VERSION,
+  /** ChatGPT 订阅后端的基地址（只认 https://chatgpt.com/…；测试时可用本机回环地址）。 */
+  chatgptBaseUrl: CHATGPT_BASE_URL,
 })
 
 /**
@@ -54,9 +61,23 @@ export function normalizeConfig(input) {
   if (raw.grokBaseUrl !== undefined) {
     try {
       if (typeof raw.grokBaseUrl !== 'string') throw new TypeError('not a string')
-      value.grokBaseUrl = validateBaseUrl(raw.grokBaseUrl.trim())
+      // 用户配置不放行 http 的回环地址（测试经构造参数放行）：配错一个值不能把令牌明文送给本机的随便哪个进程。
+      value.grokBaseUrl = validateBaseUrl(raw.grokBaseUrl.trim(), { allowLoopback: false })
     } catch {
-      issues.push({ message: 'grokBaseUrl 只能是 https 的 grok.com / x.ai 主机（测试时可用 http://127.0.0.1 或 http://localhost）', path: ['grokBaseUrl'] })
+      issues.push({ message: 'grokBaseUrl 只能是 https 的 grok.com / x.ai 主机', path: ['grokBaseUrl'] })
+    }
+  }
+  if (raw.codexClientVersion !== undefined) {
+    if (typeof raw.codexClientVersion !== 'string' || !CODEX_VERSION.test(raw.codexClientVersion.trim())) issues.push({ message: 'codexClientVersion 必须是真实发布过的 Codex CLI 版本号，形如 0.172.0', path: ['codexClientVersion'] })
+    else value.codexClientVersion = raw.codexClientVersion.trim()
+  }
+  if (raw.chatgptBaseUrl !== undefined) {
+    try {
+      if (typeof raw.chatgptBaseUrl !== 'string') throw new TypeError('not a string')
+      // 用户配置不放行 http 的回环地址（测试经构造参数放行）：配错一个值不能把令牌明文送给本机的随便哪个进程。
+      value.chatgptBaseUrl = validateChatgptBaseUrl(raw.chatgptBaseUrl.trim(), { allowLoopback: false })
+    } catch {
+      issues.push({ message: 'chatgptBaseUrl 只能是 https://chatgpt.com/…', path: ['chatgptBaseUrl'] })
     }
   }
   for (const key of /** @type {const} */ (['requestTimeoutMs', 'cliTimeoutMs', 'catalogTtlMs'])) {

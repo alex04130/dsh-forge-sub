@@ -1,0 +1,31 @@
+: 自己写的：一段纯文字回答。形状照 Codex 0.172.0 的 SSE 解析（codex-api/src/sse/responses.rs）：增量带 item_id 与 output_index，
+: 条目在 response.output_item.done 里定稿，response.completed 的 output 是空的、只带用量。文字含中文与 emoji，用来测多字节字符被切开。
+
+data: {"type":"response.created","sequence_number":0,"response":{"id":"resp_cg_text","object":"response","model":"gpt-6.2-sol","status":"in_progress","output":[]}}
+
+data: {"type":"response.in_progress","sequence_number":1,"response":{"id":"resp_cg_text","status":"in_progress"}}
+
+data: {"type":"response.output_item.added","sequence_number":2,"output_index":0,"item":{"type":"message","id":"msg_cg_text","role":"assistant","status":"in_progress","content":[]}}
+
+data: {"type":"response.content_part.added","sequence_number":3,"item_id":"msg_cg_text","output_index":0,"content_index":0,"part":{"type":"output_text","text":""}}
+
+data: {"type":"response.output_text.delta","sequence_number":4,"item_id":"msg_cg_text","output_index":0,"content_index":0,"delta":"你好，"}
+
+data: {"type":"response.output_text.delta","sequence_number":5,"item_id":"msg_cg_text","output_index":0,"content_index":0,"delta":"世界 "}
+
+data: {"type":"response.output_text.delta","sequence_number":6,"item_id":"msg_cg_text","output_index":0,"content_index":0,"delta":"🌏 "}
+
+data: {"type":"response.output_text.delta","sequence_number":7,"item_id":"msg_cg_text","output_index":0,"content_index":0,"delta":"ChatGPT "}
+
+data: {"type":"response.output_text.delta","sequence_number":8,"item_id":"msg_cg_text","output_index":0,"content_index":0,"delta":"的回答\n第二行 "}
+
+data: {"type":"response.output_text.delta","sequence_number":9,"item_id":"msg_cg_text","output_index":0,"content_index":0,"delta":"done"}
+
+data: {"type":"response.output_text.done","sequence_number":10,"item_id":"msg_cg_text","output_index":0,"content_index":0,"text":"你好，世界 🌏 ChatGPT 的回答\n第二行 done"}
+
+data: {"type":"response.content_part.done","sequence_number":11,"item_id":"msg_cg_text","output_index":0,"content_index":0,"part":{"type":"output_text","text":"你好，世界 🌏 ChatGPT 的回答\n第二行 done"}}
+
+data: {"type":"response.output_item.done","sequence_number":12,"output_index":0,"item":{"type":"message","id":"msg_cg_text","role":"assistant","status":"completed","phase":"final_answer","content":[{"type":"output_text","text":"你好，世界 🌏 ChatGPT 的回答\n第二行 done","annotations":[]}]}}
+
+data: {"type":"response.completed","sequence_number":13,"response":{"id":"resp_cg_text","object":"response","model":"gpt-6.2-sol","status":"completed","output":[],"usage":{"input_tokens":120,"input_tokens_details":{"cached_tokens":64},"output_tokens":12,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":132}}}
+
