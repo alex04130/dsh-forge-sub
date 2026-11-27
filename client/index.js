@@ -137,7 +137,6 @@ window.__ModuleLoader__.load({
         'badge.cooling': '冷却至 {time}',
         'badge.staleUnknown': '待刷新',
         'badge.multiplier': '{value} 倍',
-        'badge.readOnly': '只读',
         'poolGroup.experimental': '实验性',
         'poolGroup.noRotation': '不自动换号',
         'balance.toppedUp': '充值 {amount}',
@@ -261,7 +260,6 @@ window.__ModuleLoader__.load({
         'badge.cooling': 'Cooling down until {time}',
         'badge.staleUnknown': 'Needs refresh',
         'badge.multiplier': '{value}x',
-        'badge.readOnly': 'Read-only',
         'poolGroup.experimental': 'Experimental',
         'poolGroup.noRotation': 'No auto-switching',
         'balance.toppedUp': 'Top-up {amount}',
@@ -599,11 +597,8 @@ window.__ModuleLoader__.load({
     const poolsOf = (provider) => records(provider && provider.pools).filter((pool) => text(pool.id) !== null)
     /** 账号所在的池；不属于任何池、或池不在这家的列表里，是 null。 */
     const poolOfAccount = (provider, account) => (text(account.pool) === null ? null : poolsOf(provider).find((pool) => pool.id === account.pool) || null)
-    /** 只读的账号：这家有账号池，它却不在任何池里——不走任何模型路由，只读额度（chatgpt 经官方 codex app-server 登录的旧账号）。 */
-    const isReadOnly = (provider, account) => poolsOf(provider).length > 0 && text(account.pool) === null
-    /** 「当前」按池算：在池里的账号看它那个池的 current，别的账号看 pinned；只读的账号不跑模型，从不算当前（旧状态里置顶着也不算）。 */
+    /** 「当前」按池算：在池里的账号看它那个池的 current，别的账号（没有池的供应商）看 pinned。 */
     function isCurrent(provider, account) {
-      if (isReadOnly(provider, account)) return false
       const pool = poolOfAccount(provider, account)
       if (pool !== null && (pool.current === null || typeof pool.current === 'string')) return pool.current === account.accountId
       return account.pinned === true
@@ -611,17 +606,15 @@ window.__ModuleLoader__.load({
     /**
      * 详情页上按池分组：这家有两个以上的池里有账号，或者有账号的那个池不自动换号时才分，否则是 null（眼下只有常规登录一个池，页面和以前一样）。
      * 不自动换号的池只要有账号就带小标题与「不自动换号」徽章：哪怕它是唯一有账号的池，也要让人看得出它不会自己换号。
-     * 不在任何池里的账号排在最前、不带小标题；其余每个池一组，按盘点里池的先后。
+     * 每个池一组，按盘点里池的先后。有池的一家，宿主给的每个账号都在某个池里（契约 §1）；万一有不在列出的池里的，
+     * 就不分组、照盘点的顺序全画出来——一个也不藏。
      * @returns {Array<{ pool: any, accounts: any[] }> | null}
      */
     function poolGroups(provider, accounts) {
       const pools = poolsOf(provider).filter((pool) => accounts.some((account) => account.pool === pool.id))
       if (pools.length < 2 && !pools.some((pool) => pool.rotation === 'none')) return null
-      const loose = accounts.filter((account) => poolOfAccount(provider, account) === null)
-      return [
-        ...(loose.length > 0 ? [{ pool: null, accounts: loose }] : []),
-        ...pools.map((pool) => ({ pool, accounts: accounts.filter((account) => account.pool === pool.id) })),
-      ]
+      if (accounts.some((account) => poolOfAccount(provider, account) === null)) return null
+      return pools.map((pool) => ({ pool, accounts: accounts.filter((account) => account.pool === pool.id) }))
     }
 
     /**
@@ -1183,7 +1176,7 @@ window.__ModuleLoader__.load({
 
     /** 登录方式的四个种类（契约 §1 login.methods[].kind）；宿主没写种类时按 id 认（和宿主 core/ids.js 的 loginKindOf 一样）。 */
     const LOGIN_KINDS = ['oauth', 'device', 'token', 'api-key']
-    const KIND_BY_ID = { oauth: 'oauth', browser: 'oauth', device: 'device', token: 'token', 'api-key': 'api-key' }
+    const KIND_BY_ID = { oauth: 'oauth', device: 'device', token: 'token', 'api-key': 'api-key' }
     /** 一种登录方式的种类；认不出是 null（不猜）。 */
     const kindOf = (method) => (LOGIN_KINDS.includes(method.kind) ? method.kind : Object.prototype.hasOwnProperty.call(KIND_BY_ID, method.id) ? KIND_BY_ID[method.id] : null)
     /** 填 API key 的那种：不走登录流程，走 /credentials/set。 */
@@ -1213,9 +1206,7 @@ window.__ModuleLoader__.load({
       /** 改过一次名之后，名字再出现时淡入（和编辑框的退场接上）。 */
       const swapped = useRef(false)
       const listed = list(account.actions)
-      // 只读的账号没有「设为当前」：宿主不给；万一给了（旧宿主）也不画，免得点了以后它显示「当前」却没有哪条路由用它。
-      const readOnlyCard = isReadOnly(provider, account)
-      const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)) && !(readOnlyCard && (id === 'pin' || id === 'unpin')))
+      const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)))
       const cooldownEnd = timeMs(account.cooldownUntil)
       const cooling = cooldownEnd !== null && cooldownEnd > now
       const windows = windowsOf(account)
@@ -1224,12 +1215,8 @@ window.__ModuleLoader__.load({
       const flows = flowMethods(provider)
       // 这家有几种登录方式时，标出这个账号用的是哪一种（和工具条上的按钮按同一个种类称呼）。
       const auth = flows.length > 1 ? flows.find((method) => method.id === account.auth) : undefined
-      const readOnly = readOnlyCard
-      // 重新登录沿用这个账号原来的登录方式；不知道原来是哪种就让宿主挑。只读的旧账号原来的方式已经没有了：
-      // 用这家第一种进自动换号池的方式（宿主不带 method 时挑的也是它），标题里写得出是哪一种。
-      const reloginMethod = flows.find((method) => method.id === account.auth)
-        || (readOnly ? flows.find((method) => poolsOf(provider).some((pool) => pool.id === method.pool && pool.rotation !== 'none')) : undefined)
-        || null
+      // 重新登录沿用这个账号原来的登录方式；不知道原来是哪种就让宿主挑。
+      const reloginMethod = flows.find((method) => method.id === account.auth) || null
       const pending = entry ? entry.pending : null
       const error = entry ? entry.error : ''
       const busy = pending !== null
@@ -1302,7 +1289,6 @@ window.__ModuleLoader__.load({
           text(account.plan) === null ? null : badge('plan', '', account.plan),
           auth ? badge('auth', '', methodName(t, auth)) : null,
           attributed ? badge('via', '', t('badge.via', { name: titleOf(provider) })) : account.origin === 'default' ? badge('origin', '', t('badge.system')) : null,
-          readOnly ? badge('readOnly', '', t('badge.readOnly')) : null,
           account.needsLogin === true ? badge('login', 'danger', t(loginBadge(account))) : null,
           account.enabled === false ? badge('disabled', 'off', t('badge.disabled')) : null,
           cooling ? badge('cooling', 'warn', t('badge.cooling', { time: clock(cooldownEnd, false) })) : null,
@@ -1361,8 +1347,8 @@ window.__ModuleLoader__.load({
         groups === null
           ? accounts.map(card)
           // 分组时每个池一个小标题：池名；实验性的、不自动换号的各一枚徽章。
-          : groups.map((group) => h(React.Fragment, { key: group.pool === null ? 'loose' : 'pool:' + group.pool.id },
-            group.pool === null ? null : h('div', { className: 'fsub-pool-head', 'data-pool': group.pool.id },
+          : groups.map((group) => h(React.Fragment, { key: 'pool:' + group.pool.id },
+            h('div', { className: 'fsub-pool-head', 'data-pool': group.pool.id },
               h('h3', { className: 'fsub-pool-name' }, text(group.pool.name) || group.pool.id),
               group.pool.experimental === true ? h('span', { className: 'sbh-badge' }, t('poolGroup.experimental')) : null,
               group.pool.rotation === 'none' ? h('span', { className: 'sbh-badge' }, t('poolGroup.noRotation')) : null),

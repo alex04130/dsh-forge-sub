@@ -20,7 +20,7 @@ import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/
 import { createChatgptProvider, createCodexVersionSource, CHATGPT_PROVIDER } from './providers/chatgpt/index.js'
 import { poolOfRoute, poolInfo } from './core/ids.js'
 import { DSH_ACCOUNT_CREDENTIAL_KEY, accountClientMetadata, dshVersionFrom } from './providers/deepseek-account/index.js'
-import { openState, resolveStateDir } from './store/state.js'
+import { openState, resolveStateDir, retireCodexHomeAccounts } from './store/state.js'
 
 export const name = 'forge-subscription'
 
@@ -77,16 +77,33 @@ export function apply(ctx, rawConfig) {
 
   /** 服务就绪前的调用一律等它；打开状态失败时每次调用都如实失败，不假装有数据。 */
   const stateDir = resolveStateDir({ stateDir: config.stateDir })
-  const ready = openState({ stateDir }).then((state) => {
+  // 面板登录时为每个新账号建目录的地方：各家官方工具把自己的登录状态存在里面，由它们自己管理。
+  const accountsDir = join(stateDir, 'accounts')
+  const ready = openState({ stateDir }).then(async (state) => {
     for (const warning of state.warnings()) logger.warn('forge-subscription: ' + warning)
+    // 经官方 codex 登录的 ChatGPT 旧账号（不在任何池里）已经退役：以前留下的记录在这里拿掉，有事可做时记一行日志。
+    // 失败也不拦着服务起来（记录还在，下次加载再做）。
+    try {
+      const retired = await retireCodexHomeAccounts(state, { accountsDir })
+      if (retired !== null) {
+        const parts = [
+          ...(retired.accounts > 0 ? ['拿掉 ' + retired.accounts + ' 个账号及其读数、冷却与会话游标'] : []),
+          ...(retired.directories > 0 ? ['删掉插件为它们建的目录 ' + retired.directories + ' 个'] : []),
+          ...(retired.tombstones > 0 ? ['清掉移除记录 ' + retired.tombstones + ' 条'] : []),
+        ]
+        const failed = retired.failed.length > 0 ? '；有 ' + retired.failed.length + ' 个目录没删掉：' + retired.failed.join('；') : ''
+        ;(typeof logger.info === 'function' ? logger.info : logger.warn).call(logger, 'forge-subscription: 经官方 codex 登录的 ChatGPT 旧账号已退役：' + parts.join('，') + failed)
+      }
+    } catch (error) {
+      logger.warn('forge-subscription: 去掉经官方 codex 登录的 ChatGPT 旧账号时失败（下次加载再试）', error)
+    }
     return createService({
       state,
       keyProviders: KEY_PROVIDERS,
       // 官方 runtime 的子进程在状态目录下的一个空目录里起，免得它把别的目录当成项目。
       runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), kimiRegion: config.kimiRegion, grok: grok.runtime, chatgpt: chatgpt.runtime }),
       credentials: () => ctx.get('credentials'),
-      // 面板登录时为每个新账号建目录的地方：各家官方工具把自己的登录状态存在里面，由它们自己管理。
-      accountsDir: join(stateDir, 'accounts'),
+      accountsDir,
       // 宿主的伪终端（只有 Claude 的长期 token 登录要用）；这个 profile 没有就不提供那种登录方式。
       spawnTerminal: () => {
         const subprocess = ctx.get('subprocess')

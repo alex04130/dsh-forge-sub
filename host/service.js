@@ -6,10 +6,13 @@
 // 账号有两种存法，按记录判断（同一家里可以两种都有）：
 //   dir     每个账号一个官方工具的配置目录（槽），登录状态由官方工具自己管理；
 //   secret  账号没有目录，槽只是一个生成的 id，登录结果整份写进 DSH 凭据库（引用名带插件前缀），账号登记里只有引用名。
-//           每次调用供应商（额度、目录），都交给它绑定到那一条的 accessor { read, write }。原生接入的 Grok、ChatGPT 的新账号是这种。
-//           供应商条目声明 storage: 'secret' 只说明「这一家的新账号这样存」；经官方 CLI 登记的旧账号仍是带目录的槽（isSecretRecord）。
+//           每次调用供应商（额度、目录），都交给它绑定到那一条的 accessor { read, write }。原生接入的 Grok、ChatGPT 的账号是这种。
+//           供应商条目声明 storage: 'secret' 只说明「这一家的新账号这样存」；Grok 以前经官方 CLI 登记的旧账号仍是带目录的槽（isSecretRecord）。
 // 账号池（core/ids 的 POOLS）：一家之内登录方式不同、走不同 DSH 路由的几组账号（chatgpt：常规登录的 codex、以后的 siwc）。
-// 账号记录的 source.pool 写它在哪个池；原生登录的方式各自声明进哪个池。没有池的供应商照旧整家一组。
+// 账号记录的 source.pool 写它在哪个池；原生登录的方式各自声明进哪个池。有池的一家，每个账号都在某个池里（chatgpt 经官方 codex
+// 登录、不在任何池里的旧账号 2026-11-27 退役，加载时由 store/state.js 的 retireCodexHomeAccounts 拿掉）。没有池的供应商照旧整家一组。
+// ChatGPT 的额度读数有两个来源：面板与后台的 wham/usage（最多每 5 分钟一次，见 core/freshness），和每次推理的响应头。
+// 响应头没有明显变化时不写盘（最多 60 秒写一次），但确认的时刻记在内存里，新鲜度从那一刻算（currentReading）。
 // 原生接入的模型路由要的东西（某家某个池的账号表、某个账号的 accessor、只在这些账号里选号、响应头里的额度）由 native 给出，
 // 只在进程内用：不进 ctx.forgeSubscription，也不进任何路由。
 // 给 leader 的切号接口只有三样：查一个池的当前账号、把一个账号设为它所在池的当前账号（记一条切号记录）、看哪个会话最近在哪个账号上。
@@ -88,7 +91,11 @@ export function createService(deps) {
   let agyGroups = []
   /** 模型目录缓存：provider（有账号池的是「provider/池」）→ { at, models } 或 { at, error }。 @type {Map<string, { at: number, models?: Array<{ id: string, label: string }>, error?: string }>} */
   const catalogs = new Map()
-  /** 响应头额度最近一次写盘的那份（readingKey → 窗口与时刻）：只用来比对，账号拿掉时一起拿掉。 @type {Map<string, { windows: any[], at: number }>} */
+  /**
+   * 响应头额度最近一次确认盘上读数的时刻（readingKey → 毫秒）：值没有明显变化、写盘被节流时也记，新鲜度从这一刻算。
+   * 只在内存里（重启后从盘上的读数时间算起，最多差一个写盘间隔）；账号拿掉时一起拿掉。
+   * @type {Map<string, number>}
+   */
   const headerQuota = new Map()
 
   const selector = createSelector({
@@ -134,23 +141,19 @@ export function createService(deps) {
   const secretRefFor = (provider, slot) => secretPrefix(provider) + slot.toUpperCase().replace(/[^A-Z0-9_]/g, '_')
   /**
    * 原生登录的账号：凭据在 DSH 凭据库里那一条（引用名带本插件的前缀）。只看供应商不够：
-   * 旧版经官方 CLI 登记的同一家账号（缺省槽、或带自己目录的槽）也是 runtime-slot，却没有这样的一条。
-   * 有账号池的供应商（chatgpt）另要账号属于某个池：经官方 codex app-server 登录的旧账号不属于任何池，照旧按槽只读额度。
+   * Grok 旧版经官方 CLI 登记的账号（带自己目录的槽）也是 runtime-slot，却没有这样的一条。
+   * 有账号池的供应商（chatgpt）另要账号属于某个池。
    * @param {import('../store/state.js').AccountRecord} record
    */
   const isSecretRecord = (record) => record.source.kind === 'runtime-slot' && secretStorage(record.provider)
     && typeof record.source.tokenRef === 'string' && record.source.tokenRef.startsWith(secretPrefix(record.provider))
     && (poolIdsOf(record.provider).length === 0 || poolOf(record) !== null)
   /**
-   * 原生接入那一家里不是原生登录的旧账号：带目录的槽、没有本插件的那一条凭据。
-   * legacy 为 read-only 的供应商（chatgpt）照旧按槽读额度、不跑模型；没写的（grok）读额度也说要重新登录。
+   * 原生接入那一家里不是原生登录的旧账号：带目录的槽、没有本插件的那一条凭据（Grok 旧版经官方 CLI 登记的）。
+   * 读额度说要重新登录；重新登录换成一个原生账号，旧的那条随之拿掉（retireLegacy）。
    * @param {import('../store/state.js').AccountRecord} record
    */
   const isLegacyRecord = (record) => record.source.kind === 'runtime-slot' && secretStorage(record.provider) && !isSecretRecord(record)
-  /** @param {string} provider */
-  const legacyReadOnly = (provider) => runtimeProvider(provider)?.legacy === 'read-only'
-  /** 只读的旧账号（chatgpt 经官方 app-server 登录的）：不在任何池里、不跑模型、不能设为当前。 @param {import('../store/state.js').AccountRecord} record */
-  const isReadOnlyRecord = (record) => isLegacyRecord(record) && legacyReadOnly(record.provider)
   /** @param {string} provider */
   const notifyAccounts = (provider) => { try { deps.onAccountsChanged?.(provider) } catch (error) { warn('forge-subscription: 通知账号变化失败', error) } }
   /** 每个 secret 引用名的「代」：重新登录写进新凭据、账号被移除、登录没成撤掉凭据时加一。旧一代的读写口从此不能写。 @type {Map<string, number>} */
@@ -336,8 +339,21 @@ export function createService(deps) {
 
   // ── 读数 ───────────────────────────────────────────────────────────────
 
-  /** @param {string} provider @param {string} accountId */
+  /** 盘上的读数。 @param {string} provider @param {string} accountId */
   const readingOf = (provider, accountId) => state.readings.get().readings[readingKey(provider, accountId)] ?? null
+
+  /**
+   * 一个账号此刻的读数：盘上那一份；推理响应头在那之后又确认过它（值没有明显变化，写盘被节流）时，读数时间是最近那次确认的时刻。
+   * 新鲜度、面板上的「N 前」、选号判断「用尽的证据新不新」都看这个时间。确认只来自真实的响应头：没读到的从不算确认，
+   * 确认之后又读失败了（lastError 晚于它），照样是旧读数。
+   * @param {string} provider @param {string} accountId
+   */
+  function currentReading(provider, accountId) {
+    const stored = readingOf(provider, accountId)
+    const confirmedAt = headerQuota.get(readingKey(provider, accountId))
+    if (stored === null || confirmedAt === undefined || typeof stored.fetchedAt !== 'number' || confirmedAt <= stored.fetchedAt) return stored
+    return { ...stored, fetchedAt: confirmedAt }
+  }
 
   /**
    * 现查一个账号的额度并写回读数表。失败时保留旧窗口、记下失败原因，然后把错误抛回。
@@ -363,7 +379,7 @@ export function createService(deps) {
       } else if (typeof runtime?.quota === 'function' && record.source.kind === 'runtime-slot') {
         /** @type {{ oauthToken?: string, accessor?: ReturnType<typeof accessorFor>, accountKey?: string }} */
         const secrets = {}
-        // 按记录判断存法：同一家里可以既有原生登录的账号，又有经官方 CLI 登记的旧账号。
+        // 按记录判断存法：同一家里可以既有原生登录的账号，又有经官方 CLI 登记的旧账号（Grok）。
         const native = isSecretRecord(record)
         if (native) {
           // 凭据在 DSH 凭据库里：交给供应商一个读写口，它自己读、刷新后自己写回；值不经过这里。
@@ -371,7 +387,7 @@ export function createService(deps) {
           if (accessor === undefined) throw Object.assign(new Error('这个账号没有保存的登录凭据，需要重新登录'), { code: ERROR_CODES.QUOTA_AUTH_REQUIRED })
           secrets.accessor = accessor
           secrets.accountKey = record.accountId
-        } else if (isLegacyRecord(record) && !legacyReadOnly(target.provider)) {
+        } else if (isLegacyRecord(record)) {
           throw Object.assign(new Error('这个账号没有保存的登录凭据，需要重新登录'), { code: ERROR_CODES.QUOTA_AUTH_REQUIRED })
         } else if (typeof record.source.tokenRef === 'string') {
           // 用长期 token 登录的账号：token 只从凭据库现取，交给官方二进制，别处不留。
@@ -416,7 +432,7 @@ export function createService(deps) {
    * @param {import('../store/state.js').AccountRecord} record
    */
   function rawAccount(record) {
-    const stored = readingOf(record.provider, record.accountId)
+    const stored = currentReading(record.provider, record.accountId)
     const keyed = keyProvider(record.provider)
     const runtime = runtimeProvider(record.provider)
     const unqueryable = (record.source.kind === 'credential-ref' ? keyed?.unavailable : runtime?.unavailable) ?? null
@@ -471,8 +487,8 @@ export function createService(deps) {
   function actionsOf(record, exists) {
     const actions = []
     if (exists && canFetch(record.provider, record.accountId)) actions.push('refresh')
-    // 不换号的池里，停用的号设为当前也不算当前号：先启用才能设。只读的旧账号（不在任何池里、不跑模型）没有「当前」可言。
-    const pinnable = !isReadOnlyRecord(record) && (record.pinned || record.enabled || poolRotation(record.provider, poolOf(record)) !== ROTATION.none)
+    // 不换号的池里，停用的号设为当前也不算当前号：先启用才能设。
+    const pinnable = record.pinned || record.enabled || poolRotation(record.provider, poolOf(record)) !== ROTATION.none
     if (pinnable) actions.push(record.pinned ? 'unpin' : 'pin')
     actions.push(record.enabled ? 'disable' : 'enable', 'rename')
     if (record.source.kind === 'runtime-slot' && loginMethods(record.provider, record).length > 0) actions.push('relogin')
@@ -486,8 +502,7 @@ export function createService(deps) {
    * 这家（或这个账号）此刻能走的官方登录流程。
    * 官方 CLI 没装就没有；长期 token 要宿主给终端、要凭据库能写；已有账号重新登录时只给和它原来同一类的方式
    * （token 账号的目录是空的，往里做普通登录会让两种登录混在一起，反过来也一样）。
-   * 有账号池的供应商：原生账号重新登录只给进它自己那个池的方式；旧账号（经官方 CLI 登记、不属于任何池）的重新登录
-   * 只给进自动换号的池的方式（chatgpt 是常规登录的两种），成功后换成那个池里的一个原生账号。
+   * 有账号池的供应商：重新登录只给进这个账号自己那个池的方式。
    * @param {string} provider
    * @param {import('../store/state.js').AccountRecord} [record]
    */
@@ -501,10 +516,7 @@ export function createService(deps) {
     const isToken = runtime.storage !== 'secret' && record !== undefined && record.source.kind === 'runtime-slot' && typeof record.source.tokenRef === 'string'
     const experimental = runtime.login.experimental === true
     /** @param {{ pool?: string }} method */
-    const poolFits = (method) => {
-      if (record === undefined || method.pool === undefined) return true
-      return isSecretRecord(record) ? method.pool === poolOf(record) : poolRotation(provider, method.pool) !== ROTATION.none
-    }
+    const poolFits = (method) => record === undefined || method.pool === undefined || method.pool === poolOf(record)
     return runtime.login.methods
       .filter((method) => method.needs !== 'terminal' || terminal)
       .filter((method) => record === undefined || (method.needs === 'terminal') === isToken)
@@ -594,7 +606,7 @@ export function createService(deps) {
   /**
    * runtime 型的目录来自官方 runtime 自己（原生账号来自供应商自己的接口）。结果带时间缓存；失败不拿旧目录顶替。
    * 有账号池的供应商按池读（缓存键是「供应商/池」）：一个池的目录只用这个池的路由此刻能碰的账号读（core/selection 的 routeAccounts，
-   * 不换号的池只用设为当前的那个）。pool 为 null 是不分池的读法：没有池的供应商照旧；有池的供应商只用不属于任何池的旧账号（经官方 CLI 读）。
+   * 不换号的池只用设为当前的那个）。pool 为 null 是没有池的供应商的读法（secret 型只用原生账号读）。
    * @param {string} provider @param {string | null} [pool]
    */
   async function runtimeCatalog(provider, pool = null) {
@@ -603,12 +615,10 @@ export function createService(deps) {
     const key = pool === null ? provider : provider + '/' + pool
     const cached = catalogs.get(key)
     if (cached !== undefined && now() - cached.at <= deps.config.catalogTtlMs && cached.models !== undefined) return { models: cached.models }
-    const pooled = poolIdsOf(provider).length > 0
     const candidates = pool !== null
       ? routeAccounts(allAccounts(), provider, pool).filter((entry) => entry.enabled && isSecretRecord(entry))
-      : allAccounts().filter((entry) => entry.provider === provider && entry.enabled && entry.source.kind === 'runtime-slot'
-        && (pooled ? poolOf(entry) === null && !isSecretRecord(entry) : (!secretStorage(provider) || isSecretRecord(entry))))
-    const account = candidates.find((entry) => !isLegacyRecord(entry) || legacyReadOnly(provider))
+      : allAccounts().filter((entry) => entry.provider === provider && entry.enabled && entry.source.kind === 'runtime-slot' && (!secretStorage(provider) || isSecretRecord(entry)))
+    const account = candidates[0]
     const secret = account !== undefined && isSecretRecord(account)
     if (account === undefined || account.source.kind !== 'runtime-slot') return { error: pool !== null || secretStorage(provider) ? '还没有登录的账号' : '没有找到已登录的官方 runtime' }
     try {
@@ -625,12 +635,13 @@ export function createService(deps) {
 
   /**
    * 面板「模型」页用的一家的目录。有账号池的供应商：各个池（按 POOLS 的顺序）读到的目录合在一起（同一个 id 只留先读到的）；
-   * 没有一个池有能用的账号时，再看不属于任何池的旧账号（chatgpt 经官方 app-server 读）。没有池的供应商照旧。
+   * 没有一个池有能用的账号就是「还没有登录的账号」。没有池的供应商照旧。
    * @param {string} provider
    */
   async function providerCatalog(provider) {
+    if (poolIdsOf(provider).length === 0) return runtimeCatalog(provider, null)
     const pools = poolIdsOf(provider).filter((pool) => routeAccounts(allAccounts(), provider, pool).some((entry) => entry.enabled && isSecretRecord(entry)))
-    if (pools.length === 0) return runtimeCatalog(provider, null)
+    if (pools.length === 0) return { error: '还没有登录的账号' }
     /** @type {Array<{ id: string, label: string }>} */
     const merged = []
     const errors = []
@@ -712,8 +723,9 @@ export function createService(deps) {
     await discover()
     for (const account of allAccounts()) {
       if (!account.enabled || !present.has(readingKey(account.provider, account.accountId))) continue
-      const stored = readingOf(account.provider, account.accountId)
-      freshness.touch({ provider: account.provider, accountId: account.accountId, fetchedAt: stored?.fetchedAt ?? null, windows: stored?.windows ?? [] })
+      // 响应头刚确认过的读数算新的：不为它再去读一次 wham/usage。
+      const current = currentReading(account.provider, account.accountId)
+      freshness.touch({ provider: account.provider, accountId: account.accountId, fetchedAt: current?.fetchedAt ?? null, windows: current?.windows ?? [] })
     }
     if (dshAccount.present()) freshness.touch({ ...DSH_TARGET, fetchedAt: dshAccount.fetchedAt(), windows: [] })
     return snapshot()
@@ -848,7 +860,7 @@ export function createService(deps) {
     // 这种方式登录的账号进哪个池（没有池的供应商是 null）。
     const declared = runtime.login.methods.find((entry) => entry.id === method)
     const pool = typeof declared?.pool === 'string' && poolInfo(provider, declared.pool) !== null ? declared.pool : null
-    // 旧版经官方 CLI 登记的这家账号（没有本插件的那一条凭据）：重新登录等于换成一个新的原生账号，成功后旧的那条随之拿掉。
+    // 旧版经官方 CLI 登记的这家账号（Grok；没有本插件的那一条凭据）：重新登录等于换成一个新的原生账号，成功后旧的那条随之拿掉。
     const legacy = secret && existing !== undefined && !isSecretRecord(existing)
     /** 这次登录会登记一个新账号（登录没成就不留下它）。登进来的人在这个池里已经有原生账号时，改成给那个账号重新登录。 */
     let fresh = existing === undefined || legacy
@@ -1017,7 +1029,7 @@ export function createService(deps) {
     }
   }
 
-  /** 旧版登记的账号重新登录成了原生账号之后，拿掉旧的那条。 @param {import('../store/state.js').AccountRecord} record */
+  /** 旧版登记的账号（Grok 经官方 CLI 的）重新登录成了原生账号之后，拿掉旧的那条。 @param {import('../store/state.js').AccountRecord} record */
   async function retireLegacy(record) {
     try {
       await discardAccount(record)
@@ -1131,10 +1143,6 @@ export function createService(deps) {
    */
   async function applyCurrent(record, by) {
     const pool = poolOf(record)
-    // 有账号池的一家，不在任何池里的号（只读的旧账号）不跑模型：设了也没有哪条路由会用它。
-    if (pool === null && poolIdsOf(record.provider).length > 0) {
-      throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个账号只读额度、不跑模型，不能设为当前；要用它请重新登录')
-    }
     if (!record.enabled && poolRotation(record.provider, pool) === ROTATION.none) {
       throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个账号已停用：先启用它，再设为当前')
     }
@@ -1193,7 +1201,7 @@ export function createService(deps) {
   function candidatesFor(provider) {
     const at = now()
     return allAccounts().filter((account) => account.provider === provider).map((account) => {
-      const stored = readingOf(account.provider, account.accountId)
+      const stored = currentReading(account.provider, account.accountId)
       const age = ageOf(stored?.fetchedAt, at)
       const windows = (stored?.windows ?? []).map(normalizeWindow).map((window) => ({
         kind: window.kind,
@@ -1223,13 +1231,11 @@ export function createService(deps) {
     const pool = request?.pool === undefined || request.pool === null ? null : requirePool(provider, request.pool)
     if (pool !== null && poolRotation(provider, pool) === ROTATION.none) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个池不自动换号，只能经它自己的模型路由用')
     await discover()
-    // 只读的旧账号（chatgpt 经官方 app-server 登录的）不跑模型：不给出去。
-    const readOnly = new Set(allAccounts().filter((account) => account.provider === provider && isLegacyRecord(account) && legacyReadOnly(provider)).map((account) => account.accountId))
     return selector.begin({
       provider,
       model: request.model,
       sessionId: request.sessionId,
-      candidates: candidatesFor(provider).filter((candidate) => !readOnly.has(candidate.accountId)),
+      candidates: candidatesFor(provider),
       allowlist: state.settings.get().allowlist,
       limits: effectiveLimits(),
       ...(pool === null ? {} : { pool }),
@@ -1258,7 +1264,7 @@ export function createService(deps) {
   }
 
   /**
-   * 原生接入的模型路由用的选号：候选只有这家 secret 型的账号（同一家的 API key 账号、经官方 CLI 登记的旧账号走不了这条路由）。
+   * 原生接入的模型路由用的选号：候选只有这家 secret 型的账号（同一家的 API key 账号、Grok 经官方 CLI 登记的旧账号走不了这条路由）。
    * 有账号池的供应商必须带池：候选只有这个池的原生账号，换不换号照池的声明（core/selection 的 begin 自己定，这里不传 rotation）。
    * 不做发现：这些账号只来自面板登录，登记表就在内存里；每一步只有内存里的查找。
    * @param {{ provider?: unknown, pool?: unknown, model?: unknown, sessionId?: unknown }} request
@@ -1283,9 +1289,11 @@ export function createService(deps) {
   }
 
   /**
-   * 原生路由的上游响应头里带来的额度读数（适配器每次响应后交来，含错误响应）：只在内存里比对，变化明显
+   * 原生路由的上游响应头里带来的额度读数（适配器每次响应后交来，含错误响应）：和盘上的读数比，变化明显
    * （quota.js 的 quotaChanged：任一窗口用量变动 ≥ 1 个百分点、重置时刻挪了、窗口增减、用尽标记变了）或离上次写盘满 60 秒才写读数文件。
-   * 模型桥每一步都会来一次，不能每步落盘。只收原生账号的、只收窗口（点数不是余额，不进读数）；读不到窗口就什么也不记。
+   * 模型桥每一步都会来一次，不能每步落盘。没有明显变化、又不到 60 秒时不写盘，但这一刻确认了盘上那份读数：记下确认的时刻，
+   * 新鲜度从这一刻算（currentReading），读盘点时不为它再去读 wham/usage。
+   * 只收原生账号的、只收窗口（点数不是余额，不进读数）；读不到窗口就什么也不记，也不算确认。
    * @param {string} provider @param {string} accountId @param {{ windows?: unknown }} quota
    */
   async function reportQuota(provider, accountId, quota) {
@@ -1296,9 +1304,13 @@ export function createService(deps) {
     const key = readingKey(provider, accountId)
     const at = now()
     const stored = readingOf(provider, accountId)
-    const last = headerQuota.get(key) ?? (typeof stored?.fetchedAt === 'number' ? { windows: stored.windows ?? [], at: stored.fetchedAt } : undefined)
-    if (last !== undefined && !quotaChanged(last, { windows }) && at - last.at < HEADER_QUOTA_WRITE_MS) return
-    headerQuota.set(key, { windows, at })
+    // 和盘上的那份比（它可能是 wham/usage 后来写的）：盘上的就是面板显示的、确认要担保的那一份。
+    const written = typeof stored?.fetchedAt === 'number' ? stored.fetchedAt : null
+    if (written !== null && !quotaChanged({ windows: stored?.windows ?? [] }, { windows }) && at - written < HEADER_QUOTA_WRITE_MS) {
+      headerQuota.set(key, at)
+      return
+    }
+    headerQuota.set(key, at)
     await state.readings.update((file) => ({
       ...file,
       readings: { ...file.readings, [key]: { ...(file.readings[key] ?? {}), fetchedAt: at, windows, lastError: null } },
@@ -1371,7 +1383,7 @@ export function createService(deps) {
 
   /**
    * 请求里的 (provider, pool)：没有池的供应商 pool 省略或 null（整家一组）；有池的供应商必须说是哪个池——
-   * 不在任何池里的号（只读的旧账号）不跑模型，没有「当前」可言，查它、设它只会让调用方以为切了号。
+   * 每个池各有自己的当前号，不说是哪个池就不知道要查、要设的是哪一个。
    * @param {{ provider?: unknown, pool?: unknown }} body
    */
   function requirePoolScope(body) {
@@ -1459,7 +1471,7 @@ export function createService(deps) {
     loginStatus: (body) => ({ ok: true, login: logins.status(body?.id) }),
     /**
      * 贴回：授权页给的代码（code），或浏览器最后停在的那个回调地址（callbackUrl，交给这次登录的驱动：
-     * 官方工具的登录是转交给它在本机监听的端口，插件原生的登录（chatgpt 的 codex-browser）是驱动自己校验、换令牌）。
+     * 插件原生的登录（chatgpt 的 codex-browser）由驱动自己校验、换令牌）。
      * callbackUrl 含授权码，是秘密：不记日志、不存、不回显，错误信息里也不带它的任何部分。
      * @param {{ id?: unknown, code?: unknown, callbackUrl?: unknown }} body
      */

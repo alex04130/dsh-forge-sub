@@ -118,16 +118,16 @@
       "availableCount": 1,
       "accounts": [
         {
-          "accountId": "e7ef0c3ee6f8",
+          "accountId": "5d1c0a9e7b42",
           "label": "ChatGPT",
           "email": "someone@example.com",
           "plan": "plus",
           "state": "available",
           "enabled": true,
           "pinned": false,
-          "origin": "default",
+          "origin": "managed",
           "needsLogin": false,
-          "auth": null,
+          "auth": "codex-device",
           "actions": [
             "refresh",
             "pin",
@@ -157,7 +157,8 @@
           "quotaSource": "stale",
           "quotaError": null,
           "quotaErrorCode": null,
-          "ageMs": 15086595
+          "ageMs": 15086595,
+          "pool": "codex"
         }
       ],
       "aggregate": {
@@ -179,15 +180,28 @@
         "availableCount": 1,
         "stale": true
       },
+      "pools": [
+        {
+          "id": "codex",
+          "name": "ChatGPT（常规登录）",
+          "route": "forge-chatgpt-codex",
+          "rotation": "auto",
+          "current": null
+        }
+      ],
       "login": {
         "methods": [
           {
-            "id": "device",
-            "label": "设备码"
+            "id": "codex-browser",
+            "label": "OAuth 登录",
+            "kind": "oauth",
+            "pool": "codex"
           },
           {
-            "id": "browser",
-            "label": "浏览器"
+            "id": "codex-device",
+            "label": "设备码登录",
+            "kind": "device",
+            "pool": "codex"
           }
         ],
         "canAdd": true

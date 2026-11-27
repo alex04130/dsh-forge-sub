@@ -33,23 +33,35 @@ test('agy：每个账号一个 HOME；登录命令与登录方式', async () => 
 })
 
 test('登录方式：chatgpt 是插件原生的常规登录（OAuth 贴回排在前面，再是设备码，都进常规池 codex）；claude 是登录与长期 token（后者要终端，且只能是单独的账号）', async () => {
-  const { chatgpt, claude } = createRuntimeProviders({ commands: { claude: process.execPath, codex: '/nonexistent/codex' } })
+  const { chatgpt, claude } = createRuntimeProviders({ commands: { claude: process.execPath } })
   assert.deepEqual(chatgpt.login.methods.map((m) => [m.id, m.kind, m.pool]), [['codex-browser', 'oauth', 'codex'], ['codex-device', 'device', 'codex']])
-  // 原生登录不需要装 codex；凭据整份进 DSH 凭据库。经官方 app-server 登录的旧账号只读额度。
+  // 原生登录不需要装 codex；凭据整份进 DSH 凭据库。设备码的说明只说怎么做，不教人去设置里开设备码登录（主人 2026-11-27 定）。
   assert.equal(await chatgpt.login.ready(), true)
-  assert.deepEqual([chatgpt.storage, chatgpt.legacy], ['secret', 'read-only'])
+  assert.equal(chatgpt.storage, 'secret')
+  assert.deepEqual(chatgpt.login.methods.map((m) => m.hint), [
+    '在任何一台电脑的浏览器里打开链接、登录并同意；浏览器最后停在打不开的 http://localhost:1455/auth/callback?… 页面时，把地址栏里的整段地址贴回这里。',
+    '打开链接、输入设备码并同意。',
+  ])
   assert.deepEqual(claude.login.methods.map((m) => [m.id, m.needs ?? null]), [['oauth', null], ['token', 'terminal']])
   await assert.rejects(claude.login.start('/accounts/claude/t', 'token', () => {}, {}), { code: 'ACTION_UNSUPPORTED' })
   await assert.rejects(claude.login.start(DEFAULT_SLOT, 'token', () => {}, { spawnTerminal: async () => ({}) }), { code: 'BAD_REQUEST' })
-  // 经官方 app-server 的两种登录（browser、device）已经不在了；这里不发起真的登录（那会连到 OpenAI）。
+  // 经官方 codex 的两种登录（browser、device）已经不在了；这里不发起真的登录（那会连到 OpenAI）。
   await assert.rejects(chatgpt.login.start('abc123', 'device', () => {}, {}), { code: 'BAD_REQUEST' })
   await assert.rejects(chatgpt.login.start('abc123', 'browser', () => {}, {}), { code: 'BAD_REQUEST' })
-  // 旧账号（不带 accessor）的额度照旧找官方 codex：没装就是「上游不可达」，不会去读原生账号的接口。
-  await assert.rejects(chatgpt.quota(DEFAULT_SLOT, { timeoutMs: 1000 }), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
+})
+
+test('ChatGPT 不再经官方 codex：没有缺省登录可发现（不看 ~/.codex 或 CODEX_HOME），不起 codex 进程；额度与目录只认带凭据读写口的原生账号', async () => {
+  const { chatgpt } = createRuntimeProviders({ env: { PATH: '/nonexistent', CODEX_HOME: '/nonexistent/codex-home' } })
+  assert.deepEqual(await chatgpt.discoverSlots(), [])
+  assert.equal(chatgpt.legacy, undefined)
+  assert.equal(chatgpt.loginCommand, undefined)
+  // 不带 accessor 的读法已经没有了：直接说要重新登录，不去找 codex。
+  await assert.rejects(chatgpt.quota(DEFAULT_SLOT, { timeoutMs: 1000 }), { code: 'QUOTA_AUTH_REQUIRED' })
+  await assert.rejects(chatgpt.models('/accounts/chatgpt/x', { timeoutMs: 1000 }), { code: 'QUOTA_AUTH_REQUIRED' })
 })
 
 test('登录方式的种类：每一家的每一种方式都认得出种类，一家之内不重复（面板一种一个按钮）', () => {
-  const providers = createRuntimeProviders({ commands: { codex: '/nonexistent/codex' } })
+  const providers = createRuntimeProviders()
   const kinds = Object.fromEntries(Object.values(providers).map((provider) => [provider.id, provider.login.methods.map((method) => [method.id, loginKindOf(method)])]))
   assert.deepEqual(kinds, {
     claude: [['oauth', 'oauth'], ['token', 'token']],
@@ -66,7 +78,9 @@ test('登录方式的种类：每一家的每一种方式都认得出种类，�
   assert.equal(loginKindOf({ id: 'api-key' }), 'api-key')
   // 声明的优先；声明了不认识的就按 id 认；都认不出是 null（不猜）。
   assert.equal(loginKindOf({ id: 'device', kind: 'oauth' }), 'oauth')
-  assert.equal(loginKindOf({ id: 'browser', kind: 'magic' }), 'oauth')
+  assert.equal(loginKindOf({ id: 'oauth', kind: 'magic' }), 'oauth')
+  // 以前经官方 codex 的「browser」方式已经没有了：不再按 id 认它。
+  assert.equal(loginKindOf({ id: 'browser' }), null)
   assert.equal(loginKindOf({ id: 'something' }), null)
   assert.equal(loginKindOf(undefined), null)
 })

@@ -1,6 +1,7 @@
 // 盘点夹具：按 docs/panel-contract.md 的形状手写。所有时刻都相对 BASE，配合假时钟，输出的大纲每次都一样。
 //
-//   live()  —— 宿主的一次真实盘点（live-inventory.sample.json）：三家官方 runtime 已登录，四家 key 型还没有账号
+//   live()  —— 宿主的一次真实盘点（live-inventory.sample.json）：三家官方 runtime 已登录，四家 key 型还没有账号。
+//              ChatGPT 一栏 2026-11-27 改成了常规登录的样子（那次盘点里是经官方 codex 登录的缺省账号，这条路已经退役）
 //   full()  —— 七家都有账号的常规情形；DeepSeek 有余额并带着 OpenCode 的账号；含一个确实用尽（剩余 0%）的账号
 //   edge()  —— 读不到 / 旧读数 / 要登录 / 冷却中 / 已停用 / 没有账号。这份里没有任何「确实是 0」或「确实偏低」的读数，
 //              所以页面上只要出现「剩余 0%」或红色，就一定是把读不到画成了 0
@@ -99,7 +100,7 @@ const KINDS = { claude: 'runtime', chatgpt: 'runtime', agy: 'runtime', opencode:
 const MASCOTS = { claude: 'xiaoke', chatgpt: 'gpt', agy: 'gemini', opencode: null, kimi: 'kimi', grok: 'grok', deepseek: 'whale' }
 /**
  * 各家的登录方式：契约 §1 的 { id, label, kind, pool?, experimental? }（照 host/service.js 与 providers/runtime/index.js 现在交出的样子）。
- * chatgpt 是插件原生的常规登录两种，都进 codex 池；经官方 codex app-server 的 browser / device 已经没有了。
+ * chatgpt 是插件原生的常规登录两种，都进 codex 池（经官方 codex 的登录与它的账号 2026-11-27 退役）。
  */
 export const LOGIN = {
   claude: { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }, { id: 'token', label: '长期 token', kind: 'token' }], canAdd: true },
@@ -301,7 +302,7 @@ export function states() {
 export const REASONS = {
   token: '这家没有可查询额度的官方接口',
   needsLogin: 'Not logged in · Please run /login',
-  nullWindows: 'codex app-server 没有给出这两个窗口的用量',
+  nullWindows: 'ChatGPT 的额度响应里这两个窗口没有用量',
   noRuntime: '没有找到已登录的官方 runtime',
   noKimiKey: '凭据库里没有配置 KIMI_CODING_API_KEY',
   grokKey: '这家没有可查询额度的官方接口',
@@ -330,12 +331,10 @@ export function edge() {
       }),
     ]),
     provider('chatgpt', [
-      // 经官方 codex app-server 登录的旧账号（不在任何池里，只读）；旧读数：五小时窗口的重置时刻已经过去。
+      // 旧读数：五小时窗口的重置时刻已经过去。
       account('gpt-stale', 'Personal', {
-        email: 'personal@example.com', plan: 'plus', origin: 'default', auth: 'device', quotaSource: 'stale', ageMs: 4 * HOUR + 11 * MINUTE,
+        email: 'personal@example.com', plan: 'plus', auth: 'codex-device', pool: 'codex', quotaSource: 'stale', ageMs: 4 * HOUR + 11 * MINUTE,
         windows: [win('5h', 100, iso(BASE - 47 * MINUTE)), win('weekly', 40)],
-        // 只读的旧账号：宿主不给「设为当前」。
-        actions: ['refresh', 'disable', 'rename', 'relogin', 'remove'],
       }),
       // 两个窗口都读不到。
       account('gpt-null', 'Unreadable', {
@@ -472,31 +471,17 @@ export const REVOKE_UNCONFIRMED = '远端没有确认注销（注销 ChatGPT 登
 
 /**
  * chatgptPools(variant) —— full() 的盘点，ChatGPT 一栏换成：
- *   mixed     经官方 codex app-server 登录的两个旧账号（不在任何池里，只读；一个是缺省 ~/.codex、旧状态里还置顶着，
- *             一个是以前面板加的；都没有「设为当前」，也都不算当前）和常规登录的两个原生账号并排；codex 池的当前是 Native。
- *             只有一个池里有账号、它会自动换号：页面不分组。
+ *   codex     常规登录的两个原生账号；codex 池的当前是 Native。只有一个池里有账号、它会自动换号：页面不分组。
  *   twoPools  另有 SIWC 池（实验性、不自动换号）里的三个账号，和 codex 池的账号在盘点里交错着排：两个池里都有账号，
- *             页面按池分组（旧账号在最前、不带小标题）。两个池各有自己的当前；SIWC 池里停用的号没有「设为当前」。
+ *             页面按池分组。两个池各有自己的当前；SIWC 池里停用的号没有「设为当前」。
  *   stalePin  codex 池里置顶着的号被停用了（以前的状态文件里会有）：池的 current 是 null（停用的号设为当前也不算当前号），
  *             它不带「当前」，动作照盘点（取消当前、启用）。
- *   siwcOnly  只有 SIWC 池（不自动换号）里有账号，另有两个旧账号：只有一个池里有账号也要分组，好让它带上「不自动换号」。
+ *   siwcOnly  只有 SIWC 池（不自动换号）里有账号：只有一个池里有账号也要分组，好让它带上「不自动换号」。
+ *   unpooled  twoPools 再加一个不在任何池里的账号——宿主不会这样给（chatgpt 的账号都在某个池里，契约 §1）；万一给了，
+ *             面板不分组、照盘点的顺序全画出来，一个也不藏，也不把它当成别的什么（没有「只读」那一套了）。
  */
 export function chatgptPools(variant) {
   const base = full()
-  const legacy = [
-    // 只读的旧账号：宿主不给「设为当前」。第一个在旧状态里还置顶着：它也不算当前。
-    account('gpt-legacy', 'ChatGPT', {
-      email: 'legacy@example.com', plan: 'plus', origin: 'default', auth: null, pinned: true,
-      windows: [win('5h', 100), win('weekly', 11)],
-      actions: ['refresh', 'disable', 'rename', 'relogin', 'remove'],
-    }),
-    // 这一个照旧宿主的样子还带着「设为当前」：面板也不画（它不跑模型）。
-    account('gpt-legacy-2', 'ChatGPT 2', {
-      email: 'legacy2@example.com', plan: 'plus', auth: 'device',
-      windows: [win('5h', 100), win('weekly', 84)],
-      actions: ['refresh', 'pin', 'disable', 'rename', 'relogin', 'remove'],
-    }),
-  ]
   const native = [
     account('gpt-native', 'Native', {
       email: 'native@example.com', plan: 'plus', auth: 'codex-browser', pool: 'codex', pinned: true,
@@ -529,9 +514,15 @@ export function chatgptPools(variant) {
   if (variant === 'stalePin') {
     native[0] = { ...native[0], enabled: false, actions: ['unpin', 'enable', 'rename', 'relogin', 'remove'] }
   }
+  // 不该有的样子：不在任何池里（以前经官方 codex 登录的旧账号是这样的，2026-11-27 退役）。
+  const unpooled = account('gpt-unpooled', 'Unpooled', {
+    email: 'unpooled@example.com', plan: 'plus', auth: null, pool: null,
+    windows: [win('5h', 100), win('weekly', 50)],
+  })
   const accounts = variant === 'twoPools'
-    ? [siwc[0], legacy[0], native[0], siwc[1], native[1], siwc[2]]
-    : variant === 'stalePin' ? native
-      : variant === 'siwcOnly' ? [...legacy, ...siwc] : [...legacy, ...native]
+    ? [siwc[0], native[0], siwc[1], native[1], siwc[2]]
+    : variant === 'unpooled' ? [siwc[0], unpooled, native[0], siwc[1], native[1], siwc[2]]
+      : variant === 'stalePin' ? native
+        : variant === 'siwcOnly' ? siwc : native
   return inventory(base.providers.map((entry) => (entry.id !== 'chatgpt' ? entry : provider('chatgpt', accounts))))
 }

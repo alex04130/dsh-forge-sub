@@ -6,10 +6,11 @@
 //   <stateDir>/selection.json   冷却表与会话游标
 //
 // 人改的和机器写的分文件存，互不覆盖。这里不存任何密钥：key 型账号只记凭据引用名与指纹。
+import { lstat, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { isAbsolute, join, resolve, sep } from 'node:path'
 import { openJsonStore } from './json-store.js'
-import { PROVIDER_IDS, poolOf } from '../core/ids.js'
+import { PROVIDER_IDS, poolInfo, poolOf } from '../core/ids.js'
 import { currentOfPool } from '../core/selection.js'
 
 export const STATE_DIR_NAME = 'forge-subscription'
@@ -39,7 +40,8 @@ export function resolveStateDir(options = {}) {
  *   managed：这个目录是面板登录时由本插件建的（移除账号时一并删掉）。auth：登录方式。
  *   tokenRef：Claude 长期 token、或原生登录的凭据包在 DSH 凭据库里的引用名（值本身不在这里）。
  *   pool：账号所在的池（core/ids 的 POOLS，例如 chatgpt 的 'codex'、'siwc'），只有本插件原生登录进某个池的账号才写。
- *         没有它的（旧记录、经官方 CLI 登录的、别的供应商的）不属于任何池：读法用 core/ids 的 poolOf，不需要迁移。
+ *         没有池的供应商的账号不写，读法用 core/ids 的 poolOf。chatgpt 没写池的旧记录（经官方 codex 登录的）加载时拿掉，
+ *         见 retireCodexHomeAccounts。
  * @typedef {{
  *   provider: string,
  *   accountId: string,
@@ -193,7 +195,7 @@ export const SWITCH_SOURCES = Object.freeze(['panel', 'leader', 'login'])
 
 /**
  * 把一个账号设为它所在池的当前账号（置顶）：同一家、同一个池里别的账号取消置顶；别的池、不属于任何池的账号都不动。
- * 没有池的供应商（grok、kimi……）整家算一组，和以前「每家只有一个置顶」一样；chatgpt 经官方 CLI 登录的旧账号自成一组。
+ * 没有池的供应商（grok、kimi……）整家算一组，和以前「每家只有一个置顶」一样。
  * 给了 audit 就记一条切号记录（只留最近 MAX_SWITCHES 条）。
  * 纯函数：账号不在、或它已经是这个池唯一的置顶时返回同一个引用（不写盘、不记录）。不管启停：停用的号置顶了也不算当前号。
  * @param {AccountsFile} file
@@ -236,4 +238,77 @@ export function pinOnFirstLogin(file, target, at) {
   if (pool === null) return file
   const others = file.accounts.some((account) => account.provider === record.provider && account.accountId !== record.accountId && account.enabled !== false && poolOf(account) === pool)
   return others ? file : pinAccount(file, target, { by: 'login', at })
+}
+
+/** 经官方 codex 登录的 ChatGPT 账号退役之后，chatgpt 的账号都在某个池里；不在的就是那时留下的旧记录。 */
+const RETIRED_PROVIDER = 'chatgpt'
+
+/**
+ * 经官方 codex 登录的 ChatGPT 账号已经退役（2026-11-27：主人把两个订阅都换成了插件原生的常规登录，旧账号随之移除）。
+ * 加载时把以前留下的、不属于任何池的 chatgpt 记录拿掉，连同它们的读数、冷却、会话游标、allowlist 里的名字（置顶在记录里，一起没了），
+ * 以及以前移除缺省登录（~/.codex）时记下的 chatgpt 墓碑；不为它们留任何记录（不进「已移除」名单）。
+ * 这样的记录若有自己的目录、且目录在本插件 accounts/chatgpt/ 之下，那是面板当年为它建的 CODEX_HOME（里面是插件发起的登录），一并删掉；
+ * 别处的路径一概不碰，~/.codex 也不碰（缺省槽不是路径，本来就不会删）。这些记录在 DSH 凭据库里没有东西（经官方 codex 登录的从不写凭据库）。
+ * 先改读数、选号、设置三份，最后改账号登记：中途写盘失败时记录还在，下次加载再做一遍。删目录在最后，删不掉只报出来。
+ * 幂等：没有要拿掉的就什么也不写，返回 null。
+ * @param {Awaited<ReturnType<typeof openState>>} state
+ * @param {{ accountsDir: string }} options accountsDir：面板登录时为新账号建目录的地方（<状态目录>/accounts）
+ * @returns {Promise<{ accounts: number, directories: number, tombstones: number, failed: string[] } | null>}
+ *   accounts：拿掉的记录数；directories：删掉的目录数；tombstones：清掉的墓碑数；failed：没删掉的目录（各一句原因）
+ */
+export async function retireCodexHomeAccounts(state, options) {
+  const file = state.accounts.get()
+  const retired = file.accounts.filter((account) => account.provider === RETIRED_PROVIDER && poolOf(account) === null)
+  const tombstones = file.removed.filter((key) => key.startsWith(RETIRED_PROVIDER + ':'))
+  if (retired.length === 0 && tombstones.length === 0) return null
+  const ids = new Set(retired.map((account) => account.accountId))
+  const keys = new Set([...ids].map((accountId) => readingKey(RETIRED_PROVIDER, accountId)))
+  /** @param {unknown} cursor 「provider/accountId/model」 */
+  const retiredCursor = (cursor) => typeof cursor === 'string' && [...ids].some((accountId) => cursor.startsWith(RETIRED_PROVIDER + '/' + accountId + '/'))
+
+  if (ids.size > 0) {
+    await state.readings.update((current) => {
+      if (!Object.keys(current.readings).some((key) => keys.has(key))) return current
+      return { ...current, readings: Object.fromEntries(Object.entries(current.readings).filter(([key]) => !keys.has(key))) }
+    })
+    await state.selection.update((current) => {
+      const cooldowns = current.cooldowns.filter((entry) => !(entry?.provider === RETIRED_PROVIDER && ids.has(entry?.accountId)))
+      const cursors = Object.fromEntries(Object.entries(current.cursors).filter(([, cursor]) => !retiredCursor(cursor)))
+      if (cooldowns.length === current.cooldowns.length && Object.keys(cursors).length === Object.keys(current.cursors).length) return current
+      return { ...current, cooldowns, cursors }
+    })
+    await state.settings.update((current) => {
+      const lists = Object.entries(current.allowlist)
+      if (!lists.some(([, accountIds]) => Array.isArray(accountIds) && accountIds.some((accountId) => ids.has(accountId)))) return current
+      return { ...current, allowlist: Object.fromEntries(lists.map(([model, accountIds]) => [model, Array.isArray(accountIds) ? accountIds.filter((accountId) => !ids.has(accountId)) : accountIds])) }
+    })
+  }
+  await state.accounts.update((current) => ({
+    ...current,
+    accounts: current.accounts.filter((account) => !(account.provider === RETIRED_PROVIDER && ids.has(account.accountId))),
+    removed: current.removed.filter((key) => !key.startsWith(RETIRED_PROVIDER + ':')),
+    // 切号记录里不在任何池里的 chatgpt 条目（以前设旧账号为当前时会有）也不留。
+    ...(Array.isArray(current.switches) ? { switches: current.switches.filter((entry) => !(entry?.provider === RETIRED_PROVIDER && poolInfo(RETIRED_PROVIDER, entry?.pool) === null)) } : {}),
+  }))
+
+  // 删目录：只删本插件 accounts/chatgpt/ 之下的（当年面板为这个账号建的 CODEX_HOME）。
+  const root = resolve(options.accountsDir, RETIRED_PROVIDER)
+  let directories = 0
+  /** @type {string[]} */
+  const failed = []
+  for (const account of retired) {
+    const slot = account.source.kind === 'runtime-slot' ? account.source.slot : undefined
+    if (typeof slot !== 'string' || !isAbsolute(slot)) continue
+    const full = resolve(slot)
+    if (full === root || !full.startsWith(root + sep)) continue
+    try {
+      // 已经不在了（比如以前移除时删过）就不算。
+      if (!(await lstat(full).then(() => true, (error) => { if (error?.code === 'ENOENT') return false; throw error }))) continue
+      await rm(full, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 })
+      directories += 1
+    } catch (/** @type {any} */ error) {
+      failed.push(full + '：' + String(error?.code ?? error?.message ?? error))
+    }
+  }
+  return { accounts: retired.length, directories, tombstones: tombstones.length, failed }
 }

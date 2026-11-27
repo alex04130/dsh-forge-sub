@@ -36,7 +36,7 @@ npm test        # node --expose-gc --test tests/*.test.mjs，不联网、不需�
 | id | 类型 | 额度从哪里读 | 账号从哪里来 |
 |---|---|---|---|
 | `claude` | runtime | 官方 Agent SDK 的结构化用量（不发消息、不发起对话回合、不消耗额度） | 缺省登录目录 `~/.claude`，或另加的 `CLAUDE_CONFIG_DIR` |
-| `chatgpt` | runtime + 原生登录 | 常规登录的账号：插件自己读 `GET https://chatgpt.com/backend-api/wham/usage`，并在每次推理后读响应头 `x-codex-*`；旧账号：`codex app-server` 的只读接口 `account/rateLimits/read`（不发起对话回合） | 在面板里常规登录（插件原生的 OAuth 贴回或设备码，凭据进 DSH 凭据库）；经官方 `codex` 登录的旧账号（`~/.codex` 或另加的 `CODEX_HOME`）只读，见「ChatGPT 原生接入」 |
+| `chatgpt` | runtime（原生登录） | 插件自己读 `GET https://chatgpt.com/backend-api/wham/usage`（后台最多每 5 分钟一次），并在每次推理后读响应头 `x-codex-*` | 在面板里常规登录（插件原生的 OAuth 贴回或设备码，凭据进 DSH 凭据库）；不运行 `codex`，不看 `~/.codex` 或任何 `CODEX_HOME`，见「ChatGPT 原生接入」 |
 | `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度） | 缺省是当前用户的家目录，或另加的每账号一个 `HOME`（agy 的 `--app-data-dir` 只有 `agy acp` 认，换 `HOME` 才能让额度也读得到） |
 | `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` |
 | `kimi` | key + 官方登录 | key：`GET https://api.kimi.com/coding/v1/usages`；登录账号：官方 CLI 的本地接口 | 凭据引用 `KIMI_CODING_API_KEY`；或经 `kimi login` 登录的 `KIMI_CODE_HOME` |
@@ -54,7 +54,7 @@ key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存�
 | 供应商 | 方式 | 调起的官方流程 | 面板里 |
 |---|---|---|---|
 | chatgpt | OAuth 登录（排前） | 插件原生：Codex 客户端的 OAuth（`https://auth.openai.com/oauth/authorize`，PKCE，回调写 `http://localhost:1455/auth/callback`，本机不监听） | 授权链接；在任何一台电脑的浏览器里同意，浏览器最后停在打不开的 `localhost:1455` 页面，把地址栏整段贴回面板，插件自己核对、换令牌 |
-| chatgpt | 设备码登录 | 插件原生：`https://auth.openai.com/api/accounts/deviceauth/*` | 链接 `https://auth.openai.com/codex/device` + 码，插件自己轮询；账号要先在 ChatGPT 设置 → 安全里打开设备码登录 |
+| chatgpt | 设备码登录 | 插件原生：`https://auth.openai.com/api/accounts/deviceauth/*` | 链接 `https://auth.openai.com/codex/device` + 码，插件自己轮询。账号要在 ChatGPT 设置 → 安全里开着设备码登录；没开的，OpenAI 的验证页自己会拦下并说明，面板不另写提示（主人 2026-11-27 定） |
 | claude | 登录 | `claude auth login` | 链接；授权页给一段代码，贴回面板 |
 | claude | 长期 token | `claude setup-token`（经宿主的伪终端） | 同上；token 存进 DSH 凭据库。这种 token 只有推理权限，**额度读不到** |
 | agy | 登录 | `agy acp --login` | Google 链接；贴回授权码 |
@@ -64,12 +64,12 @@ key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存�
 
 - 各家的登录方式只在它的官方 CLI 装了的时候才提供（`claude`、`agy`、`kimi`；在 `PATH`、`~/.local/bin` 里找，也可以用配置项 `commands` 指到别处）。kimi 没装 CLI 时只有 API key。Grok 与 ChatGPT 的登录不需要任何 CLI，凭据库能写就提供。
 - kimi 与 grok 可以同时有两种账号：API key 账号，和登录的账号。kimi 的登录账号经官方 CLI 自带的本地接口读套餐与额度（`kimi web --json` 的 `/oauth/usage`），API key 账号走公开的用量接口；grok 的登录账号由插件自己读 `billing` 与 `user` 接口，API key 账号没有可查的接口。
-- 新增的账号各有一个专用目录，在状态目录的 `accounts/<供应商>/<随机名>/` 下：Claude 用作 `CLAUDE_CONFIG_DIR`，Antigravity 用作 `HOME`，Kimi 用作 `KIMI_CODE_HOME`（以前经官方 codex 登录的 ChatGPT 账号用作 `CODEX_HOME`）。里面的登录状态由官方工具自己读写，本插件从不打开。登录没成，目录会被删掉；移除面板加的账号时也一并删掉。
+- 新增的账号各有一个专用目录，在状态目录的 `accounts/<供应商>/<随机名>/` 下：Claude 用作 `CLAUDE_CONFIG_DIR`，Antigravity 用作 `HOME`，Kimi 用作 `KIMI_CODE_HOME`。里面的登录状态由官方工具自己读写，本插件从不打开。登录没成，目录会被删掉；移除面板加的账号时也一并删掉。（以前经官方 codex 登录的 ChatGPT 账号在 `accounts/chatgpt/` 下有自己的 `CODEX_HOME`；那条路 2026-11-27 退役，加载时还留着的这种目录一并删掉，见「ChatGPT 原生接入」。）
 - Grok 与 ChatGPT 的登录账号没有目录：账号只有一个生成的 id，登录得到的凭据包写进 DSH 凭据库的 `FORGE_SUBSCRIPTION_GROK_<id>` / `FORGE_SUBSCRIPTION_CHATGPT_<id>`，账号登记里只记这个引用名。重新登录覆盖同一条；移除账号时删掉它；登录没成（或服务端随即不认）不留下账号，也不留下凭据。
 - 官方工具说登录成功之后，插件还会向它再读一次这个账号；它仍然说没登录，这次登录就算失败。
 - 成功路径（贴回代码之后）在这台机器上还没有用真账号走过一遍：发起、拿到链接或设备码、取消、超时都实测过，贴回代码之后的判断依据的是官方工具的源码与输出文字（见 `docs/reference/login-flows.md`）。
 
-**贴回回调地址（ChatGPT「OAuth 登录」）。** 授权页最后把浏览器带到 `http://localhost:1455/auth/callback?code=…&state=…`；浏览器在别的机器上时那一页打不开。把地址栏里的完整地址贴回面板（只贴查询串、`code#state` 或光授权码也认），插件自己的驱动先核对 `state`、再看授权页有没有报错、再取授权码，换令牌也是它自己做；本机不监听任何端口（devbox 上的官方 `codex` 登录也用 1455）。拒绝贴回的原因都是固定的话，不带贴回内容的任何部分。贴回的地址含授权码：不记日志、不存、不回显，用完即丢。旧版经官方 `codex app-server` 登录时把回调原样转交给本机端口的代码（`providers/runtime/login.js` 的 `codexLogin`、`relayLoopback`）还在，眼下没有哪家的登录用它。
+**贴回回调地址（ChatGPT「OAuth 登录」）。** 授权页最后把浏览器带到 `http://localhost:1455/auth/callback?code=…&state=…`；浏览器在别的机器上时那一页打不开。把地址栏里的完整地址贴回面板（只贴查询串、`code#state` 或光授权码也认），插件自己的驱动先核对 `state`、再看授权页有没有报错、再取授权码，换令牌也是它自己做；本机不监听任何端口（devbox 上的官方 `codex` 登录也用 1455）。拒绝贴回的原因都是固定的话，不带贴回内容的任何部分。贴回的地址含授权码：不记日志、不存、不回显，用完即丢。以前经官方 `codex app-server` 登录时把回调原样转交给本机端口的那一套（`codexLogin`、`relayLoopback`）2026-11-27 随旧账号一起去掉了；`providers/runtime/login.js` 里只留下核对回调地址的 `callbackPath`，ChatGPT 的驱动在用。
 
 Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3.332）。它是按需加载的：Node 从本插件目录向上找得到就用，找不到时 Claude 一栏如实显示「没有安装」。在本目录执行 `npm install` 即可装上；SDK 自带对应版本的 Claude Code 二进制，登录状态与终端里的 `claude` 共用。
 
@@ -121,7 +121,8 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 - 每一步（DSH 的 prepareCall）从不等网络：有缓存就用（过期了也用，刷新放到后台）；从没读到过目录时先用内置目录。模型信息总是带上下文窗口（认不出的模型用目录里最小的窗口 272,000）：没有它 DSH 切不到这条路由。不声明 `defaultMaxTokens`（这条线不收输出上限）；只声明文字输入。
 - 请求：系统文字放在 `input` 开头的 `developer` 消息里，从不用顶层 `instructions`（GPT-6.2 起顶层 `instructions` 即使命中缓存也按未缓存计费）；lite 模型的工具放开头的 `additional_tools`；推理带回加密内容与原条目 id；`prompt_cache_key` 与 `session-id` 用 DSH 的会话 id（截到 64 字）。头里的 `originator` 与 User-Agent 写本插件自己的名字（`forge_subscription/<版本> (<os> <版本>; <架构>)`），`version` 头是 Codex CLI 的版本号（见下文「Codex 版本号」）。请求体 zstd 压缩，压缩后 ≥ 900 KiB 不发、报 `CONTEXT_WINDOW_EXCEEDED` 让 DSH 先压缩；后端那个确切的 zstd 400 换编码重发一次。`maxTokens`、`temperature` 静默丢掉，`stop` 报 `UNSUPPORTED_OPTION`。
 - 每一步：在常规池里选号 → 令牌管理给出能用的访问令牌与 `chatgpt-account-id`（出自同一次读凭据库；剩不到 5 分钟就刷新；一个账号同时只刷新一次，刷新不受取消影响，轮换出的新令牌先写回凭据库；refresh token 是一次性的，绝不重用；读凭据库有时限，同一账号同时只有一次读，凭据库卡住时挂着的读不随步数增长）→ 发请求。刷新途中账号被移除或重新登录过，轮换出的那一对不交给这一步，以凭据库为准。出第一个**内容块**之前失败才会换号（只有用量、没有内容的回答也算之前）：照自动切换开关换到池里下一个号并记冷却；401 先强制刷新一次、重发一次，再不行就算这个账号的登录失效（面板标「需要重新登录」）。用量上限（429 `usage_limit_reached`）报 `ACCOUNT_QUOTA`，冷却到服务端说的真实重置时刻（最长 8 天），不截到 120 秒。出了第一个内容块以后不重试、不换号。
-- 每次响应头一到，`x-codex-*` 额度就解析成一个小对象交给服务层：任一窗口用量变动 ≥ 1 个百分点、重置时刻挪了、窗口增减时写读数；没有明显变化时最多 60 秒写一次。面板刷新与登录后的第一次读数读 `wham/usage`。读不到就是读不到，不编数。
+- 每次响应头一到，`x-codex-*` 额度就解析成一个小对象交给服务层，和盘上的读数比：任一窗口用量变动 ≥ 1 个百分点、重置时刻挪了、窗口增减时写读数；没有明显变化时最多 60 秒写一次盘，但每一次都算确认——读数从确认那一刻起算新鲜（面板上的「N 前」也从那一刻算），不为它再去读 `wham/usage`。确认只记在内存里，重启后从盘上的读数时间算起。
+- `wham/usage` 是直接打到 chatgpt.com 的请求：面板点「刷新」、登录后的第一次读数时立刻读；别的时候只在读盘点（面板开着）时、读数过了 5 分钟才在后台读一次，不论用量多高（以前按用量缩到 30 / 15 / 5 秒，那是读数还是本机 codex 进程的本地调用时定的）。读失败之后服务端说的 retry-after 再短，也至少等 5 分钟再试。读不到就是读不到，不编数：旧读数标旧、写多久之前、带原因。别家的节奏不变（有效期 5 分钟，失败照 retry-after）。
 - 调用方拿了块就走开、既不收尾也不取消：空闲 300 秒（任何一帧都算活着）上游连接关掉、选号释放。没有中间队列，`break`、`return()`、抛错、取消信号走同一处收尾；压力测试 `tests/chatgpt-adapter-soak.test.mjs` 经这条路由跑一千三百多个回合（十一种退出方式，含 401 重发、出内容前换号、一百多 KB 历史加几十 KB 回答的大回合）证明连接、句柄、监听、内部表都回到原样，强制回收后 V8 堆、ArrayBuffer 与 external 都不随回合数增长（每回合 512 字节加一份固定余量；Buffer 的底层内存不在 V8 堆里，只看 heapUsed 看不见它）。
 - 空闲计时照 Codex：任何一帧都算活着，`response.in_progress` 之类的进度帧也算（注释行不算）。所以一个一直发进度帧、永远不收尾的后端会让这一步一直挂着，直到 DSH 取消；插件自己没有「整个回合最长多久」的上限。这是有意照抄 Codex，不泄露（拉取式读取，缓冲有界）。
 - 回答以 `response.incomplete` 结束时：`max_output_tokens` 是 `max-tokens`，`content_filter` 是 `CONTENT_REFUSED`；别的原因（包括 `interrupted`）不算答完——出了完整的工具调用就照 `tool-calls` 收尾（DSH 执行之后接着采样，等于 Codex 的再采样），否则还没出内容是 `SERVER`、出了内容是 `STREAM_CLOSED`，DSH 重试。
@@ -146,7 +147,8 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 - 新登录进常规池、池里没有别的启用账号时，它就是这个池的当前账号（记一条切号记录）；别的情况不动当前号。同一个人（`chatgpt_account_id` 与 `chatgpt_user_id` 都相同）在池里已经有账号时，再登录是并进那个账号、换上新凭据，不登记第二个。
 - 给一个账号重新登录、登进来的却是另一个人：拒绝，凭据库原样不动，新拿到的那组令牌注销一次。
 - 移除：本地先删干净（凭据库那一条、令牌管理与目录缓存里的这个账号；正在跑的刷新回来也写不回去），再拿删之前读出的 refresh token 去 `POST https://auth.openai.com/oauth/revoke` 注销（断网与 5xx 退避重试，最多 30 秒）。远端没确认时，移除的回答里带 `revoke: { ok: false, message }`，面板如实告诉用户。
-- **经官方 `codex app-server` 登录的旧账号**（缺省的 `~/.codex`，或面板以前加的、带自己 `CODEX_HOME` 的）不属于任何池（契约里 `pool: null`）：照旧经 app-server 的只读接口读额度，不跑模型、不进任何路由、不交给别的插件的选号。它们的「重新登录」走上面的原生登录（只给常规登录的两种方式），登进来的必须是同一个邮箱；成功后换成常规池里的一个账号，旧记录随之拿掉（面板加的连同它的 `CODEX_HOME` 目录一起删；缺省的只是从面板里隐藏，不动官方 codex 自己的登录）。主人用常规登录换过一遍之后，旧账号就都没了。
+- **经官方 `codex` 登录的旧账号已经退役**（2026-11-27：主人把两个订阅都换成了常规登录、实测通过，旧账号经面板移除）。插件不再运行 `codex` 二进制，不看 `~/.codex` 或任何 `CODEX_HOME`；ChatGPT 的每个账号都是常规池（以后还有 SIWC 池）里的原生账号。`codex app-server` 的客户端、经它读额度与目录、官方 codex 的两种登录与回调转交、「只读的旧账号」（`pool: null`、只读卡、重新登录换成原生账号、不能设为当前）、配置项 `commands.codex` 都去掉了（配置里还写着 `commands.codex` 会被明确报出来，请删掉）。
+- 加载时的一步（`store/state.js` 的 `retireCodexHomeAccounts`，插件入口在打开状态之后、服务起来之前调）：状态文件里还有不属于任何池的 chatgpt 记录，就连同它们的读数、冷却、会话游标、allowlist 里的名字一起拿掉（置顶在记录里，一起没了），以前移除缺省登录时记下的 chatgpt 墓碑与不在任何池里的 chatgpt 切号记录也清掉，不为它们留任何记录；这样的记录若有目录、且在本插件 `accounts/chatgpt/` 之下，那是面板当年为它建的 `CODEX_HOME`，一并删掉。别处的路径一概不碰，`~/.codex` 也不碰。有事可做时记一行日志；再加载一次什么也不做、什么也不写。写盘中途失败时记录还在，下次加载再做。
 
 **leader 的切号接口。** 进程内（`ctx.forgeSubscription`）与 HTTP 各三样：`currentAccount({ provider, pool })` 查一个池的当前账号；`setCurrent({ provider, pool, accountId, by })` 把一个账号设为它所在池的当前账号（就是面板上的「设为当前」，记一条切号记录：谁、何时、从哪个号到哪个号，只留最近 200 条），在跑的会话下一步就用新号；`sessionsByAccount({ provider?, pool?, accountId? })` 看哪个会话最近在哪个账号上产出过内容（最多 500 条，是「最近一次」不是「此刻」）。没有「额度用尽时自动换下一个」的方法：什么时候换由调用方决定。不换号的池（SIWC）的选号只经它自己的路由，别的插件经 `acquire` 碰不到。
 
@@ -163,16 +165,16 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 - 两个 DSH 进程共用一个凭据库时没有跨进程的刷新锁（和 Grok 一样的已知缺口）：只跑一个 DSH 进程时不会触发。
 - 图片输入（第二期）。
 
-**真账号实测清单（主人在面板里常规登录之后做；打码存档，做法同 `poc/grok-live-dsh.md`）。** 按 `docs/reference/chatgpt-native-wire.md` 第 8.1 节第 14–20 项与「两条线都做」：
+**真账号实测清单（主人在面板里常规登录之后做；打码存档，做法同 `poc/grok-live-dsh.md`）。** 按 `docs/reference/chatgpt-native-wire.md` 第 8.1 节第 14–20 项与「两条线都做」。2026-11-27 经 DSH 的实测（`poc/chatgpt-live-dsh.md`）与主人的两次登录（一次设备码、一次 OAuth 贴回）定下了标「已定」的部分；标「还没定」的还要真账号——主要是令牌刷新与轮换、注销、能出推理的档位下的推理回放、zstd 的 400、429 的正文。
 
-1. 设备码：申请用户码回 200（404 是服务端没开设备码登录，与账号无关）；账号的「设备码登录」开关在哪一步起作用——验证页报错、轮询回 403/404 以外的状态，还是一直等到 15 分钟截止（插件照 Codex 把轮询的 403/404 一律当「还在等」，不看体里的码）；轮询的真实 `interval`；403/404 等待时的回答体（里面的错误码长什么样，决定以后要不要按码提前结束）。
-2. OAuth 贴回：`localhost:1455` 加 `originator=forge_subscription` 被同意页接受（连同四个 scope 与 `id_token_add_organizations`、`codex_cli_simplified_flow`）；授权码的真实格式；id_token 里有没有 `chatgpt_account_id`、`chatgpt_user_id`，套餐值长什么样；令牌响应带不带 `expires_in`。重新登录时选另一个账号，确认被拒、原凭据不变。
-3. `version` 头与 `/codex/models?client_version=` 发的是 Codex CLI 的版本号（缺省跟着 npm 上 `@openai/codex` 的最新正式版，底线 0.172.0；主人 2026-11-27 定，见上文「Codex 版本号」）。看它列出哪些模型、行的字段形状、有没有 `gpt-5.5`；`X-Models-Etag` 怎么变。后端按这个数放模型（OpenClaw 记过：0.164.0 看不到 GPT-6.2，0.0.0 回一份冻结的旧列表；实测 0.1.0 回空目录）。日志里有「Codex 版本号从 … 换成 …」时，看目录是不是跟着重读了。
-4. 一次带工具的推理（lite 模型、`additional_tools` 不带 namespace，**不带** Codex 内部的 `x-openai-internal-codex-responses-lite` 头，看 lite 路由是否照样生效）；`parallel_tool_calls:false` 时还会不会并行；`summary:"auto"` 收不收、出不出摘要（Codex 对这些模型缺省不发 summary）；回放带条目 id 与 `phase` 在 `store:false` 下收不收。第 3 项列出 `gpt-5.5` 时，再试一次它的顶层工具。看一眼 `response.completed` 带不带 `end_turn:false`、`response.incomplete` 的 `interrupted` 出不出现（插件对前者照常 `stop`，对后者不算答完）。
-5. 响应头里的 `x-codex-*` 有没有、与 `wham/usage` 一致不一致；`wham/usage` 的真实形状；429 `usage_limit_reached` 的真实正文（`type` 还是 `code`、`resets_at`）；别的 429 多不多（插件把它们当可重试的 `RATE_LIMIT`、自动切换开着时会换号，Codex 不重试它们；见到成片的 429 就改成不重试）；SSE 里会不会出现 `codex.rate_limits`（插件现在当心跳丢掉里面的数）与 `error` 事件，形状如何；`response.completed` 的 `output` 是不是空的。
-6. 刷新一次：令牌是否轮换、旧的 refresh token 是否立刻作废；作废的令牌回什么状态与错误码；JSON 体收不收；有没有新的 id_token。注销一次：JSON 体收不收、回什么；拿一把已经轮换掉的旧 refresh token 去注销，轮换出的新那一把是不是也跟着作废（移除账号撞上刷新时，插件注销的是移除前读出的那一把）。
-7. （可选）zstd：照 `openai/codex#60594` 评论的形状发一个未压缩 131,073 字节的合成请求（3 级压缩），看是否 400、换编码重发是否成功。缓存：同前缀连发两次看 `cached_tokens`。auth.openai.com 会不会对 devbox 的地址出 Cloudflare 挑战页。
-8. 经 DSH 自己的界面：文字、两次工具往返、追问回放、三次中途停止（看连接关闭与 RSS）、标题请求用最低档、`/compact`；最后把 DSH 的缺省模型与档位改回原样（Grok 实测踩过这一点，`poc/grok-live-dsh.md` 问题 2）。
+1. 设备码。**已定**：走通了（主人用设备码登了一个账号，`auth` 是 `codex-device`，额度实时）。**还没定**：申请用户码与轮询的真实回答（真实 `interval`、403/404 等待时的回答体与错误码）；账号的「设备码登录」开关在哪一步起作用（主人说没开的账号 OpenAI 的验证页自己会拦下，面板不为此写提示）。插件照 Codex 把轮询的 403/404 一律当「还在等」。
+2. OAuth 贴回。**已定**：走通了（主人把回调地址贴回面板登了另一个账号，额度实时）：同意页收下了 `localhost:1455`、`originator=forge_subscription` 与那几个参数，换令牌、身份核对都过了。**还没定**：重新登录时选另一个账号被拒、原凭据不变（只用假后端测过）；令牌响应带不带 `expires_in`（没有也有后备）。
+3. `version` 头与 `/codex/models?client_version=`。**已定（部分）**：实测时发的是插件当时自己的版本号 2026.11.27，plus 账号列出 10 个模型，都是实时目录，没有 `gpt-5.5`。**还没定**：实测之后才改成发 Codex CLI 的版本号（缺省跟着 npm 上 `@openai/codex` 的最新正式版，底线 0.172.0；主人 2026-11-27 定，见上文「Codex 版本号」），改后列出哪些模型、`X-Models-Etag` 怎么变，还没在真账号上看过。后端按这个数放模型（OpenClaw 记过：0.164.0 看不到 GPT-6.2，0.0.0 回一份冻结的旧列表；实测 0.1.0 回空目录）。日志里有「Codex 版本号从 … 换成 …」时，看目录是不是跟着重读了。
+4. 工具与回放。**已定**：不带 Codex 内部的 `x-openai-internal-codex-responses-lite` 头，一次工具往返正常；回放带条目 id 与 `phase` 在 `store:false` 下照收。**还没定**：能出推理的档位下，`summary:"auto"` 出不出摘要、带密文的推理条目回放收不收（实测用的最低档 Low 一次推理也没出；`/compact` 的摘要请求有 46 个推理 token，但 DSH 的摘要事件只存文字块、不存 replayState，看不到）；`parallel_tool_calls:false` 时还会不会并行；`response.completed` 带不带 `end_turn:false`、`response.incomplete` 的 `interrupted` 出不出现（插件对前者照常 `stop`，对后者不算答完）；`gpt-5.5` 的顶层工具（目录里没有它）。
+5. 额度。**已定**：响应头里有 `x-codex-*`，与 `wham/usage` 一致；`wham/usage` 的形状插件读得对。实测也看出插件读 `wham/usage` 读得太勤，已改成后台最多每 5 分钟一次、响应头的确认算新鲜（见上文）。**还没定**：429 的真实正文（`usage_limit_reached` 是 `type` 还是 `code`、`resets_at`）与别的 429 多不多（插件把它们当可重试的 `RATE_LIMIT`、自动切换开着时会换号，Codex 不重试它们；见到成片的 429 就改成不重试）；SSE 里会不会出现 `codex.rate_limits`（插件现在当心跳丢掉里面的数）与 `error` 事件；`response.completed` 的 `output` 是不是空的。
+6. 刷新与注销。**还没定**：令牌是否轮换、旧的 refresh token 是否立刻作废；作废的令牌回什么状态与错误码；JSON 体收不收；有没有新的 id_token。注销：JSON 体收不收、回什么；拿一把已经轮换掉的旧 refresh token 去注销，轮换出的新那一把是不是也跟着作废（移除账号撞上刷新时，插件注销的是移除前读出的那一把）。实测期间没有触发刷新，也没有移除过原生账号。
+7. zstd、缓存、挑战页。**已定**：同一会话第二步起缓存命中 96.6–98%；两次登录都成了（auth.openai.com 没有把 devbox 的地址拦在挑战页外）。**还没定**：zstd 的 400——照 `openai/codex#60594` 评论的形状发一个未压缩 131,073 字节的合成请求（3 级压缩），看是否 400、换编码重发是否成功。
+8. 经 DSH 自己的界面。**已定**：文字、一次工具往返、追问回放、三次中途停止（到 chatgpt.com 的连接 0.6 秒内关掉，不记失败、不冷却）、标题请求、`/compact` 都正常，缺省模型已恢复（`poc/chatgpt-live-dsh.md`）。**还没定**：能出推理的档位下带推理的追问回放（同第 4 项）。
 
 ## HTTP 路由（面板用，仅 owner）
 
@@ -208,7 +210,7 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 ctx.inject(['forgeSubscription'], (c) => c.forgeSubscription.inventory())
 ```
 
-方法：`describe` `inventory` `refresh` `accountAction` `setAutoSwitch` `models` `setModel` `setPolicy` `isModelEnabled`、登录与凭据（`loginStart` `loginStatus` `loginSubmit` `loginCancel` `credentialsSet` `credentialsUnset`），给模型桥用的选号接口 `acquire` `failBeforeOutput` `failAfterOutput` `commit` `release` `reportFailure` `cooldowns` `clearCooldown`，以及 leader 的切号接口 `currentAccount` `setCurrent` `sessionsByAccount`（见「ChatGPT 原生接入」）。全部是异步的。`acquire` 可以带 `pool`，但只能是自动换号的池；不带时碰不到不换号的池，也碰不到只读的旧账号。`failBeforeOutput` `failAfterOutput` `commit` `release` 只认 `acquire` 给出去的绑定：插件自己的模型路由的绑定外面碰不到（不能替它记冷却、提交或放掉），给别的 id 回 `NOT_FOUND`；`release` 对已经放掉的绑定什么也不做。`reportFailure` 的 `provider` 写路由名（如 `forge-grok`、`forge-chatgpt-codex`）也行，按它所属的那一家记（以前写路由名记下的冷却对不上任何账号，现在会真的冷却那个号，这是有意的）；不换号的池里的号记不下。leader 接口里，有账号池的一家（chatgpt）必须给 `pool`：只读的旧账号不在任何池里，不能设为当前。
+方法：`describe` `inventory` `refresh` `accountAction` `setAutoSwitch` `models` `setModel` `setPolicy` `isModelEnabled`、登录与凭据（`loginStart` `loginStatus` `loginSubmit` `loginCancel` `credentialsSet` `credentialsUnset`），给模型桥用的选号接口 `acquire` `failBeforeOutput` `failAfterOutput` `commit` `release` `reportFailure` `cooldowns` `clearCooldown`，以及 leader 的切号接口 `currentAccount` `setCurrent` `sessionsByAccount`（见「ChatGPT 原生接入」）。全部是异步的。`acquire` 可以带 `pool`，但只能是自动换号的池；不带时碰不到不换号的池。`failBeforeOutput` `failAfterOutput` `commit` `release` 只认 `acquire` 给出去的绑定：插件自己的模型路由的绑定外面碰不到（不能替它记冷却、提交或放掉），给别的 id 回 `NOT_FOUND`；`release` 对已经放掉的绑定什么也不做。`reportFailure` 的 `provider` 写路由名（如 `forge-grok`、`forge-chatgpt-codex`）也行，按它所属的那一家记（以前写路由名记下的冷却对不上任何账号，现在会真的冷却那个号，这是有意的）；不换号的池里的号记不下。leader 接口里，有账号池的一家（chatgpt）必须给 `pool`：每个池各有自己的当前号。
 
 Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度的入口只在插件进程内交给它们自己的适配器，不在这里，也不在任何 HTTP 路由里。
 
@@ -229,8 +231,8 @@ Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度
 
 ## 不变的规则
 
-1. 只走官方 runtime 与官方登录。不自建 OAuth，不自己刷新 token，不拿 token 直连订阅后端或用量接口，不伪造客户端标识，不从厂商的配置文件里读 token。面板登录调起的是官方工具自己的流程；经手的秘密只有 `claude setup-token` 打在终端上的长期 token（它只进 DSH 凭据库、只作为 `CLAUDE_CODE_OAUTH_TOKEN` 交给官方二进制），和用户贴回的回调地址（只原样交给官方进程在本机回环上的那个端口）；两样都不进日志、不进状态文件、不发给浏览器。DSH 自己的 DeepSeek 账号只经它的 `deepseekAccount` 服务读，不碰它的 token。
-   **例外是 Grok 与 ChatGPT**（用户批准，只对这两家）：由插件原生接入，自己做登录与刷新。Grok 按 Grok Build 的方式直连 xAI 的 `cli-chat-proxy`（见上文「Grok 原生接入」）；ChatGPT 用 Codex 客户端的 OAuth 常规登录、直连 ChatGPT 订阅后端，`originator` 与 User-Agent 写本插件自己的名字，`version` 头写 Codex CLI 正常发布过的版本号（主人定；见上文「ChatGPT 原生接入」）。它们的凭据包同样只进 DSH 凭据库，不进日志、不进状态文件、不进任何错误信息与 HTTP 响应；它们从不读 `~/.grok`、`~/.codex` 或其它应用的凭据文件。
+1. 只走官方 runtime 与官方登录。不自建 OAuth，不自己刷新 token，不拿 token 直连订阅后端或用量接口，不伪造客户端标识，不从厂商的配置文件里读 token。面板登录调起的是官方工具自己的流程；经手的秘密只有 `claude setup-token` 打在终端上的长期 token（它只进 DSH 凭据库、只作为 `CLAUDE_CODE_OAUTH_TOKEN` 交给官方二进制），不进日志、不进状态文件、不发给浏览器。DSH 自己的 DeepSeek 账号只经它的 `deepseekAccount` 服务读，不碰它的 token。
+   **例外是 Grok 与 ChatGPT**（用户批准，只对这两家）：由插件原生接入，自己做登录与刷新。Grok 按 Grok Build 的方式直连 xAI 的 `cli-chat-proxy`（见上文「Grok 原生接入」）；ChatGPT 用 Codex 客户端的 OAuth 常规登录、直连 ChatGPT 订阅后端，`originator` 与 User-Agent 写本插件自己的名字，`version` 头写 Codex CLI 正常发布过的版本号（主人定；见上文「ChatGPT 原生接入」）。它们的凭据包同样只进 DSH 凭据库，不进日志、不进状态文件、不进任何错误信息与 HTTP 响应；ChatGPT「OAuth 登录」贴回的回调地址（含授权码）只交给插件自己的驱动，同样用完即丢。它们从不读 `~/.grok`、`~/.codex` 或其它应用的凭据文件。
 2. 查不到就显示查不到。失败不拿旧值顶替；过期的「已用尽」读数不算证据；旧读数标出来源和年龄。
 3. 不重复投、不假装成功。换号只发生在本次请求尚未产出任何内容之前。
 4. 状态全部落盘，只有一个状态目录；不写宿主会话日志，不读其它插件的私有文件。
@@ -242,7 +244,7 @@ Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度
 plugin.js              宿主入口（Cordis 函数插件）
 core/                  纯逻辑：ids、inventory、models、freshness、selection、errors
 providers/key/         四家 key 型
-providers/runtime/     runtime 型在本阶段的形态：agy 的官方输出解析、codex app-server 客户端、Claude Agent SDK 读取、Kimi CLI 的本地接口
+providers/runtime/     runtime 型在本阶段的形态：agy 的官方输出解析、Claude Agent SDK 读取、Kimi CLI 的本地接口、官方工具的登录驱动
 providers/deepseek-account/  DSH 自己登录的 DeepSeek 账号：金额换算（充值 + 赠金，精确相加）、交给 DSH 的 client 参数
 providers/grok/        Grok 原生接入：oauth（设备码登录、刷新）、tokens（每账号的令牌管理）、wire（请求、SSE、错误）、catalog（目录、额度、套餐）、adapter（DSH 适配器）、index（对外入口）
 providers/responses/   从 Grok 分叉出的 Responses 核心（眼下只给 ChatGPT 用）：errors、sse、translate（翻译、用量、回放）、input（消息 → input）、turn（一次请求从发出到收尾）、http（有界读体）
@@ -255,7 +257,7 @@ docs/panel-contract.md 宿主与面板之间的接口约定
 docs/reference/        原型规格、用户意图、登录流程实测、DSH 模型接缝、Grok 的线上契约与四方对照、ChatGPT 的线上契约
 tools/panel-harness/   面板的渲染验证（jsdom，自带依赖）
 poc/FINDINGS.md        官方 runtime 的实测记录
-poc/codex-probe.mjs    Codex app-server 的只读探针
+poc/codex-probe.mjs    Codex app-server 的只读探针（历史记录：插件已不经 app-server）
 poc/claude-probe.mjs   Claude Agent SDK 的探针（info / usage 不消耗额度；turn / steer / session 各发一两条极短的消息）
 poc/agy-acp-probe.mjs  agy acp 的探针（handshake 不消耗额度；prompt / steer 会发消息）
 poc/grok-live.mjs      Grok 原生接入的真账号实测（面板里登录之后运行；发几个最小的请求，打码保存到 poc/out/）

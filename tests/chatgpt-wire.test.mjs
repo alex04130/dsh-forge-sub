@@ -496,6 +496,38 @@ test('请求：回放规则——换了账号或模型只丢推理、条目 id �
   assert.deepEqual(build({ messages: [user('q'), plain] }).json.input[1], { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'one' }, { type: 'output_text', text: 'two' }] })
 })
 
+test('推理只有密文、没有摘要（/compact 实测那种：用量里有推理 token，回答里没有可见的推理）：内容只有一个文字块，带密文的推理条目照样进 replayState，下一步原样回放；有没有 purpose 都一样', async () => {
+  // 照 Codex 的 HTTP SSE：推理条目在 output_item.done 里定稿（summary 是空的、带密文），response.completed 的 output 是空的。
+  const turn = await translate([encoder.encode([
+    'data: {"type":"response.created","response":{"id":"resp_c","status":"in_progress","output":[]}}',
+    'data: {"type":"response.output_item.added","output_index":0,"item":{"type":"reasoning","id":"rs_c","summary":[]}}',
+    'data: {"type":"response.output_item.done","output_index":0,"item":{"type":"reasoning","id":"rs_c","summary":[],"encrypted_content":"gAAAAABcompact"}}',
+    'data: {"type":"response.output_item.added","output_index":1,"item":{"type":"message","id":"msg_c","role":"assistant","content":[]}}',
+    'data: {"type":"response.output_text.delta","item_id":"msg_c","output_index":1,"content_index":0,"delta":"Summary of the session."}',
+    'data: {"type":"response.output_item.done","output_index":1,"item":{"type":"message","id":"msg_c","role":"assistant","phase":"final_answer","content":[{"type":"output_text","text":"Summary of the session."}]}}',
+    'data: {"type":"response.completed","response":{"id":"resp_c","status":"completed","output":[],"usage":{"input_tokens":8724,"output_tokens":244,"output_tokens_details":{"reasoning_tokens":46},"total_tokens":8968}}}',
+  ].join('\n\n') + '\n\n')])
+  assert.equal(turn.error, undefined)
+  checkChunks(turn.chunks)
+  const assistant = assistantFrom(turn.chunks)
+  // DSH 看到的内容：一个文字块，没有推理块（没有可见的推理文字可给）。DSH 的 compaction/summary 只存这些块，不存 replayState。
+  assert.deepEqual(assistant.content, [{ type: 'text', text: 'Summary of the session.' }])
+  assert.equal(turn.chunks.find((chunk) => chunk.type === 'usage').usage.reasoningTokens, 46)
+  // 密文推理没有丢：在 finish 的 replayState 里，排在消息前面。
+  assert.deepEqual(assistant.source.replayState.response.items, [
+    { type: 'reasoning', id: 'rs_c', summary: [], encrypted_content: 'gAAAAABcompact' },
+    { type: 'message', id: 'msg_c', phase: 'final_answer', n: 'Summary of the session.'.length },
+  ])
+  // 普通的下一步（不带 purpose）与标题请求（带 purpose）回放的是同一份：推理带着密文与条目 id 原样回去。
+  for (const purpose of [undefined, 'session-title', 'compaction']) {
+    const next = build({ messages: [user('q'), assistant, user('more')], ...(purpose === undefined ? {} : { purpose }) }).json.input
+    assert.deepEqual(next.slice(1, 3), [
+      { type: 'reasoning', id: 'rs_c', summary: [], encrypted_content: 'gAAAAABcompact' },
+      { type: 'message', id: 'msg_c', role: 'assistant', content: [{ type: 'output_text', text: 'Summary of the session.' }], phase: 'final_answer' },
+    ], String(purpose))
+  }
+})
+
 test('请求：system 的位置——开头连续的 system 与一次性 system 合成第一条 developer；中途的增量原位；空的跳过；空的用户消息整条不发', () => {
   const request = build({
     system: '  one-shot system  ',

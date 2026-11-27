@@ -27,7 +27,7 @@ const KIND_LABELS = { oauth: ['OAuth 登录', 'OAuth sign-in'], device: ['设备
 const EXPERIMENTAL_MARK = /（实验性）$| \(experimental\)$/
 /** DSH 自己登录的 DeepSeek 账号的固定名字（不用宿主的 label）。 */
 const DSH_NAMES = ['DeepSeek 账号', 'DeepSeek account']
-/** 有池的一家里不在任何池里的账号（只读的旧账号）那枚徽章，两种语言。 */
+/** 以前「只读的旧账号」那枚徽章（经官方 codex 登录的 ChatGPT 账号，2026-11-27 退役）：哪张卡上都不该再有。 */
 const READ_ONLY = ['只读', 'Read-only']
 /** 池的小标题上的两种徽章：实验性、不自动换号。 */
 const POOL_EXPERIMENTAL = ['实验性', 'Experimental']
@@ -41,7 +41,7 @@ const LOGIN_ENDED = ['authorized', 'failed', 'cancelled', 'expired']
 /** 原型样式里不带前缀的修饰类（只在 .fsub-root 下的选择器里出现）。 */
 const MODIFIER_CLASSES = new Set(['label', 'pct', 'neutral', 'ghost', 'danger', 'warn', 'off', 'active', 'muted', 'ok', 'unknown', 'polish-detail', 'is-busy', 'cur', 'amt', 'bounce', 'is-grabbed', 'is-expanded', 'is-animating'])
 const LOGIN_KINDS = ['oauth', 'device', 'token', 'api-key']
-const KIND_BY_ID = { oauth: 'oauth', browser: 'oauth', device: 'device', token: 'token', 'api-key': 'api-key' }
+const KIND_BY_ID = { oauth: 'oauth', device: 'device', token: 'token', 'api-key': 'api-key' }
 /** 一种登录方式的种类（同宿主 core/ids.js 的 loginKindOf：写了 kind 就用它，否则按 id 认，认不出是 null）。 */
 const kindOfMethod = (method) => (LOGIN_KINDS.includes(method?.kind) ? method.kind : Object.prototype.hasOwnProperty.call(KIND_BY_ID, method?.id) ? KIND_BY_ID[method.id] : null)
 /** 金额带币种符号（气泡、充值 / 赠金）：负号在符号前面。 */
@@ -489,26 +489,23 @@ const namesOf = (account) => (account.origin === 'dsh' ? DSH_NAMES : [account.la
 /** 这家的账号池；没有池的供应商是空表。 */
 const poolsOfEntry = (entry) => (Array.isArray(entry?.pools) ? entry.pools.filter((pool) => pool && typeof pool.id === 'string' && pool.id !== '') : [])
 const hasPool = (account) => typeof account.pool === 'string' && account.pool !== ''
-/** 只读的账号：这家有池，它却不在任何池里（chatgpt 经官方 codex app-server 登录的旧账号：只读额度，不跑模型）。 */
-const readOnlyAccount = (entry, account) => poolsOfEntry(entry).length > 0 && !hasPool(account)
-/** 这个号该不该带「当前」：在池里的看它那个池的 current（置顶且启用的恰好那一个），别的看 pinned；只读的号从不算当前。 */
+/** 这个号该不该带「当前」：在池里的看它那个池的 current（置顶且启用的恰好那一个），别的看 pinned。 */
 function currentExpected(entry, account) {
-  if (readOnlyAccount(entry, account)) return false
   const pool = hasPool(account) ? poolsOfEntry(entry).find((candidate) => candidate.id === account.pool) : undefined
   if (pool !== undefined && (pool.current === null || typeof pool.current === 'string')) return pool.current === account.accountId
   return account.pinned === true
 }
 /**
- * 详情页上这家的账号怎么排：两个以上的池里有账号、或有账号的池里有不自动换号的，按池分组——不在这些池里的在最前、不带小标题，
- * 其余每个池一个小标题、按盘点里池的先后；否则照盘点的顺序、没有小标题。
+ * 详情页上这家的账号怎么排：两个以上的池里有账号、或有账号的池里有不自动换号的，按池分组——每个池一个小标题、按盘点里池的先后；
+ * 否则照盘点的顺序、没有小标题。有账号不在任何列出的池里（宿主不该这样给）：不分组、照盘点的顺序全画出来，一个也不藏。
  * @returns {{ order: any[], heads: any[] }}
  */
 function poolLayout(entry) {
   const accounts = accountsOf(entry)
   const pools = poolsOfEntry(entry).filter((pool) => accounts.some((account) => account.pool === pool.id))
   if (pools.length < 2 && !pools.some((pool) => pool.rotation === 'none')) return { order: accounts, heads: [] }
-  const loose = accounts.filter((account) => !pools.some((pool) => pool.id === account.pool))
-  return { order: [...loose, ...pools.flatMap((pool) => accounts.filter((account) => account.pool === pool.id))], heads: pools }
+  if (accounts.some((account) => !poolsOfEntry(entry).some((pool) => pool.id === account.pool))) return { order: accounts, heads: [] }
+  return { order: pools.flatMap((pool) => accounts.filter((account) => account.pool === pool.id)), heads: pools }
 }
 
 /** 主页上一家该有的提醒：读数是旧的（一条，警示色，只写多久之前）；每个要重新登录 / key 被拒的启用账号各一条（红字）。 */
@@ -748,10 +745,10 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
         if (entry.aggregate.windows.length === 0 && entry.aggregate.balances.length === 0 && total.querySelector('.fsub-headline') === null) problems.push('详情页 ' + entry.id + '：总额度里什么都没有（应写未接入 / 已停用 / 查不到 / 待刷新）')
       }
       // 账号池：两个以上的池里有账号时每个池一个小标题（池名；实验性的、不自动换号的各一枚安静的徽章），账号卡排在自己那个池的
-      // 小标题下面，不在这些池里的排在所有小标题之前；只有一个池里有账号时一个小标题都没有（页面和没有池时一样）。
+      // 小标题下面；只有一个池里有账号时一个小标题都没有（页面和没有池时一样）。有账号不在列出的池里时不分组（见 poolLayout）。
       const layout = poolLayout(entry)
       const heads = part.filter((node) => node.classList.contains('fsub-pool-head'))
-      if (heads.length !== layout.heads.length) problems.push('详情页 ' + entry.id + '：池的小标题画了 ' + heads.length + ' 个，应为 ' + layout.heads.length + ' 个（两个以上的池里有账号、或有账号的池里有不自动换号的，才分组）')
+      if (heads.length !== layout.heads.length) problems.push('详情页 ' + entry.id + '：池的小标题画了 ' + heads.length + ' 个，应为 ' + layout.heads.length + ' 个（两个以上的池里有账号、或有账号的池里有不自动换号的，才分组；有账号不在列出的池里就不分组）')
       else heads.forEach((head, at) => {
         const pool = layout.heads[at]
         const name = head.querySelector('.fsub-pool-name')?.textContent ?? null
@@ -767,16 +764,14 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
         const account = node.hasAttribute('data-account') ? accountsOf(entry).find((candidate) => candidate.accountId === node.getAttribute('data-account')) : undefined
         if (account === undefined) continue
         const want = layout.heads.some((pool) => pool.id === account.pool) ? account.pool : null
-        if (under !== want) problems.push('详情页 ' + entry.id + '：账号 ' + account.accountId + ' 应' + (want === null ? '在所有池的小标题之前' : '在池「' + want + '」的小标题下面') + '，实际' + (under === null ? '不在任何小标题下' : '在池「' + under + '」下面'))
+        if (under !== want) problems.push('详情页 ' + entry.id + '：账号 ' + account.accountId + ' 应' + (want === null ? '不在任何池的小标题下' : '在池「' + want + '」的小标题下面') + '，实际' + (under === null ? '不在任何小标题下' : '在池「' + under + '」下面'))
       }
       for (const account of accountsOf(entry)) {
         const card = page.querySelector('[data-account="' + account.accountId + '"]')
         if (card === null) { problems.push('详情页 ' + entry.id + '：没有画账号 ' + account.accountId); continue }
         const where = '账号 ' + account.accountId
         const buttons = [...card.querySelectorAll('.sbh-acc-actions button')].map((button) => button.getAttribute('data-action'))
-        // 只读的旧账号：宿主给了「设为当前」「取消当前」也不画（它不跑模型）。
-        const allowed = KNOWN_ACTIONS.filter((action) => account.actions.includes(action) && !(action === 'clear-cooldown' && cooldownOver(account))
-          && !(readOnlyAccount(entry, account) && (action === 'pin' || action === 'unpin')))
+        const allowed = KNOWN_ACTIONS.filter((action) => account.actions.includes(action) && !(action === 'clear-cooldown' && cooldownOver(account)))
         if (JSON.stringify(buttons) !== JSON.stringify(allowed)) problems.push(where + '：动作画的是 [' + buttons.join(',') + ']，应为 [' + allowed.join(',') + ']（盘点列的是 [' + account.actions.join(',') + ']）')
         const editing = card.querySelector('.fsub-rename') !== null
         const extra = [...card.querySelectorAll('button')].filter((button) => !button.hasAttribute('data-action') && !(editing && button.closest('.fsub-rename')))
@@ -806,12 +801,9 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
         // 「当前」按池算（契约 §2）：恰好一枚绿色徽章，只在这个号是它那个池的当前（没有池的看 pinned）时有。
         const current = currentExpected(entry, account) ? 1 : 0
         if (card.querySelectorAll('.sbh-badge.active').length !== current) problems.push(where + '：「当前」徽章有 ' + card.querySelectorAll('.sbh-badge.active').length + ' 枚，应为 ' + current + ' 枚（按池算：池的 current，没有池看 pinned）')
-        // 只读：有池的一家里不在任何池里的账号，一枚安静的徽章（不跑模型）。
+        // 「只读的旧账号」已经退役：哪张卡上都没有「只读」徽章。
         const readOnly = [...card.querySelectorAll('.sbh-badge')].filter((badge) => READ_ONLY.includes(badge.textContent))
-        if (readOnly.length !== (readOnlyAccount(entry, account) ? 1 : 0)) problems.push(where + '：「只读」徽章有 ' + readOnly.length + ' 枚，应为 ' + (readOnlyAccount(entry, account) ? 1 : 0) + ' 枚（有池的一家里不在任何池里的账号才有）')
-        if (readOnly.some((badge) => badge.className !== 'sbh-badge')) problems.push(where + '：「只读」应是安静的徽章（不带色调），实际 ' + readOnly.map((badge) => badge.className).join(','))
-        // 只读的号不跑模型：没有「设为当前」「取消当前」，也从不带「当前」（上面按 currentExpected 已查）。
-        if (readOnlyAccount(entry, account) && card.querySelector('[data-action="pin"], [data-action="unpin"]') !== null) problems.push(where + '：只读的账号画了「设为当前」或「取消当前」')
+        if (readOnly.length > 0) problems.push(where + '：还画着「只读」徽章（只读的旧账号已经退役）')
         // 余额：每个币种一组，总数两位小数；宿主给了充值 / 赠金就在右边写出来（照原型的 DeepSeek 余额卡），没给的那一部分不写。
         const money = [...card.querySelectorAll('.p-money > div')]
         const balances = moneyOrder(Object.entries(account.balances && typeof account.balances === 'object' ? account.balances : {}).filter(([, entry]) => isNum(entry?.total)), ([, entry]) => entry.total)

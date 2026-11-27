@@ -8,7 +8,7 @@
 // 每次调用都由服务层交来一个绑定到这个账号那一条的 accessor { read, write }。
 //
 // 账号分池（core/ids 的 POOLS）：这里登录的账号都进常规登录的池 codex；SIWC 的池以后再接（实验性，仓库公开之后）。
-// 经官方 codex app-server 登录的旧账号不属于任何池，由 providers/runtime 的 chatgpt 条目照旧只读额度，不跑模型。
+// ChatGPT 的账号只有这里登录的这一种（经官方 codex 登录的旧账号与读它们的那条路 2026-11-27 退役）。
 //
 // createChatgptProvider 给出几样共用同一个令牌管理与目录缓存的东西：
 //   runtime        服务层用的供应商条目里原生的那一半（storage: 'secret'：登录、额度、目录、身份、注销）
@@ -32,7 +32,11 @@ export { CODEX_DIST_TAGS_URL, compareVersions, createCodexVersionSource, fixedCo
 export { CHATGPT_PROVIDER, CODEX_POOL, CODEX_ROUTE, CODEX_ROUTE_NAME, RETRY_POLICY } from './adapter.js'
 export { FALLBACK_MODELS, fallbackRows, parseModelRow } from './catalog.js'
 
-/** 登录方式（面板一种一个按钮，按这个顺序）：浏览器授权 + 贴回地址排前（devbox 上为主），设备码排后。 */
+/**
+ * 登录方式（面板一种一个按钮，按这个顺序）：浏览器授权 + 贴回地址排前（devbox 上为主），设备码排后。
+ * hint 是等待时的一句说明（面板眼下不画）。设备码的不写「输码后没反应就去设置里打开设备码登录」：没开的账号，
+ * OpenAI 的验证页自己会拦下并说明（主人 2026-11-27 定）。
+ */
 export const LOGIN_METHODS = Object.freeze([
   Object.freeze({
     id: 'codex-browser', label: 'OAuth 登录', kind: /** @type {const} */ ('oauth'), pool: CODEX_POOL,
@@ -40,7 +44,7 @@ export const LOGIN_METHODS = Object.freeze([
   }),
   Object.freeze({
     id: 'codex-device', label: '设备码登录', kind: /** @type {const} */ ('device'), pool: CODEX_POOL,
-    hint: '打开链接、输入设备码并同意。输码后一直没有反应的话，到 ChatGPT 设置 → 安全里打开「设备码登录」，或改用「OAuth 登录」。',
+    hint: '打开链接、输入设备码并同意。',
   }),
 ])
 
@@ -149,7 +153,7 @@ export function createChatgptProvider(options = {}) {
   const loginOptions = () => ({ fetch, ...identityOptions, ...(options.now === undefined ? {} : { now: options.now }), ...(options.loginOptions ?? {}) })
 
   /**
-   * 服务层用的条目里原生的那一半（providers/runtime 把它与经官方 app-server 的旧账号那一半拼成 chatgpt 条目）。
+   * 服务层用的 chatgpt 条目（providers/runtime 原样放进它的供应商表）。
    * @type {import('../runtime/index.js').RuntimeProviderM1}
    */
   const runtime = {

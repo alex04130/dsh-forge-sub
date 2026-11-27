@@ -856,7 +856,8 @@ export async function startCodexDeviceLogin(options) {
 
   const deadline = monotonic() + deadlineMs
   /** @type {DeviceLoginOutcome} */
-  const expired = { ok: false, outcome: 'expired', message: '设备码已过期：' + Math.round(deadlineMs / 60_000) + ' 分钟内没有完成授权。若在验证页输码后一直没有反应，多半是这个 ChatGPT 账号或工作区没有开设备码登录：到 ChatGPT 设置 → 安全里打开，或改用「OAuth 登录」' }
+  // 只说发生了什么。不猜原因、不教人去开设备码登录：没开的账号，OpenAI 的验证页自己会拦下并说明（主人 2026-11-27 定）。
+  const expired = { ok: false, outcome: 'expired', message: '设备码已过期：' + Math.round(deadlineMs / 60_000) + ' 分钟内没有完成授权' }
   let interval = device.intervalMs
   let transient = 0
   /** @type {{ code: string, verifier: string } | null} */

@@ -9,6 +9,9 @@
 //   4. 拉取失败进入失败冷却，冷却期内 touch 不再触发；显式刷新（ensureFresh / forceFresh）不看冷却。
 //      例外：失败的原因不在这个账号本身（错误带 retryNow: true，比如读到一半账号换了登录），不进冷却；
 //      账号换了人（forget）时，旧的失败冷却也一并忘掉。
+//   5. ChatGPT 的读数是直接打到 chatgpt.com 的请求（wham/usage）：不论用量多高，后台最多每 5 分钟读一次，
+//      失败之后服务端说的 retry-after 再短也不提前。显式刷新照旧立刻读。
+//      推理响应头里的 x-codex-* 也是读数：服务层把「最近一次被响应头确认的时刻」当成读数时间交进来（见 host/service.js）。
 
 const SECOND = 1000
 const MINUTE = 60 * SECOND
@@ -17,15 +20,11 @@ const MINUTE = 60 * SECOND
 export const DEFAULT_VALIDITY_MS = 5 * MINUTE
 
 /**
- * ChatGPT（Codex）：用量越高查得越勤。从高到低，第一条满足的生效。
- * 档位沿用旧内核参考实现的节奏（99%→5s，90%→15s，75%→30s，其余 60s）。
+ * ChatGPT：后台读 wham/usage 的最短间隔，也是它的读数有效期。不论用量多高都一样。
+ * （以前按用量缩短到 30 / 15 / 5 秒，那是读数还是本机 codex 进程的一次本地调用时定的；现在每次都是打到 chatgpt.com 的请求。
+ * 正在用的账号每次推理的响应头都会确认读数，用不着靠轮询追新。）
  */
-export const CHATGPT_REFRESH_STEPS = Object.freeze([
-  Object.freeze({ atLeastPercent: 99, refreshMs: 5 * SECOND }),
-  Object.freeze({ atLeastPercent: 90, refreshMs: 15 * SECOND }),
-  Object.freeze({ atLeastPercent: 75, refreshMs: 30 * SECOND }),
-  Object.freeze({ atLeastPercent: 0, refreshMs: MINUTE }),
-])
+export const CHATGPT_POLL_MS = 5 * MINUTE
 
 /**
  * 超过这个年龄的读数不再当「打满」的证据（旧内核 2026-11-14 事故：27 小时前的 rejected 让所有会话同时报错）。
@@ -38,28 +37,23 @@ export const DEFAULT_MAX_RETRY_AFTER_MS = 30 * MINUTE
 
 const BUSY_CODE = 'QUOTA_REFRESH_BUSY'
 
-/** @param {ReadonlyArray<{usedPercent?: number | null}> | undefined | null} windows */
-function highestUsed(windows) {
-  const values = (windows ?? []).map((window) => Number(window?.usedPercent)).filter((value) => Number.isFinite(value))
-  return values.length === 0 ? Number.NaN : Math.max(...values)
-}
-
-/** @param {number} highestUsedPercent */
-export function chatgptRefreshMs(highestUsedPercent) {
-  const fallback = CHATGPT_REFRESH_STEPS[CHATGPT_REFRESH_STEPS.length - 1].refreshMs
-  if (!Number.isFinite(highestUsedPercent)) return fallback
-  for (const step of CHATGPT_REFRESH_STEPS) if (highestUsedPercent >= step.atLeastPercent) return step.refreshMs
-  return fallback
+/**
+ * 这份读数能当多久的实时数据（过了就标 stale，读盘点时后台去读一次）。永远返回正数。
+ * 眼下哪一家都不看用量：windows 留着给以后按读数定有效期的供应商。
+ * @param {string} provider 规范 provider id
+ * @param {ReadonlyArray<{usedPercent?: number | null}>} [_windows]
+ */
+export function validityFor(provider, _windows) {
+  if (provider === 'chatgpt') return CHATGPT_POLL_MS
+  return DEFAULT_VALIDITY_MS
 }
 
 /**
- * 这份读数能当多久的实时数据。永远返回正数。
- * @param {string} provider 规范 provider id
- * @param {ReadonlyArray<{usedPercent?: number | null}>} [windows]
+ * 后台拉取失败之后，至少隔多久才再去读（服务端给的 retry-after 再短也不提前）。只有 ChatGPT 有这个下限；别家是 0，照旧按 retry-after。
+ * @param {string} provider
  */
-export function validityFor(provider, windows) {
-  if (provider === 'chatgpt') return chatgptRefreshMs(highestUsed(windows))
-  return DEFAULT_VALIDITY_MS
+export function minRetryMs(provider) {
+  return provider === 'chatgpt' ? CHATGPT_POLL_MS : 0
 }
 
 /**
@@ -133,7 +127,7 @@ export function createQuotaFreshness(options) {
       } catch (/** @type {any} */ error) {
         if (error?.code !== BUSY_CODE && error?.retryNow !== true) {
           const retryAfter = Number(error?.retryAfterMs)
-          const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, maxRetryAfterMs) : validity
+          const wait = Math.max(minRetryMs(reading.provider), Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, maxRetryAfterMs) : validity)
           failed.set(key, {
             until: now() + wait,
             at: now(),

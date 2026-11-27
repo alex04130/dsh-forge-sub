@@ -1,8 +1,8 @@
 // 账号池与「不自动换号」：一个池的请求落不到别的池；SIWC 池只用设为当前的那一个号，用尽、冷却、要重新登录都只是失败。
-// 全是纯函数与内存里的选号引擎（时钟注入），外加一个临时目录里的旧状态文件。不发任何网络请求。
+// 全是纯函数与内存里的选号引擎（时钟注入），外加临时目录里的旧状态文件（经官方 codex 登录的 ChatGPT 旧账号退役那一步）。不发任何网络请求。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, stat, writeFile, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { POOLS, canonicalProviderId, poolIdsOf, poolInfo, poolOf, poolOfRoute, poolRotation } from '../core/ids.js'
@@ -10,13 +10,13 @@ import {
   AUTH_COOLDOWN_MS, DEFAULT_QUOTA_COOLDOWN_MS, EXCLUSION, NO_CURRENT_ACCOUNT, ROTATION,
   accountsOfPool, createSelector, currentOfPool, routeAccounts,
 } from '../core/selection.js'
-import { MAX_SWITCHES, openState, pinAccount, pinOnFirstLogin, upsertDiscovered } from '../store/state.js'
+import { MAX_SWITCHES, openState, pinAccount, pinOnFirstLogin, retireCodexHomeAccounts, upsertDiscovered } from '../store/state.js'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
 const T0 = 1_000_000_000
 
-/** 一条账号登记。pool 不写就是不属于任何池（旧记录、经官方 CLI 登录的）。 */
+/** 一条账号登记。pool 不写就是不属于任何池（没有池的供应商的账号）。 */
 const rec = (provider, accountId, { pool, pinned = false, enabled = true, slot } = {}) => ({
   provider,
   accountId,
@@ -33,13 +33,12 @@ const rec = (provider, accountId, { pool, pinned = false, enabled = true, slot }
   createdAt: 0,
 })
 
-/** chatgpt 的典型登记：SIWC 两个（s1 是当前）、常规两个（c1 置顶）、一个经官方 app-server 登录的旧账号。 */
+/** chatgpt 的典型登记：SIWC 两个（s1 是当前）、常规两个（c1 置顶）。chatgpt 的账号都在某个池里。 */
 const chatgptAccounts = () => [
   rec('chatgpt', 's1', { pool: 'siwc', pinned: true }),
   rec('chatgpt', 's2', { pool: 'siwc' }),
   rec('chatgpt', 'c1', { pool: 'codex', pinned: true }),
   rec('chatgpt', 'c2', { pool: 'codex' }),
-  rec('chatgpt', 'app', { slot: 'default' }),
 ]
 
 /** 照服务层的做法把登记拼成候选：带上池；窗口与 blocked 按场景给。 */
@@ -135,7 +134,7 @@ const BEGIN_TABLE = [
   { name: '常规：置顶号健康', accounts: chatgptAccounts, request: CODEX, expect: { accountId: 'c1', rotation: 'auto', pool: 'codex' } },
   { name: '常规：置顶号冷却中 → 池里下一个（照旧），不进 SIWC', accounts: chatgptAccounts, request: CODEX, cooldowns: [cooling('c1', 'QUOTA_EXCEEDED', T0 + 5 * MIN)], expect: { accountId: 'c2' } },
   {
-    name: '常规：池里的号都在冷却 → POOL_EXHAUSTED，不落到健康的 SIWC 号或旧账号',
+    name: '常规：池里的号都在冷却 → POOL_EXHAUSTED，不落到健康的 SIWC 号',
     accounts: chatgptAccounts,
     request: CODEX,
     cooldowns: [cooling('c1', 'QUOTA_EXCEEDED', T0 + 5 * MIN), cooling('c2', 'RATE_LIMIT', T0 + 2 * MIN)],
@@ -151,8 +150,7 @@ const BEGIN_TABLE = [
   { name: '常规：池里一个号都没有 → POOL_EXHAUSTED（不借 SIWC 的号）', accounts: () => without(chatgptAccounts(), 'c1', 'c2'), request: CODEX, expect: { code: 'POOL_EXHAUSTED', excluded: [] } },
   { name: '常规：也可以显式按 none 选（只用置顶的）', accounts: () => edit(chatgptAccounts(), { c1: { pinned: false } }), request: { pool: 'codex', rotation: 'none' }, expect: { code: 'POOL_EXHAUSTED', reason: NO_CURRENT_ACCOUNT } },
   { name: '不带池（对外的 acquire）：碰不到 SIWC 号，置顶的常规号优先', accounts: chatgptAccounts, request: NO_POOL, expect: { accountId: 'c1', rotation: 'auto', pool: null } },
-  { name: '不带池：只有 SIWC 号和旧账号 → 旧账号', accounts: () => without(chatgptAccounts(), 'c1', 'c2'), request: NO_POOL, expect: { accountId: 'app' } },
-  { name: '不带池：只有 SIWC 号 → POOL_EXHAUSTED', accounts: () => without(chatgptAccounts(), 'c1', 'c2', 'app'), request: NO_POOL, expect: { code: 'POOL_EXHAUSTED', excluded: [] } },
+  { name: '不带池：只有 SIWC 号 → POOL_EXHAUSTED', accounts: () => without(chatgptAccounts(), 'c1', 'c2'), request: NO_POOL, expect: { code: 'POOL_EXHAUSTED', excluded: [] } },
 ]
 
 for (const row of BEGIN_TABLE) {
@@ -239,7 +237,7 @@ test('失败场景：常规池照旧跟着 autoSwitch —— 开着在池里换�
   const switched = on.onFailureBeforeOutput(first.bindingId, { code: 'ACCOUNT_QUOTA' })
   assert.deepEqual([switched.action, switched.accountId], ['switch', 'c2'])
   const exhausted = on.onFailureBeforeOutput(first.bindingId, { code: 'SERVER' })
-  assert.equal(exhausted.action, 'throw', '池里换完了就抛，不换进 SIWC 或旧账号')
+  assert.equal(exhausted.action, 'throw', '池里换完了就抛，不换进 SIWC')
   assert.equal(on.cooldowns().length, 2)
 
   const off = createSelector({ now: () => T0, autoSwitch: (provider) => provider !== 'chatgpt' })
@@ -248,12 +246,12 @@ test('失败场景：常规池照旧跟着 autoSwitch —— 开着在池里换�
   assert.deepEqual([suppressed.action, suppressed.suppressed, suppressed.cooldown.reason], ['throw', true, 'SERVER'])
 })
 
-test('失败场景：对外的 reportFailure 碰不到 SIWC 池的冷却；常规池与不分池的照旧记', () => {
+test('失败场景：对外的 reportFailure 碰不到 SIWC 池的冷却；常规池与没有池的供应商照旧记', () => {
   const selector = createSelector({ now: () => T0 })
   assert.equal(selector.reportFailure({ provider: 'chatgpt', accountId: 's1', model: 'm', pool: 'siwc' }, { code: 'ACCOUNT_QUOTA' }), null)
   assert.equal(selector.reportFailure({ provider: 'chatgpt', accountId: 'c1', model: 'm', pool: 'codex' }, { code: 'ACCOUNT_QUOTA' }).reason, 'QUOTA_EXCEEDED')
-  assert.equal(selector.reportFailure({ provider: 'chatgpt', accountId: 'app', model: 'm' }, { code: 'AUTH' }).reason, 'AUTH')
-  assert.deepEqual(selector.cooldowns().map((entry) => entry.accountId), ['c1', 'app'])
+  assert.equal(selector.reportFailure({ provider: 'grok', accountId: 'g1', model: 'm' }, { code: 'AUTH' }).reason, 'AUTH')
+  assert.deepEqual(selector.cooldowns().map((entry) => entry.accountId), ['c1', 'g1'])
 })
 
 // ── 场景表三：当前号随时间变化 ────────────────────────────────────────────
@@ -307,7 +305,6 @@ test('置顶按 (provider, pool)：一个池的「设为当前」不取消别的
     removed: [],
     accounts: [
       ...chatgptAccounts(),
-      rec('chatgpt', 'app2', { slot: '/tmp/forge-accounts/chatgpt/x' }),
       rec('grok', 'g1', { pool: undefined, pinned: true }),
       rec('grok', 'g2'),
     ],
@@ -316,8 +313,6 @@ test('置顶按 (provider, pool)：一个池的「设为当前」不取消别的
   assert.deepEqual(pinned(file), ['chatgpt/s1', 'chatgpt/c1', 'grok/g1'])
   assert.deepEqual(pinned(pinAccount(file, { provider: 'chatgpt', accountId: 's2' })), ['chatgpt/s2', 'chatgpt/c1', 'grok/g1'])
   assert.deepEqual(pinned(pinAccount(file, { provider: 'chatgpt', accountId: 'c2' })), ['chatgpt/s1', 'chatgpt/c2', 'grok/g1'])
-  assert.deepEqual(pinned(pinAccount(file, { provider: 'chatgpt', accountId: 'app2' })), ['chatgpt/s1', 'chatgpt/c1', 'chatgpt/app2', 'grok/g1'])
-  assert.deepEqual(pinned(pinAccount(pinAccount(file, { provider: 'chatgpt', accountId: 'app' }), { provider: 'chatgpt', accountId: 'app2' })), ['chatgpt/s1', 'chatgpt/c1', 'chatgpt/app2', 'grok/g1'], '旧账号自成一组')
   assert.deepEqual(pinned(pinAccount(file, { provider: 'grok', accountId: 'g2' })), ['chatgpt/s1', 'chatgpt/c1', 'grok/g2'])
   // 已经是这个池唯一的置顶、或账号不在：同一个引用，不写盘、不记录。
   assert.equal(pinAccount(file, { provider: 'chatgpt', accountId: 's1' }, { by: 'panel', at: 1 }), file)
@@ -348,7 +343,7 @@ test('切号记录：谁、何时、哪个池、从谁到谁；只留最近 MAX_
 
 test('新登录的自动置顶：只在池里没有别的启用账号时；只管属于池的账号', () => {
   const at = 42
-  const siwcOnly = (...extra) => ({ version: 1, removed: [], accounts: [rec('chatgpt', 'c1', { pool: 'codex', pinned: true }), rec('chatgpt', 'app', { slot: 'default' }), ...extra] })
+  const siwcOnly = (...extra) => ({ version: 1, removed: [], accounts: [rec('chatgpt', 'c1', { pool: 'codex', pinned: true }), ...extra] })
   const pinnedIds = (file) => file.accounts.filter((account) => account.pinned).map((account) => account.accountId)
   const ROWS = [
     { name: '池里空着 → 设为当前', file: siwcOnly(rec('chatgpt', 'n', { pool: 'siwc' })), target: 'n', pinned: ['c1', 'n'] },
@@ -357,7 +352,6 @@ test('新登录的自动置顶：只在池里没有别的启用账号时；只�
     { name: '池里只有停用的号 → 设为当前', file: siwcOnly(rec('chatgpt', 's2', { pool: 'siwc', enabled: false }), rec('chatgpt', 'n', { pool: 'siwc' })), target: 'n', pinned: ['c1', 'n'] },
     { name: '常规池空着 → 也设为当前（不影响 SIWC）', file: { version: 1, removed: [], accounts: [rec('chatgpt', 's1', { pool: 'siwc', pinned: true }), rec('chatgpt', 'n', { pool: 'codex' })] }, target: 'n', pinned: ['s1', 'n'] },
     { name: '没有池的供应商（grok）→ 照旧不自动置顶', file: { version: 1, removed: [], accounts: [rec('grok', 'n')] }, target: 'n', same: true },
-    { name: '经官方 CLI 登录的旧 chatgpt 账号 → 不自动置顶', file: { version: 1, removed: [], accounts: [rec('chatgpt', 'n', { slot: '/x' })] }, target: 'n', same: true },
     { name: '账号不在登记表里 → 不动', file: siwcOnly(), target: 'n', same: true },
   ]
   for (const row of ROWS) {
@@ -377,12 +371,11 @@ test('currentOfPool / routeAccounts：SIWC 路由只碰当前号；常规路由�
   const ids = (list) => list.map((account) => account.accountId)
   assert.equal(currentOfPool(accounts, 'chatgpt', 'siwc').accountId, 's1')
   assert.equal(currentOfPool(accounts, 'chatgpt', 'codex').accountId, 'c1')
-  assert.equal(currentOfPool(accounts, 'chatgpt', null), null, '旧账号没有置顶')
   assert.equal(currentOfPool(accounts, 'grok', null).accountId, 'g1')
   assert.equal(currentOfPool(edit(accounts, { s1: { pinned: false } }), 'chatgpt', 'siwc'), null)
   assert.equal(currentOfPool(edit(accounts, { s1: { enabled: false } }), 'chatgpt', 'siwc'), null)
   assert.deepEqual(ids(accountsOfPool(accounts, 'chatgpt', 'siwc')), ['s1', 's2'])
-  assert.deepEqual(ids(accountsOfPool(accounts, 'chatgpt', null)), ['app'])
+  assert.deepEqual(ids(accountsOfPool(accounts, 'chatgpt', null)), [], 'chatgpt 的账号都在某个池里')
   assert.deepEqual(ids(routeAccounts(accounts, 'chatgpt', 'siwc')), ['s1'])
   assert.deepEqual(ids(routeAccounts(edit(accounts, { s1: { pinned: false } }), 'chatgpt', 'siwc')), [], '没有当前号就一个都不碰')
   assert.deepEqual(ids(routeAccounts(edit(accounts, { c1: { pinned: false }, c2: { pinned: true } }), 'chatgpt', 'codex')), ['c2', 'c1'])
@@ -434,14 +427,14 @@ test('池的名字：chatgpt 两个池各一条路由；路由名归到 chatgpt�
   assert.equal(poolRotation('chatgpt', null), ROTATION.auto)
   assert.equal(poolRotation('grok', 'siwc'), ROTATION.auto)
   assert.equal(poolOf(rec('chatgpt', 'x', { pool: 'siwc' })), 'siwc')
-  assert.equal(poolOf(rec('chatgpt', 'x', { pool: 'app-server' })), null, '契约草稿里的 app-server 写法也是「不属于任何池」')
+  assert.equal(poolOf(rec('chatgpt', 'x', { pool: 'nonexistent' })), null, '不认识的池名是「不属于任何池」')
   assert.equal(poolOf(rec('grok', 'x', { pool: 'siwc' })), null, '别家没有这个池')
   assert.equal(poolOf({ provider: 'chatgpt', source: { kind: 'credential-ref', ref: 'K', pool: 'siwc' } }), null, 'API key 账号不进池')
   assert.equal(poolOf({ provider: 'chatgpt', source: null }), null)
   assert.equal(poolOf(undefined), null)
 })
 
-// ── 旧的账号与旧的状态文件 ───────────────────────────────────────────────
+// ── 没有池的供应商与旧的状态文件 ─────────────────────────────────────────
 
 test('现有供应商不变：候选不写池和写 pool:null 完全一样，缺省 auto、照旧换号与粘住会话', () => {
   const trace = (withPool) => {
@@ -463,14 +456,143 @@ test('现有供应商不变：候选不写池和写 pool:null 完全一样，缺
   assert.equal(trace(false)[4].accountId, 'g2')
 })
 
-test('旧状态文件原样读入：没有池字段的 chatgpt 旧账号不属于任何池、不会变成要重新登录；不触发任何写盘', async () => {
+/**
+ * 一份「以前的」状态目录：两个经官方 codex 登录的 ChatGPT 旧账号（缺省 ~/.codex 的那个置顶着；面板加的那个带自己的 CODEX_HOME 目录），
+ * 一个原生常规登录的 chatgpt 账号，一个 Grok、一个 Kimi；读数、冷却、会话游标、allowlist、切号记录里都有旧账号的名字，
+ * 移除记录里有以前移除缺省登录留下的 chatgpt 墓碑。账号目录在临时的 accounts/ 下；另放一个 accounts/ 之外、看着像 CODEX_HOME 的目录。
+ */
+async function legacyStateDir() {
+  const dir = await mkdtemp(join(tmpdir(), 'forge-retire-'))
+  const accountsDir = join(dir, 'accounts')
+  const managed = join(accountsDir, 'chatgpt', 'abcd1234')
+  const outside = join(dir, 'elsewhere', 'chatgpt-home')
+  for (const path of [managed, outside, join(accountsDir, 'claude', 'eeee0000')]) {
+    await mkdir(path, { recursive: true })
+    await writeFile(join(path, 'config.toml'), 'model = "x"\n')
+  }
+  const files = {
+    accounts: {
+      version: 1,
+      accounts: [
+        { provider: 'chatgpt', accountId: 'aaaaaaaaaaaa', identity: 'slot:default', label: 'ChatGPT', enabled: true, pinned: true, multiplier: 1, email: 'o***@example.invalid', plan: 'plus', source: { kind: 'runtime-slot', slot: 'default' }, createdAt: 1 },
+        { provider: 'chatgpt', accountId: 'bbbbbbbbbbbb', identity: 'slot:' + managed, label: 'ChatGPT 2', enabled: true, pinned: false, multiplier: 1, source: { kind: 'runtime-slot', slot: managed, auth: 'device', managed: true }, createdAt: 2 },
+        { provider: 'chatgpt', accountId: 'ffffffffffff', identity: 'slot:' + outside, label: 'ChatGPT 3', enabled: false, pinned: false, multiplier: 1, source: { kind: 'runtime-slot', slot: outside, auth: 'browser', managed: true }, createdAt: 3 },
+        { provider: 'chatgpt', accountId: '111111111111', identity: 'slot:9f3c', label: 'ChatGPT 4', enabled: true, pinned: true, multiplier: 1, source: { kind: 'runtime-slot', slot: '9f3c', auth: 'codex-device', managed: true, tokenRef: 'FORGE_SUBSCRIPTION_CHATGPT_9F3C', pool: 'codex' }, createdAt: 4 },
+        { provider: 'grok', accountId: 'cccccccccccc', identity: 'slot:abc', label: 'Grok', enabled: true, pinned: false, multiplier: 1, source: { kind: 'runtime-slot', slot: 'abc', auth: 'device', managed: true, tokenRef: 'FORGE_SUBSCRIPTION_GROK_ABC' }, createdAt: 5 },
+        { provider: 'kimi', accountId: 'dddddddddddd', identity: 'ref:KIMI_API_KEY', label: 'KIMI_API_KEY', enabled: true, pinned: false, multiplier: 1, source: { kind: 'credential-ref', ref: 'KIMI_API_KEY' }, createdAt: 6 },
+      ],
+      removed: ['opencode:eeeeeeeeeeee', 'chatgpt:e7ef0c3ee6f8'],
+      switches: [
+        { at: 7, by: 'panel', provider: 'chatgpt', pool: null, from: null, to: 'aaaaaaaaaaaa' },
+        { at: 8, by: 'login', provider: 'chatgpt', pool: 'codex', from: null, to: '111111111111' },
+      ],
+    },
+    selection: {
+      version: 1,
+      cooldowns: [
+        { provider: 'chatgpt', accountId: 'bbbbbbbbbbbb', model: null, scope: 'account', reason: 'AUTH', untilMs: 9e15, failedBeforeOutput: true },
+        { provider: 'grok', accountId: 'cccccccccccc', model: null, scope: 'account', reason: 'AUTH', untilMs: 9e15, failedBeforeOutput: true },
+      ],
+      cursors: { s1: 'grok/cccccccccccc/grok-x', s2: 'chatgpt/aaaaaaaaaaaa/gpt-x', s3: 'chatgpt/111111111111/gpt-6-luna', bad: 7 },
+    },
+    settings: { version: 1, autoSwitch: { chatgpt: false }, disabledModels: {}, limits: {}, allowlist: { 'gpt-x': ['aaaaaaaaaaaa', '111111111111'], 'grok-x': ['cccccccccccc'] }, localModels: {} },
+    readings: { version: 1, readings: { 'chatgpt:aaaaaaaaaaaa': { fetchedAt: 5, windows: [] }, 'chatgpt:bbbbbbbbbbbb': { fetchedAt: 6, windows: [] }, 'chatgpt:111111111111': { fetchedAt: 7, windows: [] }, 'grok:cccccccccccc': { fetchedAt: 8, windows: [] } } },
+  }
+  for (const [name, value] of Object.entries(files)) await writeFile(join(dir, name + '.json'), JSON.stringify(value, null, 2) + '\n')
+  return { dir, accountsDir, managed, outside, files }
+}
+
+test('经官方 codex 登录的 ChatGPT 旧账号退役：加载时拿掉不在任何池里的 chatgpt 记录，连同读数、冷却、游标、allowlist 与墓碑；插件自己建的目录删掉，别处的不碰；别的账号一字不动', async () => {
+  const { dir, accountsDir, managed, outside, files } = await legacyStateDir()
+  try {
+    const state = await openState({ stateDir: dir, now: () => T0 })
+    assert.deepEqual(state.warnings(), [])
+    const result = await retireCodexHomeAccounts(state, { accountsDir })
+    assert.deepEqual(result, { accounts: 3, directories: 1, tombstones: 1, failed: [] })
+    await state.flush()
+    const read = async (name) => JSON.parse(await readFile(join(dir, name + '.json'), 'utf8'))
+    const accounts = await read('accounts')
+    // 记录：三个旧的都没了（置顶跟着记录一起没了）；原生的、Grok、Kimi 原样。
+    assert.deepEqual(accounts.accounts, files.accounts.accounts.filter((account) => !['aaaaaaaaaaaa', 'bbbbbbbbbbbb', 'ffffffffffff'].includes(account.accountId)))
+    // 不为它们留墓碑；以前移除缺省登录留下的 chatgpt 墓碑也清掉；别家的墓碑照留。
+    assert.deepEqual(accounts.removed, ['opencode:eeeeeeeeeeee'])
+    assert.deepEqual(accounts.switches, [files.accounts.switches[1]])
+    assert.deepEqual(Object.keys((await read('readings')).readings), ['chatgpt:111111111111', 'grok:cccccccccccc'])
+    const selection = await read('selection')
+    assert.deepEqual(selection.cooldowns, [files.selection.cooldowns[1]])
+    assert.deepEqual(selection.cursors, { s1: 'grok/cccccccccccc/grok-x', s3: 'chatgpt/111111111111/gpt-6-luna', bad: 7 })
+    const settings = await read('settings')
+    assert.deepEqual(settings.allowlist, { 'gpt-x': ['111111111111'], 'grok-x': ['cccccccccccc'] })
+    assert.deepEqual(settings.autoSwitch, { chatgpt: false })
+    // 目录：插件为旧账号建的 CODEX_HOME 删掉；accounts/ 之外的不碰；别家的目录不碰。
+    await assert.rejects(stat(managed), { code: 'ENOENT' })
+    assert.ok((await stat(outside)).isDirectory())
+    assert.deepEqual(await readdir(join(accountsDir, 'claude')), ['eeee0000'])
+    // 留下的 chatgpt 账号都在某个池里。
+    assert.deepEqual(state.accounts.get().accounts.filter((account) => account.provider === 'chatgpt').map(poolOf), ['codex'])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('退役那一步是幂等的：再加载一次什么也不做、什么也不写（返回 null，插件入口据此不记日志）；从来没有旧账号的状态目录也一样', async () => {
+  const { dir, accountsDir } = await legacyStateDir()
+  try {
+    const first = await openState({ stateDir: dir, now: () => T0 })
+    assert.notEqual(await retireCodexHomeAccounts(first, { accountsDir }), null)
+    await first.flush()
+    const texts = {}
+    for (const name of ['accounts', 'readings', 'selection', 'settings']) texts[name] = await readFile(join(dir, name + '.json'), 'utf8')
+    const again = await openState({ stateDir: dir, now: () => T0 })
+    assert.equal(await retireCodexHomeAccounts(again, { accountsDir }), null)
+    assert.equal(await retireCodexHomeAccounts(again, { accountsDir }), null)
+    await again.flush()
+    for (const [name, text] of Object.entries(texts)) assert.equal(await readFile(join(dir, name + '.json'), 'utf8'), text, name + ' 没有被改写')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+  // 一份干净的状态目录（只有原生账号、别家的账号）：不动任何文件。
+  const clean = await mkdtemp(join(tmpdir(), 'forge-retire-clean-'))
+  try {
+    const accounts = { version: 1, accounts: [rec('chatgpt', 'c1', { pool: 'codex', pinned: true }), rec('grok', 'g1')], removed: ['agy:7a4bcc5283c9'] }
+    const text = JSON.stringify(accounts, null, 2) + '\n'
+    await writeFile(join(clean, 'accounts.json'), text)
+    const state = await openState({ stateDir: clean, now: () => T0 })
+    assert.equal(await retireCodexHomeAccounts(state, { accountsDir: join(clean, 'accounts') }), null)
+    await state.flush()
+    assert.equal(await readFile(join(clean, 'accounts.json'), 'utf8'), text)
+    assert.deepEqual((await readdir(clean)).sort(), ['accounts.json'])
+  } finally {
+    await rm(clean, { recursive: true, force: true })
+  }
+})
+
+test('退役那一步删目录很小心：只删本插件 accounts/chatgpt/ 之下的；accounts/ 本身、chatgpt/ 本身、相对路径、绕出去的路径一概不碰；目录已经没了就不算', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'forge-retire-paths-'))
+  try {
+    const accountsDir = join(dir, 'accounts')
+    const keep = [accountsDir, join(accountsDir, 'chatgpt'), join(accountsDir, 'claude', 'x'), join(dir, 'chatgpt-home')]
+    for (const path of keep) await mkdir(path, { recursive: true })
+    const gone = join(accountsDir, 'chatgpt', 'already-removed')
+    const slots = [accountsDir, join(accountsDir, 'chatgpt'), join(accountsDir, 'claude', 'x'), join(accountsDir, 'chatgpt', '..', 'claude', 'x'), 'chatgpt/relative', join(dir, 'chatgpt-home'), gone, 'default']
+    const accounts = slots.map((slot, i) => ({ ...rec('chatgpt', 'r' + i, { slot }), source: { kind: 'runtime-slot', slot, managed: true } }))
+    await writeFile(join(dir, 'accounts.json'), JSON.stringify({ version: 1, accounts, removed: [] }) + '\n')
+    const state = await openState({ stateDir: dir, now: () => T0 })
+    assert.deepEqual(await retireCodexHomeAccounts(state, { accountsDir }), { accounts: slots.length, directories: 0, tombstones: 0, failed: [] })
+    for (const path of keep) assert.ok((await stat(path)).isDirectory(), path)
+    assert.deepEqual(state.accounts.get().accounts, [])
+    await state.flush()
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('没有旧账号的旧状态文件原样读入：没有池字段的 Grok、Kimi 账号不属于任何池；不触发任何写盘', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'forge-pools-'))
   try {
     const accounts = {
       version: 1,
       accounts: [
-        { provider: 'chatgpt', accountId: 'aaaaaaaaaaaa', identity: 'slot:default', label: 'ChatGPT', enabled: true, pinned: true, multiplier: 1, email: 'o***@example.invalid', plan: 'plus', source: { kind: 'runtime-slot', slot: 'default' }, createdAt: 1 },
-        { provider: 'chatgpt', accountId: 'bbbbbbbbbbbb', identity: 'slot:/s/chatgpt/1', label: 'ChatGPT 2', enabled: true, pinned: false, multiplier: 1, source: { kind: 'runtime-slot', slot: '/s/chatgpt/1', auth: 'device', managed: true }, createdAt: 2 },
         { provider: 'grok', accountId: 'cccccccccccc', identity: 'slot:abc', label: 'Grok', enabled: true, pinned: false, multiplier: 1, source: { kind: 'runtime-slot', slot: 'abc', auth: 'device', managed: true, tokenRef: 'FORGE_SUBSCRIPTION_GROK_ABC' }, createdAt: 3 },
         { provider: 'kimi', accountId: 'dddddddddddd', identity: 'ref:KIMI_API_KEY', label: 'KIMI_API_KEY', enabled: true, pinned: false, multiplier: 1, source: { kind: 'credential-ref', ref: 'KIMI_API_KEY' }, createdAt: 4 },
       ],
@@ -482,25 +604,24 @@ test('旧状态文件原样读入：没有池字段的 chatgpt 旧账号不属�
       'accounts.json': JSON.stringify(accounts, null, 2) + '\n',
       'selection.json': JSON.stringify(selection, null, 2) + '\n',
       'settings.json': JSON.stringify({ version: 1, autoSwitch: { chatgpt: false }, disabledModels: {}, limits: {}, allowlist: {}, localModels: {} }, null, 2) + '\n',
-      'readings.json': JSON.stringify({ version: 1, readings: { 'chatgpt:aaaaaaaaaaaa': { fetchedAt: 5, windows: [] } } }, null, 2) + '\n',
+      'readings.json': JSON.stringify({ version: 1, readings: { 'grok:cccccccccccc': { fetchedAt: 5, windows: [] } } }, null, 2) + '\n',
     }
     for (const [name, text] of Object.entries(texts)) await writeFile(join(dir, name), text)
     const state = await openState({ stateDir: dir, now: () => T0 })
     assert.deepEqual(state.warnings(), [])
     assert.deepEqual(state.accounts.get(), accounts)
-    assert.deepEqual(state.accounts.get().accounts.map(poolOf), [null, null, null, null])
+    assert.deepEqual(state.accounts.get().accounts.map(poolOf), [null, null])
     assert.equal(state.autoSwitch('chatgpt'), false)
-    // 旧账号不进任何原生池：两个池的路由都碰不到它们，也没有当前号。
-    assert.deepEqual(routeAccounts(state.accounts.get().accounts, 'chatgpt', 'codex'), [])
-    assert.deepEqual(routeAccounts(state.accounts.get().accounts, 'chatgpt', 'siwc'), [])
-    assert.equal(currentOfPool(state.accounts.get().accounts, 'chatgpt', null).accountId, 'aaaaaaaaaaaa')
-    // 发现逻辑对缺省槽给出的来源和旧记录一样：同一个引用，不写盘。
-    const found = { provider: 'chatgpt', accountId: 'aaaaaaaaaaaa', identity: 'slot:default', label: 'ChatGPT', source: { kind: 'runtime-slot', slot: 'default' } }
+    assert.equal(currentOfPool(state.accounts.get().accounts, 'grok', null), null)
+    // 发现逻辑给出的来源和旧记录一样：同一个引用，不写盘。
+    const found = { provider: 'grok', accountId: 'cccccccccccc', identity: 'slot:abc', label: 'Grok', source: { kind: 'runtime-slot', slot: 'abc', auth: 'device', managed: true, tokenRef: 'FORGE_SUBSCRIPTION_GROK_ABC' } }
     assert.equal(upsertDiscovered(state.accounts.get(), found, T0), state.accounts.get())
     // 选号从旧的冷却与游标重建：照旧可用，坏游标在 leader 的视图里跳过。
     const selector = createSelector({ now: () => T0, cooldowns: state.selection.get().cooldowns, cursors: state.selection.get().cursors })
     assert.equal(selector.cooldowns().length, 1)
     assert.deepEqual(selector.sessions(), [{ sessionId: 's1', provider: 'grok', accountId: 'cccccccccccc', model: 'grok-x' }])
+    // 退役那一步在这里什么也不做。
+    assert.equal(await retireCodexHomeAccounts(state, { accountsDir: join(dir, 'accounts') }), null)
     await state.flush()
     for (const [name, text] of Object.entries(texts)) assert.equal(await readFile(join(dir, name), 'utf8'), text, name + ' 没有被改写')
   } finally {

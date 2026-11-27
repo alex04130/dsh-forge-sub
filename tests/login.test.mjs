@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
-import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, cleanCode, codexLogin, httpsUrl, kimiLogin, stripTerminal } from '../providers/runtime/login.js'
+import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, cleanCode, httpsUrl, kimiLogin, stripTerminal } from '../providers/runtime/login.js'
 import { createLoginManager } from '../host/login.js'
 
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -153,77 +153,6 @@ test('kimi login：链接和码出自它的 stderr，不需要往回写；码过
   stop.cancel()
   assert.deepEqual(await stop.done, { ok: false, state: 'cancelled', message: '已取消' })
   assert.equal(cancelled.child.killed, 'SIGINT')
-})
-
-/** 一个假的 codex app-server：记录请求，测试决定回应与通知。 */
-function fakeCodex(responses = {}) {
-  const requests = []
-  let notify = () => {}
-  let exit = () => {}
-  let closed = 0
-  const open = async (onNotification, onExit) => {
-    notify = onNotification
-    exit = onExit
-    return {
-      request: async (method, params) => {
-        requests.push([method, params])
-        const reply = responses[method]
-        if (reply instanceof Error) throw reply
-        return typeof reply === 'function' ? reply(params) : reply
-      },
-      close: () => { closed += 1 },
-    }
-  }
-  return { open, requests, notify: (method, params) => notify(method, params), exit: () => exit(), closed: () => closed }
-}
-
-test('codex 设备码：链接与设备码转给面板，等它的完成通知，再以重新读到的账号为准', async () => {
-  const server = fakeCodex({
-    'account/login/start': { type: 'chatgptDeviceCode', loginId: 'L1', verificationUrl: 'https://auth.openai.com/codex/device', userCode: '2D9Y-GOCOH' },
-    'account/read': { account: { type: 'chatgpt', email: 'me@example.com', planType: 'plus' }, requiresOpenaiAuth: false },
-  })
-  const patches = []
-  const driver = codexLogin({ method: 'device', open: server.open }, (patch) => patches.push(patch))
-  await tick()
-  assert.deepEqual(server.requests[0], ['account/login/start', { type: 'chatgptDeviceCode' }])
-  assert.deepEqual(patches, [{ state: 'pending', url: 'https://auth.openai.com/codex/device', userCode: '2D9Y-GOCOH', needsCode: false }])
-  assert.equal(driver.submit, undefined)
-  // 别的登录的通知（比如被顶替的旧一次）不算数。
-  server.notify('account/login/completed', { loginId: 'OTHER', success: false, error: 'Login was not completed' })
-  server.notify('account/rateLimits/updated', {})
-  await tick()
-  server.notify('account/login/completed', { loginId: 'L1', success: true, error: null })
-  assert.deepEqual(await driver.done, { ok: true, account: { email: 'me@example.com', plan: 'plus' } })
-  assert.equal(server.closed(), 1)
-})
-
-test('codex 浏览器方式用它给的授权链接；失败把它的原话交回；取消走它的取消接口；进程提前退出算失败', async () => {
-  const browser = fakeCodex({ 'account/login/start': { type: 'chatgpt', loginId: 'L2', authUrl: 'https://auth.openai.com/oauth/authorize?x=1' } })
-  const patches = []
-  const first = codexLogin({ method: 'browser', open: browser.open }, (patch) => patches.push(patch))
-  await tick()
-  assert.deepEqual(browser.requests[0], ['account/login/start', { type: 'chatgpt' }])
-  assert.deepEqual(patches, [{ state: 'pending', url: 'https://auth.openai.com/oauth/authorize?x=1', needsCode: false }])
-  browser.notify('account/login/completed', { loginId: 'L2', success: false, error: 'device code login is not enabled for this Codex server.' })
-  assert.deepEqual(await first.done, { ok: false, state: 'failed', message: 'device code login is not enabled for this Codex server.' })
-
-  const cancellable = fakeCodex({ 'account/login/start': { loginId: 'L3', verificationUrl: 'https://auth.openai.com/codex/device', userCode: 'AAAA-BBBBB' }, 'account/login/cancel': { status: 'canceled' } })
-  const second = codexLogin({ method: 'device', open: cancellable.open }, () => {})
-  await tick()
-  second.cancel()
-  await tick()
-  assert.deepEqual(cancellable.requests.at(-1), ['account/login/cancel', { loginId: 'L3' }])
-  cancellable.notify('account/login/completed', { loginId: 'L3', success: false, error: 'Login was not completed' })
-  assert.deepEqual(await second.done, { ok: false, state: 'cancelled', message: 'Login was not completed' })
-
-  const dying = fakeCodex({ 'account/login/start': { loginId: 'L4', verificationUrl: 'https://auth.openai.com/codex/device', userCode: 'CCCC-DDDDD' } })
-  const third = codexLogin({ method: 'device', open: dying.open }, () => {})
-  await tick()
-  dying.exit()
-  assert.deepEqual(await third.done, { ok: false, state: 'failed', message: 'codex app-server 提前退出' })
-
-  const noUrl = fakeCodex({ 'account/login/start': { loginId: 'L5', verificationUrl: 'http://insecure.example/x' } })
-  assert.deepEqual(await codexLogin({ method: 'device', open: noUrl.open }, () => {}).done, { ok: false, state: 'failed', message: 'codex 没有给出登录链接' })
 })
 
 test('claude setup-token：链接取自终端屏幕，代码按键敲进去，token 从屏幕上取下来只作为返回值', async () => {

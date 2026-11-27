@@ -50,7 +50,7 @@
 ```
 
 - `rotation: "none"` 的池旁边要写明「这个池不自动换号」：只要这个池里有账号就写，哪怕它是这家唯一有账号的池（面板这时也按池分组，给它一个小标题）；`current` 为 null 时，这个池的路由报「还没有设为当前的账号」，直到有人点「设为当前」。
-- 账号属于哪个池看 Account 的 `pool`；一家里 `pool` 为 null 的账号不属于任何池（见 Account）。
+- 账号属于哪个池看 Account 的 `pool`。有池的一家，每个账号都在某个池里（chatgpt 经官方 codex 登录、不在任何池里的旧账号 2026-11-27 退役）。万一盘点里有账号不在列出的池里，面板不分组、照盘点的顺序把账号全画出来，一个也不藏。
 
 小人与供应商的对应：`whale`→deepseek（并带上 opencode）、`kimi`→kimi、`gpt`→chatgpt、`xiaoke`→claude、`gemini`→agy、`grok`→grok、`fox`→没有供应商（GLM，未接入）。
 
@@ -73,7 +73,7 @@
 
 | 供应商 | `id` → `kind` |
 |---|---|
-| chatgpt | `codex-browser` → `oauth`（「OAuth 登录」，排在前面、是主按钮：插件原生的浏览器授权，浏览器最后停在打不开的 `http://localhost:1455/auth/callback?…`，把地址贴回，见第 3 节「贴回回调地址」）、`codex-device` → `device`（「设备码登录」：插件原生，链接 + 码，插件自己轮询）。两种都 `pool: "codex"`，凭据只进 DSH 凭据库。经官方 `codex app-server` 的 `browser`、`device` 已经没有了 |
+| chatgpt | `codex-browser` → `oauth`（「OAuth 登录」，排在前面、是主按钮：插件原生的浏览器授权，浏览器最后停在打不开的 `http://localhost:1455/auth/callback?…`，把地址贴回，见第 3 节「贴回回调地址」）、`codex-device` → `device`（「设备码登录」：插件原生，链接 + 码，插件自己轮询）。两种都 `pool: "codex"`，凭据只进 DSH 凭据库。经官方 `codex app-server` 的 `browser`、`device` 已经没有了（插件不再运行 `codex`） |
 | claude | `oauth` → `oauth`（链接 + 贴回代码）、`token` → `token`（长期 token，额度读不到） |
 | agy | `oauth` → `oauth`（Google 链接 + 贴回授权码） |
 | kimi | `device` → `device`（官方 Kimi Code CLI 的设备码登录，`experimental: true`，排在 `api-key` 后面） |
@@ -115,8 +115,8 @@ DeepSeek 的加账号入口只有 `api-key`。DSH 自己的 DeepSeek 账号登�
   "pinned": false,                     // 「当前」：优先用这个号
   "origin": "default",                 // default（官方工具的缺省登录）| managed（面板加的，含插件原生登录的 grok、chatgpt 账号）| credential（DSH 凭据库里的 key）| dsh（DSH 自己登录的 DeepSeek 账号，只读）
   "needsLogin": false,                 // 官方工具（或原生接入的服务端）说这个账号没登录或登录失效
-  "auth": "oauth",                     // 这个账号是怎么登录的（登录方式的 id）：oauth | token | device | browser | codex-browser | codex-device | api-key | dsh | null（不知道）
-  "pool": null,                        // 所在的账号池（Pool 的 id，例如 "codex"）；不属于任何池是 null
+  "auth": "oauth",                     // 这个账号是怎么登录的（登录方式的 id）：oauth | token | device | codex-browser | codex-device | api-key | dsh | null（不知道）
+  "pool": null,                        // 所在的账号池（Pool 的 id，例如 "codex"）；没有池的供应商是 null
   "windows": [ { "kind": "5h", "scope": null, "usedPercent": 12, "remainingPercent": 88, "resetsAt": "…", "status": null } ],
   "balances": { "CNY": { "total": 12.5, "granted": 2.5, "toppedUp": 10 } },   // 没有时为 null
   "multiplier": 1,
@@ -131,12 +131,10 @@ DeepSeek 的加账号入口只有 `api-key`。DSH 自己的 DeepSeek 账号登�
 
 `actions` 里可能出现的值：`refresh`、`pin` / `unpin`、`enable` / `disable`、`rename`、`relogin`（走 `/login/start`，带 `accountId`）、`set-key`（走 `/credentials/set`，带 `accountId`，换掉这把 key）、`clear-cooldown`（走 `/cooldown/clear`）、`remove`。`rotation: "none"` 的池里停用的账号没有 `pin`（停用的号设为当前也不算当前号）。
 
-**chatgpt 的账号**：
+**chatgpt 的账号**都是插件原生常规登录的（`pool: "codex"`，`auth` 是 `codex-browser` 或 `codex-device`）：跑模型（路由 `forge-chatgpt-codex`），额度来自 `wham/usage` 与每次推理的响应头；`pinned` 就是这个池的「当前」。以后 SIWC 的账号是 `pool: "siwc"`。
+以前经官方 `codex app-server` 登录、`pool: null` 的「只读旧账号」2026-11-27 退役：宿主加载时就把还留着的这种记录拿掉，盘点里不会再有（面板也不再有「只读」那枚徽章）。
 
-| `pool` | 是什么 | 面板上 |
-|---|---|---|
-| `"codex"` | 插件原生常规登录的账号（`auth` 是 `codex-browser` 或 `codex-device`）：跑模型（路由 `forge-chatgpt-codex`），额度来自 `wham/usage` 与每次推理的响应头 | 照常；`pinned` 就是这个池的「当前」 |
-| `null` | 经官方 `codex app-server` 登录的旧账号（缺省的 `~/.codex`，或以前面板加的 `CODEX_HOME`）：只读额度，**不跑模型** | 标成只读的旧账号；`actions` 里没有 `pin` / `unpin`（没有「当前」可言：`/accounts/pin` 与 leader 的 `set-current` 都回 `ACTION_UNSUPPORTED` / `BAD_REQUEST`），旧状态里 `pinned: true` 也不画「当前」，旧宿主给了 `pin` 面板也不画；`relogin` 走常规登录（只给 `codex-browser`、`codex-device`），登进同一个邮箱后换成一个 `pool: "codex"` 的新账号、这一行随之消失；登进别人会被拒 |
+chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数算——`wham/usage` 读到的，或推理响应头 `x-codex-*` 确认过的（值没有明显变化时宿主不写盘，但确认的时刻照样算）。宿主后台读 `wham/usage` 最多每 5 分钟一次（读数过了 5 分钟、有人读盘点时才读），`/refresh` 立刻读。
 
 「查不到」的表达：窗口的 `usedPercent` / `remainingPercent` 为 `null` 表示这条读不到，面板画空条、不写百分比；`quotaSource: "unavailable"` 时 `windows` 可能为空，`quotaError` 给原因。**读不到不等于剩余 0%。**
 
@@ -204,16 +202,16 @@ DSH 自己能用 DeepSeek 账号（不是 API key）登录。登录着时，`dee
 {
   "id": "lg_4f2a9c",
   "provider": "chatgpt",
-  "method": "device",
+  "method": "codex-device",
   "accountId": null,                 // 新增账号在成功之前为 null
   "state": "pending",                // starting | pending | verifying | authorized | failed | cancelled | expired
   "url": "https://auth.openai.com/codex/device",   // 要在浏览器里打开的链接；还没拿到时没有这个字段
   "userCode": "2D9Y-GOCOH",          // 设备码；只有设备码方式有
   "needsCode": false,                // true：授权后页面会给一段代码，要贴回面板（/login/submit 带 code）
-  "acceptsCallback": false,          // true：授权后浏览器会被带到运行 DSH 的这台机器的回环地址；浏览器停在打不开的页面时，
+  "acceptsCallback": false,          // true：授权后浏览器会被带到一个本机回环地址（chatgpt 的 localhost:1455）；浏览器停在打不开的页面时，
                                      //       把地址栏里的完整地址贴回（/login/submit 带 callbackUrl）。结束后为 false
   "message": null,                   // 失败、取消、过期时的原因（原文）；pending 时也可能有（上一次贴回没被收下、可以再贴）
-  "hint": "打开链接、输入设备码并同意。…",  // 等待这种登录时给用户看的一句说明（由登录方式声明）；没有就不带这个字段
+  "hint": "打开链接、输入设备码并同意。",  // 等待这种登录时给用户看的一句说明（由登录方式声明）；没有就不带这个字段
   "pool": "codex",                   // 这次登录的账号进哪个池；没有池的供应商不带
   "expiresAt": "2026-11-25T15:18:11.000Z",
   "inventory": null                  // state 变成 authorized 时带上最新盘点
@@ -222,11 +220,12 @@ DSH 自己能用 DeepSeek 账号（不是 API key）登录。登录着时，`dee
 
 状态走向：`starting` →（拿到链接）`pending` →（贴回代码或回调地址后）`verifying` → `authorized` | `failed`；任何未结束的状态都可以 → `cancelled` | `expired`。结束状态在宿主里保留 10 分钟，之后 `status` 回 404。
 
-`hint` 目前只有 chatgpt 的两种：`codex-browser`「在任何一台电脑的浏览器里打开链接、登录并同意；浏览器最后停在打不开的 http://localhost:1455/auth/callback?… 页面时，把地址栏里的整段地址贴回这里。」，`codex-device`「打开链接、输入设备码并同意。输码后一直没有反应的话，到 ChatGPT 设置 → 安全里打开「设备码登录」，或改用「OAuth 登录」。」。面板现在**不画** `hint`：登录弹窗里不放解释性的句子（主人的界面规矩，`docs/reference/prototype-spec.md` 第 288 行一带；`tools/panel-harness` 有一条规则检查这一点），要贴什么由输入框的占位文字说。这与 `chatgpt-native-wire.md` 第 4.1 节第 5 步「面板在等待时写明…」相反，等主人定哪条为准；在那之前，设备码的这句提示只出现在 15 分钟截止时的 `message` 里（`expired`）。宿主照旧在视图里带 `hint`，面板改主意时不用改宿主。
+`hint` 目前只有 chatgpt 的两种：`codex-browser`「在任何一台电脑的浏览器里打开链接、登录并同意；浏览器最后停在打不开的 http://localhost:1455/auth/callback?… 页面时，把地址栏里的整段地址贴回这里。」，`codex-device`「打开链接、输入设备码并同意。」。面板现在**不画** `hint`：登录弹窗里不放解释性的句子（主人的界面规矩，`docs/reference/prototype-spec.md` 第 288 行一带；`tools/panel-harness` 有一条规则检查这一点），要贴什么由输入框的占位文字说。宿主照旧在视图里带 `hint`，面板改主意时不用改宿主。
+设备码不写「输码后没反应就去 ChatGPT 设置 → 安全里打开设备码登录」：主人 2026-11-27 定不写，没开设备码登录的账号，OpenAI 的验证页自己会拦下并说明（这是 `chatgpt-native-wire.md` 第 4.1 节第 5 步原来的建议，已作废）。15 分钟截止时的 `message` 也只说发生了什么：「设备码已过期：15 分钟内没有完成授权」。
 
-设备码轮询时服务端回 403 / 404 一律算「还在等」（照 Codex），不看体里的码：账号或工作区没开设备码登录时，多半一直等到 15 分钟截止。
+设备码轮询时服务端回 403 / 404 一律算「还在等」（照 Codex），不看体里的码。
 
-**重新登录核对身份（chatgpt）。** 带 `accountId` 的登录登进来的必须是同一个人（常规登录的账号比 `chatgpt_account_id` 与 `chatgpt_user_id`；只读的旧账号比邮箱）。不是就 `failed`，`message` 是「登录的是另一个 ChatGPT 账号或工作区，没有覆盖这个账号的凭据；要添加它，请用「登录」新增账号」，原账号的凭据不动。不带 `accountId` 的新登录，登进来的人在这个池里已经有账号时，并进那个账号（`authorized` 的 `accountId` 是那个已有账号的），不登记第二个。新登录进一个池、池里没有别的启用账号时，它成为这个池的 `current`。
+**重新登录核对身份（chatgpt）。** 带 `accountId` 的登录登进来的必须是同一个人（比 `chatgpt_account_id` 与 `chatgpt_user_id`）。不是就 `failed`，`message` 是「登录的是另一个 ChatGPT 账号或工作区，没有覆盖这个账号的凭据；要添加它，请用「登录」新增账号」，原账号的凭据不动。不带 `accountId` 的新登录，登进来的人在这个池里已经有账号时，并进那个账号（`authorized` 的 `accountId` 是那个已有账号的），不登记第二个。新登录进一个池、池里没有别的启用账号时，它成为这个池的 `current`。
 
 ### 贴回回调地址（`acceptsCallback`）——chatgpt `codex-browser`
 
@@ -239,18 +238,9 @@ DSH 自己能用 DeepSeek 账号（不是 API key）登录。登录着时，`dee
 - 这次登录 10 分钟内没贴回就 `failed`（「登录已过期：10 分钟内没有贴回地址，请重新发起登录」）。
 - 贴回的地址里有授权码，是秘密：宿主不记日志、不存、不回显，用完即丢。
 
-### 贴回回调地址——经官方登录进程转交（旧）
+### 贴回回调地址——经官方登录进程转交（已去掉）
 
-以前经官方 `codex app-server` 的 `browser` 登录用这一套，眼下没有哪家的登录方式用它（代码还在，`providers/runtime/login.js`）：官方 `codex app-server` 给的授权链接的 `redirect_uri` 指向这台机器的 `http://127.0.0.1:<端口>/auth/callback`，官方登录进程在那里等。用户的浏览器在另一台机器上时这一跳落空，浏览器停在一个打不开的地址上。
-
-- 面板在 `acceptsCallback: true` 且 `state: "pending"` 时可以收一段贴回的地址，发 `POST /login/submit { id, callbackUrl }`。
-- 宿主只认：绝对地址、`http`、主机是 `localhost` / `127.0.0.1` / `[::1]`、端口和路径都和这次登录的 `redirect_uri` 相同。对上了就把**那一个请求**（路径 + 查询串）原样 GET 给本机回环上的官方进程，丢弃正文；只限定连上的时间，连上之后一直等它回话，直到这次登录结束（codex 要先跟 OpenAI 换好 token、存好才回这个请求，中途断开会让它存了 token 却发不出完成通知）；这期间 `state` 保持 `verifying`，不收新的贴回；官方进程回的跳转只跟仍在同一端口上的（codex 在那里 302 到自己的 `/success`，浏览器本来也会跟）。成败只看官方进程自己的完成通知，再以重新读到的账号为准。
-- 回答 `200` 时 `login.state` 已是 `verifying`。之后轮询看到：
-  - `authorized` / `failed`（`message` 是官方进程的原话）；
-  - 或回到 `pending` 并带一句 `message`，可以再贴：「官方登录进程没有接受这个地址（HTTP 400）」（比如贴了旧的地址）、「本机上没有官方登录进程在等这个回调（连接被拒绝）」、「没能在限定时间内连上本机上等这个回调的官方登录进程」、「官方登录进程收下了这个地址，但还没有给出登录结果」（之后完成通知晚到仍然算数）。
-- 拒绝时回 `400 BAD_REQUEST`，`message` 是下面之一，从不带贴回内容的任何部分：「贴回的不是这次登录的回调地址」「上一次贴回的地址还在等官方登录进程的结果」「上一次贴回的地址还在处理，等它的结果」「官方登录进程已经给出这次登录的结果」「这次登录已经结束」「这次登录不接受贴回地址」「登录链接还没准备好」。
-- 贴回的地址里有授权码，是秘密：宿主不记日志、不存、不回显，用完即丢。
-- 端口转发着时回调会自己到达，不用贴；两条路谁先到算谁，之后再贴会被拒绝（「官方登录进程已经给出这次登录的结果」或「这次登录已经结束」）。已知的窄缝：浏览器自己的回调正被官方进程处理（换 token 中）时贴回同一个地址，官方进程处理完那一个就轮到贴回的这一个，授权码已用过，它报失败；宿主不为此去探官方进程的状态（那超出了原样转交）。
+以前经官方 `codex app-server` 的 `browser` 登录时，宿主把贴回的地址原样转给官方登录进程在本机回环上监听的端口（`providers/runtime/login.js` 的 `codexLogin`、`relayLoopback`）。2026-11-27 随经官方 codex 登录的旧账号一起去掉了；眼下收 `callbackUrl` 的只有上面 chatgpt 的 `codex-browser`。别的方式的登录收到 `callbackUrl` 回 400「这次登录不接受贴回地址」。
 
 面板轮询 `status`：未结束时每 1.5 秒一次。
 
@@ -273,7 +263,7 @@ DSH 自己能用 DeepSeek 账号（不是 API key）登录。登录着时，`dee
 | `POST /pools/set-current` | `{ provider, pool, accountId, by? }` | `{ ok, provider, pool, from, current, inventory }` |
 | `POST /pools/sessions` | `{ provider?, pool?, accountId? }` | `{ ok, sessions: [ { sessionId, provider, pool, accountId, model } ] }` |
 
-- 没有池的供应商 `pool` 省略或为 null（整家一组）；**有池的供应商（chatgpt）必须给 `pool`**，省略或 null 回 400 `BAD_REQUEST`——不在任何池里的只是只读的旧账号，它们不跑模型，查或设它们的「当前」只会让调用方以为切了号。给了不认识的池也回 400 `BAD_REQUEST`。
+- 没有池的供应商 `pool` 省略或为 null（整家一组）；**有池的供应商（chatgpt）必须给 `pool`**，省略或 null 回 400 `BAD_REQUEST`——每个池各有自己的当前号，不说是哪个池就不知道要查、要设的是哪一个。给了不认识的池也回 400 `BAD_REQUEST`。
 - `set-current`：账号必须就在这个池里（不然 400「这个账号不在这个池里」）；`by` 是 `"leader"` 或 `"panel"`（进程内缺省 `leader`，经路由缺省 `panel`），记进切号记录；`from` 是之前的当前账号（没有是 null）。对整个池立即生效：在跑的会话下一步就用新号。与 `/accounts/pin` 是同一个动作，这里另外核对池。
 - `sessions`：哪个会话最近在哪个账号上产出过内容，最近的在前，最多 500 条；是「最近一次」，不是「此刻正在跑」。给了 `pool` 就必须给 `provider`。
 - 切号记录存在状态文件 `accounts.json` 的 `switches` 里（`{ at, by, provider, pool, from, to }`，`by` 还可能是 `login`：新登录进空池时自动设为当前），只留最近 200 条；这几个路由不回显它。

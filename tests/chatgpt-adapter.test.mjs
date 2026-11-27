@@ -1,14 +1,15 @@
 // ChatGPT 原生接入（常规登录）的贯通测试：真实的服务层与状态文件（临时目录）+ 假的 OpenAI（fetch 是假的，不联网）。
 //   - 登录经服务层（OAuth 贴回）：凭据包只进凭据库，账号进常规池 codex 并成为当前；同一个人再登录并进同一个账号；
-//     重新登录换了人被拒、凭据不变；经官方 app-server 登录的旧账号照旧只读，重新登录换成常规池账号。
+//     重新登录换了人被拒、凭据不变。
 //   - 模型路由 forge-chatgpt-codex：块的形状与用量、请求头与体、提交在第一个内容块、每步释放；出内容前失败照自动切换换号，
 //     关掉就不换；出内容后不换号；401 刷新后重发；响应头额度限频进读数；移除正在刷新的账号。
+//   - 额度读数的节奏：wham/usage 后台最多每 5 分钟一次；响应头确认过的读数从确认那一刻起算新鲜；面板的刷新立刻读。
 //   - leader 接口、不换号的池（SIWC 的规矩，用假记录测适配器的那一半）、插件入口的登记与 models-updated。
 //   - 发的 Codex 版本号跟着正式发布走（假的 npm 与假的计时器）：推理、目录、额度都现取生效的版本，换了版本就按新版本重读目录。
 //   - 任何地方都不出现令牌、授权码、贴回地址：盘点、状态文件、日志、登录视图、错误信息。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { zstdDecompressSync } from 'node:zlib'
@@ -16,7 +17,7 @@ import { createService } from '../host/service.js'
 import { routeTable, toFetchHandler, BASE } from '../host/routes.js'
 import { normalizeConfig } from '../host/config.js'
 import { KEY_PROVIDERS } from '../providers/key/index.js'
-import { createRuntimeProviders, DEFAULT_SLOT } from '../providers/runtime/index.js'
+import { createRuntimeProviders } from '../providers/runtime/index.js'
 import { accountIdFor } from '../core/ids.js'
 import { openState, upsertDiscovered } from '../store/state.js'
 import { createChatgptProvider, createCodexVersionSource, buildCodexBundle, parseCodexBundle, CODEX_ROUTE, CODEX_ROUTE_NAME, CODEX_DIST_TAGS_URL, RETRY_POLICY } from '../providers/chatgpt/index.js'
@@ -207,9 +208,8 @@ function credentialStore(secrets) {
 
 /**
  * @param {any} t
- * @param {{ adapter?: Record<string, unknown>, provider?: Record<string, unknown>, legacyQuota?: (slot: string) => Promise<any> }} [options]
+ * @param {{ adapter?: Record<string, unknown>, provider?: Record<string, unknown> }} [options]
  *   provider：另交给 createChatgptProvider 的参数（例如 codexVersion）
- *   legacyQuota：经官方 app-server 读旧账号额度的替身（测试里不起 codex）
  */
 async function harness(t, options = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'fsub-chatgpt-'))
@@ -221,10 +221,9 @@ async function harness(t, options = {}) {
   const warnings = []
   const logger = { warn: (...args) => warnings.push(args.map((arg) => (arg instanceof Error ? arg.message : String(arg))).join(' ')) }
   const chatgpt = createChatgptProvider({ fetch: openai.fetch, logger, now: () => clock.now, tokenOptions: { sleep: async () => {} }, loginOptions: { sleep: async () => {} }, ...(options.provider ?? {}) })
-  // 插件入口用的就是这一份：原生的那一半拼上经官方 app-server 的旧账号那一半（这里找不到 codex，旧账号的额度由替身给）。
-  const combined = createRuntimeProviders({ chatgpt: chatgpt.runtime, commands: { codex: '/nonexistent/codex' } }).chatgpt
-  const legacyQuota = options.legacyQuota
-  const runtime = legacyQuota === undefined ? combined : { ...combined, quota: async (slot, call) => (call.accessor === undefined ? legacyQuota(slot) : /** @type {any} */ (combined.quota)(slot, call)) }
+  // 插件入口用的就是这一份：runtime 供应商表里的 chatgpt 条目就是原生的那一个。
+  const runtime = createRuntimeProviders({ chatgpt: chatgpt.runtime }).chatgpt
+  assert.equal(runtime, chatgpt.runtime)
   const state = await openState({ stateDir: dir, now: () => clock.now })
   const changed = []
   const service = createService({
@@ -641,65 +640,75 @@ test('401：强制刷新一次、用新令牌重发；刷新也被拒就以 AUTH
   assertNoSecrets(h, [dead.error.message, h.warnings], '错误与日志')
 })
 
-// ── 旧账号、leader、不换号的池 ─────────────────────────────────────────────────
+// ── 额度读数的节奏、leader、不换号的池 ─────────────────────────────────────────
 
-test('经官方 codex app-server 登录的旧账号：照旧只读额度、不进路由、不跑模型；重新登录走原生登录，成功后换成常规池账号并拿掉旧的；登进别人就拒绝', async (t) => {
-  const h = await harness(t, { legacyQuota: async () => ({ windows: [{ kind: '5h', usedPercent: 30, resetsAt: null, status: null }], account: { email: 'a@example.com', plan: 'plus' } }) })
-  // 旧账号的两种记录：缺省槽（官方 CLI 自己的 ~/.codex），和面板加的、带自己 CODEX_HOME 目录的。
-  const legacyDir = join(h.dir, 'accounts', 'chatgpt', 'abcd1234')
-  await mkdir(legacyDir, { recursive: true })
-  await writeFile(join(legacyDir, 'config.toml'), 'model = "x"\n')
-  const legacyManaged = accountIdFor('chatgpt', 'slot:' + legacyDir)
-  const legacyDefault = accountIdFor('chatgpt', 'slot:' + DEFAULT_SLOT)
-  const at = h.clock.now
-  await h.state.accounts.update((file) => [
-    { provider: 'chatgpt', accountId: legacyManaged, identity: 'slot:' + legacyDir, label: 'ChatGPT 2', email: 'a@example.com', source: { kind: 'runtime-slot', slot: legacyDir, auth: 'device', managed: true } },
-    { provider: 'chatgpt', accountId: legacyDefault, identity: 'slot:' + DEFAULT_SLOT, label: 'ChatGPT', email: 'c@example.com', source: { kind: 'runtime-slot', slot: DEFAULT_SLOT } },
-  ].reduce((next, entry) => upsertDiscovered(next, entry, at), file))
+test('额度读数的节奏：wham/usage 后台最多每 5 分钟读一次（用量再高也一样）；响应头确认过的读数从那一刻起算新鲜（写盘照旧节流）；面板的刷新立刻读；读不到就是旧读数', async (t) => {
+  const h = await harness(t)
+  h.openai.state.usage = () => Response.json(whamUsage(95, 95))
+  const a = await login(h, WHO_A)
+  const key = 'chatgpt:' + a.accountId
+  const reading = () => h.state.readings.get().readings[key]
+  const whamCalls = () => h.openai.state.requests.filter((entry) => entry.url === BACKEND + '/wham/usage').length
+  /** 读一次盘点（面板开着时就是这样一直读），等它可能发起的后台读完。 */
+  const row = async () => { const found = chatgptOf(await h.api.inventory()).accounts[0]; await tick(10); return found }
+  const step = async (headers) => {
+    h.openai.state.responses.push(() => sse(textTurn('ok'), headers))
+    const result = await collect(h.adapter.stream(request()))
+    assert.equal(result.error, undefined)
+    await tick(5)
+  }
+  const t0 = reading().fetchedAt
+  assert.equal(whamCalls(), 1, '登录后读一次')
 
-  // 只读额度照旧（经 app-server 的替身），不是「需要重新登录」；它们不属于任何池，路由碰不到。
-  const refreshed = await h.api.refresh({ accountId: legacyManaged })
+  // 已用 95%、31 秒前读的：以前 ≥90% 只算 15 秒，这里就标旧、又去读 wham/usage；现在还新鲜，不发请求。
+  h.clock.now = t0 + 31_000
+  let seen = await row()
+  assert.deepEqual([seen.quotaSource, seen.ageMs, whamCalls()], ['live', 31_000, 1])
+
+  // 40 秒时来了一次推理，响应头里的额度和盘上的一样：离上次写盘不到 60 秒，不写盘——但这一刻确认了这份读数。
+  h.clock.now = t0 + 40_000
+  await step(quotaHeaders(95, 95))
+  assert.equal(reading().fetchedAt, t0, '写盘照旧节流')
+  // 离盘上的读数时间已过 5 分钟，离那次确认还不到：算新鲜，「N 前」从确认算起，不为它再读 wham/usage。
+  h.clock.now = t0 + 5 * 60_000 + 10_000
+  seen = await row()
+  assert.deepEqual([seen.quotaSource, seen.ageMs, whamCalls()], ['live', 5 * 60_000 + 10_000 - 40_000, 1])
+  // 离确认也过了 5 分钟：标旧，后台读一次（只一次）；读完是新的。
+  h.clock.now = t0 + 40_000 + 5 * 60_000 + 1000
+  seen = await row()
+  assert.deepEqual([seen.quotaSource, whamCalls()], ['stale', 2])
+  seen = await row()
+  assert.deepEqual([seen.quotaSource, seen.ageMs, whamCalls()], ['live', 0, 2])
+
+  // 面板上点「刷新」：刚读过也立刻再读。
+  h.clock.now += 1000
+  const refreshed = await h.api.refresh({ accountId: a.accountId })
   assert.equal(refreshed.ok, true)
-  const before = chatgptOf(refreshed.inventory)
-  const row = before.accounts.find((entry) => entry.accountId === legacyManaged)
-  assert.deepEqual([row.pool, row.needsLogin, row.origin, row.windows[0].usedPercent], [null, false, 'managed', 30])
-  assert.ok(row.actions.includes('relogin'))
-  // 只读的旧账号没有「设为当前」：面板不给按钮，经面板或 leader 接口设它都被拒，查「当前」也必须说是哪个池。
-  for (const entry of before.accounts) assert.equal(entry.actions.some((action) => action === 'pin' || action === 'unpin'), false, entry.accountId)
-  await assert.rejects(h.api.accountAction('pin', { accountId: legacyManaged }), { code: 'ACTION_UNSUPPORTED' })
-  await assert.rejects(h.api.setCurrent({ provider: 'chatgpt', accountId: legacyManaged }), { code: 'BAD_REQUEST' })
-  await assert.rejects(h.api.setCurrent({ provider: 'chatgpt', pool: null, accountId: legacyManaged }), { code: 'BAD_REQUEST' })
-  await assert.rejects(h.api.currentAccount({ provider: 'chatgpt' }), { code: 'BAD_REQUEST' })
-  assert.equal(recordOf(h, legacyManaged).pinned, false)
-  assert.deepEqual(h.state.accounts.get().switches ?? [], [])
-  assert.equal(h.native.accessor('chatgpt', legacyManaged), undefined)
-  assert.deepEqual(h.native.accounts('chatgpt', 'codex'), [])
-  assert.deepEqual(await h.adapter.listModels(CODEX_ROUTE), [])
-  const blocked = await collect(h.adapter.stream(request()))
-  assert.equal(blocked.error.code, 'AUTH')
-  assert.equal(responsesCalls(h).length, 0)
-  // 旧账号重新登录只给常规登录的两种方式。
-  const relogin = await h.api.loginStart({ accountId: legacyDefault })
-  assert.equal(relogin.login.method, 'codex-browser')
-  await h.api.loginCancel({ id: relogin.login.id })
+  assert.equal(whamCalls(), 3)
+  const goodAt = reading().fetchedAt
+  assert.equal(goodAt, h.clock.now)
 
-  // 缺省槽的旧账号是 c@example.com，登进来的是 b：拒绝，旧账号原样留着。
-  const refused = await login(h, WHO_B, { accountId: legacyDefault })
-  assert.equal(refused.state, 'failed')
-  assert.ok(recordOf(h, legacyDefault) !== undefined)
-  assert.deepEqual(Object.keys(h.secrets), [])
-
-  // 面板加的旧账号是 a@example.com：登进 a，成了常规池里的原生账号，旧记录与它的 CODEX_HOME 一起拿掉。
-  const replaced = await login(h, WHO_A, { accountId: legacyManaged })
-  assert.equal(replaced.state, 'authorized', replaced.message)
-  assert.notEqual(replaced.accountId, legacyManaged)
-  assert.equal(recordOf(h, legacyManaged), undefined)
-  await assert.rejects(stat(legacyDir), { code: 'ENOENT' })
-  const after = chatgptOf(await h.api.inventory())
-  const native = after.accounts.find((entry) => entry.accountId === replaced.accountId)
-  assert.deepEqual([native.pool, native.auth, native.pinned], ['codex', 'codex-browser', true])
-  assert.deepEqual(after.accounts.map((entry) => entry.pool).sort(), ['codex', null])
-  assert.deepEqual(h.native.accounts('chatgpt', 'codex').map((entry) => entry.accountId), [replaced.accountId])
+  // 读不到：旧读数照旧显示，标旧、带原因、写多久之前，不装成新的。
+  h.openai.state.usage = () => new Response('upstream down', { status: 503 })
+  h.clock.now += 2000
+  await assert.rejects(h.api.refresh({ accountId: a.accountId }), { code: 'QUOTA_UPSTREAM_ERROR' })
+  seen = await row()
+  assert.deepEqual([seen.quotaSource, seen.ageMs, seen.windows[0].usedPercent], ['stale', 2000, 95])
+  assert.ok(seen.quotaError !== null)
+  // 没有额度头的响应不算确认：还是旧的。
+  h.clock.now += 1000
+  await step({})
+  seen = await row()
+  assert.deepEqual([seen.quotaSource, seen.ageMs], ['stale', 3000])
+  // 带额度头的响应是真实的读数：确认了就是新的（盘上还是那一份，没到写盘的时候）。
+  h.clock.now += 1000
+  await step(quotaHeaders(95, 95))
+  assert.equal(reading().fetchedAt, goodAt)
+  seen = await row()
+  assert.deepEqual([seen.quotaSource, seen.ageMs, seen.quotaError], ['live', 0, null])
+  // 一直没有再读 wham/usage（读失败之后后台也不会马上又去读）。
+  assert.equal(whamCalls(), 4)
+  assertNoSecrets(h, h.warnings, '日志')
 })
 
 test('leader 接口：查池的当前账号、设为当前（记切号）、看会话在哪个账号；不能设别的池的号；对外的 acquire 碰不到不换号的池；HTTP 路由', async (t) => {

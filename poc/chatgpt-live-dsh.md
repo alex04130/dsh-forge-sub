@@ -13,7 +13,7 @@
 
 - `dsh web`（pid 902388）RSS 499,264 kB，峰值 573,584 kB，对外 TCP 0 条。
 - `/inventory`：ChatGPT 一栏有 4 个账号。池 codex 里两个：ChatGPT 3（置顶，5 小时窗口已用 0%，**每周已用 89%、剩 11%**，`live`，28.5 秒前读的，`cooldownUntil: null`，`quotaError: null`）；ChatGPT 4（不置顶，每周已用 16%）。另外两个是官方 codex 登录留下的只读账号（pool null）。
-  ChatGPT 4 是 05:08 到 05:13 之间新登录进来的（05:08 读时还没有），不是我加的。
+  ChatGPT 4 是 05:08 到 05:13 之间新登录进来的（05:08 读时还没有），不是我加的；是主人用「OAuth 登录」贴回登的（见第 9 节的更正）。
 - `/models`：10 个模型，都来自 `catalog`（实时目录）：gpt-6.2-sol（上下文 500,000）、gpt-6.2-astra（272,000）、gpt-6.1-terra（500,000）、gpt-6.1-sol（500,000）、gpt-6-astra、gpt-6-sol、gpt-6-luna、gpt-5.6-sol、gpt-5.6-terra、gpt-5.6-luna（都是 272,000）。`maxOutput: null`，没有 gpt-5.5。`/describe` 没有告警，插件版本 2026.11.27。
 - DSH 日志 23 行，只有 `[deepseek-account] request failed {path: '/auth-api/v0/users/current', status: 403, errorCode: 'network'}` 与 DeepSeek 模型列表行，没有 ChatGPT 或插件的行。
 - 缺省模型：新会话屏「DeepSeek-V4.1-Flash，推理等级 High」；profile 配置 `provider=deepseek-account model=deepseek-flash reasoningEffort=high`。
@@ -90,6 +90,7 @@
 - 在测试会话里输入 `/compact`，弹出「指令 · 压缩 compact · 压缩以上对话内容」，回车即执行（`shots/s7-compact-typed.png`）。
 - 对话里出现「compact · 已压缩 18 条历史记录（约 1415 tokens）」，没有报错（`shots/s7-compact-done.png`）。事件日志里 `compaction/start` 到 `compaction/summary` 用了 5.5 秒。
 - 事件日志 `compaction/summary`：`provider: forge-chatgpt-codex`、`model: gpt-6-luna`、`maxTokens: 65536`（插件按契约丢掉，不发给后端）；用量未缓存 8,724、缓存 0、输出 244（其中推理 46）；原始输出只有一个 818 字的文字块，没有推理块。之后是 `compaction/end`，不带 `error`。
+  补记（2026-11-27，查代码）：这不是适配器丢了推理。ChatGPT 的每个请求（有没有 `purpose` 都一样）都要带密文的推理（`include: ["reasoning.encrypted_content"]`），带密文的推理条目进的是 finish 的 `replayState`，不是内容块；只有模型给了推理摘要文字才有推理块，Low 档 46 个推理 token 没给摘要。DSH 的 `compaction/summary` 只存内容块、不存 `replayState`（摘要变成一条 user 消息，本来就不回放），所以在那里看不到密文推理。普通回合的 `assistant/message` 存着 `replayState`，下一步会原样回放（`tests/chatgpt-wire.test.mjs` 里有一条照这个形状的测试）。
 - 摘要请求不进 DSH 页脚的 token 统计（压缩前后页脚都是 39.5K）。
 
 ## 8 事后检查
@@ -120,13 +121,15 @@
 - **429 / 用量上限（第 24 项）**：10 次请求里一次也没有，429 的原文与显示这次看不到。
 - **令牌刷新（第 19 项）**：没有看到刷新的迹象（插件只在刷新失败时写日志，日志与 `/describe` 都没有相关内容）。没有强制刷新，定不了。
 - **设备码（第 14 项）**：账号的 `auth` 是 `codex-device`，说明主人用设备码登录走通了；等待期间的 403/404 体与真实 `interval` 我没看到。
+- **OAuth 贴回（第 15 项）**：这次的请求没有用到它（被测的 ChatGPT 3 是设备码登的）。更正（2026-11-27 补记）：原来把它列在下面「定不了的」里，不对——基线时池里的 ChatGPT 4 就是主人用「OAuth 登录」把回调地址贴回面板登进来的（`auth` 是 `codex-browser`），额度一直实时读得到（基线里每周已用 16%）。贴回这条路已经用真账号走通。
 
-**这次定不了的**：OAuth 贴回登录（第 15 项，主人用的是设备码）；令牌轮换与旧 refresh token 是否作废（第 19 项）；zstd 的 400 与换编码重发（第 20 项）；`codex.rate_limits` 会不会出现在 HTTP SSE 里（第 22 项，插件当心跳丢掉，经 DSH 看不到）；注销（第 23 项）；429 的真实正文；加密推理项回放与推理摘要（要更高的档位）；gpt-5.5 的顶层工具（目录里没有它）；其它模型的档位。
+**这次定不了的**：令牌轮换与旧 refresh token 是否作废（第 19 项）；zstd 的 400 与换编码重发（第 20 项）；`codex.rate_limits` 会不会出现在 HTTP SSE 里（第 22 项，插件当心跳丢掉，经 DSH 看不到）；注销（第 23 项）；429 的真实正文；加密推理项回放与推理摘要（要更高的档位）；gpt-5.5 的顶层工具（目录里没有它）；其它模型的档位。
 
 ## 问题（按严重程度）
 
 1. **低｜插件。** 响应头额度没变化时最多 60 秒写一次（`host/service.js` 的 `reportQuota`，`HEADER_QUOTA_WRITE_MS`），而 ChatGPT 读数的有效期按用量缩短：已用 ≥ 75% 只算 30 秒，≥ 90% 15 秒，≥ 99% 5 秒（`core/freshness.js`）。
    于是账号正在被用、响应头一直在来时，面板仍会把读数标成 `stale`（这次看到「80 秒前」），每次读 `/inventory` 又会为它另发一次 `wham/usage`（第 8 步看到的 2 条连接）。不影响推理与选号；要改就让「没变化时的写入间隔」不超过这个账号当前的有效期，或者没变化时只更新读数时间。
+   **已改（2026-11-27）**：ChatGPT 的 `wham/usage` 后台最多每 5 分钟读一次，不论用量；响应头确认过的读数从确认那一刻起算新鲜（写盘照旧最多 60 秒一次）；面板点「刷新」照旧立刻读。见 README「ChatGPT 原生接入」。
 2. **中｜DSH 的行为，不是插件的。** 选模型会改掉新会话的缺省：选 GPT-6-Luna 后档位显示成它自己的缺省 Medium，profile 配置变成 `forge-chatgpt-codex / gpt-6-luna`（选 Low 后带上 `low`）。已按 Grok 那次的办法恢复并核对。
 3. **低｜DSH 的显示。** 被停下的 3 轮没有 usage；标题与摘要请求也不进页脚的 token 统计。DSH 显示的 39.5K tok 只是 5 个完成步的合计，上游实际收的更多。
 4. **低｜测试覆盖。** 最低档 Low 下 gpt-6-luna 不出推理，加密推理项回放与摘要都没测到（见第 9 节）。

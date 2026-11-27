@@ -1,11 +1,12 @@
-// host/login：登录会话。一次登录 = 一个会话：宿主调起官方工具的登录流程（驱动在 providers/runtime/login.js），
+// host/login：登录会话。一次登录 = 一个会话：宿主调起官方工具的登录流程（驱动在 providers/runtime/login.js；
+// Grok、ChatGPT 是插件自己的驱动，在 providers/grok/oauth.js、providers/chatgpt/codex-oauth.js），
 // 面板轮询会话状态、贴回代码、取消。会话只活在内存里——登录中途 DSH 重启，就重新发起。
 //
 // 状态：starting →（拿到链接）pending →（贴回代码或回调地址）verifying → authorized | failed
 //       任何未结束的状态都可以 → cancelled | expired。结束后保留一段时间供面板读取结果，然后丢弃。
-//       贴回的回调地址没被官方进程收下时，回到 pending 并带一句原因（可以再贴）。
+//       贴回的回调地址收下之后没换成令牌（暂时失败）时，驱动让它回到 pending 并带一句原因（可以再贴）。
 // 贴回的代码与回调地址都只经过这里交给驱动：不存进会话、不进视图、不进错误信息。
-// 回调地址交给驱动的 relay：官方工具的驱动转交给它在本机监听的端口；插件原生的驱动（chatgpt 的 codex-browser）自己校验、换令牌。
+// 回调地址交给驱动的 relay：眼下只有插件原生的驱动（chatgpt 的 codex-browser）收它，自己校验、换令牌。
 // 会话另带两样给面板看的：hint（等待这种登录时的一句说明，由登录方式声明）、pool（这次登录的账号进哪个池）。
 import { randomBytes } from 'node:crypto'
 import { ERROR_CODES, ServiceError } from '../core/errors.js'
@@ -180,8 +181,7 @@ export function createLoginManager(options = {}) {
 
   /**
    * 贴回浏览器最后停在的回调地址（浏览器方式，回调地址指向本机回环、浏览器却在别的机器上时）。
-   * 驱动校验它对不对得上这次登录：官方工具的驱动对得上就交给官方登录进程，成败等官方进程自己的完成通知；
-   * 插件原生的驱动自己核对 state、换令牌。驱动同步回答收不收；收下之后会话进 verifying，结果由驱动报出。
+   * 驱动校验它对不对得上这次登录（插件原生的驱动核对 state、再自己换令牌）。驱动同步回答收不收；收下之后会话进 verifying，结果由驱动报出。
    * 地址里有授权码：只交给驱动，不存、不回显，拒绝的原因里也不带它的任何部分。
    * @param {unknown} id @param {unknown} callbackUrl
    */

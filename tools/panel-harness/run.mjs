@@ -431,7 +431,7 @@ await scenario('03-edge', { inventory: fixtures.edge() }, async (s) => {
   s.equal([...unreadable.querySelectorAll('.sbh-group')].map((group) => group.className + ' | ' + [...group.querySelectorAll('span')].map((span) => span.textContent).join(',') + ' | ' + group.querySelector('.sbh-bar').children.length),
     ['sbh-group unknown | 5h 窗口 | 0', 'sbh-group unknown | 周窗口 | 0'], '读不到的账号窗口：只有名字和空条')
   s.expect(unreadable.querySelector('.fsub-reason').textContent === R.nullWindows, '读不到的原因原样显示')
-  s.equal([...s.card('gpt-stale').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['plus', '系统登录', '只读', '4 小时前'], '读数旧了的徽章只写多久之前（这是经官方 codex 登录的旧账号：标「只读」，原来的登录方式已经没有了，不标方式）')
+  s.equal([...s.card('gpt-stale').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['plus', '设备码', '4 小时前'], '读数旧了的徽章只写多久之前')
   s.equal([...s.card('gpt-stale').querySelectorAll('.sbh-reset')].map((reset) => reset.textContent), ['已重置', '3 天后重置'], '旧读数里已经过去的重置时刻')
   s.expect(s.card('gpt-off').classList.contains('muted') && s.card('gpt-off').textContent.includes('已停用'), '停用的账号变淡并标「已停用」')
   s.equal([...s.card('gpt-off').querySelectorAll('[data-action]')].map((button) => button.textContent), ['启用', '设为当前', '重命名', '重新登录', '移除'], '停用账号的动作（原型的先后：启用在前）')
@@ -1028,10 +1028,10 @@ await scenario('08-cancel-failed', { inventory: fixtures.full() }, async (s) => 
   await s.openDetail('gpt')
   await s.begin('chatgpt', 'codex-device')
   await app.advance(1500)
-  host.failOnce('POST login/cancel', 500, 'INTERNAL', 'codex app-server 没有响应 account/login/cancel')
+  host.failOnce('POST login/cancel', 500, 'INTERNAL', '取消没有得到回应（vendor text）')
   await app.click(app.need('.sbh-flow-actions button'))
   await s.exit()
-  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['codex app-server 没有响应 account/login/cancel'], '取消失败的原文')
+  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['取消没有得到回应（vendor text）'], '取消失败的原文')
   await s.dump('取消失败')
 })
 
@@ -2137,7 +2137,7 @@ await scenario('14-states', { inventory: fixtures.states(), storage: preset({ en
 
 // ── 15 离开页面时还在跑的动作：失败原文不丢 ─────────────────────────────
 
-const VENDOR_EXIT = 'codex app-server exited with code 1 (vendor text)'
+const VENDOR_EXIT = 'agy exited with code 1 (vendor text)'
 await scenario('15-leave-during-action', { inventory: fixtures.edge() }, async (s) => {
   const { app, host } = s
   await app.mount()
@@ -2411,12 +2411,12 @@ await scenario('20-cancel-failed-after-leaving', { inventory: fixtures.full() },
   await s.openDetail('gpt')
   await s.begin('chatgpt', 'codex-device')
   await app.advance(1500)
-  host.failOnce('POST login/cancel', 500, 'INTERNAL', 'codex app-server did not respond to cancel')
+  host.failOnce('POST login/cancel', 500, 'INTERNAL', 'the login driver did not respond to cancel')
   await app.unmountPanel()
   await app.settle()
   s.equal(s.count('POST', 'login/cancel'), 1, '离开面板：发了取消')
   await app.mount()
-  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['codex app-server did not respond to cancel'], '回到面板：取消失败的原文在主页上')
+  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['the login driver did not respond to cancel'], '回到面板：取消失败的原文在主页上')
   await s.dump('回来后看到取消失败')
 })
 
@@ -2883,7 +2883,8 @@ await scenario('26-reminders-english', { inventory: fixtures.edge(), locale: 'en
 // ── 27 ChatGPT「设备码登录」（插件原生）：链接 + 码，宿主自己轮询；成功 / 服务端没开放 / 在验证页拒绝 / 过期 ──────
 
 const DEVICE_DENIED = '已在验证页拒绝了这次登录'
-const DEVICE_EXPIRED = '设备码已过期：15 分钟内没有完成授权。若在验证页输码后一直没有反应，多半是这个 ChatGPT 账号或工作区没有开设备码登录：到 ChatGPT 设置 → 安全里打开，或改用「OAuth 登录」'
+// 只说发生了什么（providers/chatgpt/codex-oauth.js）：不猜是不是账号没开设备码登录（主人 2026-11-27 定）。
+const DEVICE_EXPIRED = '设备码已过期：15 分钟内没有完成授权'
 for (const outcome of ['成功', '未开放', '拒绝', '过期']) {
   await scenario('27-chatgpt-device-' + outcome, { inventory: fixtures.full() }, async (s) => {
     const { app, host } = s
@@ -2939,7 +2940,7 @@ for (const outcome of ['成功', '未开放', '拒绝', '过期']) {
       s.equal(app.$$('[data-account]').length, accountsBefore + 1, '新账号出现')
       const added = host.inventory().providers.find((entry) => entry.id === 'chatgpt').accounts.at(-1)
       s.equal([added.auth, added.pool], ['codex-device', 'codex'], '新账号进 codex 池')
-      s.equal([...s.card(added.accountId).querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['设备码'], '新账号标出它是设备码登录的，不是只读')
+      s.equal([...s.card(added.accountId).querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['设备码'], '新账号标出它是设备码登录的')
       await s.dump('登录成功')
       return
     }
@@ -2954,27 +2955,25 @@ for (const outcome of ['成功', '未开放', '拒绝', '过期']) {
   })
 }
 
-// ── 28 ChatGPT 的账号池：原生账号和经官方 codex 登录的旧账号并排；「设为当前」按池算；两个池里都有账号时按池分组 ──────
+// ── 28 ChatGPT 的账号池：账号都在某个池里；「设为当前」按池算；两个池里都有账号时按池分组 ──────
 
 const gptCard = (s, id) => [...s.card(id).querySelectorAll('.sbh-badge')].map((badge) => badge.textContent)
 const currents = (app) => app.$$('.sbh-badge.active').map((badge) => badge.closest('[data-account]').getAttribute('data-account'))
-await scenario('28-chatgpt-mixed', { inventory: fixtures.chatgptPools('mixed'), storage: preset({ enabled: ['gpt'], pos: {} }) }, async (s) => {
+await scenario('28-chatgpt-codex', { inventory: fixtures.chatgptPools('codex'), storage: preset({ enabled: ['gpt'], pos: {} }) }, async (s) => {
   const { app, host } = s
   await app.mount()
   await s.openDetail('gpt')
-  s.equal(app.$$('[data-account]').map((card) => card.getAttribute('data-account')), ['gpt-legacy', 'gpt-legacy-2', 'gpt-native', 'gpt-native-2'], '只有一个池（自动换号的）里有账号：不分组，照盘点的顺序')
+  s.equal(app.$$('[data-account]').map((card) => card.getAttribute('data-account')), ['gpt-native', 'gpt-native-2'], '只有一个池（自动换号的）里有账号：不分组，照盘点的顺序')
   s.equal(app.$$('.fsub-pool-head').length, 0, '没有池的小标题（页面和没有池时一样）')
-  s.equal(gptCard(s, 'gpt-legacy'), ['plus', '系统登录', '只读'], '缺省 ~/.codex 的旧账号：系统登录、只读；旧状态里置顶着也不带「当前」')
-  s.equal(gptCard(s, 'gpt-legacy-2'), ['plus', '只读'], '以前面板加的旧账号：只读（原来的方式已经没有了，不标方式）')
   s.equal(gptCard(s, 'gpt-native'), ['当前', 'plus', 'OAuth'], '原生账号：当前、套餐、登录方式')
   s.equal(gptCard(s, 'gpt-native-2'), ['pro', '设备码'], '另一个原生账号')
-  s.equal([s.card('gpt-native').querySelector('.sbh-email').textContent, s.card('gpt-legacy').querySelector('.sbh-email').textContent], ['native@example.com', 'legacy@example.com'], '邮箱写在右边')
-  s.equal([...s.card('gpt-legacy').querySelectorAll('[data-action]')].map((button) => button.textContent), ['刷新', '停用', '重命名', '重新登录', '移除'], '旧账号的动作照盘点：没有「设为当前」（只读，不跑模型）')
+  s.equal(s.card('gpt-native').querySelector('.sbh-email').textContent, 'native@example.com', '邮箱写在右边')
+  s.expect(!app.$$('.sbh-badge').some((badge) => badge.textContent === '只读' || badge.textContent === '系统登录'), '没有「只读」，ChatGPT 也没有「系统登录」（不再看 ~/.codex）')
   s.equal(currents(app), ['gpt-native'], '只有 codex 池的当前带「当前」')
   s.equal(s.toolbar('chatgpt'), [['codex-browser', 'OAuth 登录', true], ['codex-device', '设备码登录', false]], '工具条：常规登录两种')
-  await s.dump('原生账号和旧账号并排')
+  await s.dump('原生账号')
 
-  // 设为当前：只换掉同一个池里的当前；旧账号那一组不受影响。
+  // 设为当前：只换掉同一个池里的当前。
   s.calls()
   await app.click(s.action('gpt-native-2', 'pin'))
   s.equal(s.calls().map((call) => [call.path, call.body]), [['accounts/pin', { accountId: 'gpt-native-2', provider: 'chatgpt' }]], '设为当前的请求')
@@ -2982,22 +2981,18 @@ await scenario('28-chatgpt-mixed', { inventory: fixtures.chatgptPools('mixed'), 
   s.equal(host.inventory().providers.find((entry) => entry.id === 'chatgpt').pools.map((pool) => pool.id + ':' + pool.current), ['codex:gpt-native-2'], '宿主那边 codex 池的当前')
   await s.dump('设为当前之后')
 
-  // 旧账号重新登录：走常规登录（这家第一种进自动换号池的方式，标题里写出来），登进同一个人后换成池里的一个新账号。
-  await app.click(s.action('gpt-legacy-2', 'relogin'))
-  s.equal(s.last('login/start').body, { provider: 'chatgpt', method: 'codex-browser', accountId: 'gpt-legacy-2' }, '旧账号重新登录：带上常规登录的 OAuth')
-  s.equal(s.dialog().getAttribute('aria-label'), '重新登录 ChatGPT 2 · OAuth', '标题写出是哪一种')
+  // 重新登录沿用账号原来的方式（OAuth 贴回），标题里写出来；登进来以后还是这一行。
+  await app.click(s.action('gpt-native', 'relogin'))
+  s.equal(s.last('login/start').body, { provider: 'chatgpt', method: 'codex-browser', accountId: 'gpt-native' }, '重新登录：带上它原来的 OAuth')
+  s.equal(s.dialog().getAttribute('aria-label'), '重新登录 Native · OAuth', '标题写出是哪一种')
   await app.advance(1500)
   await app.type(app.need('.sbh-modal [data-paste="callback"] input'), NATIVE_CALLBACK)
   await app.click(app.need('.sbh-modal [data-paste="callback"] button'))
   await app.advance(1500)
   await s.exit()
-  s.expect(app.$('[data-account="gpt-legacy-2"]') === null, '旧的那一行消失')
-  const fresh = host.inventory().providers.find((entry) => entry.id === 'chatgpt').accounts.at(-1)
-  s.equal([fresh.label, fresh.pool, fresh.auth], ['ChatGPT 2', 'codex', 'codex-browser'], '换成 codex 池里的一个新账号')
-  s.equal(gptCard(s, fresh.accountId), ['plus', 'OAuth'], '新账号不再是只读')
-  s.equal(app.$$('[data-account]').length, 4, '账号数不变')
-  noTrace(s, NATIVE_CODE, '旧账号重新登录之后')
-  await s.dump('旧账号换成原生账号')
+  s.equal(app.$$('[data-account]').map((card) => card.getAttribute('data-account')), ['gpt-native', 'gpt-native-2'], '还是这两行')
+  noTrace(s, NATIVE_CODE, '重新登录之后')
+  await s.dump('重新登录之后')
 
   // 移除原生账号：远端没有确认注销时账号照样移除了，宿主的原话写在页面上（普通字色，不是红字）。
   host.setRevoke({ ok: false, message: fixtures.REVOKE_UNCONFIRMED })
@@ -3018,12 +3013,6 @@ await scenario('28-chatgpt-mixed', { inventory: fixtures.chatgptPools('mixed'), 
   await app.press('Escape')
   s.equal(app.$$('.fsub-note').map((line) => line.textContent), [fixtures.REVOKE_UNCONFIRMED], '回到主页：提示还在')
   await s.dump('回到主页')
-  // 气泡：「当前」同样按池算（规则里逐行对照）。
-  await app.unmountPanel()
-  await tapPet(app, 'gpt')
-  await app.hover(mascot(app, 'gpt').bubble)
-  s.equal(bubbleOf(app, 'gpt').rows.map((row) => row[0]), ['ChatGPT', 'ChatGPT 2'], '气泡里的账号行（旧账号、换来的原生账号）')
-  await s.dump('气泡')
 })
 
 await scenario('28-chatgpt-two-pools', { inventory: fixtures.chatgptPools('twoPools'), storage: preset({ enabled: ['gpt'], pos: {} }) }, async (s) => {
@@ -3032,11 +3021,10 @@ await scenario('28-chatgpt-two-pools', { inventory: fixtures.chatgptPools('twoPo
   await s.openDetail('gpt')
   const layout = () => app.$$('.p-detail-content > *').filter((node) => node.classList.contains('fsub-pool-head') || node.hasAttribute('data-account'))
     .map((node) => (node.classList.contains('fsub-pool-head') ? '# ' + [...node.children].map((child) => child.textContent).join(' | ') : node.getAttribute('data-account')))
-  s.equal(layout(), ['gpt-legacy', '# ChatGPT（常规登录）', 'gpt-native', 'gpt-native-2', '# ChatGPT（SIWC） | 实验性 | 不自动换号', 'gpt-siwc', 'gpt-siwc-2', 'gpt-siwc-off'], '两个池里都有账号：按池分组，旧账号在最前、不带小标题')
+  s.equal(layout(), ['# ChatGPT（常规登录）', 'gpt-native', 'gpt-native-2', '# ChatGPT（SIWC） | 实验性 | 不自动换号', 'gpt-siwc', 'gpt-siwc-2', 'gpt-siwc-off'], '两个池里都有账号：按池分组')
   s.equal(app.$$('.fsub-pool-head .sbh-badge').map((badge) => badge.className), ['sbh-badge', 'sbh-badge'], '池的徽章是安静的')
   s.equal(currents(app), ['gpt-native', 'gpt-siwc'], '每个池各有自己的当前')
   s.equal([...s.card('gpt-siwc-off').querySelectorAll('[data-action]')].map((button) => button.getAttribute('data-action')), ['enable', 'rename', 'relogin', 'remove'], '不自动换号的池里停用的号：没有「设为当前」')
-  s.equal(gptCard(s, 'gpt-legacy'), ['plus', '系统登录', '只读'], '旧账号照样标只读')
   await s.dump('两个池')
   s.calls()
   await app.click(s.action('gpt-siwc-2', 'pin'))
@@ -3056,21 +3044,33 @@ await scenario('28-chatgpt-two-pools-english', { inventory: fixtures.chatgptPool
   await app.mount()
   await s.openDetail('gpt')
   s.equal(app.$$('.fsub-pool-head').map((head) => [...head.children].map((child) => child.textContent)), [['ChatGPT（常规登录）'], ['ChatGPT（SIWC）', 'Experimental', 'No auto-switching']], '英文：池名照宿主给的，徽章是英文')
-  s.equal(gptCard(s, 'gpt-legacy'), ['plus', 'System sign-in', 'Read-only'], '英文：只读')
   s.equal(gptCard(s, 'gpt-native'), ['Current', 'plus', 'OAuth'], '英文：当前')
   await s.dump('detail')
 })
 
-// 只有不自动换号的池里有账号：也按池分组，带上「不自动换号」（哪怕它是唯一有账号的池）；旧账号在最前、不带小标题。
+// 只有不自动换号的池里有账号：也按池分组，带上「不自动换号」（哪怕它是唯一有账号的池）。
 await scenario('28-chatgpt-siwc-only', { inventory: fixtures.chatgptPools('siwcOnly'), storage: preset({ enabled: ['gpt'], pos: {} }) }, async (s) => {
   const { app } = s
   await app.mount()
   await s.openDetail('gpt')
   const layout = app.$$('.p-detail-content > *').filter((node) => node.classList.contains('fsub-pool-head') || node.hasAttribute('data-account'))
     .map((node) => (node.classList.contains('fsub-pool-head') ? '# ' + [...node.children].map((child) => child.textContent).join(' | ') : node.getAttribute('data-account')))
-  s.equal(layout, ['gpt-legacy', 'gpt-legacy-2', '# ChatGPT（SIWC） | 实验性 | 不自动换号', 'gpt-siwc', 'gpt-siwc-2', 'gpt-siwc-off'], '唯一有账号的池不自动换号：照样有小标题与徽章')
-  s.equal(currents(app), ['gpt-siwc'], '只读的旧账号不带「当前」（旧状态里置顶着也不算）')
+  s.equal(layout, ['# ChatGPT（SIWC） | 实验性 | 不自动换号', 'gpt-siwc', 'gpt-siwc-2', 'gpt-siwc-off'], '唯一有账号的池不自动换号：照样有小标题与徽章')
+  s.equal(currents(app), ['gpt-siwc'], 'SIWC 池的当前')
   await s.dump('只有 SIWC 池')
+})
+
+// 宿主不该给的样子：有池的一家里有一个账号不在任何列出的池里（chatgpt 的账号都在某个池里，契约 §1）。面板不分组、
+// 照盘点的顺序把每个账号都画出来（一个也不藏），不给它加任何说法（「只读」那一套已经没有了）；「当前」照池算。
+await scenario('28-chatgpt-unpooled', { inventory: fixtures.chatgptPools('unpooled'), storage: preset({ enabled: ['gpt'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('gpt')
+  s.equal(app.$$('[data-account]').map((card) => card.getAttribute('data-account')), ['gpt-siwc', 'gpt-unpooled', 'gpt-native', 'gpt-siwc-2', 'gpt-native-2', 'gpt-siwc-off'], '不分组，照盘点的顺序，一个不少')
+  s.equal(app.$$('.fsub-pool-head').length, 0, '没有池的小标题')
+  s.equal(gptCard(s, 'gpt-unpooled'), ['plus'], '不在池里的那个：只有套餐，没有「只读」')
+  s.equal(currents(app), ['gpt-siwc', 'gpt-native'], '「当前」照池算')
+  await s.dump('有账号不在池里')
 })
 
 // 置顶着却停用了的号：停用的号设为当前也不算当前号（池的 current 是 null），它不带「当前」；动作照盘点（取消当前、启用）。

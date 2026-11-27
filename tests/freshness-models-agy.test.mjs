@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
-  DEFAULT_VALIDITY_MS, chatgptRefreshMs, createQuotaFreshness, sourceOf, validityFor,
+  CHATGPT_POLL_MS, DEFAULT_VALIDITY_MS, createQuotaFreshness, minRetryMs, sourceOf, validityFor,
 } from '../core/freshness.js'
 import { buildModels, normalizeAllowlist, normalizeLimits, seriesOf, setModelEnabled } from '../core/models.js'
 import { groupAgyModels, parseAgyModels, parseAgyUsage } from '../providers/runtime/agy-usage.js'
@@ -15,15 +15,82 @@ const fixture = (name) => readFileSync(fileURLToPath(new URL('./fixtures/' + nam
 const NOW = Date.parse('2026-11-25T10:00:00Z')
 const MIN = 60_000
 
-test('有效期：每一家都有；ChatGPT 用量越高查得越勤', () => {
+test('有效期：每一家都有；ChatGPT 不论用量多高都是 5 分钟（wham/usage 是打到 chatgpt.com 的请求，不按用量追着读）', () => {
   for (const provider of PROVIDER_IDS) assert.ok(validityFor(provider, []) > 0)
   assert.equal(validityFor('claude'), DEFAULT_VALIDITY_MS)
-  assert.equal(chatgptRefreshMs(99.5), 5_000)
-  assert.equal(chatgptRefreshMs(92), 15_000)
-  assert.equal(chatgptRefreshMs(80), 30_000)
-  assert.equal(chatgptRefreshMs(10), 60_000)
-  assert.equal(chatgptRefreshMs(Number.NaN), 60_000)
-  assert.equal(validityFor('chatgpt', [{ usedPercent: 95 }, { usedPercent: 20 }]), 15_000)
+  assert.equal(CHATGPT_POLL_MS, 5 * MIN)
+  for (const used of [0, 10, 75, 80, 90, 95, 99.5, 100, Number.NaN]) assert.equal(validityFor('chatgpt', [{ usedPercent: used }, { usedPercent: 20 }]), 5 * MIN, String(used))
+  assert.equal(validityFor('chatgpt', []), 5 * MIN)
+  // 失败之后的下限只有 ChatGPT 有；别家照旧按 retry-after。
+  assert.equal(minRetryMs('chatgpt'), 5 * MIN)
+  for (const provider of PROVIDER_IDS.filter((id) => id !== 'chatgpt')) assert.equal(minRetryMs(provider), 0, provider)
+})
+
+test('ChatGPT 的后台读：用量再高也不早于 5 分钟；失败之后 retry-after 再短也等满 5 分钟；显式刷新照旧立刻读；别家不变', async () => {
+  let now = NOW
+  /** @type {string[]} */
+  const calls = []
+  /** @type {any} */
+  let fail = null
+  const freshness = createQuotaFreshness({
+    now: () => now,
+    fetchQuota: async (target) => { calls.push(target.provider); if (fail !== null) throw fail },
+  })
+  const drain = () => new Promise((resolve) => setTimeout(resolve, 5))
+  const reading = (provider, fetchedAt, used) => ({ provider, accountId: 'a', fetchedAt, windows: [{ usedPercent: used }] })
+  // 已用 95%、31 秒前读的：以前 15 秒就算过期、马上再读；现在还新鲜，不发请求。
+  const busy = reading('chatgpt', now - 31_000, 95)
+  assert.deepEqual(freshness.touch(busy), { ageMs: 31_000, stale: false, refreshing: false })
+  await drain()
+  assert.deepEqual(calls, [])
+  assert.equal(sourceOf(busy, now), 'live')
+  // 已用 99.5%、4 分 59 秒：还新鲜。
+  assert.equal(freshness.touch(reading('chatgpt', now - 5 * MIN + 1000, 99.5)).stale, false)
+  await drain()
+  assert.deepEqual(calls, [])
+  // 过了 5 分钟才去读，一次。
+  assert.equal(freshness.touch(reading('chatgpt', now - 5 * MIN - 1000, 99.5)).stale, true)
+  await drain()
+  assert.deepEqual(calls, ['chatgpt'])
+
+  // 读失败、服务端说 30 秒后再试：30 秒后照样不读，满 5 分钟才再读。
+  fail = Object.assign(new Error('限流'), { code: 'QUOTA_RATE_LIMITED', retryAfterMs: 30_000 })
+  const old = reading('chatgpt', now - 10 * MIN, 50)
+  freshness.touch(old)
+  await drain()
+  assert.equal(calls.length, 2)
+  now += 31_000
+  freshness.touch(old)
+  await drain()
+  assert.equal(calls.length, 2, 'retry-after 30 秒不让它提前')
+  now += 5 * MIN
+  fail = null
+  freshness.touch(old)
+  await drain()
+  assert.equal(calls.length, 3)
+  // retry-after 比 5 分钟长就照它。
+  fail = Object.assign(new Error('限流'), { code: 'QUOTA_RATE_LIMITED', retryAfterMs: 12 * MIN })
+  freshness.touch({ ...old, fetchedAt: now - 10 * MIN })
+  await drain()
+  now += 6 * MIN
+  freshness.touch({ ...old, fetchedAt: now - 10 * MIN })
+  await drain()
+  assert.equal(calls.length, 4)
+  // 显式刷新不看这些：立刻读。
+  fail = null
+  await freshness.forceFresh([{ provider: 'chatgpt', accountId: 'a' }])
+  assert.equal(calls.length, 5)
+
+  // 别家不变：kimi 的 retry-after 30 秒，31 秒后就再读。
+  const kimi = { provider: 'kimi', accountId: 'k', fetchedAt: now - 6 * MIN, windows: [] }
+  fail = Object.assign(new Error('限流'), { code: 'QUOTA_RATE_LIMITED', retryAfterMs: 30_000 })
+  freshness.touch(kimi)
+  await drain()
+  now += 31_000
+  fail = null
+  freshness.touch(kimi)
+  await drain()
+  assert.deepEqual(calls.slice(-2), ['kimi', 'kimi'])
 })
 
 test('来源标记：没读到 unavailable；超期 stale；刷新失败晚于读数也是 stale', () => {
@@ -220,29 +287,4 @@ test('agy models：解析「id<TAB>显示名」，并按额度组归类', () => 
   ])
   assert.equal(grouped.byGroup['Gemini Models'].length + grouped.byGroup['Claude and GPT models'].length + grouped.ungrouped.length, 27)
   assert.deepEqual(grouped.ungrouped, [])
-})
-
-test('codex app-server：额度、账号、模型列表的解析（样例为 0.172.0 实测结构）', async () => {
-  const { parseCodexAccount, parseCodexModels, parseCodexRateLimits } = await import('../providers/runtime/codex-appserver.js')
-  const limits = parseCodexRateLimits(JSON.parse(fixture('codex-rate-limits.json')))
-  assert.deepEqual(limits.windows, [
-    { kind: '5h', usedPercent: 3, resetsAt: 1795602889, status: null },
-    { kind: 'weekly', usedPercent: 87, resetsAt: 1796057956, status: null },
-  ])
-  assert.equal(limits.plan, 'plus')
-  assert.equal(limits.resetCredits, 2)
-  // resetsAt 是 epoch 秒：归一后是 ISO，且读数够新时是「可用」。
-  const account = normalizeAccount('chatgpt', { accountId: 'c'.repeat(12), reading: { fetchedAt: NOW, windows: limits.windows } }, { now: NOW })
-  assert.equal(account.state, 'available')
-  assert.match(account.windows[0].resetsAt, /^2026-11-25T/)
-  assert.throws(() => parseCodexRateLimits({}), { code: 'QUOTA_UPSTREAM_ERROR' })
-  assert.throws(() => parseCodexRateLimits({ rateLimits: { primary: null, secondary: null } }), { code: 'QUOTA_UPSTREAM_ERROR' })
-  const reached = parseCodexRateLimits({ rateLimits: { rateLimitReachedType: 'rate_limit_reached', primary: { usedPercent: 100, windowDurationMins: 90 } } })
-  assert.deepEqual(reached.windows, [{ kind: 'rolling', scope: '90 分钟', usedPercent: 100, resetsAt: null, status: 'rejected' }])
-  assert.deepEqual(parseCodexAccount({ account: { type: 'chatgpt', email: 'a@example.com', planType: 'plus' } }), { email: 'a@example.com', plan: 'plus' })
-  assert.throws(() => parseCodexAccount({ account: null, requiresOpenaiAuth: true }), { code: 'QUOTA_AUTH_REQUIRED' })
-  assert.deepEqual(parseCodexModels({ data: [{ id: 'gpt-x', displayName: 'GPT X' }, { id: 'hidden-one', hidden: true }, { model: 'by-model-field' }] }), [
-    { id: 'gpt-x', label: 'GPT X' }, { id: 'by-model-field', label: 'by-model-field' },
-  ])
-  assert.throws(() => parseCodexModels({}), { code: 'QUOTA_UPSTREAM_ERROR' })
 })

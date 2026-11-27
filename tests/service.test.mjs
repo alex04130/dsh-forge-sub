@@ -532,6 +532,11 @@ test('配置：缺省值、校验、拒绝不认识的键；状态目录解析',
   assert.equal(ok.value.requestTimeoutMs, 5000)
   assert.equal(ok.value.commands.agy, '/opt/agy')
   assert.equal(ok.value.commands.claude, 'claude')
+  // ChatGPT 不再经官方 codex：命令表里没有 codex；配置里还写着它就明确报出来，而不是悄悄忽略。
+  assert.deepEqual(Object.keys(normalizeConfig({}).value.commands).sort(), ['agy', 'claude', 'kimi'])
+  const codex = normalizeConfig({ commands: { codex: '/opt/codex' } })
+  assert.deepEqual(codex.issues.map((issue) => issue.path), [['commands', 'codex']])
+  assert.match(codex.issues[0].message, /不再使用/)
   assert.equal(normalizeConfig(undefined).value.cliTimeoutMs, 30_000)
   assert.equal(normalizeConfig({ requestTimeoutMs: 10 }).issues[0].path[0], 'requestTimeoutMs')
   assert.equal(normalizeConfig({ apiKey: 'nope' }).issues[0].path[0], 'apiKey')

@@ -15,7 +15,7 @@ import {
 import { createTokenManager, ChatgptAuthError, CHATGPT_AUTH_CODES, CREDENTIAL_SUPERSEDED } from '../providers/chatgpt/tokens.js'
 import { createChatgptProvider } from '../providers/chatgpt/index.js'
 import { createLoginManager } from '../host/login.js'
-import { loopbackRedirect } from '../providers/runtime/login.js'
+import { callbackPath } from '../providers/runtime/login.js'
 
 // 防线：哪一处忘了注入 fetch，都在这里失败，而不是真的连到 OpenAI。
 globalThis.fetch = () => { throw new Error('测试里不许真的联网') }
@@ -183,8 +183,8 @@ test('授权地址：Codex client、四个 scope、PKCE S256、state、Codex 同
   assert.equal(CODEX_CLIENT_ID, 'app_EMoamEEZ73f0CkXaXp7hrann')
   assert.deepEqual(CODEX_SCOPES, ['openid', 'profile', 'email', 'offline_access'])
   for (const absent of ['nonce', 'resource', 'id_token_hint', 'prompt', 'login_hint']) assert.equal(url.searchParams.has(absent), false, absent)
-  // 运行时的回环解析认得这个回调目标（贴回校验用的就是它）。
-  assert.deepEqual(loopbackRedirect(url.toString()), { host: 'localhost', port: 1455, path: '/auth/callback' })
+  // 贴回校验认得这个回调地址（callbackPath 用的目标就是授权地址里的 redirect_uri）。
+  assert.equal(callbackPath(url.searchParams.get('redirect_uri') + '?code=c&state=s', { host: 'localhost', port: 1455, path: '/auth/callback' }), '/auth/callback?code=c&state=s')
   assert.throws(() => buildAuthorizeUrl({ challenge: 'c', state: 's', originator: 'bad name' }), TypeError)
   assert.equal(new URL(buildAuthorizeUrl({ challenge: 'c', state: 's', originator: 'other_name' })).searchParams.get('originator'), 'other_name')
 
@@ -702,13 +702,13 @@ test('设备码登录：申请用户码、报出验证页与码、先等一个�
   }
 })
 
-test('设备码登录：一直 403 等到 15 分钟截止，按过期收场（提示去设置里开设备码登录或改用 OAuth 登录），不多发一次轮询', async () => {
+test('设备码登录：一直 403 等到 15 分钟截止，按过期收场（只说发生了什么，不猜是不是账号没开设备码登录），不多发一次轮询', async () => {
   const clock = fakeClock()
   const fake = fakeFetch((call, n) => (n === 1 ? { json: DEVICE } : { status: 403, text: '' }))
   const result = await startCodexDeviceLogin({ fetch: fake.fetch, now: clock.now, monotonic: clock.monotonic, sleep: clock.sleep, onCode: () => {} })
   assert.equal(result.ok, false)
   assert.equal(result.outcome, 'expired')
-  assert.match(result.message, /^设备码已过期：15 分钟内没有完成授权。.*设备码登录.*「OAuth 登录」/)
+  assert.equal(result.message, '设备码已过期：15 分钟内没有完成授权')
   assert.equal(clock.sleeps.reduce((a, b) => a + b, 0), 15 * 60_000)
   assert.equal(fake.calls.length, 1 + clock.sleeps.length - 1)
   fake.assertSettled()
@@ -718,7 +718,7 @@ test('设备码登录：一直 403 等到 15 分钟截止，按过期收场（�
   const expired = await startCodexDeviceLogin({ fetch: quick.fetch, now: short.now, monotonic: short.monotonic, sleep: short.sleep, onCode: () => {}, deadlineMs: 60_000 })
   assert.equal(expired.outcome, 'expired')
   assert.equal(expired.error, 'expired_token')
-  assert.match(expired.message, /1 分钟内没有完成授权/)
+  assert.equal(expired.message, '设备码已过期：1 分钟内没有完成授权')
 })
 
 test('设备码登录：申请用户码 404 是服务端没开（不提账号开关），其它失败如实带上服务端的话；响应不合格就不开始轮询', async () => {

@@ -25,7 +25,7 @@ const MUTATIONS = [
   },
   {
     name: 'unlisted-action', rule: '只画盘点列出的账号动作', expect: '盘点列的是',
-    from: "const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)) && !(readOnlyCard && (id === 'pin' || id === 'unpin')))", to: "const actions = ACTION_ORDER.filter((id) => id !== 'unpin' && id !== 'enable')",
+    from: "const actions = ACTION_ORDER.filter((id) => listed.includes(id) && (id !== 'clear-cooldown' || canClearCooldown(account, now)))", to: "const actions = ACTION_ORDER.filter((id) => id !== 'unpin' && id !== 'enable')",
   },
   {
     name: 'unlisted-login-method', rule: '工具条上只给盘点列出的登录方式', expect: '工具条上应有',
@@ -683,20 +683,8 @@ const MUTATIONS = [
     from: "isCurrent(provider, account) ? h('span', { className: 'sbh-badge active' }", to: "account.pinned === true ? h('span', { className: 'sbh-badge active' }",
   },
   {
-    name: 'read-only-badge-missing', rule: '不在任何池里的旧账号标「只读」', expect: '「只读」徽章有',
-    from: "          readOnly ? badge('readOnly', '', t('badge.readOnly')) : null,\n", to: '',
-  },
-  {
-    name: 'read-only-badge-toned', rule: '「只读」是安静的徽章', expect: '「只读」应是安静的徽章',
-    from: "badge('readOnly', '', t('badge.readOnly'))", to: "badge('readOnly', 'warn', t('badge.readOnly'))",
-  },
-  {
-    name: 'read-only-unpooled-providers', rule: '没有池的供应商不标「只读」', expect: '「只读」徽章有',
-    from: 'const isReadOnly = (provider, account) => poolsOf(provider).length > 0 && text(account.pool) === null', to: 'const isReadOnly = (provider, account) => text(account.pool) === null',
-  },
-  {
     name: 'pool-groups-single-pool', rule: '只有一个池里有账号时不分组（页面和以前一样）', expect: '池的小标题画了',
-    from: "      if (pools.length < 2 && !pools.some((pool) => pool.rotation === 'none')) return null\n      const loose", to: '      if (pools.length < 1) return null\n      const loose',
+    from: "      if (pools.length < 2 && !pools.some((pool) => pool.rotation === 'none')) return null\n      if (accounts.some(", to: '      if (pools.length < 1) return null\n      if (accounts.some(',
   },
   {
     name: 'pool-groups-never', rule: '两个以上的池里有账号时按池分组', expect: '池的小标题画了',
@@ -707,25 +695,12 @@ const MUTATIONS = [
     from: "      if (pools.length < 2 && !pools.some((pool) => pool.rotation === 'none')) return null", to: '      if (pools.length < 2) return null',
   },
   {
-    name: 'read-only-current', rule: '只读的旧账号从不算「当前」（旧状态里置顶着也不算）', expect: '「当前」徽章有',
-    from: '      if (isReadOnly(provider, account)) return false\n', to: '',
-  },
-  {
-    name: 'read-only-pin-drawn', rule: '只读的旧账号不画「设为当前」「取消当前」', expect: '只读的账号画了',
-    from: " && !(readOnlyCard && (id === 'pin' || id === 'unpin')))", to: ')',
+    name: 'pool-groups-hide-unpooled', rule: '有账号不在列出的池里时不分组、一个也不藏', expect: '不分组，照盘点的顺序，一个不少',
+    from: '      if (accounts.some((account) => poolOfAccount(provider, account) === null)) return null\n', to: '',
   },
   {
     name: 'pool-badge-missing', rule: '不自动换号的池在小标题上标出来', expect: '的徽章是',
     from: "              group.pool.rotation === 'none' ? h('span', { className: 'sbh-badge' }, t('poolGroup.noRotation')) : null),", to: '              null),',
-  },
-  {
-    name: 'legacy-cards-last', rule: '分组时不在任何池里的账号排在最前', expect: '应在所有池的小标题之前',
-    from: "        ...(loose.length > 0 ? [{ pool: null, accounts: loose }] : []),\n        ...pools.map((pool) => ({ pool, accounts: accounts.filter((account) => account.pool === pool.id) })),",
-    to: "        ...pools.map((pool) => ({ pool, accounts: accounts.filter((account) => account.pool === pool.id) })),\n        ...(loose.length > 0 ? [{ pool: null, accounts: loose }] : []),",
-  },
-  {
-    name: 'legacy-relogin-no-method', rule: '旧账号重新登录走常规登录，标题写出是哪一种', expect: '旧账号重新登录：带上常规登录的 OAuth',
-    from: "        || (readOnly ? flows.find((method) => poolsOf(provider).some((pool) => pool.id === method.pool && pool.rotation !== 'none')) : undefined)\n", to: '',
   },
   {
     name: 'hint-shown', rule: '弹窗里不画宿主给的说明句子（hint）', expect: '宿主给的说明句子',

@@ -19,8 +19,8 @@ export const DEFAULTS = Object.freeze({
   cliTimeoutMs: 30_000,
   /** 官方 runtime 给出的模型目录缓存多久。 */
   catalogTtlMs: 10 * 60_000,
-  /** 官方 CLI 的命令名或绝对路径。 */
-  commands: Object.freeze({ agy: 'agy', claude: 'claude', codex: 'codex', kimi: 'kimi' }),
+  /** 官方 CLI 的命令名或绝对路径（ChatGPT 与 Grok 由插件原生接入，不调用 codex、grok 命令）。 */
+  commands: Object.freeze({ agy: 'agy', claude: 'claude', kimi: 'kimi' }),
   /** Kimi 官方 CLI 登录的地区：mainland-cn（kimi.com）或 global（kimi.ai）。 */
   kimiRegion: 'mainland-cn',
   /** Grok 请求里的 x-grok-client-version 与 User-Agent 版本。代理回 426 时，把它改成 426 里要求的版本。 */
@@ -94,6 +94,7 @@ export function normalizeConfig(input) {
     else {
       for (const [name, command] of Object.entries(/** @type {Record<string, unknown>} */ (raw.commands))) {
         if (name === 'grok') issues.push({ message: 'commands.grok 已不再使用：Grok 改由插件原生接入，不调用 grok 命令；请删掉这一项', path: ['commands', name] })
+        else if (name === 'codex') issues.push({ message: 'commands.codex 已不再使用：ChatGPT 改由插件原生接入，不调用 codex 命令；请删掉这一项', path: ['commands', name] })
         else if (!(name in DEFAULTS.commands)) issues.push({ message: '不认识的命令名 ' + name, path: ['commands', name] })
         else if (typeof command !== 'string' || command.trim() === '') issues.push({ message: 'commands.' + name + ' 必须是非空字符串', path: ['commands', name] })
         else value.commands[name] = command.trim()

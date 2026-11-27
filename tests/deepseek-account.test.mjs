@@ -447,7 +447,7 @@ test('插件入口：deepseekAccount 是可选依赖（ctx.get 现取）；听 D
     on: (name, listener) => { listeners.set(name, [...(listeners.get(name) ?? []), listener]); return () => {} },
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
-  apply(ctx, { stateDir: dir, commands: { agy: '/nonexistent/agy', claude: '/nonexistent/claude', codex: '/nonexistent/codex', kimi: '/nonexistent/kimi' } })
+  apply(ctx, { stateDir: dir, commands: { agy: '/nonexistent/agy', claude: '/nonexistent/claude', kimi: '/nonexistent/kimi' } })
   assert.deepEqual([...listeners.keys()].sort(), ['credentials/record-updated', 'deepseek-account/signed-out'])
   const api = services.forgeSubscription
   // 只刷新这一行：盘点不读任何官方 CLI。
