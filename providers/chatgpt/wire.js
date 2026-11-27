@@ -3,6 +3,7 @@
 // 依据 docs/reference/chatgpt-native-wire.md 第 4、6 节（与第 3 节共用的部分照第 3 节）：
 //   - 请求：POST {base}/codex/responses，只走 HTTP SSE；无状态、store:false、每步带全部历史；系统文字进 input 开头的 developer 消息，
 //     不用顶层 instructions；lite 模型的工具放开头的 additional_tools；originator 与 User-Agent 写本插件自己的名字；
+//     version 头是 Codex CLI 的版本号（调用方每次请求时给出当时生效的那个，见 codex-version.js）；
 //   - 请求体 zstd 3 级压缩后发；压缩后 ≥ 900 KiB 不发，直接给 CONTEXT_WINDOW_EXCEEDED（让 DSH 先压缩会话）；
 //     开流前收到确切的 400 {"detail":"Bad Request"}、这次用了 zstd 且未压缩体 > 131,072 字节时，换编码重发一次（后端的已知 bug）；
 //   - 错误表照 Codex：用量上限带真实的重置时刻（不截到 120 秒），套餐不含、工作区无权、内容拒绝、模型不存在各给自己的码。
@@ -57,14 +58,12 @@ export const PLUGIN_VERSION = (() => {
 })()
 
 /**
- * version 头与 /codex/models 的 client_version：本插件自己的版本号（package.json 的 version 的数字部分 x.y.z），
- * 不借用 Codex 的版本号（用户 2026-11-27：「请求肯定是按照插件自己的版本」）。OpenClaw 也是发它自己的数字版本。
- * 后端按这个数放模型（OpenClaw 记过：0.164.0 看不到 GPT-6.2）；本插件的版本号偏低时列出的模型会少，那是后端的回答，照实显示。
+ * version 头与 /codex/models 的 client_version 的内置底线：一个真实发布过的 Codex CLI 版本号。后端拿这个数和每个模型的最低客户端版本比，
+ * 太旧就少列模型（OpenClaw 记过 0.164.0 看不到 GPT-6.2；实测发 0.1.0 时目录是空的）。
+ * 它是底线不是上限：插件在后台查 Codex 的最新正式版，查到更高的就用更高的（codex-version.js）；配置项 codexClientVersion 写了就用配置的。
+ * 发布本插件时把它抬到当时 Codex 的最新正式版。
  */
-export const DEFAULT_CLIENT_VERSION = (() => {
-  const numeric = /^(\d{1,4}\.\d{1,4}\.\d{1,6})(?:[-+].*)?$/.exec(PLUGIN_VERSION)
-  return numeric === null ? '0.0.0' : numeric[1]
-})()
+export const CODEX_BASELINE_VERSION = '0.172.0'
 
 /**
  * @typedef {import('../responses/errors.js').WireFailure} WireFailure
@@ -343,12 +342,12 @@ export function validateBaseUrl(value, options = {}) {
 }
 
 /**
- * 客户端版本（version 头与 /models 的 client_version）：x.y.z 的数字版本号。缺省是本插件自己的版本，测试经参数给别的值。
+ * Codex 客户端版本（version 头与 /models 的 client_version）：必须是真实发布过的版本号的样子（x.y.z）。
  * @param {unknown} value
  */
 export function validateClientVersion(value) {
   if (typeof value !== 'string' || !VERSION_SHAPE.test(value)) {
-    throw new ChatgptWireError('客户端版本必须是 x.y.z 的数字版本号', 'INVALID_CONFIG')
+    throw new ChatgptWireError('Codex 客户端版本必须是真实发布过的版本号（形如 0.172.0）', 'INVALID_CONFIG')
   }
   return value
 }
@@ -377,6 +376,7 @@ export function sessionValue(sessionId) {
 
 /**
  * 带令牌的请求都要的身份头（推理、目录、额度共用）。令牌与账号 id 形状不对就报 MISSING_CREDENTIAL，消息里不带值。
+ * clientVersion 是这次请求发的 Codex 版本（调用方在发请求时取当时生效的那个）；不给就用内置底线。
  * @param {{ accessToken: unknown, accountId: unknown, clientVersion?: string, accept?: string, platform?: string, release?: string, arch?: string }} input
  * @returns {Record<string, string>}
  */
@@ -391,7 +391,7 @@ export function chatgptHeaders(input) {
     'chatgpt-account-id': accountId,
     originator: ORIGINATOR,
     'user-agent': userAgent(input.platform, input.release, input.arch),
-    version: validateClientVersion(input.clientVersion ?? DEFAULT_CLIENT_VERSION),
+    version: validateClientVersion(input.clientVersion ?? CODEX_BASELINE_VERSION),
   }
 }
 
@@ -432,7 +432,7 @@ function readModelRow(row) {
  * @param {unknown} input.model 目录里的一行
  * @param {DshGenerateOptions} input.options DSH 的 GenerateOptions
  * @param {string} [input.baseUrl] 缺省 DEFAULT_BASE_URL
- * @param {string} [input.clientVersion] 缺省 DEFAULT_CLIENT_VERSION
+ * @param {string} [input.clientVersion] 这次请求发的 Codex 版本（调用方取当时生效的那个）；缺省 CODEX_BASELINE_VERSION
  * @param {(block: Block) => ResolvedImage | undefined} [input.resolveImage] 把 DSH 图片块换成地址；不给就不能发图片
  * @param {string} [input.platform] 测试用
  * @param {string} [input.release] 测试用

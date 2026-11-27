@@ -17,7 +17,7 @@ import { registerAssets, registerRoutes } from './host/routes.js'
 import { KEY_PROVIDERS } from './providers/key/index.js'
 import { createRuntimeProviders } from './providers/runtime/index.js'
 import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/index.js'
-import { createChatgptProvider, CHATGPT_PROVIDER } from './providers/chatgpt/index.js'
+import { createChatgptProvider, createCodexVersionSource, CHATGPT_PROVIDER } from './providers/chatgpt/index.js'
 import { poolOfRoute, poolInfo } from './core/ids.js'
 import { DSH_ACCOUNT_CREDENTIAL_KEY, accountClientMetadata, dshVersionFrom } from './providers/deepseek-account/index.js'
 import { openState, resolveStateDir } from './store/state.js'
@@ -49,8 +49,19 @@ export function apply(ctx, rawConfig) {
 
   // Grok 的令牌管理与目录缓存只有一份：服务层（登录、额度、面板的模型目录）与模型路由共用。
   const grok = createGrokProvider({ clientVersion: config.grokClientVersion, baseUrl: config.grokBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
+  // ChatGPT 请求里发的 Codex 版本号：配置里写了就固定用它；否则跟着 Codex 的正式发布走（后台查 npm 上 @openai/codex 的 latest，
+  // 启动后稍等一会儿查第一次，之后最多一天一次），查到之前、查不到时用内置底线。每次请求时现取，从不等这个查询。
+  const codexVersion = createCodexVersionSource({
+    pinned: config.codexClientVersion === '' ? undefined : config.codexClientVersion,
+    logger,
+    fetch: (...args) => globalThis.fetch(...args),
+  })
+  ctx.effect(() => {
+    codexVersion.start()
+    return () => codexVersion.dispose()
+  }, 'forge-subscription: codex version lookup')
   // ChatGPT 同样只有一份令牌管理与目录缓存：服务层与它每个池的路由共用。
-  const chatgpt = createChatgptProvider({ baseUrl: config.chatgptBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
+  const chatgpt = createChatgptProvider({ codexVersion, baseUrl: config.chatgptBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
   /** 已经登记了的 ChatGPT 路由（每个池一条）。 @type {Set<string>} */
   const chatgptRoutes = new Set()
   /** 账号或模型设置变了就让 DSH 重新列这一家路由的模型（目录取决于启用了哪些账号、哪些模型、池里当前是谁）。 @param {string} provider */
@@ -133,7 +144,9 @@ export function apply(ctx, rawConfig) {
     // ChatGPT：每个池一个适配器实例、一条路由，一个池的请求在构造上就落不到别的池的账号上，replayState 也不会交错。
     for (const route of CHATGPT_ROUTES) {
       const pool = /** @type {{ pool: string }} */ (poolOfRoute(route)).pool
-      const routed = chatgpt.createAdapter({ host: nativeHost, pool, logger })
+      // Codex 版本号换了、按新版本重读的目录与之前不同：让 DSH 重新列这条路由（路由已经撤掉就不发）。
+      const onModelsChanged = () => { if (chatgptRoutes.has(route) && ctx.get('llm') !== undefined) ctx.emit('llm/models-updated', route) }
+      const routed = chatgpt.createAdapter({ host: nativeHost, pool, logger, onModelsChanged })
       scoped.effect(() => {
         chatgptRoutes.add(route)
         return () => { chatgptRoutes.delete(route); routed.dispose() }

@@ -7,7 +7,7 @@
 // 窗口归成插件的形状 { kind, scope?, usedPercent, resetsAt, status }：300 分钟是 5h，一周是 weekly，别的时长是 rolling（时长进 scope），
 // 读不出时长就是 unknown。读不到的就是读不到：没有数据不编数，响应头里没有额度时返回 null。
 import { isObject, headerValue } from '../responses/errors.js'
-import { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, getJson, validateBaseUrl } from './wire.js'
+import { ChatgptWireError, CODEX_BASELINE_VERSION, DEFAULT_BASE_URL, getJson, validateBaseUrl } from './wire.js'
 
 /** 读额度的超时。 */
 export const USAGE_TIMEOUT_MS = 15_000
@@ -205,6 +205,7 @@ export function parseUsage(body, options = {}) {
 
 /**
  * 读一次 wham/usage（面板刷新、登录后的第一次读数）。头同推理（Authorization、chatgpt-account-id、originator、User-Agent、version）。
+ * clientVersion 是这次发的 Codex 版本：调用方每次读时给当时生效的那个（缺省是内置底线）。
  * 401 经 auth.refresh 换令牌重发一次；其余失败是 ChatgptWireError（码同推理的错误表），由宿主换成 QUOTA_* 码。
  * @param {{
  *   auth: AuthSource,
@@ -224,7 +225,7 @@ export async function fetchQuota(input) {
     fetch: input.fetch ?? ((url, init) => globalThis.fetch(url, init)),
     url: base + '/wham/usage',
     auth: input.auth,
-    clientVersion: input.clientVersion ?? DEFAULT_CLIENT_VERSION,
+    clientVersion: input.clientVersion ?? CODEX_BASELINE_VERSION,
     timeoutMs: input.timeoutMs ?? USAGE_TIMEOUT_MS,
     maxBytes: MAX_USAGE_BYTES,
     now,

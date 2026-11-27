@@ -1,13 +1,17 @@
 // providers/chatgpt/catalog：ChatGPT 常规登录的模型目录（GET {base}/codex/models?client_version=…，chatgpt-native-wire.md 第 4.6 节）。
 //
+// client_version 是 Codex CLI 的版本号（每次读目录时取当时生效的那个，见 codex-version.js）。
 // 实时目录已由后端按 client_version 与账号筛过，照单全收，只按 visibility 标出隐藏行、按 priority 排；
-// 按账号缓存 5 分钟，同一账号同时只有一次请求在跑，失败也缓存一分钟（负缓存）；推理响应头里的 X-Models-Etag 变了就提前刷新。
-// 读不到时用内置目录：Codex 0.172.0 自带的 models-manager/models.json 里可见的行（Apache-2.0，只取事实），只按套餐筛
-// （行里的 minimal_client_version 是 Codex 自己的版本号，和本插件的版本号不是一套数，不拿来比；后端放不放由后端说了算），
-// 去掉 gpt-5.5（Codex 的目录列它、OpenCode 说 ChatGPT 账号用不了，以账号的实时目录为准）。
+// 按账号缓存 5 分钟，同一账号同时只有一次请求在跑，失败也缓存一分钟（负缓存）；推理响应头里的 X-Models-Etag 变了就提前刷新；
+// 生效的 Codex 版本换了，按旧版本读的那份就不再算数，下一次读按新版本重读。
+// 读不到时用内置目录：Codex 0.172.0 自带的 models-manager/models.json 里可见的行（Apache-2.0，只取事实），按套餐与生效的 Codex 版本筛
+// （行里的 minimal_client_version 和后端比的是同一个数），去掉 gpt-5.5（Codex 的目录列它、OpenCode 说 ChatGPT 账号用不了，以账号的实时目录为准）。
 // 档位一律从低到高排（DSH 的标题调用取第一个档位）；ultra、persistent 是 Codex 客户端的别名，不进目录。
-import { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, getJson, validateBaseUrl, validateClientVersion } from './wire.js'
+import { ChatgptWireError, CODEX_BASELINE_VERSION, DEFAULT_BASE_URL, getJson, validateBaseUrl, validateClientVersion } from './wire.js'
+import { compareVersions } from './codex-version.js'
 import { isObject } from '../responses/errors.js'
+
+export { compareVersions }
 
 export const CATALOG_TTL_MS = 5 * 60_000
 export const CATALOG_FAILURE_TTL_MS = 60_000
@@ -137,18 +141,6 @@ export function parseModelList(body) {
   return rows.map((row, at) => ({ row, at })).sort((a, b) => rank(a.row) - rank(b.row) || a.at - b.at).map((entry) => entry.row)
 }
 
-/**
- * 比较两个 x.y.z 版本号。
- * @param {string} a @param {string} b
- * @returns {number} a 小于、等于、大于 b 时分别为负、零、正
- */
-export function compareVersions(a, b) {
-  const left = a.split('.').map(Number)
-  const right = b.split('.').map(Number)
-  for (let i = 0; i < 3; i++) if ((left[i] ?? 0) !== (right[i] ?? 0)) return (left[i] ?? 0) - (right[i] ?? 0)
-  return 0
-}
-
 // 内置目录的套餐名单（Codex models.json 里的五种组合）。
 const PLANS_6_2 = 'business edu edu_plus edu_pro education ent26 enterprise enterprise_cbp_automation enterprise_cbp_trial enterprise_cbp_usage_based finserv go hc hc_consumption law plus pro prolite promax quorum rosalind_academic sci self_serve_business_prolite self_serve_business_usage_based team'
 const PLANS_FREE = 'business edu edu_plus edu_pro education ent26 enterprise enterprise_cbp_automation enterprise_cbp_trial enterprise_cbp_usage_based finserv free free_workspace go hc k12 plus pro prolite promax quorum sci self_serve_business_prolite self_serve_business_usage_based team'
@@ -188,14 +180,16 @@ export const FALLBACK_MODELS = Object.freeze([
 })))
 
 /**
- * 按套餐筛过的内置目录。套餐不知道（unknown）就不按套餐筛：查不到不等于不能用。
- * 不按客户端版本筛：行里的 minimalClientVersion 是 Codex 的版本号，本插件发的是自己的版本号，两者不是一套数。
- * @param {{ plan?: string | null }} [filter]
+ * 按套餐与客户端版本筛过的内置目录。套餐不知道（unknown）就不按套餐筛：查不到不等于不能用。
+ * clientVersion 是此刻生效的 Codex 版本（不给或形状不对就用内置底线）：行里的 minimalClientVersion 比它高的不列，和后端的做法一样。
+ * @param {{ plan?: string | null, clientVersion?: string }} [filter]
  * @returns {ChatgptModelRow[]}
  */
 export function fallbackRows(filter = {}) {
   const plan = typeof filter.plan === 'string' && filter.plan !== '' && filter.plan !== 'unknown' ? filter.plan.toLowerCase() : undefined
-  return FALLBACK_MODELS.filter((row) => plan === undefined || row.plans === undefined || row.plans.includes(plan))
+  const version = typeof filter.clientVersion === 'string' && VERSION_SHAPE.test(filter.clientVersion) ? filter.clientVersion : CODEX_BASELINE_VERSION
+  return FALLBACK_MODELS.filter((row) => (plan === undefined || row.plans === undefined || row.plans.includes(plan))
+    && (row.minimalClientVersion === undefined || compareVersions(version, row.minimalClientVersion) >= 0))
 }
 
 /** 选择器里能列的行：不是隐藏行。 @param {ChatgptModelRow} row */
@@ -230,62 +224,82 @@ export function modelInfo(provider, row) {
 
 /**
  * 按账号缓存的模型目录。账号移除或重新登录后由 forget 丢掉，retain 只留下还在的账号。
+ * 每一项记着它是按哪个 Codex 版本读的：生效的版本换了，旧版本读的那份不再算新鲜（负缓存也不再算数），下一次读按新版本重读；
+ * 重读回来之前，旧的那份仍可 peek。
  * @param {{
  *   fetch?: typeof globalThis.fetch,
  *   baseUrl?: string,
- *   clientVersion?: string,
+ *   clientVersion?: string | (() => string),
  *   now?: () => number,
  *   timeoutMs?: number,
  *   ttlMs?: number,
  *   failureTtlMs?: number,
  * }} [options]
+ *   clientVersion：固定的版本，或每次读目录时给出当时生效版本的函数（codex-version.js 的 current）；缺省是内置底线。
  */
 export function createCatalog(options = {}) {
   const fetch = options.fetch ?? ((/** @type {any} */ url, /** @type {any} */ init) => globalThis.fetch(url, init))
   const now = options.now ?? Date.now
   const base = validateBaseUrl(options.baseUrl ?? DEFAULT_BASE_URL)
-  const clientVersion = validateClientVersion(options.clientVersion ?? DEFAULT_CLIENT_VERSION)
+  const fixedVersion = typeof options.clientVersion === 'function' ? undefined : validateClientVersion(options.clientVersion ?? CODEX_BASELINE_VERSION)
+  /** 此刻生效的 Codex 版本。 @type {() => string} */
+  const versionOf = typeof options.clientVersion === 'function' ? options.clientVersion : () => /** @type {string} */ (fixedVersion)
   const timeoutMs = options.timeoutMs ?? MODELS_TIMEOUT_MS
   const ttlMs = options.ttlMs ?? CATALOG_TTL_MS
   const failureTtlMs = options.failureTtlMs ?? CATALOG_FAILURE_TTL_MS
-  const url = `${base}/codex/models?client_version=${encodeURIComponent(clientVersion)}`
 
   /**
-   * accountKey → 目录状态：rows 是最近一次成功的结果（过期后仍留着给 peek），error/until 是负缓存，etag 用来对照推理响应头，
-   * stale 表示 etag 变了、下次要重读。
-   * @type {Map<string, { at: number, rows?: ChatgptModelRow[], etag?: string, stale?: boolean, error?: unknown, until?: number, flight?: Promise<ChatgptModelRow[]> }>}
+   * accountKey → 目录状态：rows 是最近一次成功的结果（过期后仍留着给 peek），error/until 是负缓存，version 是这一项按哪个 Codex 版本读的，
+   * etag 用来对照推理响应头，stale 表示 etag 变了、下次要重读；flight 是进行中的那次读取，flightVersion 是它按哪个版本读。
+   * @type {Map<string, { at: number, version?: string, rows?: ChatgptModelRow[], etag?: string, stale?: boolean, error?: unknown, until?: number, flight?: Promise<ChatgptModelRow[]>, flightVersion?: string }>}
    */
   const catalogs = new Map()
 
-  /** @param {AuthSource} auth */
-  async function fetchRows(auth) {
-    const { body, headers } = await getJson({ fetch, url, auth, clientVersion, timeoutMs, maxBytes: MAX_CATALOG_BYTES, now })
+  /** @param {AuthSource} auth @param {string} version 这次读发的 Codex 版本（地址里的 client_version 与 version 头是同一个） */
+  async function fetchRows(auth, version) {
+    const url = `${base}/codex/models?client_version=${encodeURIComponent(version)}`
+    const { body, headers } = await getJson({ fetch, url, auth, clientVersion: version, timeoutMs, maxBytes: MAX_CATALOG_BYTES, now })
     const etag = headers.get('etag') ?? undefined
     return { rows: parseModelList(body), ...(etag === undefined || etag === '' ? {} : { etag }) }
   }
 
   /**
-   * 这个账号的模型目录（含隐藏行）。新鲜缓存直接给；负缓存期内直接抛上次的错；否则单飞去取。
+   * 这个账号的模型目录（含隐藏行）。按此刻生效的版本读过、还新鲜的缓存直接给；负缓存期内直接抛上次的错；否则单飞去取。
    * @param {string} accountKey @param {AuthSource} auth @param {{ signal?: AbortSignal }} [call] 调用方取消只让自己离开，读取照常跑完
    * @returns {Promise<ChatgptModelRow[]>}
    */
   function rows(accountKey, auth, call = {}) {
     const at = now()
+    /** @type {string} */
+    let version
+    try {
+      version = validateClientVersion(versionOf())
+    } catch (error) {
+      return Promise.reject(error)
+    }
     const entry = catalogs.get(accountKey)
-    if (entry?.flight !== undefined) return awaitWithSignal(entry.flight, call.signal)
-    if (entry?.rows !== undefined && entry.error === undefined && entry.stale !== true && at - entry.at < ttlMs) return Promise.resolve(entry.rows)
-    if (entry?.error !== undefined && at < /** @type {number} */ (entry.until)) return Promise.reject(entry.error)
+    if (entry?.flight !== undefined) {
+      if (entry.flightVersion === version) return awaitWithSignal(entry.flight, call.signal)
+      // 读的途中生效的版本换了：等那一次落地（同一账号仍然一次只有一个请求），再按新版本读；途中账号被移除了就只交那一次的结果。
+      const pending = entry.flight
+      const again = () => (catalogs.has(accountKey) ? rows(accountKey, auth) : pending)
+      return awaitWithSignal(pending.then(again, again), call.signal)
+    }
+    const sameVersion = entry?.version === version
+    if (sameVersion && entry?.rows !== undefined && entry.error === undefined && entry.stale !== true && at - entry.at < ttlMs) return Promise.resolve(entry.rows)
+    if (sameVersion && entry?.error !== undefined && at < /** @type {number} */ (entry.until)) return Promise.reject(entry.error)
     // 读的途中账号被移除（forget、retain 丢掉了这一项）：结果只交给等它的人，不写回缓存，免得已移除的账号又回来。
     const current = () => catalogs.get(accountKey)?.flight === flight
     /** @type {Promise<ChatgptModelRow[]>} */
-    const flight = fetchRows(auth).then((fetched) => {
-      if (current()) catalogs.set(accountKey, { at: now(), rows: fetched.rows, ...(fetched.etag === undefined ? {} : { etag: fetched.etag }) })
+    const flight = fetchRows(auth, version).then((fetched) => {
+      if (current()) catalogs.set(accountKey, { at: now(), version, rows: fetched.rows, ...(fetched.etag === undefined ? {} : { etag: fetched.etag }) })
       return fetched.rows
     }, (error) => {
       if (!current()) throw error
       const retryAfter = Number(/** @type {any} */ (error)?.failure?.providerRetryAfterMs ?? 0)
       catalogs.set(accountKey, {
         at: now(),
+        version,
         ...(entry?.rows === undefined ? {} : { rows: entry.rows }),
         ...(entry?.etag === undefined ? {} : { etag: entry.etag }),
         error,
@@ -293,7 +307,7 @@ export function createCatalog(options = {}) {
       })
       throw error
     })
-    catalogs.set(accountKey, { ...(entry ?? { at }), flight })
+    catalogs.set(accountKey, { ...(entry ?? { at }), flight, flightVersion: version })
     // 没人等的失败不能变成未处理的 rejection。
     flight.catch(() => {})
     return awaitWithSignal(flight, call.signal)
@@ -304,11 +318,12 @@ export function createCatalog(options = {}) {
     return catalogs.get(accountKey)?.rows
   }
 
-  /** 现在调 rows 会不会真的发请求。 @param {string} accountKey */
+  /** 现在调 rows 会不会真的发请求（按旧版本读的那份一律算到期）。 @param {string} accountKey */
   function due(accountKey) {
     const entry = catalogs.get(accountKey)
     if (entry === undefined) return true
     if (entry.flight !== undefined) return false
+    if (entry.version !== versionOf()) return true
     const at = now()
     if (entry.error !== undefined) return at >= /** @type {number} */ (entry.until)
     return entry.rows === undefined || entry.stale === true || at - entry.at >= ttlMs

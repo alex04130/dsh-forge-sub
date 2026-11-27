@@ -15,16 +15,20 @@
 //   createAdapter  一个池的 DSH 模型路由的适配器（缺省是常规池 forge-chatgpt-codex）
 //   authOf         某个账号的凭据来源（令牌 + chatgpt-account-id），目录、额度、适配器共用
 //   forget         账号移除或重新登录之后丢掉它在内存里的一切
+// 请求里发的 Codex 版本号（version 头、/codex/models 的 client_version）来自一个版本来源（codex-version.js），每次请求时现取；
+// 来源由插件入口建好交进来（配置里写了版本就是固定的，否则跟着 Codex 的正式发布走），这里不起任何计时器、不发查询。
 import { codexBrowserLogin, codexDeviceLogin, identityOfBundle, parseCodexBundle, revokeCodexToken, sameIdentity } from './codex-oauth.js'
 import { CHATGPT_AUTH_CODES, ChatgptAuthError, createTokenManager, isChatgptAuthError } from './tokens.js'
 import { createCatalog, listable } from './catalog.js'
 import { fetchQuota } from './quota.js'
 import { createChatgptAdapter, CODEX_POOL } from './adapter.js'
-import { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, ORIGINATOR, userAgent, validateBaseUrl, validateClientVersion } from './wire.js'
+import { fixedCodexVersion } from './codex-version.js'
+import { ChatgptWireError, CODEX_BASELINE_VERSION, DEFAULT_BASE_URL, ORIGINATOR, userAgent, validateBaseUrl } from './wire.js'
 
 export { CODEX_CLIENT_ID, CODEX_REDIRECT_URI, buildCodexBundle, parseCodexBundle, identityOfBundle, sameIdentity } from './codex-oauth.js'
 export { createTokenManager, ChatgptAuthError, CHATGPT_AUTH_CODES, isChatgptAuthError } from './tokens.js'
-export { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, ORIGINATOR, validateBaseUrl, validateClientVersion } from './wire.js'
+export { ChatgptWireError, CODEX_BASELINE_VERSION, DEFAULT_BASE_URL, ORIGINATOR, validateBaseUrl, validateClientVersion } from './wire.js'
+export { CODEX_DIST_TAGS_URL, compareVersions, createCodexVersionSource, fixedCodexVersion } from './codex-version.js'
 export { CHATGPT_PROVIDER, CODEX_POOL, CODEX_ROUTE, CODEX_ROUTE_NAME, RETRY_POLICY } from './adapter.js'
 export { FALLBACK_MODELS, fallbackRows, parseModelRow } from './catalog.js'
 
@@ -76,6 +80,7 @@ function requireSecret(slot, call) {
 /**
  * @param {{
  *   fetch?: typeof globalThis.fetch,
+ *   codexVersion?: import('./codex-version.js').CodexVersion,
  *   clientVersion?: string,
  *   baseUrl?: string,
  *   issuer?: string,
@@ -84,14 +89,17 @@ function requireSecret(slot, call) {
  *   tokenOptions?: Record<string, unknown>,
  *   loginOptions?: Record<string, unknown>,
  * }} [options]
- *   clientVersion：version 头与 /codex/models 的 client_version（缺省是本插件自己的版本号；测试用）。
+ *   codexVersion：发 Codex 版本号用的来源（插件入口用 createCodexVersionSource 建，每次请求时现取它的 current()）。
+ *   clientVersion：不给 codexVersion 时用的固定版本（缺省是内置底线 CODEX_BASELINE_VERSION；测试用）。
  *   issuer：只认 https://auth.openai.com（测试时可用本机回环地址）。
  *   tokenOptions / loginOptions：测试用（假时钟、立即返回的 sleep 等），原样交给令牌管理与两种登录。
  */
 export function createChatgptProvider(options = {}) {
   // 每次调用时才取全局 fetch（测试或宿主可能在之后替换它）。
   const fetch = options.fetch ?? ((/** @type {any} */ input, /** @type {any} */ init) => globalThis.fetch(input, init))
-  const clientVersion = validateClientVersion(options.clientVersion ?? DEFAULT_CLIENT_VERSION)
+  const codexVersion = options.codexVersion ?? fixedCodexVersion(options.clientVersion ?? CODEX_BASELINE_VERSION)
+  /** 此刻生效的 Codex 版本（发请求时才取，不在构造时定死）。 */
+  const versionOf = () => codexVersion.current()
   const baseUrl = validateBaseUrl(options.baseUrl ?? DEFAULT_BASE_URL)
   // 认证请求与推理请求带同一个 User-Agent 与 originator：本插件自己的名字，身份前后一致。
   const agent = userAgent()
@@ -103,7 +111,7 @@ export function createChatgptProvider(options = {}) {
     ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.tokenOptions ?? {}),
   })
-  const catalog = createCatalog({ fetch, baseUrl, clientVersion, ...(options.now === undefined ? {} : { now: options.now }) })
+  const catalog = createCatalog({ fetch, baseUrl, clientVersion: versionOf, ...(options.now === undefined ? {} : { now: options.now }) })
 
   /**
    * 令牌管理交出的那一份 → 请求要的令牌与 chatgpt-account-id（凭据包里的，不是秘密）。账号 id 与令牌出自同一次读存储，
@@ -184,7 +192,7 @@ export function createChatgptProvider(options = {}) {
     quota: async (slot, call) => {
       const { accessor, accountKey } = requireSecret(slot, call)
       try {
-        const usage = await fetchQuota({ auth: authOf(accountKey, accessor), fetch, baseUrl, clientVersion, ...(options.now === undefined ? {} : { now: options.now }), ...(call.timeoutMs === undefined ? {} : { timeoutMs: call.timeoutMs }) })
+        const usage = await fetchQuota({ auth: authOf(accountKey, accessor), fetch, baseUrl, clientVersion: versionOf(), ...(options.now === undefined ? {} : { now: options.now }), ...(call.timeoutMs === undefined ? {} : { timeoutMs: call.timeoutMs }) })
         return { windows: usage.windows, account: usage.plan === undefined ? {} : { plan: usage.plan } }
       } catch (error) {
         throw quotaError(error)
@@ -206,16 +214,18 @@ export function createChatgptProvider(options = {}) {
     runtime,
     tokens,
     catalog,
+    codexVersion,
     authOf,
     forget,
     /** 内存里按账号留着的东西各有多少（只给测试与诊断）。 */
     sizes: () => ({ tokens: tokens.size(), catalog: catalog.size() }),
     /**
      * 一个池的 DSH 路由的适配器（缺省是常规池 forge-chatgpt-codex）。host 是服务层只在进程内给出的那几个方法（选号、账号表、accessor、额度）。
-     * @param {{ host: import('./adapter.js').ChatgptHost, pool?: string, idleTimeoutMs?: number, firstListingWaitMs?: number, route?: string, name?: string, logger?: { warn: (...args: unknown[]) => void } }} adapterOptions
+     * onModelsChanged：生效的 Codex 版本换了、按新版本重读的目录与之前不同时调用（插件入口在这里让 DSH 重新列这条路由）。
+     * @param {{ host: import('./adapter.js').ChatgptHost, pool?: string, idleTimeoutMs?: number, firstListingWaitMs?: number, route?: string, name?: string, onModelsChanged?: () => void, logger?: { warn: (...args: unknown[]) => void } }} adapterOptions
      */
     createAdapter: (adapterOptions) => createChatgptAdapter({
-      tokens, catalog, authOf, fetch, baseUrl, clientVersion,
+      tokens, catalog, authOf, fetch, baseUrl, codexVersion,
       ...(options.logger === undefined ? {} : { logger: options.logger }),
       ...(options.now === undefined ? {} : { now: options.now }),
       ...adapterOptions,

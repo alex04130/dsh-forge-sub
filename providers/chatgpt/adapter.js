@@ -14,8 +14,11 @@
 // 每一步的开销只有内存里的查找：账号表与读数在服务层的内存里，目录有按账号的缓存，凭据经 DSH 凭据库按引用名现取。
 // prepareCall 从不等网络：有缓存（过期了也算）就用，刷新放到后台；从没读到过目录时直接用内置目录（按套餐与客户端版本筛过）。
 // resolveModel 总是给出上下文窗口（认不出的模型用目录里最小的窗口）：没有它 DSH 切不到这条路由，压力压缩也不跑。
-import { DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, DEFAULT_IDLE_TIMEOUT_MS, RETRY_AFTER_CAP_MS, ChatgptWireError, buildRequest, streamTurn } from './wire.js'
+// version 头发的 Codex 版本每一步现取（codex-version.js 的 current，从不等网络）；它换了（查到了新的正式版）就在后台按新版本重读目录，
+// 列出来的模型变了才经 onModelsChanged 让 DSH 重新列这条路由。
+import { CODEX_BASELINE_VERSION, DEFAULT_BASE_URL, DEFAULT_IDLE_TIMEOUT_MS, RETRY_AFTER_CAP_MS, ChatgptWireError, buildRequest, streamTurn } from './wire.js'
 import { DEFAULT_CONTEXT_WINDOW, FALLBACK_MODELS, awaitWithSignal, fallbackRows, listable, modelInfo } from './catalog.js'
+import { fixedCodexVersion } from './codex-version.js'
 import { quotaFromHeaders } from './quota.js'
 import { CHATGPT_AUTH_CODES, isChatgptAuthError } from './tokens.js'
 import { ResponsesWireError } from '../responses/errors.js'
@@ -129,7 +132,9 @@ export function resolvedInfo(provider, model, row) {
  *   pool?: string,
  *   fetch?: typeof globalThis.fetch,
  *   baseUrl?: string,
+ *   codexVersion?: import('./codex-version.js').CodexVersion,
  *   clientVersion?: string,
+ *   onModelsChanged?: () => void,
  *   idleTimeoutMs?: number,
  *   firstListingWaitMs?: number,
  *   route?: string,
@@ -138,6 +143,8 @@ export function resolvedInfo(provider, model, row) {
  *   logger?: { warn: (...args: unknown[]) => void },
  * }} options
  *   pool：这个实例服务的池（缺省 codex）；路由名与显示名缺省取 core/ids 的 POOLS。
+ *   codexVersion：发版本号用的来源（每一步现取）；不给就是固定的 clientVersion，再不给是内置底线。
+ *   onModelsChanged：生效的 Codex 版本换了、按新版本重读出来的目录与之前不同时调用（插件入口在这里让 DSH 重新列这条路由）。
  *   firstListingWaitMs：从没读到过目录时，一步最多等实时目录这么久（缺省 0：不等，直接用内置目录）。
  */
 export function createChatgptAdapter(options) {
@@ -147,7 +154,9 @@ export function createChatgptAdapter(options) {
   if (info === null) throw new TypeError('ChatGPT 没有这个账号池：' + String(pool))
   const fetch = options.fetch ?? ((...args) => globalThis.fetch(...args))
   const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL
-  const clientVersion = options.clientVersion ?? DEFAULT_CLIENT_VERSION
+  /** 生效的 Codex 版本：每一步、每次用内置目录时现取。 */
+  const codexVersion = options.codexVersion ?? fixedCodexVersion(options.clientVersion ?? CODEX_BASELINE_VERSION)
+  const versionOf = () => codexVersion.current()
   const idleTimeoutMs = options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS
   const routeName = options.name ?? info.name
   const now = options.now ?? Date.now
@@ -186,8 +195,8 @@ export function createChatgptAdapter(options) {
   /** 各账号缓存里第一个有目录的（过期了也算；置顶的在前）。 @param {PoolAccount[]} accounts */
   const peekRows = (accounts) => accounts.map((account) => catalog.peek(account.accountId)).find((rows) => rows !== undefined)
 
-  /** 内置目录：按（置顶在前的）第一个账号的套餐与客户端版本筛。 @param {PoolAccount[]} accounts */
-  const fallbackFor = (accounts) => fallbackRows({ plan: accounts[0]?.plan ?? null, clientVersion })
+  /** 内置目录：按（置顶在前的）第一个账号的套餐与此刻生效的 Codex 版本筛。 @param {PoolAccount[]} accounts */
+  const fallbackFor = (accounts) => fallbackRows({ plan: accounts[0]?.plan ?? null, clientVersion: versionOf() })
 
   /**
    * 重新确定路由的目录：只用一个账号读——置顶的、没有就第一个启用的（契约 5.5；Codex、OpenCode、OpenClaw 也只用正在用的那个号读）。
@@ -225,6 +234,31 @@ export function createChatgptAdapter(options) {
     run.finally(() => { if (refreshing === run) refreshing = null }).catch(() => {})
     return run
   }
+
+  /** 选择器看得到的那几样（id、名字、窗口、档位、是不是内置目录）：比较前后两份目录用。 @param {readonly ChatgptModelRow[]} rows */
+  const listingKey = (rows) => JSON.stringify(rows.filter(listable).map((row) => [
+    row.id, row.name, row.contextWindow, (row.reasoningEfforts ?? []).map((option) => option.value), row.defaultReasoningEffort ?? null, row.fallback === true,
+  ]))
+
+  /**
+   * 生效的 Codex 版本换了（查到了新的正式版）：按旧版本读的目录不再算数。在后台按新版本重读一次（目录缓存自己认得每份是按哪个版本读的；
+   * 进行中的那次刷新先让它落地），列出来的模型和换版本之前不一样才通知 DSH 重新列这条路由。池里没有能用的账号就什么也不做。
+   */
+  function versionChanged() {
+    if (disposed) return
+    const before = listingKey(listing)
+    const settled = refreshing === null ? Promise.resolve() : refreshing.then(() => {}, () => {})
+    settled.then(async () => {
+      if (disposed) return
+      const accounts = await readyAccounts()
+      if (accounts.length === 0 || disposed) return
+      const after = await refreshListing(accounts)
+      if (!disposed && listingKey(after) !== before) options.onModelsChanged?.()
+    }).catch((error) => {
+      options.logger?.warn(`forge-subscription: Codex 版本号换了之后重读 ${routeName} 的目录失败：${error instanceof Error ? error.message : String(error)}`)
+    })
+  }
+  const unsubscribe = codexVersion.onChange?.(() => versionChanged()) ?? (() => {})
 
   /** 列模型用的目录（不在每一步上）：等这一次刷新的结果。没有能用的账号就是空目录。 */
   async function listingRows() {
@@ -414,7 +448,7 @@ export function createChatgptAdapter(options) {
         while (failure === undefined && source !== undefined && auth !== undefined) {
           const account = accountId
           try {
-            const request = buildRequest({ accessToken: auth.accessToken, accountId: auth.accountId, accountKey: account, model: rowFor(model, account), options, baseUrl, clientVersion })
+            const request = buildRequest({ accessToken: auth.accessToken, accountId: auth.accountId, accountKey: account, model: rowFor(model, account), options, baseUrl, clientVersion: versionOf() })
             upstream = streamTurn({ fetch, request, signal, idleTimeoutMs, report, onHalt, onResponseHeaders: (_status, headers) => noteHeaders(account, headers) })
           } catch (error) {
             failure = asWireError(error, 'ChatGPT 请求组不起来')
@@ -557,9 +591,10 @@ export function createChatgptAdapter(options) {
     stream(request) {
       return run(request)
     },
-    /** 插件卸载时调用：之后的调用直接失败；进行中的流各自照常收尾。 */
+    /** 插件卸载时调用：之后的调用直接失败；进行中的流各自照常收尾；不再听版本变化。 */
     dispose() {
       disposed = true
+      unsubscribe()
       listing = []
     },
   }

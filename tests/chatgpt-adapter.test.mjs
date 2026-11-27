@@ -4,6 +4,7 @@
 //   - 模型路由 forge-chatgpt-codex：块的形状与用量、请求头与体、提交在第一个内容块、每步释放；出内容前失败照自动切换换号，
 //     关掉就不换；出内容后不换号；401 刷新后重发；响应头额度限频进读数；移除正在刷新的账号。
 //   - leader 接口、不换号的池（SIWC 的规矩，用假记录测适配器的那一半）、插件入口的登记与 models-updated。
+//   - 发的 Codex 版本号跟着正式发布走（假的 npm 与假的计时器）：推理、目录、额度都现取生效的版本，换了版本就按新版本重读目录。
 //   - 任何地方都不出现令牌、授权码、贴回地址：盘点、状态文件、日志、登录视图、错误信息。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -18,7 +19,8 @@ import { KEY_PROVIDERS } from '../providers/key/index.js'
 import { createRuntimeProviders, DEFAULT_SLOT } from '../providers/runtime/index.js'
 import { accountIdFor } from '../core/ids.js'
 import { openState, upsertDiscovered } from '../store/state.js'
-import { createChatgptProvider, buildCodexBundle, parseCodexBundle, CODEX_ROUTE, CODEX_ROUTE_NAME, RETRY_POLICY, DEFAULT_CLIENT_VERSION } from '../providers/chatgpt/index.js'
+import { createChatgptProvider, createCodexVersionSource, buildCodexBundle, parseCodexBundle, CODEX_ROUTE, CODEX_ROUTE_NAME, CODEX_DIST_TAGS_URL, RETRY_POLICY } from '../providers/chatgpt/index.js'
+import { PLUGIN_VERSION } from '../providers/chatgpt/wire.js'
 
 // 防线：哪一处忘了注入 fetch，都在这里失败，而不是真的连到 OpenAI。
 globalThis.fetch = () => { throw new Error('测试里不许真的联网') }
@@ -102,7 +104,8 @@ function fakeOpenAI() {
     nextLogin: WHO_A,
     /** /codex/responses 的应答队列。 @type {Array<(request: { body: any, token: string, who: typeof WHO_A, headers: Record<string, string> }) => Response>} */
     responses: [],
-    models: (/** @type {typeof WHO_A} */ _who) => Response.json({ models: MODEL_ROWS }),
+    /** /codex/models 的应答；version 是地址里的 client_version（缺省只认 Codex 的 0.172.0，别的版本回空目录，同真实后端对过低版本的回答）。 */
+    models: (/** @type {typeof WHO_A} */ _who, /** @type {string} */ version) => Response.json({ models: version === '0.172.0' ? MODEL_ROWS : [] }),
     usage: (/** @type {typeof WHO_A} */ _who) => Response.json(whamUsage()),
   }
   /** @param {typeof WHO_A} who */
@@ -157,7 +160,8 @@ function fakeOpenAI() {
       if (who === undefined) return Response.json({ detail: 'Unauthorized' }, { status: 401 })
       if (headers['chatgpt-account-id'] !== who.accountId) return Response.json({ detail: { code: 'invalid_workspace_selected' } }, { status: 403 })
       const path = href.slice(BACKEND.length)
-      if (path === '/codex/models?client_version=' + DEFAULT_CLIENT_VERSION && method === 'GET') return state.models(who)
+      const listing = /^\/codex\/models\?client_version=(\d+\.\d+\.\d+)$/.exec(path)
+      if (listing !== null && method === 'GET') return state.models(who, listing[1])
       if (path === '/wham/usage' && method === 'GET') return state.usage(who)
       if (path === '/codex/responses' && method === 'POST') {
         const next = state.responses.shift()
@@ -203,7 +207,8 @@ function credentialStore(secrets) {
 
 /**
  * @param {any} t
- * @param {{ adapter?: Record<string, unknown>, legacyQuota?: (slot: string) => Promise<any> }} [options]
+ * @param {{ adapter?: Record<string, unknown>, provider?: Record<string, unknown>, legacyQuota?: (slot: string) => Promise<any> }} [options]
+ *   provider：另交给 createChatgptProvider 的参数（例如 codexVersion）
  *   legacyQuota：经官方 app-server 读旧账号额度的替身（测试里不起 codex）
  */
 async function harness(t, options = {}) {
@@ -215,7 +220,7 @@ async function harness(t, options = {}) {
   const store = credentialStore(secrets)
   const warnings = []
   const logger = { warn: (...args) => warnings.push(args.map((arg) => (arg instanceof Error ? arg.message : String(arg))).join(' ')) }
-  const chatgpt = createChatgptProvider({ fetch: openai.fetch, logger, now: () => clock.now, tokenOptions: { sleep: async () => {} }, loginOptions: { sleep: async () => {} } })
+  const chatgpt = createChatgptProvider({ fetch: openai.fetch, logger, now: () => clock.now, tokenOptions: { sleep: async () => {} }, loginOptions: { sleep: async () => {} }, ...(options.provider ?? {}) })
   // 插件入口用的就是这一份：原生的那一半拼上经官方 app-server 的旧账号那一半（这里找不到 codex，旧账号的额度由替身给）。
   const combined = createRuntimeProviders({ chatgpt: chatgpt.runtime, commands: { codex: '/nonexistent/codex' } }).chatgpt
   const legacyQuota = options.legacyQuota
@@ -377,7 +382,7 @@ test('登录经服务层（OAuth 贴回）：凭据包只进凭据库、账号�
   assert.deepEqual(file.switches.map((entry) => [entry.by, entry.pool, entry.from, entry.to]), [['login', 'codex', null, done.accountId]])
   // wham/usage 带的是推理同一组身份头。
   const usage = h.openai.state.requests.find((entry) => entry.url === BACKEND + '/wham/usage')
-  assert.deepEqual([usage.headers['chatgpt-account-id'], usage.headers.originator, usage.headers.version, usage.headers['user-agent'].startsWith('forge_subscription/')], [WHO_A.accountId, 'forge_subscription', DEFAULT_CLIENT_VERSION, true])
+  assert.deepEqual([usage.headers['chatgpt-account-id'], usage.headers.originator, usage.headers.version, usage.headers['user-agent'].startsWith('forge_subscription/')], [WHO_A.accountId, 'forge_subscription', '0.172.0', true])
 
   // 同一个人新增登录：并进已有的那个账号（换上新凭据），不登记第二个。
   const again = await login(h, WHO_A)
@@ -480,7 +485,7 @@ test('路由 forge-chatgpt-codex：目录、模型信息、块的形状与用量
   const { bundle } = storedBundle(h, a.accountId)
   assert.deepEqual(
     [call1.headers.authorization, call1.headers['chatgpt-account-id'], call1.headers.originator, call1.headers.version, call1.headers.accept, call1.headers['content-encoding'], call1.headers['session-id']],
-    ['Bearer ' + bundle.accessToken, WHO_A.accountId, 'forge_subscription', DEFAULT_CLIENT_VERSION, 'text/event-stream', 'zstd', 'sess-1'],
+    ['Bearer ' + bundle.accessToken, WHO_A.accountId, 'forge_subscription', '0.172.0', 'text/event-stream', 'zstd', 'sess-1'],
   )
   assert.ok(call1.headers['user-agent'].startsWith('forge_subscription/'))
   assert.equal(call1.headers['openai-beta'], undefined)
@@ -952,10 +957,14 @@ test('插件入口：有 DSH 的模型服务时登记 forge-chatgpt-codex（每�
   assert.deepEqual(emitted.filter(([, route]) => route === CODEX_ROUTE), [['llm/models-updated', CODEX_ROUTE]])
   for (const dispose of disposers.reverse()) await dispose?.()
   assert.equal((await collect(adapter.stream(request()))).error.code, 'NO_ADAPTER')
-  // 卸载之后再有账号变化，也不再为已经撤掉的路由发通知。
+  // 卸载之后再有账号变化，也不再为已经撤掉的路由发通知。查 Codex 最新正式版的计时器启动后要等一会儿才到点，卸载时已经停掉：
+  // 整个过程一个网络请求也没有（npm 也没有）。
   assert.deepEqual(attempted, [])
-  // 版本号发本插件自己的，没有借用 Codex 版本号的配置项了：旧键按不认识的键拒绝。
-  assert.equal(normalizeConfig({ codexClientVersion: '0.172.0' }).issues[0].path[0], 'codexClientVersion')
+  // codexClientVersion：留空（缺省）是跟着 Codex 的正式发布走；写了就是固定的真实版本号（x.y.z）。
+  assert.equal(normalizeConfig({}).value.codexClientVersion, '')
+  assert.equal(normalizeConfig({ codexClientVersion: ' 0.180.1 ' }).value.codexClientVersion, '0.180.1')
+  assert.equal(normalizeConfig({ codexClientVersion: '' }).value.codexClientVersion, '')
+  for (const bad of ['latest', '0.172', '0.172.0-alpha.1', 172]) assert.equal(normalizeConfig({ codexClientVersion: bad }).issues[0].path[0], 'codexClientVersion', String(bad))
   assert.equal(normalizeConfig({ chatgptBaseUrl: 'https://api.openai.com/v1' }).issues[0].path[0], 'chatgptBaseUrl')
   // 配置里不放行 http 的回环地址（配错一个值就会把令牌明文送给本机的随便哪个进程）；测试经构造参数照样能用回环地址。
   for (const loopback of ['http://127.0.0.1:8123/backend-api', 'http://localhost:9/backend-api']) {
@@ -980,4 +989,121 @@ test('账号变化都通知 DSH 重新列这条路由：登录、设为当前、
   // 停用的模型：路由不列，选号一口拒绝。
   assert.deepEqual((await h.adapter.listModels(CODEX_ROUTE)).map((model) => model.id), ['gpt-5.5'])
   assert.equal((await collect(h.adapter.stream(request()))).error.code, 'UNKNOWN_MODEL')
+})
+
+// ── Codex 版本号 ──────────────────────────────────────────────────────────────
+
+/** 假的计时器：记下排上的回调与时长，由测试决定何时触发；句柄带 unref。 */
+function fakeTimers() {
+  /** @type {Array<{ callback: () => void, ms: number, cleared: boolean, fired: boolean, unrefed: boolean, unref(): unknown }>} */
+  const entries = []
+  const pending = () => entries.filter((entry) => !entry.cleared && !entry.fired)
+  return {
+    setTimeout(/** @type {() => void} */ callback, /** @type {number} */ ms) {
+      const handle = { callback, ms, cleared: false, fired: false, unrefed: false, unref() { handle.unrefed = true; return handle } }
+      entries.push(handle)
+      return handle
+    },
+    clearTimeout(/** @type {any} */ handle) { if (handle) handle.cleared = true },
+    pending,
+    fire() {
+      const [next] = pending()
+      assert.ok(next !== undefined, '没有排上的计时器')
+      next.fired = true
+      next.callback()
+      return next
+    },
+  }
+}
+
+/** 等到条件成立（最多约一秒）。 @param {() => boolean} condition @param {string} what */
+async function waitFor(condition, what) {
+  for (let i = 0; i < 200 && !condition(); i++) await tick(5)
+  assert.ok(condition(), '没等到：' + what)
+}
+
+test('Codex 版本号跟着正式发布走：查到之前发内置底线；查到更高的 latest 之后，推理的 version 头、读目录的 client_version、wham/usage 都换成它，目录按新版本重读、列表变了才通知；查询再慢也不拖住请求', async (t) => {
+  // 假的 npm：每次查询挂着，等测试给出回答。
+  /** @type {Array<{ url: string, init: any, resolve: (response: Response) => void }>} */
+  const registry = []
+  const timers = fakeTimers()
+  const source = createCodexVersionSource({
+    timers,
+    fetch: (url, init) => new Promise((resolve, reject) => {
+      registry.push({ url: String(url), init, resolve })
+      init?.signal?.addEventListener('abort', () => reject(init.signal.reason), { once: true })
+    }),
+  })
+  t.after(() => source.dispose())
+  const notices = []
+  const h = await harness(t, { provider: { codexVersion: source }, adapter: { onModelsChanged: () => notices.push('models-updated') } })
+  const GPT7 = { slug: 'gpt-7-sol', display_name: 'GPT-7-Sol', context_window: 600000, default_reasoning_level: 'low', supported_reasoning_levels: [{ effort: 'low' }], visibility: 'list', use_responses_lite: true, priority: 0 }
+  h.openai.state.models = (_who, version) => Response.json({ models: version === '0.180.0' ? [GPT7, ...MODEL_ROWS] : version === '0.172.0' ? MODEL_ROWS : [] })
+  const a = await login(h, WHO_A)
+  const modelsVersions = () => h.openai.state.requests.filter((entry) => entry.url.includes('/codex/models')).map((entry) => [new URL(entry.url).searchParams.get('client_version'), entry.headers.version])
+  const lastVersion = (suffix) => h.openai.state.requests.filter((entry) => entry.url === BACKEND + suffix).at(-1)?.headers.version
+
+  // 查到之前：内置底线。
+  source.start()
+  assert.deepEqual(timers.pending().map((entry) => [entry.ms, entry.unrefed]), [[30_000, true]])
+  assert.deepEqual((await h.adapter.listModels(CODEX_ROUTE)).map((model) => model.id), ['gpt-6.2-sol', 'gpt-5.5'])
+  assert.deepEqual(modelsVersions(), [['0.172.0', '0.172.0']])
+  h.openai.state.responses.push(() => sse(textTurn('one')))
+  assert.equal((await collect(h.adapter.stream(request()))).error, undefined)
+  assert.equal(lastVersion('/codex/responses'), '0.172.0')
+  assert.equal(lastVersion('/wham/usage'), '0.172.0')
+
+  // 到点去查；npm 迟迟不回答时，请求照常走、照常发底线（prepareCall 不等它）。
+  timers.fire()
+  assert.equal(registry.length, 1)
+  h.openai.state.responses.push(() => sse(textTurn('two')))
+  const during = await h.adapter.prepareCall(CODEX_ROUTE, MODEL)
+  assert.equal((await collect(during.stream(request()))).error, undefined)
+  assert.equal(lastVersion('/codex/responses'), '0.172.0')
+  // 请求里只有写本插件名字与版本的 User-Agent（没有系统、架构），不跟随重定向。
+  assert.equal(registry[0].url, CODEX_DIST_TAGS_URL)
+  assert.deepEqual(registry[0].init.headers, { accept: 'application/json', 'user-agent': 'forge_subscription/' + PLUGIN_VERSION })
+  assert.equal(registry[0].init.redirect, 'error')
+
+  // npm 说 latest 是 0.180.0（预览版的 tag 不看）：采用；目录在后台按新版本重读，多了一个模型，通知一次。
+  registry[0].resolve(Response.json({ latest: '0.180.0', alpha: '0.181.0-alpha.2' }))
+  await source.idle()
+  assert.equal(source.current(), '0.180.0')
+  await waitFor(() => notices.length === 1, '目录变了的通知')
+  assert.deepEqual(modelsVersions(), [['0.172.0', '0.172.0'], ['0.180.0', '0.180.0']])
+  assert.deepEqual((await h.adapter.listModels(CODEX_ROUTE)).map((model) => model.id), ['gpt-7-sol', 'gpt-6.2-sol', 'gpt-5.5'])
+  assert.equal(modelsVersions().length, 2, '按新版本读过之后照常缓存')
+  h.openai.state.responses.push(() => sse(textTurn('three')))
+  assert.equal((await collect(h.adapter.stream(request()))).error, undefined)
+  assert.equal(lastVersion('/codex/responses'), '0.180.0')
+  await h.api.refresh({ accountId: a.accountId })
+  assert.equal(lastVersion('/wham/usage'), '0.180.0')
+  // 下一次最早一天之后。
+  assert.deepEqual(timers.pending().map((entry) => entry.ms), [24 * 60 * 60_000])
+
+  // 再查到同一个版本：什么也不变，不重读目录、不通知。
+  timers.fire()
+  registry[1].resolve(Response.json({ latest: '0.180.0' }))
+  await source.idle()
+  await tick(20)
+  assert.deepEqual([notices.length, modelsVersions().length], [1, 2])
+
+  // 版本又换了，但新版本读出来的目录和之前一样：重读，不通知。
+  h.openai.state.models = (_who, version) => Response.json({ models: version === '0.172.0' ? MODEL_ROWS : [GPT7, ...MODEL_ROWS] })
+  timers.fire()
+  registry[2].resolve(Response.json({ latest: '0.181.0' }))
+  await source.idle()
+  await waitFor(() => modelsVersions().length === 3, '按 0.181.0 重读目录')
+  await tick(20)
+  assert.deepEqual([notices.length, modelsVersions().at(-1)], [1, ['0.181.0', '0.181.0']])
+
+  // 路由卸载之后：版本再换也不再为它读目录、不再通知；版本来源卸载后计时器都停了。
+  h.adapter.dispose()
+  timers.fire()
+  registry[3].resolve(Response.json({ latest: '0.190.0' }))
+  await source.idle()
+  await tick(20)
+  assert.deepEqual([source.current(), notices.length, modelsVersions().length], ['0.190.0', 1, 3])
+  source.dispose()
+  assert.deepEqual(timers.pending(), [])
 })

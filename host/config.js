@@ -8,6 +8,7 @@ import { DEFAULT_BASE_URL as CHATGPT_BASE_URL, validateBaseUrl as validateChatgp
 // 真实发布过的 Grok CLI 版本号的样子（代理按真实版本放行，门槛会涨）。
 const GROK_VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,6}$/
 // 真实发布过的 Codex CLI 版本号的样子（ChatGPT 后端按它放模型，太旧就看不到新模型）。
+const CODEX_VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,6}$/
 
 export const DEFAULTS = Object.freeze({
   /** 状态目录；空字符串表示用缺省位置 <DSH 家目录>/state/forge-subscription。 */
@@ -26,6 +27,11 @@ export const DEFAULTS = Object.freeze({
   grokClientVersion: DEFAULT_CLIENT_VERSION,
   /** Grok 订阅接口的基地址（只认 https 的 grok.com / x.ai 主机；测试时可用本机回环地址）。 */
   grokBaseUrl: DEFAULT_BASE_URL,
+  /**
+   * ChatGPT 常规登录请求里的 version 头与 /codex/models 的 client_version：写了就固定用它（真实发布过的 Codex CLI 版本号，形如 0.172.0），
+   * 插件不再去查；空字符串（缺省）表示跟着 Codex 的正式发布走：用插件查到的最新正式版，查不到就用内置底线。
+   */
+  codexClientVersion: '',
   /** ChatGPT 订阅后端的基地址（只认 https://chatgpt.com/…；测试时可用本机回环地址）。 */
   chatgptBaseUrl: CHATGPT_BASE_URL,
 })
@@ -63,6 +69,11 @@ export function normalizeConfig(input) {
     } catch {
       issues.push({ message: 'grokBaseUrl 只能是 https 的 grok.com / x.ai 主机', path: ['grokBaseUrl'] })
     }
+  }
+  if (raw.codexClientVersion !== undefined) {
+    const pinned = typeof raw.codexClientVersion === 'string' ? raw.codexClientVersion.trim() : undefined
+    if (pinned === undefined || (pinned !== '' && !CODEX_VERSION.test(pinned))) issues.push({ message: 'codexClientVersion 必须是真实发布过的 Codex CLI 版本号，形如 0.172.0；留空表示跟着 Codex 的正式发布走', path: ['codexClientVersion'] })
+    else value.codexClientVersion = pinned
   }
   if (raw.chatgptBaseUrl !== undefined) {
     try {
