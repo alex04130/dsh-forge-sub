@@ -7,7 +7,7 @@
 // 窗口归成插件的形状 { kind, scope?, usedPercent, resetsAt, status }：300 分钟是 5h，一周是 weekly，别的时长是 rolling（时长进 scope），
 // 读不出时长就是 unknown。读不到的就是读不到：没有数据不编数，响应头里没有额度时返回 null。
 import { isObject, headerValue } from '../responses/errors.js'
-import { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CODEX_CLIENT_VERSION, getJson, validateBaseUrl } from './wire.js'
+import { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, getJson, validateBaseUrl } from './wire.js'
 
 /** 读额度的超时。 */
 export const USAGE_TIMEOUT_MS = 15_000
@@ -224,7 +224,7 @@ export async function fetchQuota(input) {
     fetch: input.fetch ?? ((url, init) => globalThis.fetch(url, init)),
     url: base + '/wham/usage',
     auth: input.auth,
-    clientVersion: input.clientVersion ?? DEFAULT_CODEX_CLIENT_VERSION,
+    clientVersion: input.clientVersion ?? DEFAULT_CLIENT_VERSION,
     timeoutMs: input.timeoutMs ?? USAGE_TIMEOUT_MS,
     maxBytes: MAX_USAGE_BYTES,
     now,

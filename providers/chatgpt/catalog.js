@@ -2,10 +2,11 @@
 //
 // 实时目录已由后端按 client_version 与账号筛过，照单全收，只按 visibility 标出隐藏行、按 priority 排；
 // 按账号缓存 5 分钟，同一账号同时只有一次请求在跑，失败也缓存一分钟（负缓存）；推理响应头里的 X-Models-Etag 变了就提前刷新。
-// 读不到时用内置目录：Codex 0.172.0 自带的 models-manager/models.json 里可见的行（Apache-2.0，只取事实），按套餐与客户端版本筛，
+// 读不到时用内置目录：Codex 0.172.0 自带的 models-manager/models.json 里可见的行（Apache-2.0，只取事实），只按套餐筛
+// （行里的 minimal_client_version 是 Codex 自己的版本号，和本插件的版本号不是一套数，不拿来比；后端放不放由后端说了算），
 // 去掉 gpt-5.5（Codex 的目录列它、OpenCode 说 ChatGPT 账号用不了，以账号的实时目录为准）。
 // 档位一律从低到高排（DSH 的标题调用取第一个档位）；ultra、persistent 是 Codex 客户端的别名，不进目录。
-import { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CODEX_CLIENT_VERSION, getJson, validateBaseUrl, validateClientVersion } from './wire.js'
+import { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, getJson, validateBaseUrl, validateClientVersion } from './wire.js'
 import { isObject } from '../responses/errors.js'
 
 export const CATALOG_TTL_MS = 5 * 60_000
@@ -187,15 +188,14 @@ export const FALLBACK_MODELS = Object.freeze([
 })))
 
 /**
- * 按套餐与客户端版本筛过的内置目录。套餐不知道（unknown）就不按套餐筛：查不到不等于不能用。
- * @param {{ plan?: string | null, clientVersion?: string }} [filter]
+ * 按套餐筛过的内置目录。套餐不知道（unknown）就不按套餐筛：查不到不等于不能用。
+ * 不按客户端版本筛：行里的 minimalClientVersion 是 Codex 的版本号，本插件发的是自己的版本号，两者不是一套数。
+ * @param {{ plan?: string | null }} [filter]
  * @returns {ChatgptModelRow[]}
  */
 export function fallbackRows(filter = {}) {
   const plan = typeof filter.plan === 'string' && filter.plan !== '' && filter.plan !== 'unknown' ? filter.plan.toLowerCase() : undefined
-  const version = typeof filter.clientVersion === 'string' && VERSION_SHAPE.test(filter.clientVersion) ? filter.clientVersion : DEFAULT_CODEX_CLIENT_VERSION
-  return FALLBACK_MODELS.filter((row) => (plan === undefined || row.plans === undefined || row.plans.includes(plan))
-    && (row.minimalClientVersion === undefined || compareVersions(version, row.minimalClientVersion) >= 0))
+  return FALLBACK_MODELS.filter((row) => plan === undefined || row.plans === undefined || row.plans.includes(plan))
 }
 
 /** 选择器里能列的行：不是隐藏行。 @param {ChatgptModelRow} row */
@@ -244,7 +244,7 @@ export function createCatalog(options = {}) {
   const fetch = options.fetch ?? ((/** @type {any} */ url, /** @type {any} */ init) => globalThis.fetch(url, init))
   const now = options.now ?? Date.now
   const base = validateBaseUrl(options.baseUrl ?? DEFAULT_BASE_URL)
-  const clientVersion = validateClientVersion(options.clientVersion ?? DEFAULT_CODEX_CLIENT_VERSION)
+  const clientVersion = validateClientVersion(options.clientVersion ?? DEFAULT_CLIENT_VERSION)
   const timeoutMs = options.timeoutMs ?? MODELS_TIMEOUT_MS
   const ttlMs = options.ttlMs ?? CATALOG_TTL_MS
   const failureTtlMs = options.failureTtlMs ?? CATALOG_FAILURE_TTL_MS

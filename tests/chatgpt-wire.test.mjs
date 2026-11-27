@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto'
 import zlib from 'node:zlib'
 import {
   buildRequest, streamTurn, streamResponse, mapHttpError, mapStreamError, errorEvent, chatgptHeaders, validateBaseUrl, userAgent, sessionValue,
-  isZstdBadRequest, durationText, getJson, ChatgptWireError, ORIGINATOR, PLUGIN_VERSION, DEFAULT_CODEX_CLIENT_VERSION, MAX_COMPRESSED_BYTES,
+  isZstdBadRequest, durationText, getJson, ChatgptWireError, ORIGINATOR, PLUGIN_VERSION, DEFAULT_CLIENT_VERSION, MAX_COMPRESSED_BYTES,
 } from '../providers/chatgpt/wire.js'
 import {
   createCatalog, parseModelList, parseModelRow, fallbackRows, FALLBACK_MODELS, modelInfo, listable, compareVersions, EFFORT_ORDER,
@@ -333,7 +333,7 @@ test('请求：一次普通回合的地址、每一个头和体；静默丢掉 m
     'chatgpt-account-id': ACCOUNT,
     originator: 'forge_subscription',
     'user-agent': `forge_subscription/${PLUGIN_VERSION} (linux 6.8.0-45-generic; x86_64)`,
-    version: '0.172.0',
+    version: DEFAULT_CLIENT_VERSION,
     'session-id': 'session-1f2e',
     'thread-id': 'session-1f2e',
     'x-client-request-id': 'session-1f2e',
@@ -567,6 +567,9 @@ test('请求：stop 报 UNSUPPORTED_OPTION；档位必须在目录里；会话 i
   assert.equal(build({ messages: [user('x')] }, { baseUrl: 'http://localhost:9/backend-api' }).url, 'http://localhost:9/backend-api/codex/responses')
   for (const clientVersion of ['0.172', 'forge-1.0.0', '1.2.3-beta']) assert.throws(() => build({ messages: [] }, { clientVersion }), { code: 'INVALID_CONFIG' })
   assert.equal(build({ messages: [] }, { clientVersion: '0.180.1' }).headers.version, '0.180.1')
+  // 缺省发的是本插件自己的版本号（package.json 的 version 的数字部分），不是 Codex 的版本号。
+  assert.equal(DEFAULT_CLIENT_VERSION, /^\d+\.\d+\.\d+/.exec(PLUGIN_VERSION)?.[0])
+  assert.equal(build({ messages: [] }).headers.version, DEFAULT_CLIENT_VERSION)
   for (const accessToken of ['', 'has space', 'line\nbreak', undefined]) {
     assert.throws(() => buildRequest({ accessToken, accountId: ACCOUNT, model: ROW, options: { messages: [] } }), (/** @type {any} */ error) => {
       assert.equal(error.code, 'MISSING_CREDENTIAL')
@@ -1435,7 +1438,8 @@ test('目录：内置目录取自 Codex 的十个可见行（没有 gpt-5.5、�
   assert.equal(fallbackRows({ plan: 'unknown' }).length, 10)
   assert.deepEqual(fallbackRows({ plan: 'free' }).map(row => row.id), ['gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna'])
   assert.deepEqual(fallbackRows({ plan: 'PROMAX' }).map(row => row.id), ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna'])
-  assert.deepEqual(fallbackRows({ clientVersion: '0.154.9' }).map(row => row.id), ['gpt-6.1-terra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna'])
+  // 内置目录不按客户端版本筛：行里的 minimal_client_version 是 Codex 的版本号，本插件发的是自己的版本号。
+  assert.equal(fallbackRows({ plan: 'unknown' }).every(row => typeof row.minimalClientVersion === 'string'), true)
   assert.equal(compareVersions('0.172.0', '0.166.0') > 0, true)
   assert.equal(compareVersions('0.99.0', '0.144.0') < 0, true)
   assert.match(modelInfo('r', FALLBACK_MODELS[0]).description ?? '', /内置目录/)
@@ -1453,7 +1457,7 @@ test('目录：按账号缓存——发对地址与头、单飞、过期才重�
   const [a, b] = await Promise.all([catalog.rows('acct-1', auth), catalog.rows('acct-1', auth)])
   assert.equal(a, b)
   assert.equal(calls.length, 1, '同一账号同时只有一次请求')
-  assert.equal(calls[0].url, 'https://chatgpt.com/backend-api/codex/models?client_version=0.172.0')
+  assert.equal(calls[0].url, 'https://chatgpt.com/backend-api/codex/models?client_version=' + DEFAULT_CLIENT_VERSION)
   assert.deepEqual(calls[0].init.headers, chatgptHeaders({ accessToken: TOKEN, accountId: ACCOUNT }))
   assert.equal(catalog.due('acct-1'), false)
   now += 60_000

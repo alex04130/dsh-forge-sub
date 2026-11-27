@@ -14,7 +14,7 @@
 // 每一步的开销只有内存里的查找：账号表与读数在服务层的内存里，目录有按账号的缓存，凭据经 DSH 凭据库按引用名现取。
 // prepareCall 从不等网络：有缓存（过期了也算）就用，刷新放到后台；从没读到过目录时直接用内置目录（按套餐与客户端版本筛过）。
 // resolveModel 总是给出上下文窗口（认不出的模型用目录里最小的窗口）：没有它 DSH 切不到这条路由，压力压缩也不跑。
-import { DEFAULT_BASE_URL, DEFAULT_CODEX_CLIENT_VERSION, DEFAULT_IDLE_TIMEOUT_MS, RETRY_AFTER_CAP_MS, ChatgptWireError, buildRequest, streamTurn } from './wire.js'
+import { DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, DEFAULT_IDLE_TIMEOUT_MS, RETRY_AFTER_CAP_MS, ChatgptWireError, buildRequest, streamTurn } from './wire.js'
 import { DEFAULT_CONTEXT_WINDOW, FALLBACK_MODELS, awaitWithSignal, fallbackRows, listable, modelInfo } from './catalog.js'
 import { quotaFromHeaders } from './quota.js'
 import { CHATGPT_AUTH_CODES, isChatgptAuthError } from './tokens.js'
@@ -147,7 +147,7 @@ export function createChatgptAdapter(options) {
   if (info === null) throw new TypeError('ChatGPT 没有这个账号池：' + String(pool))
   const fetch = options.fetch ?? ((...args) => globalThis.fetch(...args))
   const baseUrl = options.baseUrl ?? DEFAULT_BASE_URL
-  const clientVersion = options.clientVersion ?? DEFAULT_CODEX_CLIENT_VERSION
+  const clientVersion = options.clientVersion ?? DEFAULT_CLIENT_VERSION
   const idleTimeoutMs = options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS
   const routeName = options.name ?? info.name
   const now = options.now ?? Date.now

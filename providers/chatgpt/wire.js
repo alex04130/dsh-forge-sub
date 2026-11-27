@@ -22,8 +22,6 @@ import { boundedFetch } from '../responses/http.js'
 
 export const DEFAULT_BASE_URL = 'https://chatgpt.com/backend-api'
 export const RESPONSES_PATH = '/codex/responses'
-/** 后端按它和 /models 的 client_version 放模型（0.164.0 看不到 GPT-6.2）；缺省取本机装的真实 Codex 版本，由配置覆盖，不编版本号。 */
-export const DEFAULT_CODEX_CLIENT_VERSION = '0.172.0'
 /** 本插件自己的名字（OpenCode、OpenClaw、Pi、Cline 都写自己的名字）；登录授权地址里的 originator 也用它。 */
 export const ORIGINATOR = 'forge_subscription'
 /** Codex 的缺省：帧与帧之间 300 秒没有任何事件就算卡死。 */
@@ -56,6 +54,16 @@ export const PLUGIN_VERSION = (() => {
   } catch {
     return '0.0.0'
   }
+})()
+
+/**
+ * version 头与 /codex/models 的 client_version：本插件自己的版本号（package.json 的 version 的数字部分 x.y.z），
+ * 不借用 Codex 的版本号（用户 2026-11-27：「请求肯定是按照插件自己的版本」）。OpenClaw 也是发它自己的数字版本。
+ * 后端按这个数放模型（OpenClaw 记过：0.164.0 看不到 GPT-6.2）；本插件的版本号偏低时列出的模型会少，那是后端的回答，照实显示。
+ */
+export const DEFAULT_CLIENT_VERSION = (() => {
+  const numeric = /^(\d{1,4}\.\d{1,4}\.\d{1,6})(?:[-+].*)?$/.exec(PLUGIN_VERSION)
+  return numeric === null ? '0.0.0' : numeric[1]
 })()
 
 /**
@@ -335,12 +343,12 @@ export function validateBaseUrl(value, options = {}) {
 }
 
 /**
- * Codex 客户端版本（version 头与 /models 的 client_version）：必须是真实发布过的版本号的样子。
+ * 客户端版本（version 头与 /models 的 client_version）：x.y.z 的数字版本号。缺省是本插件自己的版本，测试经参数给别的值。
  * @param {unknown} value
  */
 export function validateClientVersion(value) {
   if (typeof value !== 'string' || !VERSION_SHAPE.test(value)) {
-    throw new ChatgptWireError('Codex 客户端版本必须是真实发布过的版本号（形如 0.172.0）', 'INVALID_CONFIG')
+    throw new ChatgptWireError('客户端版本必须是 x.y.z 的数字版本号', 'INVALID_CONFIG')
   }
   return value
 }
@@ -383,7 +391,7 @@ export function chatgptHeaders(input) {
     'chatgpt-account-id': accountId,
     originator: ORIGINATOR,
     'user-agent': userAgent(input.platform, input.release, input.arch),
-    version: validateClientVersion(input.clientVersion ?? DEFAULT_CODEX_CLIENT_VERSION),
+    version: validateClientVersion(input.clientVersion ?? DEFAULT_CLIENT_VERSION),
   }
 }
 
@@ -424,7 +432,7 @@ function readModelRow(row) {
  * @param {unknown} input.model 目录里的一行
  * @param {DshGenerateOptions} input.options DSH 的 GenerateOptions
  * @param {string} [input.baseUrl] 缺省 DEFAULT_BASE_URL
- * @param {string} [input.clientVersion] 缺省 DEFAULT_CODEX_CLIENT_VERSION
+ * @param {string} [input.clientVersion] 缺省 DEFAULT_CLIENT_VERSION
  * @param {(block: Block) => ResolvedImage | undefined} [input.resolveImage] 把 DSH 图片块换成地址；不给就不能发图片
  * @param {string} [input.platform] 测试用
  * @param {string} [input.release] 测试用

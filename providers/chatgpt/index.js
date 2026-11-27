@@ -20,11 +20,11 @@ import { CHATGPT_AUTH_CODES, ChatgptAuthError, createTokenManager, isChatgptAuth
 import { createCatalog, listable } from './catalog.js'
 import { fetchQuota } from './quota.js'
 import { createChatgptAdapter, CODEX_POOL } from './adapter.js'
-import { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CODEX_CLIENT_VERSION, ORIGINATOR, userAgent, validateBaseUrl, validateClientVersion } from './wire.js'
+import { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, ORIGINATOR, userAgent, validateBaseUrl, validateClientVersion } from './wire.js'
 
 export { CODEX_CLIENT_ID, CODEX_REDIRECT_URI, buildCodexBundle, parseCodexBundle, identityOfBundle, sameIdentity } from './codex-oauth.js'
 export { createTokenManager, ChatgptAuthError, CHATGPT_AUTH_CODES, isChatgptAuthError } from './tokens.js'
-export { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CODEX_CLIENT_VERSION, ORIGINATOR, validateBaseUrl, validateClientVersion } from './wire.js'
+export { ChatgptWireError, DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, ORIGINATOR, validateBaseUrl, validateClientVersion } from './wire.js'
 export { CHATGPT_PROVIDER, CODEX_POOL, CODEX_ROUTE, CODEX_ROUTE_NAME, RETRY_POLICY } from './adapter.js'
 export { FALLBACK_MODELS, fallbackRows, parseModelRow } from './catalog.js'
 
@@ -84,14 +84,14 @@ function requireSecret(slot, call) {
  *   tokenOptions?: Record<string, unknown>,
  *   loginOptions?: Record<string, unknown>,
  * }} [options]
- *   clientVersion：version 头与 /codex/models 的 client_version（缺省是本机装的真实 Codex 版本 0.172.0；不编版本号）。
+ *   clientVersion：version 头与 /codex/models 的 client_version（缺省是本插件自己的版本号；测试用）。
  *   issuer：只认 https://auth.openai.com（测试时可用本机回环地址）。
  *   tokenOptions / loginOptions：测试用（假时钟、立即返回的 sleep 等），原样交给令牌管理与两种登录。
  */
 export function createChatgptProvider(options = {}) {
   // 每次调用时才取全局 fetch（测试或宿主可能在之后替换它）。
   const fetch = options.fetch ?? ((/** @type {any} */ input, /** @type {any} */ init) => globalThis.fetch(input, init))
-  const clientVersion = validateClientVersion(options.clientVersion ?? DEFAULT_CODEX_CLIENT_VERSION)
+  const clientVersion = validateClientVersion(options.clientVersion ?? DEFAULT_CLIENT_VERSION)
   const baseUrl = validateBaseUrl(options.baseUrl ?? DEFAULT_BASE_URL)
   // 认证请求与推理请求带同一个 User-Agent 与 originator：本插件自己的名字，身份前后一致。
   const agent = userAgent()

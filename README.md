@@ -117,9 +117,9 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 
 **模型路由 `forge-chatgpt-codex`。**
 
-- 目录来自 `GET {chatgptBaseUrl}/codex/models?client_version=<codexClientVersion>`，只用池里置顶的那个号读（没有置顶就第一个启用的）；它读不到才轮到下一个，一次一个。池里别的号不读目录、也不为此刷新令牌（Codex、OpenCode、OpenClaw 也只用正在用的号读）。按账号缓存 5 分钟，同一账号同时只有一次请求，失败也缓存 1 分钟；推理响应头 `X-Models-Etag` 变了就提前重读；读到一半账号被移除，结果不写回缓存。只列 `visibility` 为 `list` 的行，按 `priority` 排。读不到时用上一次读到的；从没读到过就用内置目录（Codex 0.172.0 自带目录里可见的十行，按账号套餐与客户端版本筛过，不放 `gpt-5.5`），说明里标出来。池里没有启用的账号时目录是空的，DSH 不显示这条路由。
+- 目录来自 `GET {chatgptBaseUrl}/codex/models?client_version=<本插件的版本号>`，只用池里置顶的那个号读（没有置顶就第一个启用的）；它读不到才轮到下一个，一次一个。池里别的号不读目录、也不为此刷新令牌（Codex、OpenCode、OpenClaw 也只用正在用的号读）。按账号缓存 5 分钟，同一账号同时只有一次请求，失败也缓存 1 分钟；推理响应头 `X-Models-Etag` 变了就提前重读；读到一半账号被移除，结果不写回缓存。只列 `visibility` 为 `list` 的行，按 `priority` 排。读不到时用上一次读到的；从没读到过就用内置目录（Codex 0.172.0 自带目录里可见的十行，按账号套餐与客户端版本筛过，不放 `gpt-5.5`），说明里标出来。池里没有启用的账号时目录是空的，DSH 不显示这条路由。
 - 每一步（DSH 的 prepareCall）从不等网络：有缓存就用（过期了也用，刷新放到后台）；从没读到过目录时先用内置目录。模型信息总是带上下文窗口（认不出的模型用目录里最小的窗口 272,000）：没有它 DSH 切不到这条路由。不声明 `defaultMaxTokens`（这条线不收输出上限）；只声明文字输入。
-- 请求：系统文字放在 `input` 开头的 `developer` 消息里，从不用顶层 `instructions`（GPT-6.2 起顶层 `instructions` 即使命中缓存也按未缓存计费）；lite 模型的工具放开头的 `additional_tools`；推理带回加密内容与原条目 id；`prompt_cache_key` 与 `session-id` 用 DSH 的会话 id（截到 64 字）。头里的 `originator` 与 User-Agent 写本插件自己的名字（`forge_subscription/<版本> (<os> <版本>; <架构>)`），`version` 头是配置的 Codex 版本。请求体 zstd 压缩，压缩后 ≥ 900 KiB 不发、报 `CONTEXT_WINDOW_EXCEEDED` 让 DSH 先压缩；后端那个确切的 zstd 400 换编码重发一次。`maxTokens`、`temperature` 静默丢掉，`stop` 报 `UNSUPPORTED_OPTION`。
+- 请求：系统文字放在 `input` 开头的 `developer` 消息里，从不用顶层 `instructions`（GPT-6.2 起顶层 `instructions` 即使命中缓存也按未缓存计费）；lite 模型的工具放开头的 `additional_tools`；推理带回加密内容与原条目 id；`prompt_cache_key` 与 `session-id` 用 DSH 的会话 id（截到 64 字）。头里的 `originator` 与 User-Agent 写本插件自己的名字（`forge_subscription/<版本> (<os> <版本>; <架构>)`），`version` 头也是本插件自己的版本号（不借 Codex 的）。请求体 zstd 压缩，压缩后 ≥ 900 KiB 不发、报 `CONTEXT_WINDOW_EXCEEDED` 让 DSH 先压缩；后端那个确切的 zstd 400 换编码重发一次。`maxTokens`、`temperature` 静默丢掉，`stop` 报 `UNSUPPORTED_OPTION`。
 - 每一步：在常规池里选号 → 令牌管理给出能用的访问令牌与 `chatgpt-account-id`（出自同一次读凭据库；剩不到 5 分钟就刷新；一个账号同时只刷新一次，刷新不受取消影响，轮换出的新令牌先写回凭据库；refresh token 是一次性的，绝不重用；读凭据库有时限，同一账号同时只有一次读，凭据库卡住时挂着的读不随步数增长）→ 发请求。刷新途中账号被移除或重新登录过，轮换出的那一对不交给这一步，以凭据库为准。出第一个**内容块**之前失败才会换号（只有用量、没有内容的回答也算之前）：照自动切换开关换到池里下一个号并记冷却；401 先强制刷新一次、重发一次，再不行就算这个账号的登录失效（面板标「需要重新登录」）。用量上限（429 `usage_limit_reached`）报 `ACCOUNT_QUOTA`，冷却到服务端说的真实重置时刻（最长 8 天），不截到 120 秒。出了第一个内容块以后不重试、不换号。
 - 每次响应头一到，`x-codex-*` 额度就解析成一个小对象交给服务层：任一窗口用量变动 ≥ 1 个百分点、重置时刻挪了、窗口增减时写读数；没有明显变化时最多 60 秒写一次。面板刷新与登录后的第一次读数读 `wham/usage`。读不到就是读不到，不编数。
 - 调用方拿了块就走开、既不收尾也不取消：空闲 300 秒（任何一帧都算活着）上游连接关掉、选号释放。没有中间队列，`break`、`return()`、抛错、取消信号走同一处收尾；压力测试 `tests/chatgpt-adapter-soak.test.mjs` 经这条路由跑一千三百多个回合（十一种退出方式，含 401 重发、出内容前换号、一百多 KB 历史加几十 KB 回答的大回合）证明连接、句柄、监听、内部表都回到原样，强制回收后 V8 堆、ArrayBuffer 与 external 都不随回合数增长（每回合 512 字节加一份固定余量；Buffer 的底层内存不在 V8 堆里，只看 heapUsed 看不见它）。
@@ -142,7 +142,6 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 
 | 配置项 | 缺省 | 说明 |
 |---|---|---|
-| `codexClientVersion` | `0.172.0` | 请求里的 `version` 头与 `/codex/models` 的 `client_version`。后端按它放模型（太旧看不到新模型）；必须是真实发布过的 Codex CLI 版本号，不编 |
 | `chatgptBaseUrl` | `https://chatgpt.com/backend-api` | 只认 `https://chatgpt.com/…`。配置里不放行 http 的回环地址（配错一个值就会把令牌明文送给本机的随便哪个进程）；测试经构造参数用回环地址。`grokBaseUrl` 同样 |
 
 **还没做的。**
@@ -155,7 +154,7 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 
 1. 设备码：申请用户码回 200（404 是服务端没开设备码登录，与账号无关）；账号的「设备码登录」开关在哪一步起作用——验证页报错、轮询回 403/404 以外的状态，还是一直等到 15 分钟截止（插件照 Codex 把轮询的 403/404 一律当「还在等」，不看体里的码）；轮询的真实 `interval`；403/404 等待时的回答体（里面的错误码长什么样，决定以后要不要按码提前结束）。
 2. OAuth 贴回：`localhost:1455` 加 `originator=forge_subscription` 被同意页接受（连同四个 scope 与 `id_token_add_organizations`、`codex_cli_simplified_flow`）；授权码的真实格式；id_token 里有没有 `chatgpt_account_id`、`chatgpt_user_id`，套餐值长什么样；令牌响应带不带 `expires_in`。重新登录时选另一个账号，确认被拒、原凭据不变。
-3. `version: 0.172.0` 与 `/codex/models?client_version=0.172.0` 列出哪些模型、行的字段形状、有没有 `gpt-5.5`；`X-Models-Etag` 怎么变。再用一个不是 Codex 的版本号（比如 OpenClaw 那样的 `99.0.0`）各读一次，看列出的模型一不一样（决定 `version` 头能不能不借 Codex 的版本号，见 `chatgpt-native-wire.md` 第 9 节的待定事项）。
+3. `version` 头与 `/codex/models?client_version=` 发的是本插件自己的版本号（`package.json` 的 `version`；主人 2026-11-27 定）。看它列出哪些模型、行的字段形状、有没有 `gpt-5.5`；`X-Models-Etag` 怎么变。后端按这个数放模型（OpenClaw 记过：0.164.0 看不到 GPT-6.2，0.0.0 回一份冻结的旧列表），所以插件版本号偏低时列出的模型会少——少了就照实显示，要多就得抬插件自己的版本号。
 4. 一次带工具的推理（lite 模型、`additional_tools` 不带 namespace，**不带** Codex 内部的 `x-openai-internal-codex-responses-lite` 头，看 lite 路由是否照样生效）；`parallel_tool_calls:false` 时还会不会并行；`summary:"auto"` 收不收、出不出摘要（Codex 对这些模型缺省不发 summary）；回放带条目 id 与 `phase` 在 `store:false` 下收不收。第 3 项列出 `gpt-5.5` 时，再试一次它的顶层工具。看一眼 `response.completed` 带不带 `end_turn:false`、`response.incomplete` 的 `interrupted` 出不出现（插件对前者照常 `stop`，对后者不算答完）。
 5. 响应头里的 `x-codex-*` 有没有、与 `wham/usage` 一致不一致；`wham/usage` 的真实形状；429 `usage_limit_reached` 的真实正文（`type` 还是 `code`、`resets_at`）；别的 429 多不多（插件把它们当可重试的 `RATE_LIMIT`、自动切换开着时会换号，Codex 不重试它们；见到成片的 429 就改成不重试）；SSE 里会不会出现 `codex.rate_limits`（插件现在当心跳丢掉里面的数）与 `error` 事件，形状如何；`response.completed` 的 `output` 是不是空的。
 6. 刷新一次：令牌是否轮换、旧的 refresh token 是否立刻作废；作废的令牌回什么状态与错误码；JSON 体收不收；有没有新的 id_token。注销一次：JSON 体收不收、回什么；拿一把已经轮换掉的旧 refresh token 去注销，轮换出的新那一把是不是也跟着作废（移除账号撞上刷新时，插件注销的是移除前读出的那一把）。

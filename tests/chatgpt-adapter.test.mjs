@@ -18,7 +18,7 @@ import { KEY_PROVIDERS } from '../providers/key/index.js'
 import { createRuntimeProviders, DEFAULT_SLOT } from '../providers/runtime/index.js'
 import { accountIdFor } from '../core/ids.js'
 import { openState, upsertDiscovered } from '../store/state.js'
-import { createChatgptProvider, buildCodexBundle, parseCodexBundle, CODEX_ROUTE, CODEX_ROUTE_NAME, RETRY_POLICY } from '../providers/chatgpt/index.js'
+import { createChatgptProvider, buildCodexBundle, parseCodexBundle, CODEX_ROUTE, CODEX_ROUTE_NAME, RETRY_POLICY, DEFAULT_CLIENT_VERSION } from '../providers/chatgpt/index.js'
 
 // 防线：哪一处忘了注入 fetch，都在这里失败，而不是真的连到 OpenAI。
 globalThis.fetch = () => { throw new Error('测试里不许真的联网') }
@@ -157,7 +157,7 @@ function fakeOpenAI() {
       if (who === undefined) return Response.json({ detail: 'Unauthorized' }, { status: 401 })
       if (headers['chatgpt-account-id'] !== who.accountId) return Response.json({ detail: { code: 'invalid_workspace_selected' } }, { status: 403 })
       const path = href.slice(BACKEND.length)
-      if (path === '/codex/models?client_version=0.172.0' && method === 'GET') return state.models(who)
+      if (path === '/codex/models?client_version=' + DEFAULT_CLIENT_VERSION && method === 'GET') return state.models(who)
       if (path === '/wham/usage' && method === 'GET') return state.usage(who)
       if (path === '/codex/responses' && method === 'POST') {
         const next = state.responses.shift()
@@ -377,7 +377,7 @@ test('登录经服务层（OAuth 贴回）：凭据包只进凭据库、账号�
   assert.deepEqual(file.switches.map((entry) => [entry.by, entry.pool, entry.from, entry.to]), [['login', 'codex', null, done.accountId]])
   // wham/usage 带的是推理同一组身份头。
   const usage = h.openai.state.requests.find((entry) => entry.url === BACKEND + '/wham/usage')
-  assert.deepEqual([usage.headers['chatgpt-account-id'], usage.headers.originator, usage.headers.version, usage.headers['user-agent'].startsWith('forge_subscription/')], [WHO_A.accountId, 'forge_subscription', '0.172.0', true])
+  assert.deepEqual([usage.headers['chatgpt-account-id'], usage.headers.originator, usage.headers.version, usage.headers['user-agent'].startsWith('forge_subscription/')], [WHO_A.accountId, 'forge_subscription', DEFAULT_CLIENT_VERSION, true])
 
   // 同一个人新增登录：并进已有的那个账号（换上新凭据），不登记第二个。
   const again = await login(h, WHO_A)
@@ -480,7 +480,7 @@ test('路由 forge-chatgpt-codex：目录、模型信息、块的形状与用量
   const { bundle } = storedBundle(h, a.accountId)
   assert.deepEqual(
     [call1.headers.authorization, call1.headers['chatgpt-account-id'], call1.headers.originator, call1.headers.version, call1.headers.accept, call1.headers['content-encoding'], call1.headers['session-id']],
-    ['Bearer ' + bundle.accessToken, WHO_A.accountId, 'forge_subscription', '0.172.0', 'text/event-stream', 'zstd', 'sess-1'],
+    ['Bearer ' + bundle.accessToken, WHO_A.accountId, 'forge_subscription', DEFAULT_CLIENT_VERSION, 'text/event-stream', 'zstd', 'sess-1'],
   )
   assert.ok(call1.headers['user-agent'].startsWith('forge_subscription/'))
   assert.equal(call1.headers['openai-beta'], undefined)
@@ -934,7 +934,7 @@ test('插件入口：有 DSH 的模型服务时登记 forge-chatgpt-codex（每�
     on: () => () => {},
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
-  apply(ctx, { stateDir: dir, codexClientVersion: '0.172.0' })
+  apply(ctx, { stateDir: dir })
   const routes = registered.map((entry) => entry.routes)
   assert.deepEqual(routes.filter((list) => list.some((route) => route.startsWith('forge-chatgpt'))), [[CODEX_ROUTE]])
   const { adapter } = registered.find((entry) => entry.routes[0] === CODEX_ROUTE)
@@ -954,7 +954,8 @@ test('插件入口：有 DSH 的模型服务时登记 forge-chatgpt-codex（每�
   assert.equal((await collect(adapter.stream(request()))).error.code, 'NO_ADAPTER')
   // 卸载之后再有账号变化，也不再为已经撤掉的路由发通知。
   assert.deepEqual(attempted, [])
-  assert.equal(normalizeConfig({ codexClientVersion: 'latest' }).issues[0].path[0], 'codexClientVersion')
+  // 版本号发本插件自己的，没有借用 Codex 版本号的配置项了：旧键按不认识的键拒绝。
+  assert.equal(normalizeConfig({ codexClientVersion: '0.172.0' }).issues[0].path[0], 'codexClientVersion')
   assert.equal(normalizeConfig({ chatgptBaseUrl: 'https://api.openai.com/v1' }).issues[0].path[0], 'chatgptBaseUrl')
   // 配置里不放行 http 的回环地址（配错一个值就会把令牌明文送给本机的随便哪个进程）；测试经构造参数照样能用回环地址。
   for (const loopback of ['http://127.0.0.1:8123/backend-api', 'http://localhost:9/backend-api']) {

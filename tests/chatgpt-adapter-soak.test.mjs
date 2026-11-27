@@ -23,7 +23,7 @@ import { createService } from '../host/service.js'
 import { normalizeConfig } from '../host/config.js'
 import { openState, upsertDiscovered } from '../store/state.js'
 import { accountIdFor } from '../core/ids.js'
-import { buildCodexBundle, createChatgptProvider, CODEX_ROUTE } from '../providers/chatgpt/index.js'
+import { buildCodexBundle, createChatgptProvider, CODEX_ROUTE, DEFAULT_CLIENT_VERSION } from '../providers/chatgpt/index.js'
 import { liveTurns } from '../providers/responses/turn.js'
 
 const TURNS = 1350
@@ -152,7 +152,7 @@ function startOpenAI() {
     const token = String(request.headers.authorization).replace(/^Bearer /, '')
     const owner = valid.get(token)
     if (owner === undefined || request.headers['chatgpt-account-id'] !== owner) { records.unauthorized++; response.writeHead(401, { 'content-type': 'application/json' }).end('{"detail":"Unauthorized"}'); return }
-    if (request.url === '/backend-api/codex/models?client_version=0.172.0') {
+    if (request.url === '/backend-api/codex/models?client_version=' + DEFAULT_CLIENT_VERSION) {
       records.models++
       response.writeHead(200, { 'content-type': 'application/json', 'x-models-etag': 'etag-1' }).end(JSON.stringify({ models: [{ slug: MODEL, display_name: 'GPT-6.2-Sol', context_window: 500000, visibility: 'list', use_responses_lite: true, supported_reasoning_levels: [{ effort: 'low' }], default_reasoning_level: 'low' }] }))
       return

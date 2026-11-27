@@ -50,7 +50,7 @@ export function apply(ctx, rawConfig) {
   // Grok 的令牌管理与目录缓存只有一份：服务层（登录、额度、面板的模型目录）与模型路由共用。
   const grok = createGrokProvider({ clientVersion: config.grokClientVersion, baseUrl: config.grokBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
   // ChatGPT 同样只有一份令牌管理与目录缓存：服务层与它每个池的路由共用。
-  const chatgpt = createChatgptProvider({ clientVersion: config.codexClientVersion, baseUrl: config.chatgptBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
+  const chatgpt = createChatgptProvider({ baseUrl: config.chatgptBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
   /** 已经登记了的 ChatGPT 路由（每个池一条）。 @type {Set<string>} */
   const chatgptRoutes = new Set()
   /** 账号或模型设置变了就让 DSH 重新列这一家路由的模型（目录取决于启用了哪些账号、哪些模型、池里当前是谁）。 @param {string} provider */
