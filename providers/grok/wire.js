@@ -2,7 +2,7 @@
 //
 // 四件事：把 DSH 的一次请求翻成 POST {baseUrl}/responses（OpenAI Responses 格式，做法照 Grok Build）；
 // 把 SSE 响应翻成 DSH 的 StreamChunk；把 HTTP 错误与流内错误翻成 DSH 认的失败；streamTurn 管一次请求从发出到收尾的
-// 每一个句柄。依据：docs/reference/grok-four-way-comparison.md 第 6 节、grok-build-wire.md 文末两份回查（冲突时以回查为准）、
+// 每一个句柄。依据：规划笔记/sub/grok-four-way-comparison.md 第 6 节、grok-build-wire.md 文末两份回查（冲突时以回查为准）、
 // grok-memory-leak-postmortem.md 的四条要求。
 //
 // 不碰凭据存储、不读配置、不写日志。访问令牌只进 authorization 头，任何错误文字里都不带。

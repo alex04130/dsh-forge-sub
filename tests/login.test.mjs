@@ -1,4 +1,4 @@
-// 登录驱动（用假的官方进程）与登录会话管理器。真实官方工具的输出依据见 docs/reference/login-flows.md。
+// 登录驱动（用假的官方进程）与登录会话管理器。真实官方工具的输出依据见 规划笔记/sub/login-flows.md。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'

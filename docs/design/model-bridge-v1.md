@@ -2,8 +2,8 @@
 
 依据：
 - 三份实测：`poc/bridge-claude.md`、`poc/bridge-codex.md`、`poc/bridge-agy.md`（2026-11-26），以及 `poc/FINDINGS.md`。
-- `docs/reference/dsh-llm-seam.md`。它是读 DSH 源码整理的，没有运行过。
-- `docs/reference/grok-memory-leak-postmortem.md`。
+- `规划笔记/sub/dsh-llm-seam.md`。它是读 DSH 源码整理的，没有运行过。
+- `规划笔记/sub/grok-memory-leak-postmortem.md`。
 - 现有代码 `host/service.js`、`core/selection.js`、`providers/runtime/*`。
 - 为写本文另外核对过的 DSH 源码：`forAdapter`、`projectToolUpdates`、`TokenUsage`、失败码表、`purpose` 取值。
 - 另外核对过 Claude Agent SDK 0.3.332 的类型声明：`SessionStore`、`verbatimPrompts`、`autoCompactEnabled`、`setModel`、`forkSession`。

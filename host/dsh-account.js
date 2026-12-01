@@ -1,6 +1,6 @@
 // host/dsh-account：DeepSeek 一栏里「DSH 自己登录的 DeepSeek 账号」那一行（只读）。
 //
-// 用户的决定（docs/reference/owner-decisions.md 2026-11-26 第二轮）：DSH 登录着 DeepSeek 账号时 DeepSeek 一栏多一行，
+// 用户的决定（规划笔记/sub/owner-decisions.md 2026-11-26 第二轮）：DSH 登录着 DeepSeek 账号时 DeepSeek 一栏多一行，
 // 名字固定「DeepSeek 账号」，下面是平台打码后的邮箱或手机号，余额总额 = 充值 + 赠金；DSH 没登录就没有这一行，
 // 也不提示去登录；面板不发起、不退出这个登录；不另起计数，不和 API key 去重。
 //

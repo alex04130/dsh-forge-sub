@@ -27,7 +27,7 @@
 **依据**
 
 - **v1 与评审：** `docs/design/model-bridge-v1.md`（v1 原文），`docs/design/model-bridge-review.md`（seam 视角 13 条、evidence 视角 17 条）。
-- **DSH 步循环事实表：** `docs/reference/dsh-step-loop.md`，读源码整理，没有运行 DSH。下文凡写「事实表 §x」的，行号都出自它。我另外亲手核对了三处：
+- **DSH 步循环事实表：** `规划笔记/sub/dsh-step-loop.md`，读源码整理，没有运行 DSH。下文凡写「事实表 §x」的，行号都出自它。我另外亲手核对了三处：
   - `core/agent-loop/src/agent.ts:484-488`：先 `throwIfAborted` 再 `push`，循环结束后再查一次；
   - `llm/llm/src/index.ts:1111-1137`：`await iterator.next()`，不和 signal 赛跑，`finally` 里 `return()`；
   - `compaction/compaction-basic/src/region.ts:136-155`：保留尾部，切点前挪到工具配对平衡处。
@@ -49,7 +49,7 @@
   - `poc/bridge-codex-v2.md`（脚本 `bridge-codex-v2.mjs`）：27 次采样，gpt-6-luna/low。
 - **旧探针：** `poc/bridge-claude.md`、`bridge-codex.md`、`bridge-agy.md`、`FINDINGS.md`；评审的补测在 `<scratch>/bridge-challenge-evidence/`。
 - 探针报告里的〔实测〕和〔读〕（包括 CLI 内嵌 JS 和 `sdk.d.ts` 的行号）沿用报告自己的标注，我读了报告全文，但没有重跑探针。
-- **其它：** `docs/reference/dsh-llm-seam.md`、`docs/reference/grok-memory-leak-postmortem.md`。
+- **其它：** `规划笔记/sub/dsh-llm-seam.md`、`规划笔记/sub/grok-memory-leak-postmortem.md`。
 - **现有代码（只读）：**
   - `host/service.js`：`acquire` 953-966、`acquireNative` 973-986、`native` 1003-1035；
   - `core/selection.js`：`begin` 277-312、`onFailureBeforeOutput` 319-334、`commit` 350-368；

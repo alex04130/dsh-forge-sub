@@ -2,7 +2,7 @@
 //
 // 本插件的规则是只走官方 runtime；Grok 与 ChatGPT 是用户批准的例外：登录、令牌刷新、模型目录、额度与模型请求都由插件
 // 自己完成，做法照 OpenAI 开源的 Codex CLI（Apache-2.0）与 OpenCode、OpenClaw、Pi 这几份现行开源实现。不运行 codex 二进制，不读 ~/.codex。
-// 线上约定见 docs/reference/chatgpt-native-wire.md。
+// 线上约定见 规划笔记/sub/chatgpt-native-wire.md。
 //
 // 一个账号的全部凭据是一段 JSON 字符串（「凭据包」，见 codex-oauth.js），只存在 DSH 凭据库里；本目录从不直接碰存储，
 // 每次调用都由服务层交来一个绑定到这个账号那一条的 accessor { read, write }。

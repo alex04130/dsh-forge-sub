@@ -4,7 +4,7 @@
 // { origin, token, … }。token 是这个本机服务临时生成的访问口令，不是 Kimi 的账号凭据；只在内存里用一下。
 // 之后的读取都发给这个本机服务（/api/v1/oauth/usage、/oauth/userinfo、/models），由 CLI 自己去问 Kimi——
 // 这里不读、不传账号的 token，也不直接碰 Kimi 的后端。
-// 依据：官方仓库 MoonshotAI/kimi-code（2.8.0）的源码与实测，见 docs/reference/login-flows.md。
+// 依据：官方仓库 MoonshotAI/kimi-code（2.8.0）的源码与实测，见 规划笔记/sub/login-flows.md。
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { createInterface } from 'node:readline'

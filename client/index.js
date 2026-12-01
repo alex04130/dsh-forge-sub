@@ -3,7 +3,7 @@
 // 这是一个经典脚本，整个文件只能有这一条顶层语句：宿主会把所有插件的 client 脚本用「;\n」拼在一起。
 // id 必须等于包名。require 只能拿到宿主基线模块（react、client-store、ui-primitives），没有 window.DSH，没有构建步骤。
 // 数据只有一个来源：本插件宿主路由 /api/subscription/* 的盘点（docs/panel-contract.md）。
-// 样子照用户给的原型（docs/reference/prototype-spec.md）：p-* 是主页的类名，sbh-* 是详情页的类名，连同它们的样式一起搬来，
+// 样子照用户给的原型（规划笔记/sub/prototype-spec.md）：p-* 是主页的类名，sbh-* 是详情页的类名，连同它们的样式一起搬来，
 // 全部挂在 .fsub-root 下面；本文件自己起的类名一律以 fsub- 开头。
 //
 // 分段（往里加东西时按段放）：

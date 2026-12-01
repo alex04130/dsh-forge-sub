@@ -1,5 +1,5 @@
 // Kimi 与 Grok：Kimi 官方 CLI 自带接口的输出解析，以及「一家既有 API key 账号又有登录账号」时服务层的行为。
-// Kimi 的输出形状取自官方仓库的源码（见 docs/reference/login-flows.md）；Grok 是插件原生接入（见 tests/grok-adapter.test.mjs），
+// Kimi 的输出形状取自官方仓库的源码（见 规划笔记/sub/login-flows.md）；Grok 是插件原生接入（见 tests/grok-adapter.test.mjs），
 // 这里只用一个假的 secret 型供应商看服务层：登录结果进凭据库、账号登记里只有引用名。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

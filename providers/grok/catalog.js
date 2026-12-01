@@ -4,7 +4,7 @@
 // 目录按账号缓存 5 分钟，同一账号同时只有一次请求在跑；失败也缓存一会儿（负缓存），
 // 免得一个一直失败的目录让每次选模型都打一次上游（旧接入层就是这样把一次 426 放大成满屏请求的）。
 // 拿到的 access token 只进 authorization 头；401 先强制刷新一次再重发，403 是套餐或策略门槛，从不刷新。
-// 依据：docs/reference/grok-four-way-comparison.md 第 6 节第 14–16 条与回查的更正（零金额是 {}、套餐字段是 subscription_tier）。
+// 依据：规划笔记/sub/grok-four-way-comparison.md 第 6 节第 14–16 条与回查的更正（零金额是 {}、套餐字段是 subscription_tier）。
 import { readBodyBounded } from './oauth.js'
 import {
   DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, GrokWireError, TOKEN_AUTH_HEADER_VALUE,

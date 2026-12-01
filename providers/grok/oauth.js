@@ -2,7 +2,7 @@
 //
 // 本插件的规则是只走官方 runtime；Grok 是用户批准的唯一例外：登录、刷新与模型请求都由插件自己完成，
 // 做法照 xAI 开源的 Grok Build（Apache-2.0）以及两份现行开源实现 OpenClaw、Shunt。
-// 线上约定与取舍见 docs/reference/grok-four-way-comparison.md 第 6 节及其回查。
+// 线上约定与取舍见 规划笔记/sub/grok-four-way-comparison.md 第 6 节及其回查。
 //
 // 这里全是纯函数：fetch、时钟、sleep 都由调用方注入，不碰存储、不写日志。
 // 令牌只出现在返回值里（登录得到的「凭据包」字符串、刷新得到的新令牌），任何消息文字里都不带。

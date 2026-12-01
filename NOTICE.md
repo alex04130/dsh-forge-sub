@@ -10,7 +10,7 @@
 - **OpenClaw**（openclaw/openclaw，MIT，Copyright (c) 2026 OpenClaw Foundation）：`extensions/xai/xai-oauth.ts` 的登录与刷新生命周期作对照。
 - **Shunt**（pleaseai/shunt，Apache-2.0）：把 Grok 订阅做成独立 provider 的做法作对照。
 
-逐项对照与各自的提交号见 `docs/reference/grok-build-wire.md`、`grok-reference-implementations.md`、`grok-four-way-comparison.md`。
+读的版本：Grok Build 提交 `2bdd1d6`（版本 1.0.45；另与发行版 1.0.92 的二进制做过字符串层面的比对）；OpenClaw 提交 `367422ead353adf02720772660fc6b73d82573b8`（2026-11-26）；Shunt 提交 `3f9a2979c7752ee1ede6b00ca94e71ad254731ad`（0.66.0，2026-11-23）。逐项对照是规划期间的笔记，不在本仓库里。
 
 ## ChatGPT 原生接入（`providers/chatgpt/`、`providers/responses/`）
 
@@ -22,7 +22,7 @@
   第三方用 Codex 客户端登录的做法（`localhost:1455` 回调、贴回、自己的 originator）、请求体与缓存头作对照。
 - `providers/responses/` 是从本仓库自己的 `providers/grok/wire.js` 分叉出来的。
 
-逐项对照与各自的提交号见 `docs/reference/chatgpt-native-wire.md`。
+读的版本：Codex CLI 提交 `58cb1ccf8def3b8e93407352f3aa5b46d3e4a3d5`（main，2026-11-26；与 0.172.0 的 tag `rust-v0.172.0` @ `3d86e43b075adeba2193ec5c22ac92f55afd82e6` 逐文件对过）；OpenCode 提交 `82d8fc5bec961043e47b4d2d3fcd03667f40148a`；OpenClaw 提交 `9239eeb2df3779992fc6c2b8a4501c9ed79e98ae`；Pi 提交 `b0628601d7265f77597c21cfe3be352047214a40`（均为 2026-11-26）。逐项对照是规划期间的笔记，不在本仓库里。
 
 ## 面板的画面
 

@@ -99,7 +99,7 @@ DeepSeek 的加账号入口只有 `api-key`。DSH 自己的 DeepSeek 账号登�
 
 - `remainingPercent` = 100 − 按倍数加权的已用百分比，只算启用且有读数的账号，范围 0–100。
 - `resetsAt` 取这些账号里**最近的一次未来重置**；都没有时为 `null`。
-- `scope` 是 `null` 或一个名字（如 `fable`、`Gemini Models`）。面板把它写在窗口名前面；Antigravity 的两个池例外，照归档版把池名和窗口写在一起：`Gemini Models` 写成「Gemini 5h」「Gemini 周」，`Claude and GPT models` 写成「Claude + GPT-OSS 5h（共享）」「Claude + GPT-OSS 周（共享）」（见 `docs/reference/owner-decisions.md`）。账号自己的窗口里，没有 scope 时这个字段可能缺省而不是 `null`，两种写法等价。
+- `scope` 是 `null` 或一个名字（如 `fable`、`Gemini Models`）。面板把它写在窗口名前面；Antigravity 的两个池例外，照归档版把池名和窗口写在一起：`Gemini Models` 写成「Gemini 5h」「Gemini 周」，`Claude and GPT models` 写成「Claude + GPT-OSS 5h（共享）」「Claude + GPT-OSS 周（共享）」（见 `规划笔记/sub/owner-decisions.md`）。账号自己的窗口里，没有 scope 时这个字段可能缺省而不是 `null`，两种写法等价。
 - **顺序由宿主排好，面板照着画，一条一行。** 汇总和每个账号的 `windows` 是同一个规则（`orderWindows`）：不带 scope 的在前；带 scope 的按来源先报的先后成组，不按字母；组内短窗口在前（`5h`、`rolling`、`weekly`、`7d_oi`、`monthly`）。
 
 ### Account
@@ -220,7 +220,7 @@ DSH 自己能用 DeepSeek 账号（不是 API key）登录。登录着时，`dee
 
 状态走向：`starting` →（拿到链接）`pending` →（贴回代码或回调地址后）`verifying` → `authorized` | `failed`；任何未结束的状态都可以 → `cancelled` | `expired`。结束状态在宿主里保留 10 分钟，之后 `status` 回 404。
 
-`hint` 目前只有 chatgpt 的两种：`codex-browser`「在任何一台电脑的浏览器里打开链接、登录并同意；浏览器最后停在打不开的 http://localhost:1455/auth/callback?… 页面时，把地址栏里的整段地址贴回这里。」，`codex-device`「打开链接、输入设备码并同意。」。面板现在**不画** `hint`：登录弹窗里不放解释性的句子（主人的界面规矩，`docs/reference/prototype-spec.md` 第 288 行一带；`tools/panel-harness` 有一条规则检查这一点），要贴什么由输入框的占位文字说。宿主照旧在视图里带 `hint`，面板改主意时不用改宿主。
+`hint` 目前只有 chatgpt 的两种：`codex-browser`「在任何一台电脑的浏览器里打开链接、登录并同意；浏览器最后停在打不开的 http://localhost:1455/auth/callback?… 页面时，把地址栏里的整段地址贴回这里。」，`codex-device`「打开链接、输入设备码并同意。」。面板现在**不画** `hint`：登录弹窗里不放解释性的句子（主人的界面规矩，`规划笔记/sub/prototype-spec.md` 第 288 行一带；`tools/panel-harness` 有一条规则检查这一点），要贴什么由输入框的占位文字说。宿主照旧在视图里带 `hint`，面板改主意时不用改宿主。
 设备码不写「输码后没反应就去 ChatGPT 设置 → 安全里打开设备码登录」：主人 2026-11-27 定不写，没开设备码登录的账号，OpenAI 的验证页自己会拦下并说明（这是 `chatgpt-native-wire.md` 第 4.1 节第 5 步原来的建议，已作废）。15 分钟截止时的 `message` 也只说发生了什么：「设备码已过期：15 分钟内没有完成授权」。
 
 设备码轮询时服务端回 403 / 404 一律算「还在等」（照 Codex），不看体里的码。

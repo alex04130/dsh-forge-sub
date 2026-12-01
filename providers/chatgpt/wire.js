@@ -1,6 +1,6 @@
 // providers/chatgpt/wire：ChatGPT 常规登录（Codex 客户端的 OAuth client，直连订阅后端）的推理线上格式。
 //
-// 依据 docs/reference/chatgpt-native-wire.md 第 4、6 节（与第 3 节共用的部分照第 3 节）：
+// 依据 规划笔记/sub/chatgpt-native-wire.md 第 4、6 节（与第 3 节共用的部分照第 3 节）：
 //   - 请求：POST {base}/codex/responses，只走 HTTP SSE；无状态、store:false、每步带全部历史；系统文字进 input 开头的 developer 消息，
 //     不用顶层 instructions；lite 模型的工具放开头的 additional_tools；originator 与 User-Agent 写本插件自己的名字；
 //     version 头是 Codex CLI 的版本号（调用方每次请求时给出当时生效的那个，见 codex-version.js）；

@@ -1,7 +1,7 @@
 // providers/chatgpt/codex-oauth：ChatGPT「常规登录」——用 Codex 客户端自己的 OAuth client 登录、换令牌、刷新、注销。
 //
 // 主人的原话是「常规登录（opencode OpenClaw的那种）」。它和 Grok 一样，是「只走官方 runtime」之外主人批准的原生接入：
-// 登录、刷新都由插件自己完成，不经官方 codex 进程，不读 ~/.codex。线上约定见 docs/reference/chatgpt-native-wire.md 第 4.1、4.2 节。
+// 登录、刷新都由插件自己完成，不经官方 codex 进程，不读 ~/.codex。线上约定见 规划笔记/sub/chatgpt-native-wire.md 第 4.1、4.2 节。
 //
 // 两种登录，都是 providers/runtime/login.js 的驱动形状，host/login.js 原样可用：
 //   - codexBrowserLogin（「OAuth 登录」）：给出授权页链接。浏览器在别的机器上，授权后停在打不开的

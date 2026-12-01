@@ -7,7 +7,7 @@ dsh-forge 的订阅模块。只管这几件事：
 - **Grok 订阅的模型路由**：经面板登录的 Grok 账号，在 DSH 里是一条模型路由 `forge-grok`（「Grok（订阅）」），见下文「Grok 原生接入」。
 - **ChatGPT 订阅的模型路由**：经面板常规登录的 ChatGPT 账号，在 DSH 里是一条模型路由 `forge-chatgpt-codex`（「ChatGPT（常规登录）」），见下文「ChatGPT 原生接入」。
 
-面板长什么样、为什么这样做，依据在 `docs/reference/`：`prototype-spec.md`（用户给的原型的逐元素规格）、`user-intent.md`（用户自己的话）、`login-flows.md`（各家官方登录流程的实测）。宿主与面板之间的接口约定在 `docs/panel-contract.md`。
+面板长什么样、为什么这样做，依据是规划期间的笔记：原型的逐元素规格（`prototype-spec.md`）、用户自己的话（`user-intent.md`）、各家官方登录流程的实测（`login-flows.md`）。这些笔记连同各家线上约定的整理，单独保存，不在本仓库里；本仓库的文档和代码注释里写作「规划笔记/sub/<文件名>」。宿主与面板之间的接口约定在 `docs/panel-contract.md`。
 
 它不碰会话、消息和 forge 的面板；forge 通过进程内服务 `ctx.forgeSubscription` 使用它。Grok 与 ChatGPT 的路由只经 DSH 的模型服务接进来，自己不读写会话。
 
@@ -67,7 +67,7 @@ key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存�
 - 新增的账号各有一个专用目录，在状态目录的 `accounts/<供应商>/<随机名>/` 下：Claude 用作 `CLAUDE_CONFIG_DIR`，Antigravity 用作 `HOME`，Kimi 用作 `KIMI_CODE_HOME`。里面的登录状态由官方工具自己读写，本插件从不打开。登录没成，目录会被删掉；移除面板加的账号时也一并删掉。（以前经官方 codex 登录的 ChatGPT 账号在 `accounts/chatgpt/` 下有自己的 `CODEX_HOME`；那条路 2026-11-27 退役，加载时还留着的这种目录一并删掉，见「ChatGPT 原生接入」。）
 - Grok 与 ChatGPT 的登录账号没有目录：账号只有一个生成的 id，登录得到的凭据包写进 DSH 凭据库的 `FORGE_SUBSCRIPTION_GROK_<id>` / `FORGE_SUBSCRIPTION_CHATGPT_<id>`，账号登记里只记这个引用名。重新登录覆盖同一条；移除账号时删掉它；登录没成（或服务端随即不认）不留下账号，也不留下凭据。
 - 官方工具说登录成功之后，插件还会向它再读一次这个账号；它仍然说没登录，这次登录就算失败。
-- 成功路径（贴回代码之后）在这台机器上还没有用真账号走过一遍：发起、拿到链接或设备码、取消、超时都实测过，贴回代码之后的判断依据的是官方工具的源码与输出文字（见 `docs/reference/login-flows.md`）。
+- 成功路径（贴回代码之后）在这台机器上还没有用真账号走过一遍：发起、拿到链接或设备码、取消、超时都实测过，贴回代码之后的判断依据的是官方工具的源码与输出文字（见 `规划笔记/sub/login-flows.md`）。
 
 **贴回回调地址（ChatGPT「OAuth 登录」）。** 授权页最后把浏览器带到 `http://localhost:1455/auth/callback?code=…&state=…`；浏览器在别的机器上时那一页打不开。把地址栏里的完整地址贴回面板（只贴查询串、`code#state` 或光授权码也认），插件自己的驱动先核对 `state`、再看授权页有没有报错、再取授权码，换令牌也是它自己做；本机不监听任何端口（devbox 上的官方 `codex` 登录也用 1455）。拒绝贴回的原因都是固定的话，不带贴回内容的任何部分。贴回的地址含授权码：不记日志、不存、不回显，用完即丢。以前经官方 `codex app-server` 登录时把回调原样转交给本机端口的那一套（`codexLogin`、`relayLoopback`）2026-11-27 随旧账号一起去掉了；`providers/runtime/login.js` 里只留下核对回调地址的 `callbackPath`，ChatGPT 的驱动在用。
 
@@ -75,7 +75,7 @@ Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3
 
 ## Grok 原生接入
 
-本插件的规则是只走官方 runtime；Grok 是用户批准的唯一例外（只对 Grok）：登录、刷新令牌、模型目录、额度与模型请求都由插件自己完成，不运行 grok 二进制。做法照 xAI 开源的 Grok Build（Apache-2.0）与两份现行开源实现 OpenClaw、Shunt；线上约定与取舍见 `docs/reference/grok-four-way-comparison.md` 第 6 节与 `docs/reference/grok-build-wire.md` 的两份回查。代码在 `providers/grok/`。
+本插件的规则是只走官方 runtime；Grok 是用户批准的唯一例外（只对 Grok）：登录、刷新令牌、模型目录、额度与模型请求都由插件自己完成，不运行 grok 二进制。做法照 xAI 开源的 Grok Build（Apache-2.0）与两份现行开源实现 OpenClaw、Shunt；线上约定与取舍见 `规划笔记/sub/grok-four-way-comparison.md` 第 6 节与 `规划笔记/sub/grok-build-wire.md` 的两份回查。代码在 `providers/grok/`。
 
 **模型路由。** DSH 的模型服务在时，插件登记路由 `forge-grok`（显示名「Grok（订阅）」），随插件卸载一起撤掉。
 
@@ -104,7 +104,7 @@ Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3
 
 ## ChatGPT 原生接入
 
-Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户承担）：**常规登录**——用 Codex 客户端自己的 OAuth client（`app_EMoamEEZ73f0CkXaXp7hrann`）登录，直连 ChatGPT 订阅后端的 Responses 接口 `POST https://chatgpt.com/backend-api/codex/responses`，无状态、`store:false`、每个 DSH 步骤一个请求、每步带全部历史，形状和 OpenCode、OpenClaw、Pi 的「Codex 登录」一样。登录、刷新与注销、模型目录、额度与模型请求都由插件自己完成，不运行 `codex` 二进制，不读 `~/.codex`。线上约定与取舍见 `docs/reference/chatgpt-native-wire.md`（第 4 节是常规登录的线上契约，第 5–7 节是本仓库里怎么放）。代码在 `providers/chatgpt/`；SSE 解析、用量、回放与一次请求的收尾是从 Grok 分叉出来、参数化过的一份核心 `providers/responses/`，眼下只给 ChatGPT 用，Grok 一行没动。两份并存期间，任何一份里的泄露或收尾修复都要改到另一份。
+Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户承担）：**常规登录**——用 Codex 客户端自己的 OAuth client（`app_EMoamEEZ73f0CkXaXp7hrann`）登录，直连 ChatGPT 订阅后端的 Responses 接口 `POST https://chatgpt.com/backend-api/codex/responses`，无状态、`store:false`、每个 DSH 步骤一个请求、每步带全部历史，形状和 OpenCode、OpenClaw、Pi 的「Codex 登录」一样。登录、刷新与注销、模型目录、额度与模型请求都由插件自己完成，不运行 `codex` 二进制，不读 `~/.codex`。线上约定与取舍见 `规划笔记/sub/chatgpt-native-wire.md`（第 4 节是常规登录的线上契约，第 5–7 节是本仓库里怎么放）。代码在 `providers/chatgpt/`；SSE 解析、用量、回放与一次请求的收尾是从 Grok 分叉出来、参数化过的一份核心 `providers/responses/`，眼下只给 ChatGPT 用，Grok 一行没动。两份并存期间，任何一份里的泄露或收尾修复都要改到另一份。
 
 **账号池与路由。** ChatGPT 的账号分池（`source.pool`），每个池一条 DSH 路由、一个适配器实例，一个池的请求在构造上就落不到别的池的账号上，`replayState` 也不会交错：
 
@@ -165,7 +165,7 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 - 两个 DSH 进程共用一个凭据库时没有跨进程的刷新锁（和 Grok 一样的已知缺口）：只跑一个 DSH 进程时不会触发。
 - 图片输入（第二期）。
 
-**真账号实测清单（主人在面板里常规登录之后做；打码存档，做法同 `poc/grok-live-dsh.md`）。** 按 `docs/reference/chatgpt-native-wire.md` 第 8.1 节第 14–20 项与「两条线都做」。2026-11-27 经 DSH 的实测（`poc/chatgpt-live-dsh.md`）与主人的两次登录（一次设备码、一次 OAuth 贴回）定下了标「已定」的部分；标「还没定」的还要真账号——主要是令牌刷新与轮换、注销、能出推理的档位下的推理回放、zstd 的 400、429 的正文。
+**真账号实测清单（主人在面板里常规登录之后做；打码存档，做法同 `poc/grok-live-dsh.md`）。** 按 `规划笔记/sub/chatgpt-native-wire.md` 第 8.1 节第 14–20 项与「两条线都做」。2026-11-27 经 DSH 的实测（`poc/chatgpt-live-dsh.md`）与主人的两次登录（一次设备码、一次 OAuth 贴回）定下了标「已定」的部分；标「还没定」的还要真账号——主要是令牌刷新与轮换、注销、能出推理的档位下的推理回放、zstd 的 400、429 的正文。
 
 1. 设备码。**已定**：走通了（主人用设备码登了一个账号，`auth` 是 `codex-device`，额度实时）。**还没定**：申请用户码与轮询的真实回答（真实 `interval`、403/404 等待时的回答体与错误码）；账号的「设备码登录」开关在哪一步起作用（主人说没开的账号 OpenAI 的验证页自己会拦下，面板不为此写提示）。插件照 Codex 把轮询的 403/404 一律当「还在等」。
 2. OAuth 贴回。**已定**：走通了（主人把回调地址贴回面板登了另一个账号，额度实时）：同意页收下了 `localhost:1455`、`originator=forge_subscription` 与那几个参数，换令牌、身份核对都过了。**还没定**：重新登录时选另一个账号被拒、原凭据不变（只用假后端测过）；令牌响应带不带 `expires_in`（没有也有后备）。
@@ -254,7 +254,6 @@ host/                  配置、服务、路由、登录会话、DSH 的 DeepSee
 client/index.js        面板（订阅与余额、详情页、登录、浮动小人）
 client/assets/         小人图片
 docs/panel-contract.md 宿主与面板之间的接口约定
-docs/reference/        原型规格、用户意图、登录流程实测、DSH 模型接缝、Grok 的线上契约与四方对照、ChatGPT 的线上契约
 tools/panel-harness/   面板的渲染验证（jsdom，自带依赖）
 poc/FINDINGS.md        官方 runtime 的实测记录
 poc/codex-probe.mjs    Codex app-server 的只读探针（历史记录：插件已不经 app-server）
