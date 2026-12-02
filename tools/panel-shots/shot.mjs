@@ -2,7 +2,7 @@
 //
 //   node tools/panel-shots/shot.mjs <场景>[,<场景>…]
 //
-// 场景：main picker claude login zero floatmenu bubbles drag idle toolbars dsh reminders chatgpt
+// 场景：main picker claude login zero floatmenu bubbles drag idle toolbars reminders chatgpt
 //   chatgpt 自己在浏览器里接管盘点与登录的回答（见那一场的说明），从不发起真的登录、不碰 OpenAI；CHATGPT_POOLS=2 再加一个假的 SIWC 池
 // 环境变量：
 //   DSH_BASE         正在运行的 DSH 地址，默认 http://127.0.0.1:3080
@@ -12,7 +12,6 @@
 //   PICK             claude 场景里点第几个小人（默认 3）
 //   METHOD           login 场景点哪一种方式的按钮（data-method，比如 browser）；不给就点工具条上的第一个
 //   FAKE=1           只在这个无头浏览器里改宿主的回答，用来在还跑着旧宿主的 DSH 上看新契约的样子（宿主不受影响）：
-//                    DeepSeek 一栏加一行假的「DSH 自己登录的 DeepSeek 账号」（数是假的，联系方式是假的打码手机号）；
 //                    Grok 的工具条列三种方式；登录方式补上 kind；ChatGPT 的 OAuth（浏览器）排在设备码前面，
 //                    它的登录带 acceptsCallback。
 //                    贴回的回调地址在浏览器里就回一个拒绝，从不发给宿主。
@@ -53,18 +52,11 @@ if (process.env.DSH_COOKIE_JAR) await context.addCookies(readJar(process.env.DSH
 
 // ── FAKE=1：在浏览器里把宿主的回答改成新契约的样子（见文件头） ──
 const KIND_BY_ID = { oauth: 'oauth', browser: 'oauth', device: 'device', token: 'token', 'api-key': 'api-key' }
-const DSH_ROW = {
-  accountId: '7048b184f128', label: 'DeepSeek 账号', email: '138****5678', plan: null, state: 'available', enabled: true, pinned: false,
-  origin: 'dsh', needsLogin: false, auth: 'dsh', windows: [], multiplier: 1, cooldownUntil: null,
-  balances: { USD: { total: 3.41191642, toppedUp: 3.41191642, granted: 0 }, CNY: { total: -0.04422524, toppedUp: -0.04422524 } },
-  quotaSource: 'live', quotaError: null, quotaErrorCode: null, ageMs: 1200, actions: ['refresh'],
-}
 function fakeInventory(inventory) {
   for (const provider of inventory.providers ?? []) {
     const methods = provider.login?.methods ?? []
     for (const method of methods) {
       if (method.kind === undefined && KIND_BY_ID[method.id]) method.kind = KIND_BY_ID[method.id]
-      if (provider.id === 'kimi' && method.id === 'device') method.experimental = true
     }
     if (provider.id === 'grok' && provider.login) provider.login.methods = [{ id: 'device', label: '登录', kind: 'device' }, { id: 'oauth', label: '浏览器', kind: 'oauth' }, { id: 'api-key', label: 'API key', kind: 'api-key' }]
     // 新宿主里 ChatGPT 的浏览器方式（OAuth）排在设备码前面，是主按钮。
@@ -79,15 +71,6 @@ function fakeInventory(inventory) {
       provider.aggregate.windows = provider.aggregate.windows.map(zero)
       if (provider.aggregate.tightest) provider.aggregate.tightest.remainingPercent = 0
       provider.aggregate.stale = true
-    }
-    // 宿主已经给了这一行（新宿主）：只补一个假的打码联系方式，看第二行的样子（DSH 读资料 403 时真的没有）。
-    for (const account of provider.accounts ?? []) if (account.origin === 'dsh' && typeof account.email !== 'string') account.email = DSH_ROW.email
-    if (provider.id === 'deepseek' && !provider.accounts.some((account) => account.origin === 'dsh')) {
-      provider.accounts = [structuredClone(DSH_ROW), ...provider.accounts]
-      const sums = new Map((provider.aggregate.balances ?? []).map((entry) => [entry.unit, entry.amount]))
-      for (const [unit, entry] of Object.entries(DSH_ROW.balances)) sums.set(unit, (sums.get(unit) ?? 0) + entry.total)
-      provider.aggregate.balances = [...sums].map(([unit, amount]) => ({ unit, amount }))
-      provider.aggregate.totalCount += 1
     }
   }
   return inventory
@@ -277,25 +260,6 @@ const scenes = {
       await page.keyboard.press('Escape')
       await page.waitForTimeout(500)
     }
-  },
-  /** DeepSeek 详情页上「DSH 自己登录的 DeepSeek 账号」那张卡（FAKE=1 时是假数据）。 */
-  async dsh() {
-    await home()
-    await page.locator('.fsub-root .p-choice').nth(0).click()
-    await page.waitForTimeout(700)
-    await shot('dsh-main')
-    await page.locator('.fsub-root .p-hero').first().click()
-    await page.waitForTimeout(1200)
-    const card = page.locator('.fsub-root [data-account="7048b184f128"]').first()
-    if (await card.count()) {
-      await card.scrollIntoViewIfNeeded()
-      await page.waitForTimeout(300)
-      await shot('dsh-detail')
-      await card.screenshot({ path: join(out, 'dsh-card.png') })
-      console.log('shot', join(out, 'dsh-card.png'))
-      say('DSH 账号卡：', await card.innerText())
-    } else console.log('没有 DSH 账号那一行')
-    await back()
   },
   /** 没有账号的几家：主卡片、详情页、添加 key 的弹窗。 */
   async zero() {

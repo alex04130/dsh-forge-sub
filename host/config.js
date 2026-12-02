@@ -19,10 +19,8 @@ export const DEFAULTS = Object.freeze({
   cliTimeoutMs: 30_000,
   /** 官方 runtime 给出的模型目录缓存多久。 */
   catalogTtlMs: 10 * 60_000,
-  /** 官方 CLI 的命令名或绝对路径（ChatGPT 与 Grok 由插件原生接入，不调用 codex、grok 命令）。 */
-  commands: Object.freeze({ agy: 'agy', claude: 'claude', kimi: 'kimi' }),
-  /** Kimi 官方 CLI 登录的地区：mainland-cn（kimi.com）或 global（kimi.ai）。 */
-  kimiRegion: 'mainland-cn',
+  /** 官方 CLI 的命令名或绝对路径（ChatGPT 与 Grok 由插件原生接入，Kimi 只用 API key，都不调用各自的命令）。 */
+  commands: Object.freeze({ agy: 'agy', claude: 'claude' }),
   /** Grok 请求里的 x-grok-client-version 与 User-Agent 版本。代理回 426 时，把它改成 426 里要求的版本。 */
   grokClientVersion: DEFAULT_CLIENT_VERSION,
   /** Grok 订阅接口的基地址（只认 https 的 grok.com / x.ai 主机；测试时可用本机回环地址）。 */
@@ -47,15 +45,12 @@ export function normalizeConfig(input) {
   const value = { ...DEFAULTS, commands: { ...DEFAULTS.commands } }
 
   for (const key of Object.keys(raw)) {
-    if (!(key in DEFAULTS)) issues.push({ message: '不认识的配置项 ' + key, path: [key] })
+    if (key === 'kimiRegion') issues.push({ message: 'kimiRegion 已不再使用：Kimi 只用 API key，不再经官方 Kimi Code CLI 登录；请删掉这一项', path: ['kimiRegion'] })
+    else if (!(key in DEFAULTS)) issues.push({ message: '不认识的配置项 ' + key, path: [key] })
   }
   if (raw.stateDir !== undefined) {
     if (typeof raw.stateDir !== 'string') issues.push({ message: 'stateDir 必须是字符串', path: ['stateDir'] })
     else value.stateDir = raw.stateDir
-  }
-  if (raw.kimiRegion !== undefined) {
-    if (raw.kimiRegion !== 'mainland-cn' && raw.kimiRegion !== 'global') issues.push({ message: 'kimiRegion 必须是 mainland-cn 或 global', path: ['kimiRegion'] })
-    else value.kimiRegion = raw.kimiRegion
   }
   if (raw.grokClientVersion !== undefined) {
     if (typeof raw.grokClientVersion !== 'string' || !GROK_VERSION.test(raw.grokClientVersion.trim())) issues.push({ message: 'grokClientVersion 必须是真实发布过的 Grok CLI 版本号，形如 1.0.92', path: ['grokClientVersion'] })
@@ -95,6 +90,7 @@ export function normalizeConfig(input) {
       for (const [name, command] of Object.entries(/** @type {Record<string, unknown>} */ (raw.commands))) {
         if (name === 'grok') issues.push({ message: 'commands.grok 已不再使用：Grok 改由插件原生接入，不调用 grok 命令；请删掉这一项', path: ['commands', name] })
         else if (name === 'codex') issues.push({ message: 'commands.codex 已不再使用：ChatGPT 改由插件原生接入，不调用 codex 命令；请删掉这一项', path: ['commands', name] })
+        else if (name === 'kimi') issues.push({ message: 'commands.kimi 已不再使用：Kimi 只用 API key，不调用 kimi 命令；请删掉这一项', path: ['commands', name] })
         else if (!(name in DEFAULTS.commands)) issues.push({ message: '不认识的命令名 ' + name, path: ['commands', name] })
         else if (typeof command !== 'string' || command.trim() === '') issues.push({ message: 'commands.' + name + ' 必须是非空字符串', path: ['commands', name] })
         else value.commands[name] = command.trim()

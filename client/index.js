@@ -141,7 +141,6 @@ window.__ModuleLoader__.load({
         'poolGroup.noRotation': '不自动换号',
         'balance.toppedUp': '充值 {amount}',
         'balance.granted': '赠金 {amount}',
-        'dsh.name': 'DeepSeek 账号',
         'ago.minute': '{n} 分钟前',
         'ago.hour': '{n} 小时前',
         'ago.day': '{n} 天前',
@@ -264,7 +263,6 @@ window.__ModuleLoader__.load({
         'poolGroup.noRotation': 'No auto-switching',
         'balance.toppedUp': 'Top-up {amount}',
         'balance.granted': 'Granted {amount}',
-        'dsh.name': 'DeepSeek account',
         'ago.minute': '{n} min ago',
         'ago.hour': '{n} h ago',
         'ago.day': '{n} d ago',
@@ -502,11 +500,8 @@ window.__ModuleLoader__.load({
     const accountsOf = (provider) => records(provider && provider.accounts).filter((account) => typeof account.accountId === 'string')
     /** 一组窗口。 */
     const windowsOf = (owner) => records(owner && owner.windows)
-    /**
-     * 账号显示的名字：别名，没有就用它的 id。DSH 自己登录的 DeepSeek 账号（origin: dsh）用固定的名字（本插件的词典，
-     * 不用宿主给的 label）。
-     */
-    const nameOf = (t, account) => (account.origin === 'dsh' ? t('dsh.name') : text(account.label) || account.accountId)
+    /** 账号显示的名字：别名，没有就用它的 id。 */
+    const nameOf = (t, account) => text(account.label) || account.accountId
     /** 供应商显示的名字。 */
     const titleOf = (provider) => text(provider.name) || provider.id
 
@@ -618,7 +613,7 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * 有没有读数还在路上：读盘点时宿主会在后台重读已过期的、和还没读过的（no-reading，比如 DSH 重启后的 DeepSeek 账号），
+     * 有没有读数还在路上：读盘点时宿主会在后台重读已过期的、和还没读过的（no-reading，比如刚在 DSH 凭据库里配上、还没读过的 key），
      * 这样的账号过几秒再取一次才是新数。上次读取失败的不算（原因已经显示在它那一行），停用的也不算。
      */
     const awaitingReadings = (inventory) => list(inventory.providers).some((provider) => accountsOf(provider).some((account) => account.enabled !== false
@@ -1036,14 +1031,11 @@ window.__ModuleLoader__.load({
 
     // ── 主页：大卡 ──
 
-    /**
-     * 账号数。带着别家的系列（DeepSeek + OpenCode）分开数：大卡「1 个 API · 2 个 OpenCode」，汇总卡「1 API + 2 OpenCode」。
-     * DeepSeek 里有 DSH 自己登录的账号时，它和 key 算在同一个数里（用户：不分开数），这个数就叫「N 个账号」而不是「N 个 API」。
-     */
+    /** 账号数。带着别家的系列（DeepSeek + OpenCode）分开数：大卡「1 个 API · 2 个 OpenCode」，汇总卡「1 API + 2 OpenCode」。 */
     function countText(t, series, short) {
       const own = series.provider === null ? 0 : aggregateOf(series.provider).totalCount
       if (series.extras.length === 0) return t('accounts', { count: own })
-      const first = series.provider !== null && (series.provider.kind !== 'key' || accountsOf(series.provider).some((account) => account.origin === 'dsh'))
+      const first = series.provider !== null && series.provider.kind !== 'key'
         ? t('accounts', { count: own })
         : t(short ? 'countApiShort' : 'countApi', { count: own })
       const rest = series.extras.map((extra) => t(short ? 'countViaShort' : 'countVia', { count: aggregateOf(extra).totalCount, name: titleOf(extra) }))
@@ -1294,7 +1286,7 @@ window.__ModuleLoader__.load({
           cooling ? badge('cooling', 'warn', t('badge.cooling', { time: clock(cooldownEnd, false) })) : null,
           account.quotaSource === 'stale' ? badge('stale', 'warn', isNum(account.ageMs) ? ago(t, account.ageMs) : t('badge.staleUnknown')) : null,
           isNum(account.multiplier) && account.multiplier !== 1 ? badge('multiplier', '', t('badge.multiplier', { value: account.multiplier })) : null,
-          // 第二行的联系方式：邮箱；DSH 的 DeepSeek 账号是平台打码后的邮箱或手机号，原样写。
+          // 第二行的联系方式：邮箱，原样写。
           text(account.email) !== null && account.email !== nameOf(t, account) ? h('span', { className: 'sbh-email' }, account.email) : null),
         reason === null ? null : h('div', { className: 'fsub-reason' }, reason),
         balances.length > 0 ? h(Balances, { t, balances }) : null,

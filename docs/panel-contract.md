@@ -64,23 +64,22 @@
   | `kind` | 是什么 | 按钮 |
   |---|---|---|
   | `oauth` | 浏览器授权：跳回本机，或授权页给一段代码贴回 | 「OAuth 登录」 |
-  | `device` | 设备码：打开链接、输入或确认一段码，官方工具自己轮询 | 「设备码登录」 |
+  | `device` | 设备码：打开链接、输入或确认一段码，插件自己轮询（ChatGPT、Grok 的原生登录） | 「设备码登录」 |
   | `token` | 长期 token | 「长期 token」 |
   | `api-key` | 在面板里填 API key | 「添加 API key」 |
 
 - `pool`：这种方式登录的账号进哪个池（Pool 的 `id`）；没有池的供应商不带。chatgpt 的两种都是 `codex`。
-- `experimental`：只在为 `true` 时出现（目前只有 kimi 的 `device`）。
+- `experimental`：只在为 `true` 时出现，面板在这种方式的按钮名后标「（实验性）」。宿主只给声明了实验性登录的一家带它，眼下没有这样的一家。
 
 | 供应商 | `id` → `kind` |
 |---|---|
 | chatgpt | `codex-browser` → `oauth`（「OAuth 登录」，排在前面、是主按钮：插件原生的浏览器授权，浏览器最后停在打不开的 `http://localhost:1455/auth/callback?…`，把地址贴回，见第 3 节「贴回回调地址」）、`codex-device` → `device`（「设备码登录」：插件原生，链接 + 码，插件自己轮询）。两种都 `pool: "codex"`，凭据只进 DSH 凭据库。经官方 `codex app-server` 的 `browser`、`device` 已经没有了（插件不再运行 `codex`） |
 | claude | `oauth` → `oauth`（链接 + 贴回代码）、`token` → `token`（长期 token，额度读不到） |
 | agy | `oauth` → `oauth`（Google 链接 + 贴回授权码） |
-| kimi | `device` → `device`（官方 Kimi Code CLI 的设备码登录，`experimental: true`，排在 `api-key` 后面） |
 | grok | `device` → `device`（插件原生的设备码登录：链接 + 码，插件自己轮询；凭据只进 DSH 凭据库） |
 | opencode / kimi / deepseek / grok | `api-key` → `api-key` |
 
-DeepSeek 的加账号入口只有 `api-key`。DSH 自己的 DeepSeek 账号登录不在这里：面板不发起、也不退出它（见下面 Account 的 `origin: "dsh"`）。
+Kimi 与 DeepSeek 只用 API key：加账号的入口只有 `api-key`。
 
 ### Aggregate（宿主算好，面板不做求和或加权）
 
@@ -99,7 +98,7 @@ DeepSeek 的加账号入口只有 `api-key`。DSH 自己的 DeepSeek 账号登�
 
 - `remainingPercent` = 100 − 按倍数加权的已用百分比，只算启用且有读数的账号，范围 0–100。
 - `resetsAt` 取这些账号里**最近的一次未来重置**；都没有时为 `null`。
-- `scope` 是 `null` 或一个名字（如 `fable`、`Gemini Models`）。面板把它写在窗口名前面；Antigravity 的两个池例外，照归档版把池名和窗口写在一起：`Gemini Models` 写成「Gemini 5h」「Gemini 周」，`Claude and GPT models` 写成「Claude + GPT-OSS 5h（共享）」「Claude + GPT-OSS 周（共享）」（见 `规划笔记/sub/owner-decisions.md`）。账号自己的窗口里，没有 scope 时这个字段可能缺省而不是 `null`，两种写法等价。
+- `scope` 是 `null` 或一个名字（如 `fable`、`Gemini Models`、Kimi 的 `code`）。面板把它写在窗口名前面；Antigravity 的两个池例外，照归档版把池名和窗口写在一起：`Gemini Models` 写成「Gemini 5h」「Gemini 周」，`Claude and GPT models` 写成「Claude + GPT-OSS 5h（共享）」「Claude + GPT-OSS 周（共享）」（见 `规划笔记/sub/owner-decisions.md`）。账号自己的窗口里，没有 scope 时这个字段可能缺省而不是 `null`，两种写法等价。
 - **顺序由宿主排好，面板照着画，一条一行。** 汇总和每个账号的 `windows` 是同一个规则（`orderWindows`）：不带 scope 的在前；带 scope 的按来源先报的先后成组，不按字母；组内短窗口在前（`5h`、`rolling`、`weekly`、`7d_oi`、`monthly`）。
 
 ### Account
@@ -113,9 +112,9 @@ DeepSeek 的加账号入口只有 `api-key`。DSH 自己的 DeepSeek 账号登�
   "state": "available",                // available | blocked | unknown
   "enabled": true,
   "pinned": false,                     // 「当前」：优先用这个号
-  "origin": "default",                 // default（官方工具的缺省登录）| managed（面板加的，含插件原生登录的 grok、chatgpt 账号）| credential（DSH 凭据库里的 key）| dsh（DSH 自己登录的 DeepSeek 账号，只读）
+  "origin": "default",                 // default（官方工具的缺省登录）| managed（面板加的，含插件原生登录的 grok、chatgpt 账号）| credential（DSH 凭据库里的 key）
   "needsLogin": false,                 // 官方工具（或原生接入的服务端）说这个账号没登录或登录失效
-  "auth": "oauth",                     // 这个账号是怎么登录的（登录方式的 id）：oauth | token | device | codex-browser | codex-device | api-key | dsh | null（不知道）
+  "auth": "oauth",                     // 这个账号是怎么登录的（登录方式的 id）：oauth | token | device | codex-browser | codex-device | api-key | null（不知道）
   "pool": null,                        // 所在的账号池（Pool 的 id，例如 "codex"）；没有池的供应商是 null
   "windows": [ { "kind": "5h", "scope": null, "usedPercent": 12, "remainingPercent": 88, "resetsAt": "…", "status": null } ],
   "balances": { "CNY": { "total": 12.5, "granted": 2.5, "toppedUp": 10 } },   // 没有时为 null
@@ -138,39 +137,11 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 
 「查不到」的表达：窗口的 `usedPercent` / `remainingPercent` 为 `null` 表示这条读不到，面板画空条、不写百分比；`quotaSource: "unavailable"` 时 `windows` 可能为空，`quotaError` 给原因。**读不到不等于剩余 0%。**
 
-### DSH 自己登录的 DeepSeek 账号（`origin: "dsh"`）
-
-DSH 自己能用 DeepSeek 账号（不是 API key）登录。登录着时，`deepseek` 的 `accounts` 最前面多一行；DSH 没登录、或这个 DSH 没有账号服务（headless）时没有这一行，也没有任何「去登录」的提示。
-
-```jsonc
-{
-  "accountId": "<固定>",                // accountIdFor('deepseek', 'dsh-account:deepseek-account-platform/default')：换人登录也还是这一行
-  "label": "DeepSeek 账号",             // 宿主给的缺省说法；面板按 origin 用自己词典里的固定名字（中文「DeepSeek 账号」，英文 "DeepSeek account"），不用 label
-  "email": "***@example.com",          // 平台打码后的邮箱或手机号（如 138****5678），原样；读不到资料时没有这个字段，只显示名字。没有 plan
-  "origin": "dsh",
-  "auth": "dsh",
-  "enabled": true, "pinned": false, "multiplier": 1, "needsLogin": false,   // 恒定：这一行不能停用、置顶、改名，也不会出 needsLogin
-  "windows": [],                       // 没有额度窗口
-  "balances": {                        // 每个币种 total = 充值 + 赠金；两部分都在（只出现在一边的币种，另一边不写）；负数照实
-    "USD": { "total": 3.41191642, "toppedUp": 3.41191642, "granted": 0 },
-    "CNY": { "total": -0.04422524, "toppedUp": -0.04422524 }
-  },
-  "quotaSource": "live",               // 新鲜度和别的账号一样：5 分钟内 live，过期 stale（ageMs 如实），没读到过 unavailable
-  "quotaError": null,                  // 读不到余额时的原因（原文）；这时行照常在，state 是 unknown，没有余额就不画数字
-  "actions": ["refresh"]               // 只有刷新
-}
-```
-
-- 它照常进这一家的汇总（`aggregate.balances` 与 API key 的余额相加，不去重）和计数（`totalCount`、`availableCount`、供应商状态），不另起计数。
-- 它不进账号登记表，选号（模型桥）从不选它。`/accounts/*`、`/login/start` 带它的 `accountId`、`/credentials/*`、`/cooldown/clear` 都回 400 `ACTION_UNSUPPORTED`；`/refresh` 带它的 `accountId`（或 `provider: "deepseek"`、或不带范围）就现读。
-- 余额读不到时 `quotaError` 是 DSH 的原话；DSH 只说「没读到」而不给原因时是「DSH 没有从 DeepSeek 平台读到余额」。资料（联系方式）读不到只是没有 `email`。
-- DSH 的这个登录一变（登录、退出、被平台拒绝、换人），旧余额和联系方式立刻丢掉，下一次读盘点重新读。
-
 ## 2. 刷新与账号动作
 
 | 路由 | 请求体 | 返回 |
 |---|---|---|
-| `POST /refresh` | `{ provider?, accountId? }` | `{ ok, refreshed, skipped, failures, inventory }`（也包括 `origin: "dsh"` 那一行） |
+| `POST /refresh` | `{ provider?, accountId? }` | `{ ok, refreshed, skipped, failures, inventory }` |
 | `POST /accounts/pin` `unpin` `enable` `disable` `remove` | `{ accountId, provider? }` | `{ ok, accountId, inventory }`；`remove` 能注销的原生账号另带 `revoke` |
 | `POST /accounts/rename` | `{ accountId, label }` | 同上 |
 | `POST /cooldown/clear` | `{ accountId, provider? }` | `{ ok, cleared, inventory }` |

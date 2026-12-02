@@ -1,8 +1,9 @@
 // 账号池与「不自动换号」：一个池的请求落不到别的池；SIWC 池只用设为当前的那一个号，用尽、冷却、要重新登录都只是失败。
-// 全是纯函数与内存里的选号引擎（时钟注入），外加临时目录里的旧状态文件（经官方 codex 登录的 ChatGPT 旧账号退役那一步）。不发任何网络请求。
+// 全是纯函数与内存里的选号引擎（时钟注入），外加临时目录里的旧状态文件（经官方 codex 登录的 ChatGPT 旧账号退役那一步、
+// 经官方 Kimi Code CLI 登录的 Kimi 账号拿掉那一步）。不发任何网络请求。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, readdir, rm, stat, writeFile, mkdir } from 'node:fs/promises'
+import { chmod, lstat, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { POOLS, canonicalProviderId, poolIdsOf, poolInfo, poolOf, poolOfRoute, poolRotation } from '../core/ids.js'
@@ -10,7 +11,7 @@ import {
   AUTH_COOLDOWN_MS, DEFAULT_QUOTA_COOLDOWN_MS, EXCLUSION, NO_CURRENT_ACCOUNT, ROTATION,
   accountsOfPool, createSelector, currentOfPool, routeAccounts,
 } from '../core/selection.js'
-import { MAX_SWITCHES, openState, pinAccount, pinOnFirstLogin, retireCodexHomeAccounts, upsertDiscovered } from '../store/state.js'
+import { MAX_SWITCHES, openState, pinAccount, pinOnFirstLogin, retireCodexHomeAccounts, retireKimiLoginAccounts, upsertDiscovered } from '../store/state.js'
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -626,6 +627,290 @@ test('没有旧账号的旧状态文件原样读入：没有池字段的 Grok、
     for (const [name, text] of Object.entries(texts)) assert.equal(await readFile(join(dir, name), 'utf8'), text, name + ' 没有被改写')
   } finally {
     await rm(dir, { recursive: true, force: true })
+  }
+})
+
+/** Kimi 缺省登录（~/.kimi-code）的 accountId，与 API key 账号（ref:KIMI_CODING_API_KEY）的 accountId。 */
+const KIMI_DEFAULT_LOGIN = '20a3b07a117c'
+const KIMI_KEY_REF_ID = '0c6bd0b2ca54'
+
+/**
+ * 一份「以前的」状态目录：三个经官方 Kimi Code CLI 登录的 Kimi 账号（缺省 ~/.kimi-code 的那个置顶、改了名、倍数 2；
+ * 面板加的那个带自己的 KIMI_CODE_HOME 目录；还有一个目录在 accounts/ 之外），一个 Kimi API key 账号，一个 Grok、一个 ChatGPT 常规池账号。
+ * 读数、冷却、会话游标、allowlist、切号记录里都有登录账号与 key 账号的名字；移除记录里有一条 Kimi key 的墓碑（要留着）。
+ */
+async function retiredKimiStateDir() {
+  const dir = await mkdtemp(join(tmpdir(), 'forge-retire-kimi-'))
+  const accountsDir = join(dir, 'accounts')
+  const managed = join(accountsDir, 'kimi', 'abcd1234')
+  const outside = join(dir, 'elsewhere', 'kimi-home')
+  const claude = join(accountsDir, 'claude', 'x')
+  for (const path of [managed, outside, claude]) {
+    await mkdir(path, { recursive: true })
+    await writeFile(join(path, 'config.toml'), 'region = "x"\n')
+  }
+  const keyRecord = { provider: 'kimi', accountId: 'dddddddddddd', identity: 'ref:KIMI_API_KEY', label: 'KIMI_API_KEY', enabled: true, pinned: false, multiplier: 1, source: { kind: 'credential-ref', ref: 'KIMI_API_KEY' }, createdAt: 4 }
+  const files = {
+    accounts: {
+      version: 1,
+      accounts: [
+        { provider: 'kimi', accountId: KIMI_DEFAULT_LOGIN, identity: 'slot:default', label: 'Kimi 主号', enabled: true, pinned: true, multiplier: 2, plan: 'Allegretto', source: { kind: 'runtime-slot', slot: 'default' }, createdAt: 1 },
+        { provider: 'kimi', accountId: 'bbbbbbbbbbbb', identity: 'slot:' + managed, label: 'Kimi 2', enabled: true, pinned: false, multiplier: 1, source: { kind: 'runtime-slot', slot: managed, auth: 'device', managed: true }, createdAt: 2 },
+        { provider: 'kimi', accountId: 'ffffffffffff', identity: 'slot:' + outside, label: 'Kimi 3', enabled: false, pinned: false, multiplier: 1, source: { kind: 'runtime-slot', slot: outside, auth: 'device', managed: true }, createdAt: 3 },
+        keyRecord,
+        { provider: 'grok', accountId: 'cccccccccccc', identity: 'slot:abc', label: 'Grok', enabled: true, pinned: false, multiplier: 1, source: { kind: 'runtime-slot', slot: 'abc', auth: 'device', managed: true, tokenRef: 'FORGE_SUBSCRIPTION_GROK_ABC' }, createdAt: 5 },
+        { provider: 'chatgpt', accountId: '111111111111', identity: 'slot:9f3c', label: 'ChatGPT', enabled: true, pinned: true, multiplier: 1, source: { kind: 'runtime-slot', slot: '9f3c', auth: 'codex-device', managed: true, tokenRef: 'FORGE_SUBSCRIPTION_CHATGPT_9F3C', pool: 'codex' }, createdAt: 6 },
+      ],
+      removed: ['opencode:eeeeeeeeeeee', 'kimi:' + KIMI_KEY_REF_ID],
+      switches: [
+        { at: 7, by: 'panel', provider: 'kimi', pool: null, from: null, to: KIMI_DEFAULT_LOGIN },
+        { at: 8, by: 'leader', provider: 'kimi', pool: null, from: KIMI_DEFAULT_LOGIN, to: 'dddddddddddd' },
+        { at: 9, by: 'panel', provider: 'kimi', pool: null, from: null, to: 'dddddddddddd' },
+        { at: 10, by: 'panel', provider: 'grok', pool: null, from: null, to: 'cccccccccccc' },
+      ],
+    },
+    selection: {
+      version: 1,
+      cooldowns: [
+        { provider: 'kimi', accountId: KIMI_DEFAULT_LOGIN, model: null, scope: 'account', reason: 'QUOTA', untilMs: 9e15, failedBeforeOutput: true },
+        { provider: 'kimi', accountId: 'bbbbbbbbbbbb', model: null, scope: 'account', reason: 'AUTH', untilMs: 9e15, failedBeforeOutput: true },
+        { provider: 'kimi', accountId: 'dddddddddddd', model: null, scope: 'account', reason: 'QUOTA', untilMs: 9e15, failedBeforeOutput: true },
+        { provider: 'grok', accountId: 'cccccccccccc', model: null, scope: 'account', reason: 'AUTH', untilMs: 9e15, failedBeforeOutput: true },
+      ],
+      cursors: { s1: 'kimi/' + KIMI_DEFAULT_LOGIN + '/kimi-for-coding', s2: 'kimi/dddddddddddd/kimi-for-coding', s3: 'grok/cccccccccccc/grok-x', s4: 'kimi/bbbbbbbbbbbb/k2', bad: 7 },
+    },
+    settings: {
+      version: 1,
+      autoSwitch: { kimi: false },
+      disabledModels: { kimi: ['k-old'] },
+      limits: { 'monthly|code': { models: ['kimi-for-coding'] } },
+      allowlist: { 'kimi-for-coding': [KIMI_DEFAULT_LOGIN, 'dddddddddddd'], k2: ['bbbbbbbbbbbb'], 'grok-x': ['cccccccccccc'] },
+      localModels: { kimi: [{ id: 'k-local', label: 'k-local' }] },
+    },
+    readings: {
+      version: 1,
+      readings: {
+        ['kimi:' + KIMI_DEFAULT_LOGIN]: { fetchedAt: 5, windows: [{ kind: 'monthly', scope: 'code', usedPercent: 10 }] },
+        'kimi:bbbbbbbbbbbb': { fetchedAt: 6, windows: [] },
+        'kimi:ffffffffffff': { fetchedAt: 6, windows: [], lastError: { code: 'QUOTA_AUTH_REQUIRED', message: 'x', at: 6 } },
+        'kimi:dddddddddddd': { fetchedAt: 7, windows: [{ kind: '5h', usedPercent: 20 }] },
+        'grok:cccccccccccc': { fetchedAt: 8, windows: [] },
+        'chatgpt:111111111111': { fetchedAt: 9, windows: [] },
+      },
+    },
+  }
+  for (const [name, value] of Object.entries(files)) await writeFile(join(dir, name + '.json'), JSON.stringify(value, null, 2) + '\n')
+  return { dir, accountsDir, managed, outside, claude, files, keyRecord }
+}
+
+test('Kimi 只用 API key：加载时拿掉经官方 Kimi Code CLI 登录的 Kimi 账号，连同读数、冷却、游标、allowlist、切号记录；插件为它们建的目录删掉，别处的不碰；key 账号和别家一字不动', async () => {
+  const { dir, accountsDir, managed, outside, claude, files, keyRecord } = await retiredKimiStateDir()
+  try {
+    const state = await openState({ stateDir: dir, now: () => T0 })
+    assert.deepEqual(state.warnings(), [])
+    const result = await retireKimiLoginAccounts(state, { accountsDir })
+    assert.deepEqual(result, { accounts: 3, directories: 1, tombstones: 0, failed: [] })
+    await state.flush()
+    const read = async (name) => JSON.parse(await readFile(join(dir, name + '.json'), 'utf8'))
+    const accounts = await read('accounts')
+    // 记录：三个登录账号都没了（置顶、别名、倍数跟着记录一起没了）；key 账号、Grok、ChatGPT 原样。
+    assert.deepEqual(accounts.accounts, files.accounts.accounts.filter((account) => ![KIMI_DEFAULT_LOGIN, 'bbbbbbbbbbbb', 'ffffffffffff'].includes(account.accountId)))
+    assert.deepEqual(accounts.accounts.filter((account) => account.provider === 'kimi'), [keyRecord])
+    // 不为它们留墓碑；Kimi key 的墓碑留着（不然发现逻辑会把用户移除过的 key 加回来），别家的墓碑也留着。
+    assert.deepEqual(accounts.removed, ['opencode:eeeeeeeeeeee', 'kimi:' + KIMI_KEY_REF_ID])
+    // 切号记录：换到登录账号的不留；从登录账号换到 key 账号的留着（那是 key 账号成为当前的记录），只关于 key 账号的、别家的照留。
+    assert.deepEqual(accounts.switches, [files.accounts.switches[1], files.accounts.switches[2], files.accounts.switches[3]])
+    assert.deepEqual(Object.keys((await read('readings')).readings), ['kimi:dddddddddddd', 'grok:cccccccccccc', 'chatgpt:111111111111'])
+    assert.deepEqual((await read('readings')).readings['kimi:dddddddddddd'], files.readings.readings['kimi:dddddddddddd'])
+    const selection = await read('selection')
+    assert.deepEqual(selection.cooldowns, [files.selection.cooldowns[2], files.selection.cooldowns[3]])
+    assert.deepEqual(selection.cursors, { s2: 'kimi/dddddddddddd/kimi-for-coding', s3: 'grok/cccccccccccc/grok-x', bad: 7 })
+    const settings = await read('settings')
+    // allowlist 里只拿掉登录账号的名字（模型条目留着，哪怕空了）；按供应商、按窗口的设置不动。
+    assert.deepEqual(settings.allowlist, { 'kimi-for-coding': ['dddddddddddd'], k2: [], 'grok-x': ['cccccccccccc'] })
+    assert.deepEqual([settings.autoSwitch, settings.disabledModels, settings.limits, settings.localModels], [files.settings.autoSwitch, files.settings.disabledModels, files.settings.limits, files.settings.localModels])
+    // 目录：插件为它建的 KIMI_CODE_HOME 删掉；accounts/kimi 本身、accounts/ 之外的、别家的目录不碰。
+    await assert.rejects(stat(managed), { code: 'ENOENT' })
+    assert.ok((await stat(outside)).isDirectory())
+    assert.ok((await stat(claude)).isDirectory())
+    assert.deepEqual(await readdir(join(accountsDir, 'kimi')), [])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('Kimi 拿掉那一步：只剩以前移除缺省登录时记下的墓碑也清掉；Kimi key 的墓碑留着', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'forge-retire-kimi-tomb-'))
+  try {
+    const accounts = { version: 1, accounts: [rec('grok', 'g1')], removed: ['kimi:' + KIMI_DEFAULT_LOGIN, 'kimi:' + KIMI_KEY_REF_ID] }
+    await writeFile(join(dir, 'accounts.json'), JSON.stringify(accounts, null, 2) + '\n')
+    const state = await openState({ stateDir: dir, now: () => T0 })
+    assert.deepEqual(await retireKimiLoginAccounts(state, { accountsDir: join(dir, 'accounts') }), { accounts: 0, directories: 0, tombstones: 1, failed: [] })
+    await state.flush()
+    const written = JSON.parse(await readFile(join(dir, 'accounts.json'), 'utf8'))
+    assert.deepEqual(written.removed, ['kimi:' + KIMI_KEY_REF_ID])
+    assert.deepEqual(written.accounts, accounts.accounts)
+    // 没有登录账号就不碰另外三份文件。
+    assert.deepEqual((await readdir(dir)).sort(), ['accounts.json'])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('Kimi 拿掉那一步是幂等的：再加载一次什么也不做、什么也不写；只有 Kimi key 账号的状态目录也一样', async () => {
+  const { dir, accountsDir } = await retiredKimiStateDir()
+  try {
+    const first = await openState({ stateDir: dir, now: () => T0 })
+    assert.notEqual(await retireKimiLoginAccounts(first, { accountsDir }), null)
+    await first.flush()
+    const texts = {}
+    for (const name of ['accounts', 'readings', 'selection', 'settings']) texts[name] = await readFile(join(dir, name + '.json'), 'utf8')
+    const again = await openState({ stateDir: dir, now: () => T0 })
+    assert.equal(await retireKimiLoginAccounts(again, { accountsDir }), null)
+    assert.equal(await retireKimiLoginAccounts(again, { accountsDir }), null)
+    // 另一步（ChatGPT 旧账号）在这里也没事可做：两步互不干扰。
+    assert.equal(await retireCodexHomeAccounts(again, { accountsDir }), null)
+    await again.flush()
+    for (const [name, text] of Object.entries(texts)) assert.equal(await readFile(join(dir, name + '.json'), 'utf8'), text, name + ' 没有被改写')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+  // 一份干净的状态目录（Kimi 只有 key 账号，另有别家的账号与别家的墓碑）：不动任何文件，不建任何文件。
+  const clean = await mkdtemp(join(tmpdir(), 'forge-retire-kimi-clean-'))
+  try {
+    const key = { provider: 'kimi', accountId: KIMI_KEY_REF_ID, identity: 'ref:KIMI_CODING_API_KEY', label: 'KIMI_CODING_API_KEY', enabled: true, pinned: true, multiplier: 1, source: { kind: 'credential-ref', ref: 'KIMI_CODING_API_KEY' }, createdAt: 1 }
+    const accounts = { version: 1, accounts: [key, rec('chatgpt', 'c1', { pool: 'codex', pinned: true }), rec('grok', 'g1')], removed: ['agy:7a4bcc5283c9'], switches: [{ at: 2, by: 'panel', provider: 'kimi', pool: null, from: null, to: KIMI_KEY_REF_ID }] }
+    const text = JSON.stringify(accounts, null, 2) + '\n'
+    await writeFile(join(clean, 'accounts.json'), text)
+    const state = await openState({ stateDir: clean, now: () => T0 })
+    assert.equal(await retireKimiLoginAccounts(state, { accountsDir: join(clean, 'accounts') }), null)
+    await state.flush()
+    assert.equal(await readFile(join(clean, 'accounts.json'), 'utf8'), text)
+    assert.deepEqual((await readdir(clean)).sort(), ['accounts.json'])
+  } finally {
+    await rm(clean, { recursive: true, force: true })
+  }
+})
+
+test('Kimi 拿掉那一步删目录很小心：只删本插件 accounts/kimi/ 之下的；accounts/ 本身、kimi/ 本身、相对路径、绕出去的路径一概不碰；目录已经没了就不算', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'forge-retire-kimi-paths-'))
+  try {
+    const accountsDir = join(dir, 'accounts')
+    const keep = [accountsDir, join(accountsDir, 'kimi'), join(accountsDir, 'claude', 'x'), join(dir, 'kimi-home')]
+    for (const path of keep) await mkdir(path, { recursive: true })
+    const gone = join(accountsDir, 'kimi', 'already-removed')
+    const slots = [accountsDir, join(accountsDir, 'kimi'), join(accountsDir, 'claude', 'x'), join(accountsDir, 'kimi', '..', 'claude', 'x'), 'kimi/relative', join(dir, 'kimi-home'), gone, 'default']
+    const accounts = slots.map((slot, i) => ({ ...rec('kimi', 'r' + i, { slot }), source: { kind: 'runtime-slot', slot, auth: 'device', managed: true } }))
+    await writeFile(join(dir, 'accounts.json'), JSON.stringify({ version: 1, accounts, removed: [] }) + '\n')
+    const state = await openState({ stateDir: dir, now: () => T0 })
+    assert.deepEqual(await retireKimiLoginAccounts(state, { accountsDir }), { accounts: slots.length, directories: 0, tombstones: 0, failed: [] })
+    for (const path of keep) assert.ok((await stat(path)).isDirectory(), path)
+    assert.deepEqual(state.accounts.get().accounts, [])
+    await state.flush()
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('Kimi 拿掉那一步：accounts/kimi/ 下留下的东西不看记录也清掉（写完账号登记、还没删目录时进程被杀，或登录做到一半被杀）；链接只删链接本身；状态文件一字不动', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'forge-retire-kimi-leftover-'))
+  try {
+    const accountsDir = join(dir, 'accounts')
+    const parent = join(accountsDir, 'kimi')
+    // 记录已经拿掉了、目录还在（里面是官方 CLI 的登录令牌）；登录做到一半被杀留下的空目录；一个指到别处的链接。
+    await mkdir(join(parent, 'abcd1234', 'credentials'), { recursive: true })
+    await writeFile(join(parent, 'abcd1234', 'credentials', 'kimi-code.json'), '{}\n')
+    await mkdir(join(parent, 'half-done'), { recursive: true })
+    const elsewhere = join(dir, 'elsewhere')
+    await mkdir(elsewhere, { recursive: true })
+    await writeFile(join(elsewhere, 'keep.txt'), 'x\n')
+    await symlink(elsewhere, join(parent, 'link'))
+    const other = join(accountsDir, 'claude', 'x')
+    await mkdir(other, { recursive: true })
+    const key = { provider: 'kimi', accountId: KIMI_KEY_REF_ID, identity: 'ref:KIMI_CODING_API_KEY', label: 'KIMI_CODING_API_KEY', enabled: true, pinned: true, multiplier: 1, source: { kind: 'credential-ref', ref: 'KIMI_CODING_API_KEY' }, createdAt: 1 }
+    const text = JSON.stringify({ version: 1, accounts: [key], removed: [], switches: [{ at: 8, by: 'leader', provider: 'kimi', pool: null, from: KIMI_DEFAULT_LOGIN, to: KIMI_KEY_REF_ID }] }, null, 2) + '\n'
+    await writeFile(join(dir, 'accounts.json'), text)
+    const state = await openState({ stateDir: dir, now: () => T0 })
+    assert.deepEqual(await retireKimiLoginAccounts(state, { accountsDir }), { accounts: 0, directories: 3, tombstones: 0, failed: [] })
+    await state.flush()
+    assert.deepEqual(await readdir(parent), [])
+    assert.deepEqual(await readdir(elsewhere), ['keep.txt'])
+    assert.ok((await stat(other)).isDirectory())
+    assert.equal(await readFile(join(dir, 'accounts.json'), 'utf8'), text)
+    assert.deepEqual((await readdir(dir)).sort(), ['accounts', 'accounts.json', 'elsewhere'])
+    // 清完了：再加载一次什么也不做。
+    assert.equal(await retireKimiLoginAccounts(await openState({ stateDir: dir, now: () => T0 }), { accountsDir }), null)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('Kimi 拿掉那一步：accounts/kimi 本身是指到别处的链接时整个不碰', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'forge-retire-kimi-linked-'))
+  try {
+    const accountsDir = join(dir, 'accounts')
+    const elsewhere = join(dir, 'elsewhere')
+    await mkdir(join(elsewhere, 'abcd1234'), { recursive: true })
+    await mkdir(accountsDir, { recursive: true })
+    await symlink(elsewhere, join(accountsDir, 'kimi'))
+    const state = await openState({ stateDir: dir, now: () => T0 })
+    assert.equal(await retireKimiLoginAccounts(state, { accountsDir }), null)
+    assert.ok((await lstat(join(accountsDir, 'kimi'))).isSymbolicLink())
+    assert.deepEqual(await readdir(elsewhere), ['abcd1234'])
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('Kimi 拿掉那一步：删不掉的报进 failed（路径与原因），记录照样拿掉；下次加载再删', { skip: process.getuid?.() === 0 ? '以 root 运行时只读目录挡不住删除' : false }, async () => {
+  const { dir, accountsDir, managed } = await retiredKimiStateDir()
+  const parent = join(accountsDir, 'kimi')
+  try {
+    // 父目录只读：目录里的东西删得掉，目录本身从 accounts/kimi 里拿不掉。
+    await chmod(parent, 0o555)
+    const state = await openState({ stateDir: dir, now: () => T0 })
+    assert.deepEqual(await retireKimiLoginAccounts(state, { accountsDir }), { accounts: 3, directories: 0, tombstones: 0, failed: [managed + '：EACCES'] })
+    await state.flush()
+    assert.deepEqual(await readdir(parent), ['abcd1234'])
+    await chmod(parent, 0o755)
+    const again = await openState({ stateDir: dir, now: () => T0 })
+    assert.deepEqual(await retireKimiLoginAccounts(again, { accountsDir }), { accounts: 0, directories: 1, tombstones: 0, failed: [] })
+    assert.deepEqual(await readdir(parent), [])
+    assert.equal(await retireKimiLoginAccounts(again, { accountsDir }), null)
+  } finally {
+    await chmod(parent, 0o755).catch(() => {})
+    await rm(dir, { recursive: true, force: true })
+  }
+})
+
+test('Kimi 拿掉那一步写到一半失败（四份状态文件里任何一份写不进去）：下次加载做完，结果和一次做完的一样', async () => {
+  // 一次做完的样子。
+  const clean = await retiredKimiStateDir()
+  /** @type {Record<string, string>} */
+  const expected = {}
+  try {
+    const state = await openState({ stateDir: clean.dir, now: () => T0 })
+    await retireKimiLoginAccounts(state, { accountsDir: clean.accountsDir })
+    await state.flush()
+    for (const name of ['accounts', 'readings', 'selection', 'settings']) expected[name] = await readFile(join(clean.dir, name + '.json'), 'utf8')
+  } finally {
+    await rm(clean.dir, { recursive: true, force: true })
+  }
+  for (const broken of ['readings', 'selection', 'settings', 'accounts']) {
+    const { dir, accountsDir } = await retiredKimiStateDir()
+    try {
+      const first = await openState({ stateDir: dir, now: () => T0 })
+      first[broken].update = async () => { throw Object.assign(new Error('写入状态文件失败：磁盘满了'), { code: 'STATE_WRITE_FAILED' }) }
+      await assert.rejects(retireKimiLoginAccounts(first, { accountsDir }), { code: 'STATE_WRITE_FAILED' }, broken)
+      await first.flush()
+      const second = await openState({ stateDir: dir, now: () => T0 })
+      assert.deepEqual(await retireKimiLoginAccounts(second, { accountsDir }), { accounts: 3, directories: 1, tombstones: 0, failed: [] }, broken)
+      await second.flush()
+      for (const [name, text] of Object.entries(expected)) assert.equal(await readFile(join(dir, name + '.json'), 'utf8'), text, broken + ' 写不进去之后的 ' + name)
+      assert.deepEqual(await readdir(join(accountsDir, 'kimi')), [], broken)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   }
 })
 

@@ -997,17 +997,18 @@ test('插件入口：有 DSH 的模型服务时登记 forge-grok，卸载时撤�
     llm: { registerAdapter: (routes, adapter) => { registered.push({ routes, adapter }); return () => {} }, listProviders: () => [], listModels: async () => [] },
   }
   const emitted = []
+  const listened = []
   const ctx = {
     logger: () => ({ warn: () => {} }),
     get: (name) => services[name],
     provide: (name, value) => { services[name] = value },
     effect: (fn) => { disposers.push(fn()) },
     emit: (...args) => { emitted.push(args) },
-    // 插件入口还听 DSH 的两个账号事件（DeepSeek 账号登录变了）；这里没有那个服务，事件也不会来。
-    on: () => () => {},
+    on: (name) => { listened.push(name); return () => {} },
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
   apply(ctx, { stateDir: dir, grokClientVersion: '1.0.99' })
+  assert.deepEqual(listened, [], '插件入口不听 DSH 的任何事件')
   // 另一条是 ChatGPT 常规登录的路由（见 chatgpt-adapter.test.mjs）。
   assert.deepEqual(registered.map((entry) => entry.routes), [[GROK_ROUTE], ['forge-chatgpt-codex']])
   const { routes, adapter } = registered[0]

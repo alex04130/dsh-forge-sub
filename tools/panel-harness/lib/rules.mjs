@@ -25,8 +25,6 @@ const RELOGIN_TEXT = /^(重新登录|Sign in again|需更换 key|Key rejected)$/
 const KIND_LABELS = { oauth: ['OAuth 登录', 'OAuth sign-in'], device: ['设备码登录', 'Device code sign-in'], token: ['长期 token', 'Long-lived token'], 'api-key': ['添加 API key', 'Add API key'] }
 /** 实验性的方式在按钮名后面标出来。 */
 const EXPERIMENTAL_MARK = /（实验性）$| \(experimental\)$/
-/** DSH 自己登录的 DeepSeek 账号的固定名字（不用宿主的 label）。 */
-const DSH_NAMES = ['DeepSeek 账号', 'DeepSeek account']
 /** 以前「只读的旧账号」那枚徽章（经官方 codex 登录的 ChatGPT 账号，2026-11-27 退役）：哪张卡上都不该再有。 */
 const READ_ONLY = ['只读', 'Read-only']
 /** 池的小标题上的两种徽章：实验性、不自动换号。 */
@@ -481,8 +479,8 @@ const allDisabled = (entry) => !zeroAccounts(entry) && accountsOf(entry).every((
 const hasReason = (entry) => typeof entry.reason === 'string' && entry.reason !== ''
 const addMethods = (entry) => (entry.login?.canAdd === true && Array.isArray(entry.login.methods) ? entry.login.methods.filter((method) => method && typeof method.id === 'string' && method.id !== '') : [])
 
-/** 账号在页面上的名字：DSH 自己登录的 DeepSeek 账号是固定的名字（两种语言之一），其余是别名，没有别名是 id。 */
-const namesOf = (account) => (account.origin === 'dsh' ? DSH_NAMES : [account.label || account.accountId])
+/** 账号在页面上的名字：别名，没有别名是 id。 */
+const namesOf = (account) => [account.label || account.accountId]
 
 // ── 账号池（契约 §1 Pool、§2「设为当前」） ──
 
@@ -787,7 +785,7 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
         const actualDot = dot.className.replace('sbh-dot', '').trim()
         if (actualDot !== expectedDot) problems.push(where + '：状态点应为「' + (expectedDot || '绿') + '」，实际「' + (actualDot || '绿') + '」')
         if (account.state !== 'blocked' && /danger/.test(dot.className)) problems.push(where + '：不是用尽却标了红点')
-        // 名字：DSH 自己登录的 DeepSeek 账号用固定的名字；联系方式原样写在第二行（没有就不写）。
+        // 名字：别名（没有就是 id）；联系方式原样写在第二行（没有就不写）。
         const name = card.querySelector('.sbh-name')
         if (name !== null && !namesOf(account).includes(name.textContent)) problems.push(where + '：名字应为「' + namesOf(account)[0] + '」，实际「' + name.textContent + '」')
         const email = card.querySelector('.sbh-email')
@@ -971,7 +969,7 @@ function checkBubbleContent(bubble, id, inventory, problems) {
     const drawn = [...detail.querySelectorAll('.p-bubble-window')]
     if (drawn.length !== windows.length) problems.push(at + '：画了 ' + drawn.length + ' 条窗口，盘点里有 ' + windows.length + ' 条')
     else drawn.forEach((element, line) => checkBubbleWindow(element, windows[line], at + ' 第 ' + (line + 1) + ' 条', problems))
-    // 名字：DSH 自己登录的 DeepSeek 账号用固定的名字。
+    // 名字：别名（没有就是 id）。
     if (!namesOf(account).includes(title.querySelector('strong')?.textContent ?? '')) problems.push(at + '：名字应为「' + namesOf(account)[0] + '」，实际「' + (title.querySelector('strong')?.textContent ?? '') + '」')
     // 标题行的徽章：冷却中、读数旧了（只写多久之前）各一枚警示徽章；要重新登录是一枚红色徽章。
     const cooling = typeof account.cooldownUntil === 'string' && Date.parse(account.cooldownUntil) > Date.now()

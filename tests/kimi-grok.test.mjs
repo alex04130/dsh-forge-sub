@@ -1,44 +1,27 @@
-// Kimi 与 Grok：Kimi 官方 CLI 自带接口的输出解析，以及「一家既有 API key 账号又有登录账号」时服务层的行为。
-// Kimi 的输出形状取自官方仓库的源码（见 规划笔记/sub/login-flows.md）；Grok 是插件原生接入（见 tests/grok-adapter.test.mjs），
-// 这里只用一个假的 secret 型供应商看服务层：登录结果进凭据库、账号登记里只有引用名。
+// Kimi 与 Grok：Kimi 只有 API key（没有官方登录）；Grok 是「一家既有 API key 账号又有登录账号」，看服务层在这时的行为。
+// Grok 是插件原生接入（见 tests/grok-adapter.test.mjs），这里只用一个假的 secret 型供应商看服务层：登录结果进凭据库、账号登记里只有引用名。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { parseKimiManagedUsage, parseKimiModels, parseKimiUserinfo } from '../providers/runtime/kimi-kap.js'
-import { createRuntimeProviders, DEFAULT_SLOT } from '../providers/runtime/index.js'
+import { createRuntimeProviders } from '../providers/runtime/index.js'
 import { createService } from '../host/service.js'
 import { normalizeConfig } from '../host/config.js'
 import { KEY_PROVIDERS } from '../providers/key/index.js'
 import { openState } from '../store/state.js'
 import { accountIdFor } from '../core/ids.js'
 
-test('kimi 用量：usedRatio 是 0–1；它自己说没登录时归为「需要登录」', () => {
-  const parsed = parseKimiManagedUsage({ kind: 'ok', quota: { usages: { limit5h: { usedRatio: 0.16, resetAt: '2026-11-26T03:00:00Z' }, limit7d: { usedRatio: 0.5 }, monthCode: { usedRatio: 0.1234 } }, extraUsage: { balanceCents: 1250, currency: 'cny' } } })
-  assert.deepEqual(parsed.windows, [
-    { kind: '5h', usedPercent: 16, resetsAt: '2026-11-26T03:00:00Z', status: null },
-    { kind: 'weekly', usedPercent: 50, resetsAt: null, status: null },
-    { kind: 'monthly', scope: 'code', usedPercent: 12.3, resetsAt: null, status: null },
-  ])
-  assert.deepEqual(parsed.balances, { CNY: { total: 12.5 } })
-  assert.throws(() => parseKimiManagedUsage({ kind: 'error', message: 'No token for "kimi-code". Run /login to authenticate.' }), { code: 'QUOTA_AUTH_REQUIRED', message: 'No token for "kimi-code". Run /login to authenticate.' })
-  assert.throws(() => parseKimiManagedUsage({ kind: 'error', message: 'upstream 502' }), { code: 'QUOTA_UPSTREAM_ERROR' })
-  assert.throws(() => parseKimiManagedUsage({ kind: 'ok', quota: { usages: {}, extraUsage: null } }), { code: 'QUOTA_UPSTREAM_ERROR' })
-  assert.throws(() => parseKimiManagedUsage(null), { code: 'QUOTA_UPSTREAM_ERROR' })
-  assert.deepEqual(parseKimiUserinfo({ userLevelName: 'Allegretto', nickname: '某人' }), { plan: 'Allegretto', nickname: '某人' })
-  assert.deepEqual(parseKimiUserinfo({}), {})
-  assert.deepEqual(parseKimiModels({ items: [{ id: 'kimi-for-coding', name: 'Kimi For Coding' }, { alias: 'k3' }, {}] }), [{ id: 'kimi-for-coding', label: 'Kimi For Coding' }, { id: 'k3', label: 'k3' }])
-  assert.throws(() => parseKimiModels({}), { code: 'QUOTA_UPSTREAM_ERROR' })
-})
-
-test('供应商表：kimi 的官方登录标为实验性、以官方 CLI 装了为前提；grok 是原生接入，不要 CLI、没有目录', async () => {
-  const { kimi, grok } = createRuntimeProviders({ commands: { kimi: '/nonexistent/kimi' } })
-  assert.equal(kimi.login.experimental, true)
-  assert.equal(await kimi.login.ready(), false)
-  assert.deepEqual(await kimi.discoverSlots(), [])
-  assert.deepEqual(kimi.loginCommand('/accounts/kimi/a').env, { KIMI_CODE_HOME: '/accounts/kimi/a' })
-  await assert.rejects(kimi.quota(DEFAULT_SLOT, { timeoutMs: 500 }), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
+test('供应商表：Kimi 没有官方登录（只用 API key）；grok 是原生接入，不要 CLI、没有目录', async () => {
+  const { kimi, grok } = createRuntimeProviders()
+  assert.equal(kimi, undefined)
+  // 配置里还写着 kimi 命令或 Kimi 登录的地区：明确报出来，而不是悄悄忽略。
+  const command = normalizeConfig({ commands: { kimi: '/opt/kimi' } }).issues
+  assert.deepEqual(command.map((issue) => issue.path), [['commands', 'kimi']])
+  assert.match(command[0].message, /不再使用/)
+  const region = normalizeConfig({ kimiRegion: 'global' }).issues
+  assert.deepEqual(region.map((issue) => issue.path), [['kimiRegion']])
+  assert.match(region[0].message, /不再使用/)
   assert.equal(grok.storage, 'secret')
   assert.equal(await grok.login.ready(), true)
   assert.deepEqual(grok.login.methods, [{ id: 'device', label: '登录' }])
@@ -50,8 +33,8 @@ test('供应商表：kimi 的官方登录标为实验性、以官方 CLI 装了�
   assert.match(normalizeConfig({ commands: { grok: '/opt/grok' } }).issues[0].message, /不再使用/)
 })
 
-/** 一个只关心 kimi / grok 的小服务。 */
-async function service(t, { ready = true } = {}) {
+/** 一个只关心 kimi / grok 的小服务。experimental：grok 的登录声明为实验性（看服务层怎么排、怎么标）。 */
+async function service(t, { ready = true, experimental = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'fsub-kg-'))
   const state = await openState({ stateDir: dir })
   t.after(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); await state.flush(); await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }) })
@@ -59,7 +42,7 @@ async function service(t, { ready = true } = {}) {
   const reads = []
   const forgotten = []
   let finish = () => {}
-  const flow = (label, experimental) => ({
+  const flow = (label) => ({
     ...(experimental ? { experimental: true } : {}),
     ready: async () => ready,
     methods: [{ id: 'device', label }],
@@ -69,10 +52,9 @@ async function service(t, { ready = true } = {}) {
     state,
     keyProviders: KEY_PROVIDERS,
     runtimeProviders: {
-      kimi: { id: 'kimi', kind: 'runtime', capabilities: { quota: 'live' }, discoverSlots: async () => [], loginCommand: () => ({ command: 'kimi login', note: 'n' }), login: flow('OAuth（实验性）', true), quota: async (slot) => { reads.push({ slot: 'kimi:' + slot }); return { windows: [{ kind: '5h', usedPercent: 16 }], account: { plan: 'Allegretto' } } } },
       // secret 型：没有目录，登录结果整份进凭据库；读额度时交来绑定到那一条的读写口。
       grok: {
-        id: 'grok', kind: 'runtime', storage: 'secret', capabilities: { quota: 'live' }, discoverSlots: async () => [], login: flow('登录', false),
+        id: 'grok', kind: 'runtime', storage: 'secret', capabilities: { quota: 'live' }, discoverSlots: async () => [], login: flow('登录'),
         quota: async (slot, options) => {
           reads.push({ slot, stored: await options.accessor.read(), accountKey: options.accountKey })
           await options.accessor.write('{"bundle":"rotated-secret-value"}')
@@ -92,14 +74,16 @@ async function service(t, { ready = true } = {}) {
 const byId = (inventory, id) => inventory.providers.find((provider) => provider.id === id)
 const settle = () => new Promise((resolve) => setTimeout(resolve, 15))
 
-test('一家两种账号：kimi 先给 API key、再给实验性的登录；grok 先给登录；各自的账号按各自的办法读', async (t) => {
+test('一家两种账号：grok 先给登录、再给 API key；kimi 只有 API key；各自的账号按各自的办法读', async (t) => {
   const h = await service(t)
   const first = await h.api.inventory()
-  // 每种方式带上种类（面板按它写按钮名）；kimi 的官方登录是设备码一类，另标实验性。grok 的条目没写种类，按 id 认。
-  assert.deepEqual(byId(first, 'kimi').login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }, { id: 'device', label: 'OAuth（实验性）', kind: 'device', experimental: true }])
+  // 每种方式带上种类（面板按它写按钮名）。grok 的条目没写种类，按 id 认。
+  assert.deepEqual(byId(first, 'kimi').login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }])
   assert.deepEqual(byId(first, 'grok').login.methods, [{ id: 'device', label: '登录', kind: 'device' }, { id: 'api-key', label: 'API key', kind: 'api-key' }])
-  // kimi 的 key 位置已经占了，但还能走登录流程加账号。
-  assert.equal(byId(first, 'kimi').login.canAdd, true)
+  // kimi 只有一个 key 位置，已经占了：只能换 key，不能再加账号，也没有登录流程可走。
+  assert.equal(byId(first, 'kimi').login.canAdd, false)
+  assert.deepEqual(byId(first, 'kimi').accounts.map((account) => [account.origin, account.auth]), [['credential', 'api-key']])
+  await assert.rejects(h.api.loginStart({ provider: 'kimi' }), { code: 'ACTION_UNSUPPORTED' })
   // xAI 的 key 没有可查额度的官方接口：这个账号没有「刷新」，原因如实给出；它不妨碍这家别的账号去读。
   const keyAccount = byId(first, 'grok').accounts[0]
   assert.deepEqual([keyAccount.origin, keyAccount.auth, keyAccount.actions.includes('refresh'), keyAccount.quotaErrorCode], ['credential', 'api-key', false, 'not-queryable'])
@@ -162,10 +146,101 @@ test('一家两种账号：kimi 先给 API key、再给实验性的登录；grok
   assert.equal(h.native.accessor('grok', done.accountId), undefined)
 })
 
+test('声明为实验性的登录：排在 API key 后面，每种方式都带 experimental（眼下没有哪一家这样声明，契约留着这个标记）', async (t) => {
+  const h = await service(t, { experimental: true })
+  const inventory = await h.api.inventory()
+  assert.deepEqual(byId(inventory, 'grok').login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }, { id: 'device', label: '登录', kind: 'device', experimental: true }])
+  assert.deepEqual(byId(inventory, 'kimi').login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }])
+})
+
 test('官方 CLI 没装：不提供它的登录方式，发起时说明原因；API key 照常可用', async (t) => {
   const h = await service(t, { ready: false })
   const inventory = await h.api.inventory()
   assert.deepEqual(byId(inventory, 'kimi').login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }])
   assert.deepEqual(byId(inventory, 'grok').login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }])
   await assert.rejects(h.api.loginStart({ provider: 'grok' }), { code: 'ACTION_UNSUPPORTED', message: '这台机器上没有装这家的官方 CLI' })
+})
+
+/**
+ * 用一个假的 ctx 装上插件入口，等它起来（setAutoSwitch 回的是只读快照：不发现、不起任何官方 CLI）。
+ * @param {string} dir 状态目录
+ */
+async function loadPlugin(dir) {
+  const { apply } = await import('../plugin.js')
+  const logged = []
+  const disposers = []
+  const services = {}
+  const ctx = {
+    logger: () => ({ info: (...args) => logged.push(['info', ...args]), warn: (...args) => logged.push(['warn', ...args]) }),
+    get: (name) => services[name],
+    provide: (name, value) => { services[name] = value },
+    effect: (fn) => { disposers.push(fn()) },
+    emit: () => {},
+    inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
+  }
+  apply(ctx, { stateDir: dir, commands: { agy: '/nonexistent/agy', claude: '/nonexistent/claude' } })
+  const { inventory } = await services.forgeSubscription.setAutoSwitch({ provider: 'kimi', enabled: true })
+  return {
+    inventory,
+    /** 记下的日志：[级别, 原文]。 */
+    logged: () => logged.map(([level, message]) => [level, String(message)]),
+    unload: async () => { for (const dispose of disposers.reverse()) await dispose?.() },
+  }
+}
+
+const KIMI_KEY_RECORD = Object.freeze({ provider: 'kimi', accountId: accountIdFor('kimi', 'ref:KIMI_CODING_API_KEY'), identity: 'ref:KIMI_CODING_API_KEY', label: 'KIMI_CODING_API_KEY', enabled: true, pinned: false, multiplier: 1, source: Object.freeze({ kind: 'credential-ref', ref: 'KIMI_CODING_API_KEY' }), createdAt: 1 })
+
+test('插件入口：加载时拿掉以前经官方 Kimi Code CLI 登录的 Kimi 账号和插件为它建的目录，记一行日志；Kimi 只剩 API key 账号；不发网络请求', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'fsub-plugin-kimi-'))
+  const attempted = []
+  const guard = globalThis.fetch
+  globalThis.fetch = async (url) => { attempted.push(String(url)); throw new TypeError('测试里不许联网') }
+  t.after(() => { globalThis.fetch = guard; return rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }) })
+  const home = join(dir, 'accounts', 'kimi', 'abcd1234')
+  await mkdir(home, { recursive: true })
+  await writeFile(join(home, 'config.toml'), 'region = "x"\n')
+  const key = { ...KIMI_KEY_RECORD }
+  const login = { provider: 'kimi', accountId: 'bbbbbbbbbbbb', identity: 'slot:' + home, label: 'Kimi 2', enabled: true, pinned: true, multiplier: 1, source: { kind: 'runtime-slot', slot: home, auth: 'device', managed: true }, createdAt: 2 }
+  await writeFile(join(dir, 'accounts.json'), JSON.stringify({ version: 1, accounts: [key, login], removed: [] }, null, 2) + '\n')
+  const plugin = await loadPlugin(dir)
+  const kimi = byId(plugin.inventory, 'kimi')
+  assert.deepEqual(kimi.accounts.map((account) => [account.accountId, account.origin, account.auth]), [[key.accountId, 'credential', 'api-key']])
+  await assert.rejects(readdir(home), { code: 'ENOENT' })
+  assert.deepEqual(await readdir(join(dir, 'accounts', 'kimi')), [])
+  assert.deepEqual(plugin.logged(), [['info', 'forge-subscription: Kimi 只用 API key，清理以前经官方 Kimi Code CLI 登录留下的账号与目录：拿掉 1 个账号及其读数、冷却与会话游标，删掉 accounts/kimi/ 下的目录 1 个']])
+  await plugin.unload()
+  assert.deepEqual(JSON.parse(await readFile(join(dir, 'accounts.json'), 'utf8')).accounts, [key])
+  assert.deepEqual(attempted, [])
+})
+
+test('插件入口：accounts/kimi/ 下的目录删不掉时记一条告警（带路径与原因）；下次加载再删，删掉之后再加载什么也不记', { skip: process.getuid?.() === 0 ? '以 root 运行时只读目录挡不住删除' : false }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'fsub-plugin-kimi-fail-'))
+  const parent = join(dir, 'accounts', 'kimi')
+  const attempted = []
+  const guard = globalThis.fetch
+  globalThis.fetch = async (url) => { attempted.push(String(url)); throw new TypeError('测试里不许联网') }
+  t.after(async () => { globalThis.fetch = guard; await chmod(parent, 0o755).catch(() => {}); await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }) })
+  // 写完账号登记、还没删目录时进程被杀留下的样子：记录已经没了，目录（里面是官方 CLI 的登录令牌）还在。
+  const home = join(parent, 'abcd1234')
+  await mkdir(join(home, 'credentials'), { recursive: true })
+  await writeFile(join(home, 'credentials', 'kimi-code.json'), '{}\n')
+  await writeFile(join(dir, 'accounts.json'), JSON.stringify({ version: 1, accounts: [{ ...KIMI_KEY_RECORD }], removed: [] }, null, 2) + '\n')
+  const accountsText = await readFile(join(dir, 'accounts.json'), 'utf8')
+  // 父目录只读：目录里的东西删得掉，目录本身从 accounts/kimi 里拿不掉。
+  await chmod(parent, 0o555)
+  const first = await loadPlugin(dir)
+  assert.deepEqual(first.logged(), [['warn', 'forge-subscription: Kimi 只用 API key，清理以前经官方 Kimi Code CLI 登录留下的账号与目录：有 1 个没删掉（下次加载再删）：' + home + '：EACCES']])
+  await first.unload()
+  assert.deepEqual(await readdir(parent), ['abcd1234'])
+  // 没有要拿掉的记录：账号登记一字不动。
+  assert.equal(await readFile(join(dir, 'accounts.json'), 'utf8'), accountsText)
+  await chmod(parent, 0o755)
+  const second = await loadPlugin(dir)
+  assert.deepEqual(second.logged(), [['info', 'forge-subscription: Kimi 只用 API key，清理以前经官方 Kimi Code CLI 登录留下的账号与目录：删掉 accounts/kimi/ 下的目录 1 个']])
+  await second.unload()
+  assert.deepEqual(await readdir(parent), [])
+  const third = await loadPlugin(dir)
+  assert.deepEqual(third.logged(), [])
+  await third.unload()
+  assert.deepEqual(attempted, [])
 })

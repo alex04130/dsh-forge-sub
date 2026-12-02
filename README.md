@@ -39,17 +39,15 @@ npm test        # node --expose-gc --test tests/*.test.mjs，不联网、不需�
 | `chatgpt` | runtime（原生登录） | 插件自己读 `GET https://chatgpt.com/backend-api/wham/usage`（后台最多每 5 分钟一次），并在每次推理后读响应头 `x-codex-*` | 在面板里常规登录（插件原生的 OAuth 贴回或设备码，凭据进 DSH 凭据库）；不运行 `codex`，不看 `~/.codex` 或任何 `CODEX_HOME`，见「ChatGPT 原生接入」 |
 | `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度） | 缺省是当前用户的家目录，或另加的每账号一个 `HOME`（agy 的 `--app-data-dir` 只有 `agy acp` 认，换 `HOME` 才能让额度也读得到） |
 | `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` |
-| `kimi` | key + 官方登录 | key：`GET https://api.kimi.com/coding/v1/usages`；登录账号：官方 CLI 的本地接口 | 凭据引用 `KIMI_CODING_API_KEY`；或经 `kimi login` 登录的 `KIMI_CODE_HOME` |
+| `kimi` | key | `GET https://api.kimi.com/coding/v1/usages`：两种写法都认——新套餐报 5 小时、7 天（可能没有）与两个月度窗口（月度额度不带 scope，code 带 scope `code`）；旧套餐报 5 小时与 7 天。没报的窗口不显示（写法取自第三方项目的问题报告与 Kimi 帮助中心，还没有对过真实响应） | 凭据引用 `KIMI_CODING_API_KEY` |
 | `grok` | key + 原生登录 | key：查不了，如实显示；登录账号：插件自己读 `GET https://cli-chat-proxy.grok.com/v1/billing?format=credits` | 凭据引用 `XAI_API_KEY`、`GROK_BUILD_ACCESS_TOKEN`；或在面板里登录（插件原生的设备码登录，凭据进 DSH 凭据库） |
-| `deepseek` | key + DSH 账号 | key：`GET https://api.deepseek.com/user/balance`；DSH 账号：DSH 自己的 `deepseekAccount.getBalance` | 凭据引用 `DEEPSEEK_API_KEY`；DSH 自己登录着 DeepSeek 账号时另有一行 |
+| `deepseek` | key | `GET https://api.deepseek.com/user/balance` | 凭据引用 `DEEPSEEK_API_KEY` |
 
 key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存密钥；状态文件里只有引用名。在面板里填的 key 也是写进 DSH 凭据库。Grok 与 ChatGPT 登录账号的凭据（访问令牌、刷新令牌、到期时间、身份）也只在 DSH 凭据库里，账号登记里只有引用名。
 
-**DSH 自己登录的 DeepSeek 账号（只读）。** DSH 登录着 DeepSeek 账号（不是 API key）时，DeepSeek 一栏最前面多一行「DeepSeek 账号」：下面是平台打码后的邮箱或手机号，余额每个币种是充值 + 赠金（详情里分开，负数照实）；DSH 没登录或没有账号服务（headless）时没有这一行。插件只经 `ctx.get('deepseekAccount')` 调 `getState`、`getProfile`、`getBalance`，听 `credentials/record-updated`（`deepseek-account-platform/default`）与 `deepseek-account/signed-out` 知道登录变了；不发起、不退出这个登录，不碰 token，自己不连 DeepSeek。这一行只能刷新，不进账号登记表（选号不会选它），读数只在内存里、5 分钟有效；余额和 API key 的照常相加、照常计数。
-
 ## 登录
 
-面板里的登录按钮（每种方式一个：「OAuth 登录」「设备码登录」「长期 token」「添加 API key」，按契约里方式的 `kind`）与「重新登录」调起的是各家官方工具自己的登录流程；本插件只在官方工具和面板之间转手几样东西：官方工具给出的链接与设备码、用户贴回的代码。Grok 与 ChatGPT 是例外：登录由插件自己完成（见下文「Grok 原生接入」「ChatGPT 原生接入」）。
+面板里的登录按钮（每种方式一个：「OAuth 登录」「设备码登录」「长期 token」「添加 API key」，按契约里方式的 `kind`）与「重新登录」调起的是各家官方工具自己的登录流程；本插件只在官方工具和面板之间转手几样东西：官方工具给出的链接、用户贴回的代码。Grok 与 ChatGPT 是例外：登录由插件自己完成（见下文「Grok 原生接入」「ChatGPT 原生接入」）。
 
 | 供应商 | 方式 | 调起的官方流程 | 面板里 |
 |---|---|---|---|
@@ -58,16 +56,16 @@ key 型的密钥只通过 DSH 凭据库按引用名解析，本插件不保存�
 | claude | 登录 | `claude auth login` | 链接；授权页给一段代码，贴回面板 |
 | claude | 长期 token | `claude setup-token`（经宿主的伪终端） | 同上；token 存进 DSH 凭据库。这种 token 只有推理权限，**额度读不到** |
 | agy | 登录 | `agy acp --login` | Google 链接；贴回授权码 |
-| kimi | OAuth（实验性） | `kimi login`（官方 Kimi Code CLI 的设备码登录） | 链接 + 码，等它自己轮询完成。Kimi 正规的接入方式是 API key，这种登录排在 API key 之后 |
 | grok | 登录 | 插件原生的设备码登录：`https://auth.x.ai/oauth2/device/code`，用 Grok Build 的公开客户端与它申请的十个 scope | 链接 + 码，插件自己轮询；成功后凭据包写进 DSH 凭据库 |
 | opencode / kimi / grok / deepseek | API key | — | 填 key，写进 DSH 凭据库，随即读一次确认 |
 
-- 各家的登录方式只在它的官方 CLI 装了的时候才提供（`claude`、`agy`、`kimi`；在 `PATH`、`~/.local/bin` 里找，也可以用配置项 `commands` 指到别处）。kimi 没装 CLI 时只有 API key。Grok 与 ChatGPT 的登录不需要任何 CLI，凭据库能写就提供。
-- kimi 与 grok 可以同时有两种账号：API key 账号，和登录的账号。kimi 的登录账号经官方 CLI 自带的本地接口读套餐与额度（`kimi web --json` 的 `/oauth/usage`），API key 账号走公开的用量接口；grok 的登录账号由插件自己读 `billing` 与 `user` 接口，API key 账号没有可查的接口。
-- 新增的账号各有一个专用目录，在状态目录的 `accounts/<供应商>/<随机名>/` 下：Claude 用作 `CLAUDE_CONFIG_DIR`，Antigravity 用作 `HOME`，Kimi 用作 `KIMI_CODE_HOME`。里面的登录状态由官方工具自己读写，本插件从不打开。登录没成，目录会被删掉；移除面板加的账号时也一并删掉。（以前经官方 codex 登录的 ChatGPT 账号在 `accounts/chatgpt/` 下有自己的 `CODEX_HOME`；那条路 2026-11-27 退役，加载时还留着的这种目录一并删掉，见「ChatGPT 原生接入」。）
+- Kimi 与 DeepSeek 只用 API key。
+- 各家的登录方式只在它的官方 CLI 装了的时候才提供（`claude`、`agy`；在 `PATH`、`~/.local/bin` 里找，也可以用配置项 `commands` 指到别处）。Grok 与 ChatGPT 的登录不需要任何 CLI，凭据库能写就提供。
+- grok 可以同时有两种账号：API key 账号，和登录的账号。grok 的登录账号由插件自己读 `billing` 与 `user` 接口，API key 账号没有可查的接口。
+- 新增的账号各有一个专用目录，在状态目录的 `accounts/<供应商>/<随机名>/` 下：Claude 用作 `CLAUDE_CONFIG_DIR`，Antigravity 用作 `HOME`。里面的登录状态由官方工具自己读写，本插件从不打开。登录没成，目录会被删掉；移除面板加的账号时也一并删掉。Kimi 只用 API key、没有账号目录：每次加载时 `accounts/kimi/` 下的东西都删掉，不是 API key 的 Kimi 账号记录也连同它们的读数、冷却、会话游标、allowlist 里的名字一起拿掉（`store/state.js` 的 `retireKimiLoginAccounts`，有事可做时记一行日志，删不掉的下次加载再删）。（以前经官方 codex 登录的 ChatGPT 账号在 `accounts/chatgpt/` 下有自己的 `CODEX_HOME`；那条路 2026-11-27 退役，加载时还留着的这种目录一并删掉，见「ChatGPT 原生接入」。）
 - Grok 与 ChatGPT 的登录账号没有目录：账号只有一个生成的 id，登录得到的凭据包写进 DSH 凭据库的 `FORGE_SUBSCRIPTION_GROK_<id>` / `FORGE_SUBSCRIPTION_CHATGPT_<id>`，账号登记里只记这个引用名。重新登录覆盖同一条；移除账号时删掉它；登录没成（或服务端随即不认）不留下账号，也不留下凭据。
 - 官方工具说登录成功之后，插件还会向它再读一次这个账号；它仍然说没登录，这次登录就算失败。
-- 成功路径（贴回代码之后）在这台机器上还没有用真账号走过一遍：发起、拿到链接或设备码、取消、超时都实测过，贴回代码之后的判断依据的是官方工具的源码与输出文字（见 `规划笔记/sub/login-flows.md`）。
+- 成功路径（贴回代码之后）在这台机器上还没有用真账号走过一遍：发起、拿到链接、取消、超时都实测过，贴回代码之后的判断依据的是官方工具的源码与输出文字（见 `规划笔记/sub/login-flows.md`）。
 
 **贴回回调地址（ChatGPT「OAuth 登录」）。** 授权页最后把浏览器带到 `http://localhost:1455/auth/callback?code=…&state=…`；浏览器在别的机器上时那一页打不开。把地址栏里的完整地址贴回面板（只贴查询串、`code#state` 或光授权码也认），插件自己的驱动先核对 `state`、再看授权页有没有报错、再取授权码，换令牌也是它自己做；本机不监听任何端口（devbox 上的官方 `codex` 登录也用 1455）。拒绝贴回的原因都是固定的话，不带贴回内容的任何部分。贴回的地址含授权码：不记日志、不存、不回显，用完即丢。以前经官方 `codex app-server` 登录时把回调原样转交给本机端口的那一套（`codexLogin`、`relayLoopback`）2026-11-27 随旧账号一起去掉了；`providers/runtime/login.js` 里只留下核对回调地址的 `callbackPath`，ChatGPT 的驱动在用。
 
@@ -231,7 +229,7 @@ Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度
 
 ## 不变的规则
 
-1. 只走官方 runtime 与官方登录。不自建 OAuth，不自己刷新 token，不拿 token 直连订阅后端或用量接口，不伪造客户端标识，不从厂商的配置文件里读 token。面板登录调起的是官方工具自己的流程；经手的秘密只有 `claude setup-token` 打在终端上的长期 token（它只进 DSH 凭据库、只作为 `CLAUDE_CODE_OAUTH_TOKEN` 交给官方二进制），不进日志、不进状态文件、不发给浏览器。DSH 自己的 DeepSeek 账号只经它的 `deepseekAccount` 服务读，不碰它的 token。
+1. 只走官方 runtime 与官方登录。不自建 OAuth，不自己刷新 token，不拿 token 直连订阅后端或用量接口，不伪造客户端标识，不从厂商的配置文件里读 token。面板登录调起的是官方工具自己的流程；经手的秘密只有 `claude setup-token` 打在终端上的长期 token（它只进 DSH 凭据库、只作为 `CLAUDE_CODE_OAUTH_TOKEN` 交给官方二进制），不进日志、不进状态文件、不发给浏览器。
    **例外是 Grok 与 ChatGPT**（用户批准，只对这两家）：由插件原生接入，自己做登录与刷新。Grok 按 Grok Build 的方式直连 xAI 的 `cli-chat-proxy`（见上文「Grok 原生接入」）；ChatGPT 用 Codex 客户端的 OAuth 常规登录、直连 ChatGPT 订阅后端，`originator` 与 User-Agent 写本插件自己的名字，`version` 头写 Codex CLI 正常发布过的版本号（主人定；见上文「ChatGPT 原生接入」）。它们的凭据包同样只进 DSH 凭据库，不进日志、不进状态文件、不进任何错误信息与 HTTP 响应；ChatGPT「OAuth 登录」贴回的回调地址（含授权码）只交给插件自己的驱动，同样用完即丢。它们从不读 `~/.grok`、`~/.codex` 或其它应用的凭据文件。
 2. 查不到就显示查不到。失败不拿旧值顶替；过期的「已用尽」读数不算证据；旧读数标出来源和年龄。
 3. 不重复投、不假装成功。换号只发生在本次请求尚未产出任何内容之前。
@@ -244,13 +242,12 @@ Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度
 plugin.js              宿主入口（Cordis 函数插件）
 core/                  纯逻辑：ids、inventory、models、freshness、selection、errors
 providers/key/         四家 key 型
-providers/runtime/     runtime 型在本阶段的形态：agy 的官方输出解析、Claude Agent SDK 读取、Kimi CLI 的本地接口、官方工具的登录驱动
-providers/deepseek-account/  DSH 自己登录的 DeepSeek 账号：金额换算（充值 + 赠金，精确相加）、交给 DSH 的 client 参数
+providers/runtime/     runtime 型在本阶段的形态：agy 的官方输出解析、Claude Agent SDK 读取、官方工具的登录驱动
 providers/grok/        Grok 原生接入：oauth（设备码登录、刷新）、tokens（每账号的令牌管理）、wire（请求、SSE、错误）、catalog（目录、额度、套餐）、adapter（DSH 适配器）、index（对外入口）
 providers/responses/   从 Grok 分叉出的 Responses 核心（眼下只给 ChatGPT 用）：errors、sse、translate（翻译、用量、回放）、input（消息 → input）、turn（一次请求从发出到收尾）、http（有界读体）
 providers/chatgpt/     ChatGPT 原生接入（常规登录）：codex-oauth（OAuth 贴回、设备码、换令牌、刷新、注销）、tokens（每账号的令牌管理）、wire（请求、zstd、错误表）、codex-version（请求里发的 Codex 版本号：配置、npm 上的最新正式版、底线）、catalog（目录）、quota（wham/usage 与响应头额度）、adapter（DSH 适配器，一个池一个实例）、index（对外入口）
 store/                 状态文件
-host/                  配置、服务、路由、登录会话、DSH 的 DeepSeek 账号那一行（dsh-account.js）
+host/                  配置、服务、路由、登录会话
 client/index.js        面板（订阅与余额、详情页、登录、浮动小人）
 client/assets/         小人图片
 docs/panel-contract.md 宿主与面板之间的接口约定

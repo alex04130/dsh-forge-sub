@@ -81,7 +81,7 @@ export function parseDeepseekBalance(payload) {
   return { windows: [], balances }
 }
 
-// ── Kimi：5 小时与 7 天窗口 ────────────────────────────────────────────────
+// ── Kimi：5 小时、7 天与月度窗口 ────────────────────────────────────────────
 
 export const KIMI_USAGE_URL = 'https://api.kimi.com/coding/v1/usages'
 const KIMI_SESSION_MINUTES = 300
@@ -91,9 +91,16 @@ const KIMI_WEEKLY_MINUTES = 7 * 24 * 60
 const percent = (ratio) => Math.round(Math.max(0, Math.min(1, ratio)) * 10000) / 100
 
 /**
- * Kimi 的响应有两种写法，都认：
- *   usages: { limit_5h: { used_ratio, reset_time }, limit_7d: {...} }
- *   limits: [{ window: { timeUnit: 'TIME_UNIT_MINUTE', duration }, detail: { limit, used, resetTime } }]，另有顶层 usage 作周额度兜底
+ * GET /coding/v1/usages 的响应有两种写法，都认（主人 2026-12-02 给的事实，取自第三方项目的问题报告与 Kimi 帮助中心，
+ * 还没有对过真实响应）：
+ *   新套餐（Go、Plus、Pro）：没有顶层 usage；usages 下有 limit_5h、limit_7d、limit_month_total、limit_month_code，
+ *     各带 used_ratio（0–1）与 reset_time。新会员的规则去掉了周额度，limit_7d 可能没有。
+ *     两个月度字段都是 monthly 窗口：limit_month_total 不带 scope（这一档的月度额度），limit_month_code 带 scope 'code'。
+ *   旧套餐：顶层 usage（7 天）加 limits: [{ window: { timeUnit: 'TIME_UNIT_MINUTE', duration }, detail: { limit, used, resetTime } }]
+ *     （300 分钟是 5 小时）。旧套餐其实也有月度额度，但这个接口不报：不显示，也不推算。
+ * 两种写法混在一个响应里时，旧写法只补 usages 没报的那几种窗口；同一种窗口两边都报了，以 usages 为准。
+ * 没报的窗口一条也不出（不当成 0）；字段在、但没有数的那一条也不出；一个窗口都认不出就是读不到。
+ * 数可以是数字，也可以是写成字符串的数（和旧写法的 limit、used 一样）。
  * @param {unknown} payload
  */
 export function parseKimiUsage(payload) {
@@ -102,20 +109,20 @@ export function parseKimiUsage(payload) {
   const windows = []
   const usages = body.usages
   if (usages !== null && typeof usages === 'object') {
-    for (const [field, kind] of [['limit_5h', '5h'], ['limit_7d', 'weekly']]) {
+    for (const [field, shape] of /** @type {Array<[string, { kind: string, scope?: string }]>} */ ([['limit_5h', { kind: '5h' }], ['limit_7d', { kind: 'weekly' }], ['limit_month_total', { kind: 'monthly' }], ['limit_month_code', { kind: 'monthly', scope: 'code' }]])) {
       const row = usages[field]
-      if (row !== null && typeof row === 'object' && typeof row.used_ratio === 'number' && Number.isFinite(row.used_ratio)) {
-        windows.push({ kind, usedPercent: percent(row.used_ratio), resetsAt: row.reset_time ?? null })
-      }
+      const ratio = row !== null && typeof row === 'object' ? amount(row.used_ratio) : null
+      if (ratio !== null) windows.push({ ...shape, usedPercent: percent(ratio), resetsAt: row.reset_time ?? null })
     }
   }
-  if (windows.length === 0) {
+  // 旧写法：只补 usages 没报的那几种窗口（usages 报了的种类先记进 seen）。
+  {
     const ratioOf = (detail) => {
       const limit = amount(detail?.limit)
       const used = amount(detail?.used)
       return limit === null || used === null || limit <= 0 ? null : used / limit
     }
-    const seen = new Set()
+    const seen = new Set(windows.map((window) => window.kind))
     for (const item of Array.isArray(body.limits) ? body.limits : []) {
       const minutes = item?.window?.timeUnit === 'TIME_UNIT_MINUTE' ? amount(item.window.duration) : null
       const ratio = ratioOf(item?.detail)

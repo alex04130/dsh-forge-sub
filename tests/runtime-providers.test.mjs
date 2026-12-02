@@ -67,7 +67,6 @@ test('登录方式的种类：每一家的每一种方式都认得出种类，�
     claude: [['oauth', 'oauth'], ['token', 'token']],
     chatgpt: [['codex-browser', 'oauth'], ['codex-device', 'device']],
     agy: [['oauth', 'oauth']],
-    kimi: [['device', 'device']],
     // grok 的条目没写种类：按 id 认（服务层走同一条路）。
     grok: [['device', 'device']],
   })

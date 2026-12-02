@@ -7,7 +7,6 @@
 // 进程内服务 ctx.forgeSubscription 照常提供；必需依赖缺失会让插件永远停在 PENDING。
 // DSH 的模型服务（llm）在时，再登记原生接入的模型路由，随插件一起卸载：Grok 的 forge-grok，
 // ChatGPT 每个账号池一条（眼下只有常规登录的 forge-chatgpt-codex；SIWC 的 forge-chatgpt-siwc 以后再接）。
-// DSH 的 DeepSeek 账号服务（deepseekAccount）同样是可选的：每次用时 ctx.get 现取，不在（headless）就没有那一行。
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -19,8 +18,7 @@ import { createRuntimeProviders } from './providers/runtime/index.js'
 import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/index.js'
 import { createChatgptProvider, createCodexVersionSource, CHATGPT_PROVIDER } from './providers/chatgpt/index.js'
 import { poolOfRoute, poolInfo } from './core/ids.js'
-import { DSH_ACCOUNT_CREDENTIAL_KEY, accountClientMetadata, dshVersionFrom } from './providers/deepseek-account/index.js'
-import { openState, resolveStateDir, retireCodexHomeAccounts } from './store/state.js'
+import { openState, resolveStateDir, retireCodexHomeAccounts, retireKimiLoginAccounts } from './store/state.js'
 
 export const name = 'forge-subscription'
 
@@ -71,10 +69,6 @@ export function apply(ctx, rawConfig) {
     if (provider === CHATGPT_PROVIDER) for (const route of chatgptRoutes) ctx.emit('llm/models-updated', route)
   }
 
-  // 读 DeepSeek 账号余额时交给 DSH 的 client 参数：版本号用正在运行的 DSH 自己的（和它的网页发的一样）。
-  const version = packageVersion()
-  const dshVersion = dshVersionFrom(process.argv[1])
-
   /** 服务就绪前的调用一律等它；打开状态失败时每次调用都如实失败，不假装有数据。 */
   const stateDir = resolveStateDir({ stateDir: config.stateDir })
   // 面板登录时为每个新账号建目录的地方：各家官方工具把自己的登录状态存在里面，由它们自己管理。
@@ -97,11 +91,28 @@ export function apply(ctx, rawConfig) {
     } catch (error) {
       logger.warn('forge-subscription: 去掉经官方 codex 登录的 ChatGPT 旧账号时失败（下次加载再试）', error)
     }
+    // Kimi 只用 API key：以前经官方 Kimi Code CLI 登录的 Kimi 账号和 accounts/kimi/ 下留下的目录在这里清掉，有事可做时记一行日志
+    // （有没删掉的记成告警）。失败也不拦着服务起来（记录、目录还在，下次加载再试）。
+    try {
+      const retired = await retireKimiLoginAccounts(state, { accountsDir })
+      if (retired !== null) {
+        const parts = [
+          ...(retired.accounts > 0 ? ['拿掉 ' + retired.accounts + ' 个账号及其读数、冷却与会话游标'] : []),
+          ...(retired.directories > 0 ? ['删掉 accounts/kimi/ 下的目录 ' + retired.directories + ' 个'] : []),
+          ...(retired.tombstones > 0 ? ['清掉移除记录 ' + retired.tombstones + ' 条'] : []),
+        ]
+        const failed = retired.failed.length > 0 ? ['有 ' + retired.failed.length + ' 个没删掉（下次加载再删）：' + retired.failed.join('；')] : []
+        const level = failed.length > 0 || typeof logger.info !== 'function' ? logger.warn : logger.info
+        level.call(logger, 'forge-subscription: Kimi 只用 API key，清理以前经官方 Kimi Code CLI 登录留下的账号与目录：' + [...(parts.length > 0 ? [parts.join('，')] : []), ...failed].join('；'))
+      }
+    } catch (error) {
+      logger.warn('forge-subscription: 清理经官方 Kimi Code CLI 登录的 Kimi 账号时失败（下次加载再试）', error)
+    }
     return createService({
       state,
       keyProviders: KEY_PROVIDERS,
       // 官方 runtime 的子进程在状态目录下的一个空目录里起，免得它把别的目录当成项目。
-      runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), kimiRegion: config.kimiRegion, grok: grok.runtime, chatgpt: chatgpt.runtime }),
+      runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), grok: grok.runtime, chatgpt: chatgpt.runtime }),
       credentials: () => ctx.get('credentials'),
       accountsDir,
       // 宿主的伪终端（只有 Claude 的长期 token 登录要用）；这个 profile 没有就不提供那种登录方式。
@@ -110,13 +121,10 @@ export function apply(ctx, rawConfig) {
         return typeof subprocess?.spawnTerminal === 'function' ? (spec) => subprocess.spawnTerminal(spec) : undefined
       },
       llm: () => ctx.get('llm'),
-      // DSH 自己登录的 DeepSeek 账号：只用它的 getState / getProfile / getBalance，不发起、不退出登录。
-      deepseekAccount: () => ctx.get('deepseekAccount'),
-      deepseekAccountClient: () => accountClientMetadata({ dshVersion, pluginVersion: version }),
       fetch: (...args) => globalThis.fetch(...args),
       logger,
       config,
-      version,
+      version: packageVersion(),
       onAccountsChanged,
     })
   })
@@ -145,12 +153,6 @@ export function apply(ctx, rawConfig) {
   })
 
   ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')
-
-  // DSH 的 DeepSeek 账号登录变了（登录、退出、被平台拒绝）：丢掉旧读数，下一次读盘点重新读。
-  // 只当作「去重新看一眼」的信号；没有账号服务的 profile 里这两个事件只是不会来。
-  const dshAccountChanged = () => { ready.then((service) => service.deepseekAccountChanged(), () => {}) }
-  ctx.on('credentials/record-updated', (/** @type {unknown} */ key) => { if (key === DSH_ACCOUNT_CREDENTIAL_KEY) dshAccountChanged() })
-  ctx.on('deepseek-account/signed-out', dshAccountChanged)
 
   ctx.provide('forgeSubscription', api)
   ctx.inject(['connection'], (scoped) => { registerRoutes(scoped, api); registerAssets(scoped, fileURLToPath(new URL('./client/assets/', import.meta.url))) })

@@ -1,5 +1,5 @@
-// providers/runtime/login：调起各家官方工具自己的登录流程（claude、agy、kimi），并在它与面板之间转手几样东西——
-// 官方工具给出的链接与设备码（转给面板），用户贴回的代码（转给官方工具）。
+// providers/runtime/login：调起各家官方工具自己的登录流程（claude、agy），并在它与面板之间转手几样东西——
+// 官方工具给出的链接（转给面板），用户贴回的代码（转给官方工具）。
 //
 // 登录本身在厂商的流程里完成：这里不实现 OAuth、不换取或刷新 token、不读厂商的凭据文件。
 // （Grok 与 ChatGPT 是例外：它们由插件原生接入，登录在 providers/grok/oauth.js、providers/chatgpt/codex-oauth.js，不在这里；
@@ -224,100 +224,6 @@ export function agyLogin(options, update) {
       return { ok: false, state: 'failed', message: tail || '登录没有完成' }
     },
   }, update)
-}
-
-// ── 设备码式：kimi login ─────────────────────────────────────────────────────
-
-/**
- * 通用形状：官方命令打出一个链接（码就在链接的 user_code 参数里），然后自己轮询；不需要往回写任何东西。
- * 码过期时有的工具会再打一组新的链接——每出现一个新链接就再通知一次。
- * @param {{
- *   command: string, args: string[], env: Record<string, string | undefined>, cwd?: string,
- *   urlPattern: RegExp, cancelSignal?: NodeJS.Signals,
- *   judge: (exit: { code: number | null, output: string }) => LoginResult,
- *   spawn?: typeof spawn,
- * }} options urlPattern 必须带 g 标志
- * @param {(patch: LoginPatch) => void} update
- * @returns {LoginDriver}
- */
-function deviceLogin(options, update) {
-  const { done, settle, isSettled } = settleOnce()
-  let cancelled = false
-  let output = ''
-  /** @type {string | null} */
-  let announced = null
-  let child
-  try {
-    child = (options.spawn ?? spawn)(options.command, options.args, { env: options.env, cwd: options.cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true })
-  } catch (/** @type {any} */ error) {
-    settle({ ok: false, state: 'failed', message: String(error?.message ?? error) })
-    return { done, cancel() {} }
-  }
-  child.on('error', (/** @type {any} */ error) => settle({ ok: false, state: 'failed', message: error?.code === 'ENOENT' ? '没有找到官方 CLI：' + options.command : String(error?.message ?? error) }))
-  const read = (/** @type {Buffer} */ chunk) => {
-    output = (output + stripTerminal(String(chunk))).slice(-20000)
-    const found = output.match(options.urlPattern)
-    const url = found === null ? null : httpsUrl(found[found.length - 1])
-    if (url === null || url === announced) return
-    announced = url
-    const code = new URL(url).searchParams.get('user_code')
-    update({ state: 'pending', url, ...(code === null || code === '' ? {} : { userCode: code }), needsCode: false, message: null })
-  }
-  child.stdout.on('data', read)
-  child.stderr.on('data', read)
-  child.on('exit', (/** @type {number | null} */ code) => {
-    if (cancelled) return settle({ ok: false, state: 'cancelled', message: '已取消' })
-    settle(options.judge({ code, output }))
-  })
-  return {
-    done,
-    cancel() {
-      if (isSettled()) return
-      cancelled = true
-      try { child.kill(options.cancelSignal ?? 'SIGTERM') } catch { /* 已经退出 */ }
-      // 有的工具只在两次轮询之间才理会取消信号，可能拖上几十秒：几秒后还在就强制结束。
-      setTimeout(() => { if (!isSettled()) { try { child.kill('SIGKILL') } catch { /* 已经退出 */ } } }, 3000).unref?.()
-    },
-  }
-}
-
-/** 从输出里找官方工具自己说的失败原因；找不到就用最后一行。 @param {string} output @param {RegExp} pattern */
-const complaint = (output, pattern) => {
-  const lines = output.split('\n').map((line) => line.trim()).filter((line) => line !== '')
-  const hit = lines.filter((line) => pattern.test(line)).pop()
-  return (hit ?? lines.pop() ?? '登录没有完成').replace(/^Error:\s*/, '')
-}
-
-/**
- * Kimi：`kimi login`（官方 Kimi Code CLI 的设备码登录）。每个账号一个 KIMI_CODE_HOME。
- * 成功时它说 `Logged in to …` 并以 0 退出；失败是 `Login failed: …` / `Login cancelled…`，退出码 1。
- * @param {{ command: string, env: Record<string, string | undefined>, home: string | null, region?: 'mainland-cn' | 'global', spawn?: typeof spawn }} options
- * @param {(patch: LoginPatch) => void} update
- */
-export function kimiLogin(options, update) {
-  return deviceLogin({
-    command: options.command,
-    // 地区必须显式给：不给的话它按时区和语言去猜，在服务器上猜得不可靠。
-    args: ['login', '--region', options.region ?? 'mainland-cn'],
-    env: withoutBrowser(kimiEnv(options.env, options.home)),
-    urlPattern: /https:\/\/(?:www\.)?kimi\.(?:com|ai)\/[^\s"'<>]+/g,
-    cancelSignal: 'SIGINT',
-    spawn: options.spawn,
-    judge: ({ code, output }) => (code === 0 ? { ok: true } : { ok: false, state: 'failed', message: complaint(output, /^Login (failed|cancelled)/) }),
-  }, update)
-}
-
-/**
- * kimi 子进程的环境。继承来的 KIMI_* 变量一律去掉（它们会改写登录地址、接口地址、甚至 token 文件的名字），
- * 只留缺省账号的 KIMI_CODE_HOME；非缺省账号用它自己的目录。不让它自己升级。
- * @param {Record<string, string | undefined>} base @param {string | null} home
- */
-export function kimiEnv(base, home) {
-  /** @type {Record<string, string | undefined>} */
-  const env = {}
-  for (const [key, value] of Object.entries(base)) if (!/^KIMI_/i.test(key)) env[key] = value
-  const dir = home ?? base.KIMI_CODE_HOME
-  return { ...env, KIMI_CODE_NO_AUTO_UPDATE: '1', ...(typeof dir === 'string' && dir !== '' ? { KIMI_CODE_HOME: dir } : {}) }
 }
 
 /** agy 子进程的环境：非缺省账号换一个 HOME（Windows 上是 USERPROFILE）。 @param {Record<string, string | undefined>} base @param {string | null} home */

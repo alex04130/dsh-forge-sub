@@ -143,11 +143,11 @@ function isUnconfirmedExhaustion(window, ageMs, now) {
  *   pinned?: boolean,
  *   multiplier?: number | null,
  *   reading?: RawReading | null,
- *   origin?: 'default' | 'managed' | 'credential' | 'dsh',
+ *   origin?: 'default' | 'managed' | 'credential',
  *   auth?: string | null,
  *   pool?: string | null,
  *   actions?: string[],
- * }} RawAccount  origin / auth / pool / actions 由服务层给出，原样带到契约里。dsh：DSH 自己登录的账号（DeepSeek 账号，只读）。
+ * }} RawAccount  origin / auth / pool / actions 由服务层给出，原样带到契约里。
  *   pool：账号所在的池（core/ids 的 POOLS，例如 chatgpt 的 codex）；不属于任何池是 null。
  *
  * @typedef {{ provider: string, accountId: string, model?: string | null, scope: 'account' | 'member', untilMs: number, reason?: string }} Cooldown

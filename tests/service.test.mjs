@@ -527,13 +527,92 @@ test('key 型解析：各家响应的归一与「结构不对就报错」', () =
   assert.equal(KEY_PROVIDERS.grok.quota, undefined)
 })
 
+// Kimi 用量接口的两种写法。下面的响应是照主人 2026-12-02 给的描述（取自第三方项目的问题报告与 Kimi 帮助中心）拼出来的，
+// 不是从真实响应里截下来的：字段名与含义以那份描述为准，还没有对过真实响应。
+const KIMI_NEW_PLAN = Object.freeze({
+  usages: {
+    limit_5h: { used_ratio: 0.25, reset_time: '2026-11-25T14:00:00Z' },
+    limit_7d: { used_ratio: 0.5, reset_time: '2026-12-01T00:00:00Z' },
+    limit_month_total: { used_ratio: 0.3, reset_time: '2026-12-25T00:00:00Z' },
+    limit_month_code: { used_ratio: 0.125, reset_time: '2026-12-25T00:00:00Z' },
+  },
+})
+const KIMI_OLD_PLAN = Object.freeze({
+  usage: { limit: '1000', used: '100', resetTime: '2026-12-01T00:00:00Z' },
+  limits: [{ window: { timeUnit: 'TIME_UNIT_MINUTE', duration: 300 }, detail: { limit: '100', used: '25', resetTime: '2026-11-25T14:00:00Z' } }],
+})
+/** @param {Array<{ kind: string, scope?: string, usedPercent: number }>} windows */
+const kindsOf = (windows) => windows.map((w) => [w.kind, w.scope ?? null, w.usedPercent])
+
+test('Kimi 用量的两种写法：新套餐的 5 小时、7 天与两个月度窗口；旧套餐只有 5 小时与 7 天；混在一起时旧写法只补没报的；没报的不出，认不出就是读不到', () => {
+  // 新套餐四样都报：月度总额度不带 scope，code 的月度额度带 scope 'code'。
+  assert.deepEqual(parseKimiUsage(KIMI_NEW_PLAN).windows, [
+    { kind: '5h', usedPercent: 25, resetsAt: '2026-11-25T14:00:00Z' },
+    { kind: 'weekly', usedPercent: 50, resetsAt: '2026-12-01T00:00:00Z' },
+    { kind: 'monthly', usedPercent: 30, resetsAt: '2026-12-25T00:00:00Z' },
+    { kind: 'monthly', scope: 'code', usedPercent: 12.5, resetsAt: '2026-12-25T00:00:00Z' },
+  ])
+  // 新会员的规则没有周额度：没有 limit_7d 就没有周窗口（不是 0%，也不是空条）。
+  const { limit_7d: _weekly, ...withoutWeekly } = KIMI_NEW_PLAN.usages
+  const monthlyOnly = parseKimiUsage({ usages: withoutWeekly }).windows
+  assert.deepEqual(kindsOf(monthlyOnly), [['5h', null, 25], ['monthly', null, 30], ['monthly', 'code', 12.5]])
+  assert.ok(!monthlyOnly.some((w) => w.kind === 'weekly'))
+  // 字段在、但没有数：那一条不出，别的照常。
+  const noNumber = parseKimiUsage({ usages: { ...withoutWeekly, limit_month_code: { reset_time: '2026-12-25T00:00:00Z' }, limit_month_total: { used_ratio: null } } }).windows
+  assert.deepEqual(kindsOf(noNumber), [['5h', null, 25]])
+  // 比例写成字符串的数也认（和旧写法的 limit、used 一样）；写不成数的不认。
+  assert.deepEqual(kindsOf(parseKimiUsage({ usages: { limit_5h: { used_ratio: '0.25' }, limit_month_total: { used_ratio: '0.3' }, limit_month_code: { used_ratio: 'n/a' } } }).windows), [['5h', null, 25], ['monthly', null, 30]])
+  // 0 是真读数（一点没用），1 是用满：都照出；没给 reset_time 的重置时刻是 null。
+  assert.deepEqual(parseKimiUsage({ usages: { limit_5h: { used_ratio: 0 }, limit_month_total: { used_ratio: 1 }, limit_month_code: { used_ratio: '0' } } }).windows, [
+    { kind: '5h', usedPercent: 0, resetsAt: null },
+    { kind: 'monthly', usedPercent: 100, resetsAt: null },
+    { kind: 'monthly', scope: 'code', usedPercent: 0, resetsAt: null },
+  ])
+  // 旧套餐：5 小时与 7 天（数可以是字符串）；接口不报月度额度，也不推算。
+  const old = parseKimiUsage(KIMI_OLD_PLAN).windows
+  assert.deepEqual(old, [{ kind: '5h', usedPercent: 25, resetsAt: '2026-11-25T14:00:00Z' }, { kind: 'weekly', usedPercent: 10, resetsAt: '2026-12-01T00:00:00Z' }])
+  assert.ok(!old.some((w) => w.kind === 'monthly'))
+  // 两种写法混在一个响应里：旧写法补上 usages 没报的那几种窗口（报了的窗口不丢），同一种两边都报了以 usages 为准。
+  const mixed = { usage: { limit: '100', used: '50' }, limits: [{ window: { timeUnit: 'TIME_UNIT_MINUTE', duration: 300 }, detail: { limit: '100', used: '20' } }] }
+  assert.deepEqual(kindsOf(parseKimiUsage({ ...mixed, usages: { limit_month_total: { used_ratio: 0.3 } } }).windows), [['monthly', null, 30], ['5h', null, 20], ['weekly', null, 50]])
+  assert.deepEqual(kindsOf(parseKimiUsage({ usage: mixed.usage, usages: { limit_5h: { used_ratio: 0.1 } } }).windows), [['5h', null, 10], ['weekly', null, 50]])
+  assert.deepEqual(kindsOf(parseKimiUsage({ ...mixed, usages: { limit_5h: { used_ratio: 0.1 }, limit_7d: { used_ratio: 0.9 } } }).windows), [['5h', null, 10], ['weekly', null, 90]])
+  // 两种写法都认不出：读不到（服务层把原因记进 lastError，面板写「查不到」），不当成 0。
+  for (const payload of [{}, { usages: {} }, { usages: { limit_month_total: {} } }, { usage: null, limits: [] }, { code: 'x', message: 'y' }]) {
+    assert.throws(() => parseKimiUsage(payload), { code: 'QUOTA_UPSTREAM_ERROR', message: 'Kimi：用量响应里没有可识别的额度窗口' }, JSON.stringify(payload))
+  }
+  assert.throws(() => parseKimiUsage(null), { code: 'QUOTA_UPSTREAM_ERROR' })
+})
+
+test('Kimi 用量换了写法：读到的窗口整份换掉，旧写法的窗口不留；汇总按 scope 分开', async (t) => {
+  const h = await harness(t, { upstream: { 'https://api.kimi.com/coding/v1/usages': () => Response.json({ usages: { limit_5h: KIMI_NEW_PLAN.usages.limit_5h, limit_month_total: KIMI_NEW_PLAN.usages.limit_month_total, limit_month_code: KIMI_NEW_PLAN.usages.limit_month_code } }) } })
+  const first = byId((await h.api.refresh({ provider: 'kimi' })).inventory, 'kimi')
+  assert.deepEqual(first.accounts[0].windows.map((w) => [w.kind, w.usedPercent, w.scope ?? null]), [['5h', 25, null], ['monthly', 30, null], ['monthly', 12.5, 'code']])
+  assert.deepEqual(first.aggregate.windows.map((w) => [w.kind, w.remainingPercent, w.scope]), [['5h', 75, null], ['monthly', 70, null], ['monthly', 87.5, 'code']])
+  // 换成旧套餐的写法：周窗口回来，月度窗口不再出现（不拿上一次的旧窗口凑）。
+  h.upstream['https://api.kimi.com/coding/v1/usages'] = () => Response.json(KIMI_OLD_PLAN)
+  const second = byId((await h.api.refresh({ provider: 'kimi' })).inventory, 'kimi')
+  assert.deepEqual(second.accounts[0].windows.map((w) => [w.kind, w.usedPercent, w.scope ?? null]), [['5h', 25, null], ['weekly', 10, null]])
+  assert.deepEqual(second.aggregate.windows.map((w) => w.kind), ['5h', 'weekly'])
+})
+
+test('DeepSeek 只有 API key 账号：没有 DSH 自己登录的那一行，那一行以前的 id 就是不认识的账号', async (t) => {
+  const h = await harness(t)
+  assert.deepEqual(Object.keys(h.service).sort(), ['api', 'close', 'native'])
+  const deepseek = byId(await h.api.inventory(), 'deepseek')
+  assert.deepEqual(deepseek.accounts.map((account) => [account.origin, account.auth, account.label]), [['credential', 'api-key', 'DEEPSEEK_API_KEY']])
+  assert.deepEqual(deepseek.login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }])
+  await assert.rejects(h.api.refresh({ provider: 'deepseek', accountId: '7048b184f128' }), { code: 'UNKNOWN_ACCOUNT', message: '没有这个账号：7048b184f128' })
+  await assert.rejects(h.api.accountAction('pin', { provider: 'deepseek', accountId: '7048b184f128' }), { code: 'UNKNOWN_ACCOUNT' })
+})
+
 test('配置：缺省值、校验、拒绝不认识的键；状态目录解析', () => {
   const ok = normalizeConfig({ requestTimeoutMs: 5000, commands: { agy: '/opt/agy' } })
   assert.equal(ok.value.requestTimeoutMs, 5000)
   assert.equal(ok.value.commands.agy, '/opt/agy')
   assert.equal(ok.value.commands.claude, 'claude')
-  // ChatGPT 不再经官方 codex：命令表里没有 codex；配置里还写着它就明确报出来，而不是悄悄忽略。
-  assert.deepEqual(Object.keys(normalizeConfig({}).value.commands).sort(), ['agy', 'claude', 'kimi'])
+  // ChatGPT 不再经官方 codex、Kimi 只用 API key：命令表里没有 codex、kimi；配置里还写着 codex 就明确报出来，而不是悄悄忽略。
+  assert.deepEqual(Object.keys(normalizeConfig({}).value.commands).sort(), ['agy', 'claude'])
   const codex = normalizeConfig({ commands: { codex: '/opt/codex' } })
   assert.deepEqual(codex.issues.map((issue) => issue.path), [['commands', 'codex']])
   assert.match(codex.issues[0].message, /不再使用/)

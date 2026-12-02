@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto'
  * @typedef {'runtime' | 'key'} ProviderKind
  * runtime：官方 runtime（Claude Agent SDK、agy）或插件原生接入的订阅（chatgpt）。
  * key：API key 型，自己发 HTTP 读用量或余额。key 型的一家下面也可能有别的账号行：
- *      kimi、grok 的官方登录账号，deepseek 的「DSH 自己登录的 DeepSeek 账号」（只读）。账号是哪一种看 account.origin / auth。
+ *      grok 的登录账号。账号是哪一种看 account.origin / auth。
  */
 
 /** 固定顺序即面板展示顺序。每一家都必须出现在 inventory 里，查不到就 unknown + reason。 */
@@ -145,7 +145,7 @@ export function poolOfRoute(route) {
 /**
  * 登录方式的种类（契约里 login.methods[].kind）：面板按种类给每种方式一个按钮、写统一的名字。
  *   oauth    浏览器授权：授权页给出一段代码、或浏览器最后停下的地址，贴回面板（Claude「登录」、Antigravity、ChatGPT「OAuth 登录」）
- *   device   设备码：打开链接、输入或确认一段码，官方工具（或插件原生的驱动）自己轮询（ChatGPT「设备码登录」、Kimi、Grok）
+ *   device   设备码：打开链接、输入或确认一段码，插件原生的驱动自己轮询（ChatGPT「设备码登录」、Grok）
  *   token    长期 token（Claude `setup-token`）
  *   api-key  在面板里填 API key
  */

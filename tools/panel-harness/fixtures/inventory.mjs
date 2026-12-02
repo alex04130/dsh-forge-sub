@@ -101,15 +101,17 @@ const MASCOTS = { claude: 'xiaoke', chatgpt: 'gpt', agy: 'gemini', opencode: nul
 /**
  * 各家的登录方式：契约 §1 的 { id, label, kind, pool?, experimental? }（照 host/service.js 与 providers/runtime/index.js 现在交出的样子）。
  * chatgpt 是插件原生的常规登录两种，都进 codex 池（经官方 codex 的登录与它的账号 2026-11-27 退役）。
+ * kimi、deepseek 各只有一个凭据引用名（KIMI_CODING_API_KEY、DEEPSEEK_API_KEY），也没有登录流程：夹具里它们都有 key，位置占了，
+ * 宿主给的 canAdd 是 false（工具条上没有加账号的按钮，卡上是「更换 key」）。没有账号时另给 canAdd: true（见 edge() 的 kimi）。
  */
 export const LOGIN = {
   claude: { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }, { id: 'token', label: '长期 token', kind: 'token' }], canAdd: true },
   chatgpt: { methods: [{ id: 'codex-browser', label: 'OAuth 登录', kind: 'oauth', pool: 'codex' }, { id: 'codex-device', label: '设备码登录', kind: 'device', pool: 'codex' }], canAdd: true },
   agy: { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }], canAdd: true },
   opencode: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
-  kimi: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }, { id: 'device', label: 'OAuth（实验性）', kind: 'device', experimental: true }], canAdd: true },
+  kimi: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: false },
   grok: { methods: [{ id: 'device', label: '登录', kind: 'device' }, { id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
-  deepseek: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
+  deepseek: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: false },
 }
 
 /** 账号池（照 core/ids.js 的 POOLS）：一家之内走不同 DSH 模型路由的几组账号。目前只有 chatgpt 有。 */
@@ -222,7 +224,7 @@ export function full() {
       account('oc-studio', 'Studio', { origin: 'credential', auth: 'api-key', windows: [win('5h', 70), win('weekly', 20), win('monthly', 50)], actions: KEY_ACTIONS }),
     ]),
     provider('kimi', [
-      account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', plan: 'Moderato', windows: [win('5h', 84), win('weekly', 61)], actions: KEY_ACTIONS }),
+      account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', windows: [win('5h', 84), win('weekly', 61)], actions: KEY_ACTIONS }),
     ]),
     provider('grok', [
       account('grok-login', 'Grok', { email: 'personal@example.com', auth: 'device', windows: [win('weekly', 75)] }),
@@ -243,14 +245,14 @@ export function full() {
  *   chatgpt  一个账号「上次读数显示已用尽，但读数已过期」（stale-exhausted，状态 unknown，一天前的读数）：
  *            0% 一律红（owner-decisions 2026-11-26 第二轮：过期的 0% 也是红色）；5h 这条汇总只由它撑着，汇总卡上同样是红的
  *   agy      状态可用，但读数都过了重置时刻（宿主的汇总里不计）：主页写「待刷新」并标出读数多旧，大卡不空着
- *   kimi     要重新登录，却还留着一份旧的正读数：主页标出读数多旧和红字「Kimi · 重新登录」，不能和正常的一样
+ *   kimi     key 被拒，却还留着一份旧的正读数：主页标出读数多旧和红字「Kimi · 需更换 key」，不能和正常的一样
  *   grok     宿主没认出来的窗口种类（kind 为 unknown，原名在 scope）：主页、气泡、详情页都写「其他窗口」
  *   opencode 按模型的冷却（只有 cooldowns[]，没有账号级的 cooldownUntil）：到点后「清除冷却」收起
  *   deepseek 余额为零（气泡里变淡）
  */
 export const STATE_REASONS = {
   staleExhausted: '上次读数显示已用尽，但读数已过期，无法确认现在是否仍然用尽',
-  needsLogin: 'Not logged in · Please run /login',
+  kimiKey: 'Kimi：密钥无效或没有权限（HTTP 401）',
 }
 export function states() {
   return inventory([
@@ -280,10 +282,10 @@ export function states() {
       }),
     ]),
     provider('kimi', [
-      account('kimi-relogin', 'Kimi', {
-        auth: 'device', needsLogin: true, quotaSource: 'stale', ageMs: 26 * HOUR,
-        quotaError: STATE_REASONS.needsLogin, quotaErrorCode: 'QUOTA_AUTH_REQUIRED',
-        windows: [win('5h', 70), win('weekly', 72)],
+      account('kimi-key-rejected', 'Kimi', {
+        origin: 'credential', auth: 'api-key', needsLogin: true, quotaSource: 'stale', ageMs: 26 * HOUR,
+        quotaError: STATE_REASONS.kimiKey, quotaErrorCode: 'QUOTA_AUTH_REQUIRED',
+        windows: [win('5h', 70), win('weekly', 72)], actions: KEY_ACTIONS,
       }),
     ]),
     provider('grok', [
@@ -378,7 +380,8 @@ export function edge() {
         stale: true,
       },
     }),
-    provider('kimi', [], { reason: REASONS.noKimiKey }),
+    // 没有账号：key 的位置空着，能加（canAdd: true）。
+    provider('kimi', [], { reason: REASONS.noKimiKey, login: { ...LOGIN.kimi, canAdd: true } }),
     // 有账号，但这把 key 查不了额度；也加不了账号了（canAdd 为 false：工具条上不画加账号的按钮）。
     provider('grok', [
       account('grok-key', 'Grok', {
@@ -396,58 +399,46 @@ export function edge() {
   ])
 }
 
-// ── DSH 自己登录的 DeepSeek 账号（契约 §1「DSH 自己登录的 DeepSeek 账号（origin: "dsh"）」） ──
+// ── DeepSeek 的 API key 账号（余额）、Kimi 新套餐的月度窗口 ───────────────────
 
-/** 宿主给这一行的固定 accountId（accountIdFor('deepseek', 'dsh-account:deepseek-account-platform/default')）。 */
-export const DSH_ACCOUNT_ID = '7048b184f128'
-export const DSH_REASONS = {
-  balance: 'DSH 没有从 DeepSeek 平台读到余额',
+/** key 型账号的「还没读过」：宿主的原话（core/inventory 的 REASONS['no-reading']）。 */
+export const KEY_REASONS = {
   noReading: '还没有读到过额度',
-}
-/** 平台打码后的联系方式（假的）：原样显示。 */
-export const DSH_CONTACT = '138****5678'
-
-/** 这一行的常见样子：调研里那份真实读数的形状（美元有充值和赠金；人民币是负数，只有充值那一部分）。 */
-export function dshAccount(fields = {}) {
-  return account(DSH_ACCOUNT_ID, 'DeepSeek 账号', {
-    email: DSH_CONTACT, origin: 'dsh', auth: 'dsh',
-    // 键的先后和宿主（walletBalances）一样：人民币在前。
-    balances: { CNY: { total: -0.04422524, toppedUp: -0.04422524 }, USD: { total: 3.41191642, toppedUp: 3.41191642, granted: 0 } },
-    actions: ['refresh'],
-    ...fields,
-  })
 }
 
 /**
- * dsh(variant) —— full() 的盘点，DeepSeek 一栏最前面多了 DSH 自己登录的 DeepSeek 账号（API key 账号照旧在后面）：
- *   contact    带平台打码后的手机号，余额读到了（含负数）
- *   noContact  资料读不到：没有 email 这个字段，只写名字
- *   failed     余额读不到：行照常在，原因是 DSH 的原话，没有余额
- *   pending    DSH 重启后还没读过（no-reading）：宿主读盘点时会在后台读，面板过几秒再取
- *   absent     DSH 没登录 DeepSeek 账号：没有这一行，也没有任何「去登录」
- *   only       只有这一行、没有 API key：主页的余额全来自它（人民币是负数）
+ * deepseekKey(variant) —— full() 的盘点，DeepSeek 一栏换成一个 API key 账号：
+ *   negative  余额有负数：人民币欠着一点（充值是负的、赠金 0），美元是正的。/user/balance 总是两部分都给，负数照原样带过来
+ *   pending   还没读过（no-reading，比如刚在 DSH 凭据库里配上的 key）：宿主读盘点时会在后台读，面板过几秒再取
  */
-export function dsh(variant) {
+export function deepseekKey(variant) {
   const base = full()
   const keyAccount = base.providers.find((entry) => entry.id === 'deepseek').accounts[0]
-  const unread = { state: 'unknown', balances: null, quotaSource: 'unavailable', ageMs: null }
   const rows = {
-    contact: () => dshAccount(),
-    noContact: () => { const row = dshAccount(); delete row.email; return row },
-    failed: () => dshAccount({ ...unread, quotaError: DSH_REASONS.balance, quotaErrorCode: 'QUOTA_REFRESH_FAILED' }),
-    pending: () => dshAccount({ ...unread, quotaError: DSH_REASONS.noReading, quotaErrorCode: 'no-reading' }),
-    absent: () => null,
-    only: () => dshAccount(),
+    negative: () => ({ ...keyAccount, balances: { CNY: { total: -0.04422524, granted: 0, toppedUp: -0.04422524 }, USD: { total: 3.41191642, granted: 0, toppedUp: 3.41191642 } } }),
+    pending: () => ({ ...keyAccount, state: 'unknown', balances: null, quotaSource: 'unavailable', ageMs: null, quotaError: KEY_REASONS.noReading, quotaErrorCode: 'no-reading' }),
   }
-  const row = rows[variant]()
-  const accounts = row === null ? [keyAccount] : variant === 'only' ? [row] : [row, keyAccount]
-  return inventory(base.providers.map((entry) => (entry.id !== 'deepseek' ? entry : provider('deepseek', accounts))))
+  return inventory(base.providers.map((entry) => (entry.id !== 'deepseek' ? entry : provider('deepseek', [rows[variant]()]))))
 }
 
-/** methods3() —— full() 的盘点，Grok 列了三种方式（设备码、OAuth、API key）：工具条上三个按钮，各开各的。 */
+/**
+ * kimiNewPlan() —— full() 的盘点，Kimi 的 key 账号是新套餐（Go、Plus、Pro）的读数：没有周额度，只有 5 小时、月度总额度、
+ * code 的月度额度（宿主 parseKimiUsage 的顺序）。周窗口不出现：不是 0%，也不是空条。key 的读法不给套餐名。
+ */
+export function kimiNewPlan() {
+  const base = full()
+  const key = account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', windows: [win('5h', 84), win('monthly', 70), win('monthly', 90, undefined, 'code')], actions: KEY_ACTIONS })
+  return inventory(base.providers.map((entry) => (entry.id !== 'kimi' ? entry : provider('kimi', [key]))))
+}
+
+/**
+ * methods3() —— full() 的盘点，Grok 列了三种方式（设备码、OAuth、API key）：工具条上三个按钮，各开各的。
+ * OAuth 那一种另带契约里的 experimental 标记：眼下的宿主给不出这个状态（没有哪一家声明实验性的登录，契约把这个标记留给以后的
+ * 实验性登录方式），这里只看面板把实验性的方式标出来。宿主那一边怎么排、怎么带这个标记见 tests/kimi-grok.test.mjs。
+ */
 export function methods3() {
   const base = full()
-  const login = { methods: [{ id: 'device', label: '登录', kind: 'device' }, { id: 'oauth', label: '浏览器', kind: 'oauth' }, { id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true }
+  const login = { methods: [{ id: 'device', label: '登录', kind: 'device' }, { id: 'oauth', label: '浏览器', kind: 'oauth', experimental: true }, { id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true }
   return inventory(base.providers.map((entry) => (entry.id !== 'grok' ? entry : provider('grok', entry.accounts, { login }))))
 }
 

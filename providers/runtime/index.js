@@ -13,13 +13,12 @@
 //   agy     → HOME                      缺省槽 = 当前用户的家目录（登录状态在 ~/.gemini 里）
 //             agy 的 `--app-data-dir` 只有 `agy acp` 认（1.5.17 实测），顶层的 `agy -p "/usage"` 与 `agy models`
 //             只读缺省目录，而 ACP 里 /usage 不是命令；每个账号一个 HOME 才能让登录、会话、额度都读得到。
-//   kimi    → KIMI_CODE_HOME            缺省槽 = ~/.kimi-code（官方 Kimi Code CLI；OAuth 账号，实验性）
 // 非缺省槽是一个绝对路径的目录。本模块只看这些目录在不在，从不打开里面的任何文件。
 //
 // grok 与 chatgpt 是例外（用户批准）：由插件原生接入（providers/grok、providers/chatgpt），不经官方 CLI。它们的条目声明
 // storage: 'secret'——账号没有目录，槽只是一个生成的 id，凭据整份存在 DSH 凭据库里，服务层每次调用都交来绑定到那一条的 accessor。
 // 存储按记录判断（服务层的 isSecretRecord）：Grok 旧版经官方 CLI 登记的账号仍是带目录的槽，读额度说要重新登录。
-// kimi 与 grok 同时还是 key 型供应商（见 providers/key）：同一家下面可以既有 API key 账号、又有登录的账号。
+// grok 同时还是 key 型供应商（见 providers/key）：同一家下面可以既有 API key 账号、又有登录的账号。
 //
 // 登录：各家的 login.start 调起官方工具自己的登录流程（见 ./login.js）；grok 与 chatgpt 的是插件自己的登录。
 import { execFile } from 'node:child_process'
@@ -28,8 +27,7 @@ import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { parseAgyModels, parseAgyUsage } from './agy-usage.js'
 import { readClaudeSlot } from './claude-sdk.js'
-import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, kimiEnv, kimiLogin } from './login.js'
-import { parseKimiManagedUsage, parseKimiModels, parseKimiUserinfo, withKimiServer } from './kimi-kap.js'
+import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin } from './login.js'
 import { createGrokProvider } from '../grok/index.js'
 import { createChatgptProvider } from '../chatgpt/index.js'
 
@@ -119,10 +117,9 @@ function run(file, args, options) {
 
 /**
  * @param {{
- *   commands?: { agy?: string, claude?: string, kimi?: string },
+ *   commands?: { agy?: string, claude?: string },
  *   env?: Record<string, string | undefined>,
  *   workDir?: string,
- *   kimiRegion?: 'mainland-cn' | 'global',
  *   loadClaudeSdk?: () => Promise<{ query: Function }>,
  *   grok?: RuntimeProviderM1,
  *   chatgpt?: RuntimeProviderM1,
@@ -133,7 +130,7 @@ function run(file, args, options) {
 export function createRuntimeProviders(options = {}) {
   const env = options.env ?? process.env
   const home = homedir()
-  const commands = { agy: 'agy', claude: 'claude', kimi: 'kimi', ...(options.commands ?? {}) }
+  const commands = { agy: 'agy', claude: 'claude', ...(options.commands ?? {}) }
   /** 这家的官方 CLI 装了没有（没装就不提供它的登录方式）。 @param {keyof typeof commands} name */
   const installed = async (name) => (await findExecutable(commands[name], env)) !== null
 
@@ -160,7 +157,7 @@ export function createRuntimeProviders(options = {}) {
   /** agy 的一个槽对应的环境：非缺省槽换 HOME。 @param {string} slot */
   const agySlotEnv = (slot) => agyEnv(env, slot === DEFAULT_SLOT ? null : slot)
 
-  /** @param {'agy' | 'claude' | 'kimi'} name */
+  /** @param {'agy' | 'claude'} name */
   async function requireBinary(name) {
     const file = await findExecutable(commands[name], env)
     if (file === null) throw Object.assign(new Error('没有找到官方 CLI：' + commands[name]), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
@@ -237,40 +234,6 @@ export function createRuntimeProviders(options = {}) {
       models: async (slot, { timeoutMs }) => {
         const file = await requireBinary('agy')
         return parseAgyModels(await run(file, ['models'], { timeoutMs, env: agySlotEnv(slot) }))
-      },
-    },
-    kimi: {
-      id: 'kimi',
-      kind: 'runtime',
-      // OAuth 账号的套餐与额度经官方 CLI 自带的本机接口读（kimi web --json）。API key 账号走 providers/key。
-      capabilities: { quota: 'live', models: true, stream: false, steer: false, resume: false },
-      discoverSlots: async () => {
-        if (!(await installed('kimi'))) return []
-        return (await exists(env.KIMI_CODE_HOME ?? join(home, '.kimi-code', 'credentials'))) ? [DEFAULT_SLOT] : []
-      },
-      loginCommand: (slot) => (slot === DEFAULT_SLOT
-        ? { command: 'kimi login', note: '在终端里执行；在浏览器里确认设备码。' }
-        : { command: 'kimi login', env: { KIMI_CODE_HOME: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
-      login: {
-        // Kimi 正规的接入方式是 API key；官方 CLI 的 OAuth 登录在这里算实验性的。
-        experimental: true,
-        ready: () => installed('kimi'),
-        methods: [{ id: 'device', label: 'OAuth（实验性）', kind: 'device' }],
-        start: async (slot, _method, update) => kimiLogin({ command: await requireBinary('kimi'), env, home: slot === DEFAULT_SLOT ? null : slot, region: options.kimiRegion ?? 'mainland-cn' }, update),
-      },
-      quota: async (slot, { timeoutMs }) => {
-        const command = await requireBinary('kimi')
-        return withKimiServer({ command, env: kimiEnv(env, slot === DEFAULT_SLOT ? null : slot), timeoutMs }, async (call) => {
-          const usage = parseKimiManagedUsage(await call('GET', '/oauth/usage'))
-          // 套餐名与模型目录是顺带的：读不到不影响额度。
-          const info = await call('GET', '/oauth/userinfo').then(parseKimiUserinfo, () => ({}))
-          const models = await call('GET', '/models').then(parseKimiModels, () => undefined)
-          return { windows: usage.windows, ...(usage.balances === undefined ? {} : { balances: usage.balances }), account: { ...(info.email === undefined ? {} : { email: info.email }), ...(info.plan === undefined ? {} : { plan: info.plan }) }, ...(models === undefined || models.length === 0 ? {} : { models }) }
-        })
-      },
-      models: async (slot, { timeoutMs }) => {
-        const command = await requireBinary('kimi')
-        return withKimiServer({ command, env: kimiEnv(env, slot === DEFAULT_SLOT ? null : slot), timeoutMs }, async (call) => parseKimiModels(await call('GET', '/models')))
       },
     },
     // 插件原生接入（见 providers/grok）：设备码登录、额度、模型目录都由插件自己向 xAI 读。

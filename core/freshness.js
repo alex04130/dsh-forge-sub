@@ -7,8 +7,6 @@
 //   2. 过期 → stale-while-revalidate：调用方立刻拿到「已过期」的判定，同时后台拉一次；同账号同时只有一次拉取。
 //   3. 只由调用触发（读盘点、选号）。没人看、没人用就不发请求。
 //   4. 拉取失败进入失败冷却，冷却期内 touch 不再触发；显式刷新（ensureFresh / forceFresh）不看冷却。
-//      例外：失败的原因不在这个账号本身（错误带 retryNow: true，比如读到一半账号换了登录），不进冷却；
-//      账号换了人（forget）时，旧的失败冷却也一并忘掉。
 //   5. ChatGPT 的读数是直接打到 chatgpt.com 的请求（wham/usage）：不论用量多高，后台最多每 5 分钟读一次，
 //      失败之后服务端说的 retry-after 再短也不提前。显式刷新照旧立刻读。
 //      推理响应头里的 x-codex-* 也是读数：服务层把「最近一次被响应头确认的时刻」当成读数时间交进来（见 host/service.js）。
@@ -125,7 +123,7 @@ export function createQuotaFreshness(options) {
         await options.fetchQuota({ provider: reading.provider, accountId: reading.accountId })
         failed.delete(key)
       } catch (/** @type {any} */ error) {
-        if (error?.code !== BUSY_CODE && error?.retryNow !== true) {
+        if (error?.code !== BUSY_CODE) {
           const retryAfter = Number(error?.retryAfterMs)
           const wait = Math.max(minRetryMs(reading.provider), Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, maxRetryAfterMs) : validity)
           failed.set(key, {
@@ -225,14 +223,6 @@ export function createQuotaFreshness(options) {
     lastError(reading) {
       const entry = failed.get(keyOf(reading))
       return entry === undefined ? null : { code: entry.code, message: entry.message, at: entry.at }
-    },
-    /**
-     * 忘掉这个账号上一次拉取失败的冷却：账号换了人或重新登录过，旧的失败不再说明什么，下一次 touch 照常去拉。
-     * 进行中的拉取不受影响（它的结果由调用方自己判断还算不算数）。
-     * @param {{ provider: string, accountId: string }} reading
-     */
-    forget(reading) {
-      failed.delete(keyOf(reading))
     },
   }
 }

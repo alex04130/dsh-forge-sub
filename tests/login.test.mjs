@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { PassThrough } from 'node:stream'
-import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, cleanCode, httpsUrl, kimiLogin, stripTerminal } from '../providers/runtime/login.js'
+import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, cleanCode, httpsUrl, stripTerminal } from '../providers/runtime/login.js'
 import { createLoginManager } from '../host/login.js'
 
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -115,44 +115,6 @@ test('agy acp --login：每个账号自己的 HOME；Google 链接转给面板�
   await tick()
   cancelled.exit(1)
   assert.deepEqual(await stop.done, { ok: false, state: 'failed', message: 'login cancelled: no authorization code was entered' })
-})
-
-test('kimi login：链接和码出自它的 stderr，不需要往回写；码过期重发时再通知一次；每个账号自己的 KIMI_CODE_HOME', async () => {
-  const fake = fakeChild()
-  const patches = []
-  const driver = kimiLogin({ command: '/bin/kimi', env: { PATH: '/bin', DISPLAY: ':0' }, home: '/accounts/kimi/a', region: 'mainland-cn', spawn: fake.spawn }, (patch) => patches.push(patch))
-  assert.deepEqual(fake.seen.args, ['login', '--region', 'mainland-cn'])
-  assert.deepEqual(fake.seen.env, { PATH: '/bin', KIMI_CODE_NO_AUTO_UPDATE: '1', KIMI_CODE_HOME: '/accounts/kimi/a' })
-  // 继承来的 KIMI_* 变量不带入（会改写登录地址）；不给地区时显式用 mainland-cn，不让它自己猜。
-  const scrubbed = fakeChild()
-  kimiLogin({ command: 'kimi', env: { PATH: '/bin', KIMI_CODE_OAUTH_HOST: 'https://evil.example', KIMI_MODEL_API_KEY: 'k', KIMI_CODE_HOME: '/default/home' }, home: null, spawn: scrubbed.spawn }, () => {}).cancel()
-  assert.deepEqual(scrubbed.seen.args, ['login', '--region', 'mainland-cn'])
-  assert.deepEqual(scrubbed.seen.env, { PATH: '/bin', KIMI_CODE_NO_AUTO_UPDATE: '1', KIMI_CODE_HOME: '/default/home' })
-  assert.equal(driver.submit, undefined)
-  fake.child.stderr.write('Opening browser for Kimi device login: https://www.kimi.com/code/authorize_device?user_code=ABCD-1234\nIf the browser did not open, paste the URL above and enter code: ABCD-1234\nCode expires in 1800s.\nWaiting for authorization to complete…\n')
-  await tick()
-  assert.deepEqual(patches, [{ state: 'pending', url: 'https://www.kimi.com/code/authorize_device?user_code=ABCD-1234', userCode: 'ABCD-1234', needsCode: false, message: null }])
-  fake.child.stderr.write('Opening browser for Kimi device login: https://www.kimi.com/code/authorize_device?user_code=WXYZ-9876\n')
-  await tick()
-  assert.equal(patches.length, 2)
-  assert.equal(patches[1].userCode, 'WXYZ-9876')
-  fake.child.stderr.write('Logged in to managed:kimi-code.\n')
-  await tick()
-  fake.exit(0)
-  assert.deepEqual(await driver.done, { ok: true })
-
-  const failing = fakeChild()
-  const failed = kimiLogin({ command: 'kimi', env: {}, home: null, spawn: failing.spawn }, () => {})
-  failing.child.stderr.write('Opening browser for Kimi device login: https://www.kimi.com/code/authorize_device?user_code=A\nLogin failed: Device authorization timed out after 900s\n')
-  await tick()
-  failing.exit(1)
-  assert.deepEqual(await failed.done, { ok: false, state: 'failed', message: 'Login failed: Device authorization timed out after 900s' })
-
-  const cancelled = fakeChild()
-  const stop = kimiLogin({ command: 'kimi', env: {}, home: null, spawn: cancelled.spawn }, () => {})
-  stop.cancel()
-  assert.deepEqual(await stop.done, { ok: false, state: 'cancelled', message: '已取消' })
-  assert.equal(cancelled.child.killed, 'SIGINT')
 })
 
 test('claude setup-token：链接取自终端屏幕，代码按键敲进去，token 从屏幕上取下来只作为返回值', async () => {

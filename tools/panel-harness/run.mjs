@@ -358,19 +358,26 @@ await scenario('02-full', { inventory: fixtures.full() }, async (s) => {
   await app.press('Escape')
   await s.openDetail('whale')
   s.equal(app.$$('.p-quota-toolbar').map((bar) => bar.firstElementChild.textContent), ['1 个账号', 'OpenCode · 2 个账号'], 'DeepSeek 详情页的两家')
-  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['添加 API key', '添加 API key'], '两家各自的 key 入口')
-  s.equal(await opens('deepseek', 'api-key'), [null, 'DeepSeek · API key'], 'DeepSeek「添加 API key」：填 key 的弹窗，不发起登录')
+  // DeepSeek 只有一个 key 位置，已经占了（宿主给 canAdd: false）：没有「添加 API key」，换 key 在卡上。
+  s.equal(s.toolbar('deepseek'), [], 'DeepSeek 的 key 位置占了：工具条上没有加账号的按钮')
+  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['添加 API key'], '只剩 OpenCode 的 key 入口')
+  s.equal(s.action('ds-key', 'set-key').textContent, '更换 key', 'DeepSeek 卡上是「更换 key」')
   s.equal([...s.card('oc-work').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['经 OpenCode'], 'OpenCode 账号的徽章')
   s.equal([...app.need('.p-total-section').querySelectorAll('.p-money > div')].map((entry) => entry.textContent), ['USD24.80', 'CNY8.50'], 'DeepSeek 的总余额')
   await app.press('Escape')
   await s.openDetail('kimi')
-  s.equal(s.toolbar('kimi'), [['api-key', '添加 API key', true], ['device', '设备码登录（实验性）', false]], 'Kimi：API key 在前；设备码登录标着实验性（用户 2026-11-25 的决定）')
+  // Kimi 只用 API key、只有一个 key 位置，已经占了（宿主给 canAdd: false）：工具条上没有加账号的按钮，换 key 在卡上。
+  s.equal(s.toolbar('kimi'), [], 'Kimi 的 key 位置占了：工具条上没有「添加 API key」，也没有登录按钮')
+  s.equal(app.$$('.p-quota-actions button').length, 0, 'Kimi 的工具条上一个按钮也没有')
   app.events.length = 0
-  s.equal(await opens('kimi', 'api-key', (dialog) => {
-    s.expect(dialog.querySelector('input[type=password]') !== null && dialog.querySelector('[data-login-state]') === null, 'Kimi「添加 API key」：弹窗里是填 key（不走登录）')
-    s.equal(app.events.filter((event) => event.type === 'open').length, 0, 'Kimi：填 key 不开标签页')
-  }), [null, 'Kimi · API key'], 'Kimi「添加 API key」的弹窗')
-  s.equal(await opens('kimi', 'device'), [{ provider: 'kimi', method: 'device' }, '登录 Kimi'], 'Kimi「设备码登录」：只有这一种登录流程，标题不带方式')
+  s.calls()
+  await app.click(s.action('kimi-key', 'set-key'))
+  s.equal(s.dialog().getAttribute('aria-label'), 'Kimi · API key', 'Kimi「更换 key」的弹窗标题')
+  s.expect(s.dialog().querySelector('input[type=password]') !== null && s.dialog().querySelector('[data-login-state]') === null, 'Kimi「更换 key」：弹窗里是填 key（不走登录）')
+  s.equal(app.events.filter((event) => event.type === 'open').length, 0, 'Kimi：填 key 不开标签页')
+  s.equal(s.calls().filter((call) => call.path === 'login/start').length, 0, 'Kimi：不发起登录')
+  await app.press('Escape')
+  await s.exit()
   await app.press('Escape')
   await s.openDetail('grok')
   s.equal(s.toolbar('grok'), [['device', '设备码登录', true], ['api-key', '添加 API key', false]], 'Grok：「设备码登录」「添加 API key」各一个按钮')
@@ -1224,7 +1231,8 @@ await scenario('10-english', { inventory: fixtures.full(), locale: 'en' }, async
   await s.exit()
   await app.press('Escape')
   await s.openDetail('kimi')
-  s.equal(s.toolbar('kimi'), [['api-key', 'Add API key', true], ['device', 'Device code sign-in (experimental)', false]], '英文：实验性的标法')
+  s.equal(s.toolbar('kimi'), [], '英文：Kimi 的 key 位置占了，没有加账号的按钮')
+  s.equal(s.action('kimi-key', 'set-key').textContent, 'Replace key', '英文：Kimi 卡上是「Replace key」')
   await app.press('Escape')
   await s.openDetail('xiaoke')
   s.equal(s.toolbar('claude'), [['oauth', 'OAuth sign-in', true], ['token', 'Long-lived token', false]], '英文：Claude 的两个按钮')
@@ -2075,8 +2083,8 @@ await scenario('14-states', { inventory: fixtures.states(), storage: preset({ en
   s.equal(tone('gpt'), 'danger', '过期的 0% 也是红的')
   // 可用，但读数都过了重置时刻：写「待刷新」并标出读数多旧。
   s.equal(summary('gemini'), ['Gemini1 个账号', '待刷新', '1 天前'], '读数都过了重置时刻的汇总卡')
-  // 要重新登录、还留着旧的正读数：不能和正常的一样。
-  s.equal(summary('kimi'), ['Kimi1 个账号', '剩余 70%', '5 小时 · 2 小时后重置', '1 天前', 'Kimi · 重新登录'], '要重新登录的汇总卡：红字「Kimi · 重新登录」')
+  // key 被拒、还留着旧的正读数：不能和正常的一样。
+  s.equal(summary('kimi'), ['Kimi1 个账号', '剩余 70%', '5 小时 · 2 小时后重置', '1 天前', 'Kimi · 需更换 key'], '要换 key 的汇总卡：红字「Kimi · 需更换 key」')
   // 宿主没认出来的窗口种类：写「其他窗口」，不漏出英文的 unknown。
   s.hides('unknown', '主页上不该漏出英文的 unknown')
 
@@ -2468,7 +2476,7 @@ await scenario('22-login-methods', { inventory: fixtures.methods3() }, async (s)
   const { app } = s
   await app.mount()
   await s.openDetail('grok')
-  s.equal(s.toolbar('grok'), [['device', '设备码登录', true], ['oauth', 'OAuth 登录', false], ['api-key', '添加 API key', false]], '三种方式：三个按钮，按种类称呼，第一个是主按钮')
+  s.equal(s.toolbar('grok'), [['device', '设备码登录', true], ['oauth', 'OAuth 登录（实验性）', false], ['api-key', '添加 API key', false]], '三种方式：三个按钮，按种类称呼，第一个是主按钮；实验性的标出来')
   s.expect(!/(?<!重)新登录/.test(app.text()), '「新登录」这个说法不再出现（「重新登录」不算）')
   await s.dump('三种方式的工具条')
   const cases = [
@@ -2738,134 +2746,82 @@ await scenario('24-stale-under-a-minute', {
   await s.dump('气泡')
 })
 
-// ── 25 DSH 自己登录的 DeepSeek 账号（只读的一行）─────────────────────────
+// ── 25 DeepSeek 的余额（负数照实）、还没读过的 key、Kimi 新套餐的月度窗口 ─────────────
 
-const DSH_ID = fixtures.DSH_ACCOUNT_ID
-await scenario('25-dsh-account', { inventory: fixtures.dsh('contact'), storage: preset({ enabled: ['whale'], pos: {} }) }, async (s) => {
+await scenario('25-deepseek-negative', { inventory: fixtures.deepseekKey('negative'), storage: preset({ enabled: ['whale'], pos: {} }) }, async (s) => {
   const { app } = s
   await app.mount()
-  // 主页：余额是宿主的汇总（API key 和 DSH 账号相加，不去重）；账号数不为它另起一个数。
-  const hero = () => app.need('.p-hero')
-  s.equal(hero().querySelector('.p-count').textContent, '2 个账号 · 2 个 OpenCode', '大卡的账号数：DSH 账号和 key 算在同一个数里（不另起一个数），这个数不再叫「API」')
-  s.equal([...hero().querySelectorAll('.p-money > div')].map((entry) => entry.textContent), ['USD28.21', 'CNY8.46'], '大卡的余额：宿主的汇总')
-  s.equal([...app.need('.p-summary[data-series="whale"]').children].map((child) => child.textContent), ['DeepSeek2 个账号 + 2 OpenCode', '28.21 USD', '8.46 CNY', 'OpenCode · 本周剩余 35%'], 'DeepSeek 汇总卡')
+  // 主页：余额是宿主的汇总；人民币是负数，照实写。
+  s.equal([...app.need('.p-hero').querySelectorAll('.p-money > div')].map((entry) => entry.textContent), ['USD3.41', 'CNY-0.04'], '大卡的余额：负数照实')
+  s.equal([...app.need('.p-summary[data-series="whale"]').children].map((child) => child.textContent), ['DeepSeek1 API + 2 OpenCode', '3.41 USD', '-0.04 CNY', 'OpenCode · 本周剩余 35%'], 'DeepSeek 汇总卡')
   await s.dump('主页')
   await s.openDetail('whale')
-  s.equal(app.$$('[data-account]').map((card) => card.getAttribute('data-account')), [DSH_ID, 'ds-key', 'oc-work', 'oc-studio'], '它在 DeepSeek 一栏最前面')
-  const card = s.card(DSH_ID)
-  s.equal(card.querySelector('.sbh-name').textContent, 'DeepSeek 账号', '固定的名字')
-  s.equal(card.querySelector('.sbh-email')?.textContent ?? null, fixtures.DSH_CONTACT, '平台打码后的手机号，原样')
-  s.equal(card.querySelectorAll('.sbh-badge').length, 0, '没有徽章（不是系统登录，没有套餐）')
-  s.equal([...card.querySelectorAll('.p-money > div')].map((row) => [...row.children].map((child) => child.textContent)),
-    [['USD', '3.41', '充值 $3.41 · 赠金 $0.00'], ['CNY', '-0.04', '充值 -¥0.04']], '余额：总数，右边是充值 · 赠金（照原型的 DeepSeek 余额卡）；人民币是负数，只有充值那一部分')
-  s.equal([...card.querySelectorAll('button')].map((button) => button.textContent), ['刷新'], '只有「刷新」')
-  s.equal(s.toolbar('deepseek'), [['api-key', '添加 API key', true]], '加账号的入口只有 API key（面板不发起、不退出 DSH 的账号登录）')
-  s.hides('退出', '面板上没有退出')
-  s.equal([...s.card('ds-key').querySelectorAll('.p-money > div')].map((row) => row.textContent), ['USD24.80充值 $20.00 · 赠金 $4.80', 'CNY8.50充值 ¥8.50 · 赠金 ¥0.00'], 'API key 账号的余额同样写出充值 · 赠金')
-  s.equal([...app.need('.p-total-section').querySelectorAll('.p-money > div')].map((entry) => entry.textContent), ['USD28.21', 'CNY8.46'], '总额度只写总数')
-  s.calls()
-  await app.click(s.action(DSH_ID, 'refresh'))
-  s.equal(s.calls().map((call) => [call.path, call.body]), [['refresh', { provider: 'deepseek', accountId: DSH_ID }]], '刷新：带它的 accountId 现读')
+  s.equal([...s.card('ds-key').querySelectorAll('.p-money > div')].map((row) => [...row.children].map((child) => child.textContent)),
+    [['USD', '3.41', '充值 $3.41 · 赠金 $0.00'], ['CNY', '-0.04', '充值 -¥0.04 · 赠金 ¥0.00']], '账号卡的余额：总数，右边是充值 · 赠金（照原型的 DeepSeek 余额卡）；人民币是负数')
+  s.equal(s.toolbar('deepseek'), [], 'DeepSeek 的 key 位置占了：没有加账号的按钮')
+  s.equal(s.action('ds-key', 'set-key').textContent, '更换 key', '卡上是「更换 key」')
   await s.dump('详情')
   await app.press('Escape')
-  await app.unmountPanel()
-  await tapPet(app, 'whale')
-  await app.hover(mascot(app, 'whale').bubble)
-  s.equal(bubbleOf(app, 'whale').rows[0], ['DeepSeek 账号', '3.41 USD · -0.04 CNY'], '气泡里这一行：固定的名字和余额')
-  s.equal([...bubbleOf(app, 'whale').summary.querySelectorAll('.sbh-money')].map((money) => money.className + ':' + money.textContent), ['sbh-money:USD$28.21', 'sbh-money:CNY¥8.46'], '气泡上半：汇总的余额')
-  await app.click(bubbleOf(app, 'whale').summary)
-  await app.advance(450)
-  await s.dump('气泡')
-})
-
-await scenario('25-dsh-account-no-contact', { inventory: fixtures.dsh('noContact') }, async (s) => {
-  const { app } = s
-  await app.mount()
-  await s.openDetail('whale')
-  const card = s.card(DSH_ID)
-  s.equal([card.querySelector('.sbh-name').textContent, card.querySelector('.sbh-email')], ['DeepSeek 账号', null], '资料读不到：只写名字')
-  s.equal(card.querySelectorAll('.p-money > div').length, 2, '余额照常')
-  await s.dump('详情')
-})
-
-await scenario('25-dsh-account-failed', { inventory: fixtures.dsh('failed'), storage: preset({ enabled: ['whale'], pos: {} }) }, async (s) => {
-  const { app } = s
-  await app.mount()
-  await s.openDetail('whale')
-  const card = s.card(DSH_ID)
-  s.equal(card.querySelector('.fsub-reason')?.textContent ?? null, fixtures.DSH_REASONS.balance, '余额读不到：DSH 的原话')
-  s.expect(card.querySelector('.p-money') === null && !card.textContent.includes('0.00') && !card.textContent.includes('待刷新'), '没有余额就不画数字（不是 0），也不写「待刷新」')
-  s.expect(card.querySelector('.sbh-dot').classList.contains('off'), '读不到是灰点')
-  s.equal([...card.querySelectorAll('button')].map((button) => button.textContent), ['刷新'], '还是可以刷新')
-  s.equal([...app.need('.p-total-section').querySelectorAll('.p-money > div')].map((entry) => entry.textContent), ['USD24.80', 'CNY8.50'], '总额度里只有读到的那把 key')
-  await s.dump('详情')
-  await app.press('Escape')
-  await app.unmountPanel()
-  await tapPet(app, 'whale')
-  await app.hover(mascot(app, 'whale').bubble)
-  s.equal(bubbleOf(app, 'whale').rows[0], ['DeepSeek 账号', '查不到'], '气泡里这一行：查不到')
-  await app.click(bubbleOf(app, 'whale').summary)
-  await app.advance(450)
-  s.expect(bubbleOf(app, 'whale').account(DSH_ID).textContent.includes(fixtures.DSH_REASONS.balance), '展开后写 DSH 的原话')
-  await s.dump('气泡')
-})
-
-// DSH 重启之后这一行还没读过（no-reading）：宿主读盘点时在后台读，面板过三秒再取一次，余额就出来了，不用等一分钟。
-await scenario('25-dsh-account-pending', { inventory: fixtures.dsh('pending') }, async (s) => {
-  const { app, host } = s
-  await app.mount()
-  await s.openDetail('whale')
-  s.equal(s.card(DSH_ID).querySelector('.fsub-reason')?.textContent ?? null, fixtures.DSH_REASONS.noReading, '还没读过：宿主的原话')
-  await s.dump('还没读过')
-  host.edit((inventory) => {
-    const deepseek = inventory.providers.find((entry) => entry.id === 'deepseek')
-    deepseek.accounts = deepseek.accounts.map((entry) => (entry.accountId === DSH_ID ? fixtures.dshAccount() : entry))
-    return { ...inventory, providers: inventory.providers.map((entry) => (entry.id === 'deepseek' ? fixtures.recompute(entry) : entry)) }
-  })
-  const before = s.count('GET', 'inventory')
-  await app.advance(3000)
-  s.equal(s.count('GET', 'inventory') - before, 1, '三秒后再取一次盘点')
-  s.equal([...s.card(DSH_ID).querySelectorAll('.p-money > div')].map((row) => row.firstElementChild.textContent + row.children[1].textContent), ['USD3.41', 'CNY-0.04'], '读到了：余额出来了')
-  await app.advance(20_000)
-  s.equal(s.count('GET', 'inventory') - before, 1, '读到之后不再跟进')
-  await s.dump('读到了')
-})
-
-await scenario('25-dsh-account-absent', { inventory: fixtures.dsh('absent'), storage: preset({ enabled: ['whale'], pos: {} }) }, async (s) => {
-  const { app } = s
-  await app.mount()
-  await s.openDetail('whale')
-  s.expect(app.$('[data-account="' + DSH_ID + '"]') === null, 'DSH 没登录：没有这一行')
-  s.hides('DeepSeek 账号', 'DSH 没登录：不提这个账号')
-  s.equal(s.toolbar('deepseek'), [['api-key', '添加 API key', true]], '也没有去登录的入口')
-  await s.dump('详情')
-  await app.press('Escape')
-  await app.unmountPanel()
-  await tapPet(app, 'whale')
-  s.ohides('DeepSeek 账号', '气泡里也没有')
-})
-
-await scenario('25-dsh-account-only', { inventory: fixtures.dsh('only'), storage: preset({ enabled: ['whale'], pos: {} }) }, async (s) => {
-  const { app } = s
-  await app.mount()
-  s.equal([...app.need('.p-hero').querySelectorAll('.p-money > div')].map((entry) => entry.textContent), ['USD3.41', 'CNY-0.04'], '只有 DSH 账号：大卡的余额全来自它，负数照实')
-  s.equal([...app.need('.p-summary[data-series="whale"]').children].map((child) => child.textContent).slice(0, 3), ['DeepSeek1 个账号 + 2 OpenCode', '3.41 USD', '-0.04 CNY'], '汇总卡')
-  await s.dump('主页')
   await app.unmountPanel()
   await tapPet(app, 'whale')
   s.equal([...bubbleOf(app, 'whale').summary.querySelectorAll('.sbh-money')].map((money) => money.className + ':' + money.textContent), ['sbh-money:USD$3.41', 'sbh-money muted:CNY-¥0.04'], '气泡：负数照实写（负号在符号前），不是正数就变淡')
   await s.dump('气泡')
 })
 
-await scenario('25-dsh-account-english', { inventory: fixtures.dsh('contact'), locale: 'en' }, async (s) => {
+await scenario('25-deepseek-negative-english', { inventory: fixtures.deepseekKey('negative'), locale: 'en' }, async (s) => {
   const { app } = s
   await app.mount()
   await s.openDetail('whale')
-  const card = s.card(DSH_ID)
-  s.equal(card.querySelector('.sbh-name').textContent, 'DeepSeek account', '英文的固定名字（不用宿主给的中文 label）')
-  s.equal([...card.querySelectorAll('.fsub-split')].map((split) => split.textContent), ['Top-up $3.41 · Granted $0.00', 'Top-up -¥0.04'], '英文的充值 · 赠金')
-  s.equal(s.toolbar('deepseek'), [['api-key', 'Add API key', true]], '英文的入口')
+  s.equal([...s.card('ds-key').querySelectorAll('.fsub-split')].map((split) => split.textContent), ['Top-up $3.41 · Granted $0.00', 'Top-up -¥0.04 · Granted ¥0.00'], '英文的充值 · 赠金')
+  s.equal(s.toolbar('deepseek'), [], '英文：没有加账号的按钮')
+  s.equal(s.action('ds-key', 'set-key').textContent, 'Replace key', '英文：卡上是「Replace key」')
   await s.dump('detail')
+})
+
+// 还没读过的 key（no-reading）：宿主读盘点时在后台读，面板过三秒再取一次，余额就出来了，不用等一分钟。
+await scenario('25-no-reading-followed', { inventory: fixtures.deepseekKey('pending') }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('whale')
+  s.equal(s.card('ds-key').querySelector('.fsub-reason')?.textContent ?? null, fixtures.KEY_REASONS.noReading, '还没读过：宿主的原话')
+  s.expect(s.card('ds-key').querySelector('.p-money') === null, '还没读过：不画数字')
+  await s.dump('还没读过')
+  const readKey = fixtures.full().providers.find((entry) => entry.id === 'deepseek').accounts[0]
+  host.edit((inventory) => {
+    const deepseek = inventory.providers.find((entry) => entry.id === 'deepseek')
+    deepseek.accounts = deepseek.accounts.map((entry) => (entry.accountId === 'ds-key' ? readKey : entry))
+    return { ...inventory, providers: inventory.providers.map((entry) => (entry.id === 'deepseek' ? fixtures.recompute(entry) : entry)) }
+  })
+  const before = s.count('GET', 'inventory')
+  await app.advance(3000)
+  s.equal(s.count('GET', 'inventory') - before, 1, '三秒后再取一次盘点')
+  s.equal([...s.card('ds-key').querySelectorAll('.p-money > div')].map((row) => row.firstElementChild.textContent + row.children[1].textContent), ['USD24.80', 'CNY8.50'], '读到了：余额出来了')
+  await app.advance(20_000)
+  s.equal(s.count('GET', 'inventory') - before, 1, '读到之后不再跟进')
+  await s.dump('读到了')
+})
+
+// Kimi 新套餐：没有周额度，只有 5 小时与两个月度窗口（月度总额度、code 的月度额度）。周窗口不画，不是 0%。
+await scenario('25-kimi-new-plan', { inventory: fixtures.kimiNewPlan(), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await app.click(app.$$('.p-choice')[1])
+  const rows = app.$$('.p-hero .p-window').map((row) => [...row.querySelectorAll('span')].map((span) => span.textContent))
+  s.equal(rows, [['5 小时', '剩余 84%', '2 小时后重置'], ['本月', '剩余 70%', '12 天后重置'], ['code · 本月', '剩余 90%', '12 天后重置']], 'Kimi 大卡：5 小时、本月、code · 本月，各占一行')
+  s.expect(!app.need('.p-hero').textContent.includes('本周'), 'Kimi 大卡：没有周窗口')
+  s.equal([...app.need('.p-summary[data-series="kimi"]').children].map((child) => child.textContent), ['Kimi1 个账号', '剩余 70%', '本月 · 12 天后重置'], 'Kimi 汇总卡：最紧的是月度总额度')
+  await s.dump('主页')
+  await s.openDetail('kimi')
+  s.equal([...s.card('kimi-key').querySelectorAll('.label')].map((label) => label.textContent), ['5h 窗口', '月窗口', 'code · 月窗口'], 'Kimi 账号卡的窗口名')
+  s.equal([s.toolbar('kimi'), s.action('kimi-key', 'set-key').textContent], [[], '更换 key'], 'Kimi 有 key 时：没有加账号的按钮，卡上是「更换 key」')
+  s.hides('周窗口', '详情页没有周窗口')
+  await s.dump('详情')
+  await app.press('Escape')
+  await app.unmountPanel()
+  await tapPet(app, 'kimi')
+  await app.hover(mascot(app, 'kimi').bubble)
+  s.equal(bubbleOf(app, 'kimi').rows[0], ['Kimi', '5h 84% · 本月 70%'], '气泡里这一行：5 小时与本月')
+  await s.dump('气泡')
 })
 
 // ── 26 提醒的英文：读数旧了只写多久之前，「重新登录」红字 ─────────────────

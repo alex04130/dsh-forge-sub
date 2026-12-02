@@ -6,11 +6,11 @@
 //   <stateDir>/selection.json   冷却表与会话游标
 //
 // 人改的和机器写的分文件存，互不覆盖。这里不存任何密钥：key 型账号只记凭据引用名与指纹。
-import { lstat, rm } from 'node:fs/promises'
+import { lstat, readdir, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve, sep } from 'node:path'
 import { openJsonStore } from './json-store.js'
-import { PROVIDER_IDS, poolInfo, poolOf } from '../core/ids.js'
+import { PROVIDER_IDS, accountIdFor, poolInfo, poolOf } from '../core/ids.js'
 import { currentOfPool } from '../core/selection.js'
 
 export const STATE_DIR_NAME = 'forge-subscription'
@@ -304,6 +304,96 @@ export async function retireCodexHomeAccounts(state, options) {
     try {
       // 已经不在了（比如以前移除时删过）就不算。
       if (!(await lstat(full).then(() => true, (error) => { if (error?.code === 'ENOENT') return false; throw error }))) continue
+      await rm(full, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 })
+      directories += 1
+    } catch (/** @type {any} */ error) {
+      failed.push(full + '：' + String(error?.code ?? error?.message ?? error))
+    }
+  }
+  return { accounts: retired.length, directories, tombstones: tombstones.length, failed }
+}
+
+const KIMI = 'kimi'
+/** Kimi 缺省登录（~/.kimi-code）的 accountId：与发现逻辑给缺省槽的身份一致（providers/runtime 的 DEFAULT_SLOT）。 */
+const KIMI_DEFAULT_LOGIN_ID = accountIdFor(KIMI, 'slot:default')
+
+/**
+ * accounts/kimi/ 下现有的各项（名字）。不在就是空的；accounts/kimi 本身不是一个真目录（比如是指到别处的链接）时也当空的：
+ * 只清本插件自己的那个目录，不顺着链接去清别处。
+ * @param {string} root <accountsDir>/kimi
+ * @returns {Promise<string[]>}
+ */
+async function kimiLeftovers(root) {
+  const info = await lstat(root).catch((/** @type {any} */ error) => { if (error?.code === 'ENOENT') return null; throw error })
+  if (info === null || !info.isDirectory()) return []
+  return readdir(root)
+}
+
+/**
+ * Kimi 只用 API key（主人 2026-12-02 定）：经官方 Kimi Code CLI 登录的 Kimi 账号（runtime-slot）不再有，Kimi 也就没有账号目录。
+ * 加载时把这样的记录拿掉，连同它们的读数、冷却、会话游标、allowlist 里的名字、换到它们的切号记录（置顶在记录里，一起没了），
+ * 以及以前移除 Kimi 缺省登录时记下的那条墓碑；API key 账号（credential-ref）和它们的墓碑一字不动。不为拿掉的账号留任何记录。
+ * 从它们换到 key 账号的切号记录留着：那是 key 账号成为当前的记录（from 里那个 id 不再指向任何账号，没有害处）。
+ * 本插件 accounts/kimi/ 下的每一项都是以前的登录留下的（面板为登录建的 KIMI_CODE_HOME，里面是官方 CLI 的登录令牌），每次加载都清，
+ * 不看记录：写完账号登记、还没删目录时进程被杀，删不掉，或者登录做到一半被杀留下的，下次加载照样清掉。
+ * 只删这个目录之下的（不跟着链接走：链接本身删掉，它指着的东西不碰），accounts/kimi 本身留着；
+ * 别处的路径一概不碰（记录里的目录在别处的也不删），~/.kimi-code 也不碰（缺省槽不是路径）。
+ * 这些账号在 DSH 凭据库里没有东西（经官方 Kimi Code CLI 登录的从不写凭据库）。
+ * 先改读数、选号、设置三份，最后改账号登记：中途写盘失败时记录还在，下次加载再做一遍。删目录在最后，删不掉的报出来，下次加载再删。
+ * 幂等：没有要拿掉的记录、accounts/kimi/ 下也是空的，就什么也不写、不删，返回 null。
+ * @param {Awaited<ReturnType<typeof openState>>} state
+ * @param {{ accountsDir: string }} options accountsDir：面板登录时为新账号建目录的地方（<状态目录>/accounts）
+ * @returns {Promise<{ accounts: number, directories: number, tombstones: number, failed: string[] } | null>}
+ *   accounts：拿掉的记录数；directories：删掉的 accounts/kimi/ 下的项数；tombstones：清掉的墓碑数；failed：没删掉的（各一句原因）
+ */
+export async function retireKimiLoginAccounts(state, options) {
+  const file = state.accounts.get()
+  const retired = file.accounts.filter((account) => account.provider === KIMI && account.source?.kind === 'runtime-slot')
+  const ids = new Set(retired.map((account) => account.accountId))
+  const keys = new Set([...ids].map((accountId) => readingKey(KIMI, accountId)))
+  /** 登录账号的墓碑（缺省登录那条，或拿掉的记录自己的）；API key 账号的墓碑不算。 @param {string} key */
+  const isTombstone = (key) => key === readingKey(KIMI, KIMI_DEFAULT_LOGIN_ID) || keys.has(key)
+  const tombstones = file.removed.filter(isTombstone)
+  const root = resolve(options.accountsDir, KIMI)
+  /** @type {string[]} */
+  const failed = []
+  const leftovers = await kimiLeftovers(root).catch((/** @type {any} */ error) => { failed.push(root + '：' + String(error?.code ?? error?.message ?? error)); return [] })
+  if (retired.length === 0 && tombstones.length === 0 && leftovers.length === 0 && failed.length === 0) return null
+  /** @param {unknown} cursor 「provider/accountId/model」 */
+  const retiredCursor = (cursor) => typeof cursor === 'string' && [...ids].some((accountId) => cursor.startsWith(KIMI + '/' + accountId + '/'))
+
+  if (ids.size > 0) {
+    await state.readings.update((current) => {
+      if (!Object.keys(current.readings).some((key) => keys.has(key))) return current
+      return { ...current, readings: Object.fromEntries(Object.entries(current.readings).filter(([key]) => !keys.has(key))) }
+    })
+    await state.selection.update((current) => {
+      const cooldowns = current.cooldowns.filter((entry) => !(entry?.provider === KIMI && ids.has(entry?.accountId)))
+      const cursors = Object.fromEntries(Object.entries(current.cursors).filter(([, cursor]) => !retiredCursor(cursor)))
+      if (cooldowns.length === current.cooldowns.length && Object.keys(cursors).length === Object.keys(current.cursors).length) return current
+      return { ...current, cooldowns, cursors }
+    })
+    await state.settings.update((current) => {
+      const lists = Object.entries(current.allowlist)
+      if (!lists.some(([, accountIds]) => Array.isArray(accountIds) && accountIds.some((accountId) => ids.has(accountId)))) return current
+      return { ...current, allowlist: Object.fromEntries(lists.map(([model, accountIds]) => [model, Array.isArray(accountIds) ? accountIds.filter((accountId) => !ids.has(accountId)) : accountIds])) }
+    })
+  }
+  if (retired.length > 0 || tombstones.length > 0) {
+    await state.accounts.update((current) => ({
+      ...current,
+      accounts: current.accounts.filter((account) => !(account.provider === KIMI && ids.has(account.accountId))),
+      removed: current.removed.filter((key) => !isTombstone(key)),
+      // 切号记录里换到这些登录账号的 kimi 条目（以前「设为当前」时会有）也不留；从它们换到 key 账号的留着。
+      ...(Array.isArray(current.switches) ? { switches: current.switches.filter((entry) => !(entry?.provider === KIMI && ids.has(entry?.to))) } : {}),
+    }))
+  }
+
+  // 删 accounts/kimi/ 下的每一项（不跟着链接走：rm 删的是链接本身）；accounts/kimi 本身留着。
+  let directories = 0
+  for (const name of leftovers) {
+    const full = join(root, name)
+    try {
       await rm(full, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 })
       directories += 1
     } catch (/** @type {any} */ error) {

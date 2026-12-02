@@ -540,26 +540,14 @@ const MUTATIONS = [
     name: 'danger-badge-css-missing', rule: '红色徽章的字是红的', expect: '红色徽章的字不是红的',
     from: "          '.fsub-root .sbh-badge.danger{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}',\n", to: '',
   },
-  // ── DSH 自己登录的 DeepSeek 账号 ──
+  // ── 余额的写法、还没读过的读数 ──
   {
-    name: 'dsh-label-name', rule: 'DSH 账号用本插件词典里的固定名字', expect: '英文的固定名字',
-    from: "(account.origin === 'dsh' ? t('dsh.name') : text(account.label) || account.accountId)", to: '(text(account.label) || account.accountId)',
-  },
-  {
-    name: 'dsh-split-missing', rule: '账号卡写出充值 · 赠金', expect: '的充值 / 赠金应写出',
+    name: 'split-missing', rule: '账号卡写出充值 · 赠金', expect: '的充值 / 赠金应写出',
     from: 'const lines = balances.map((entry) => (t === undefined ? null : splitText(t, entry)))', to: 'const lines = balances.map(() => null)',
-  },
-  {
-    name: 'dsh-contact-hidden', rule: 'DSH 账号的打码联系方式写在第二行', expect: '联系方式应为',
-    from: 'text(account.email) !== null && account.email !== nameOf(t, account) ?', to: "text(account.email) !== null && account.origin !== 'dsh' && account.email !== nameOf(t, account) ?",
   },
   {
     name: 'no-reading-not-followed', rule: '还没读过的读数几秒后再取', expect: '三秒后再取一次盘点',
     from: "&& ((account.quotaSource === 'stale' && text(account.quotaError) === null) || account.quotaErrorCode === 'no-reading')))", to: "&& account.quotaSource === 'stale' && text(account.quotaError) === null))",
-  },
-  {
-    name: 'dsh-counted-as-api', rule: '有 DSH 账号时 DeepSeek 的数叫「N 个账号」', expect: '大卡的账号数：DSH 账号和 key 算在同一个数里',
-    from: "(series.provider.kind !== 'key' || accountsOf(series.provider).some((account) => account.origin === 'dsh'))", to: "series.provider.kind !== 'key'",
   },
   {
     name: 'negative-money-sign', rule: '负数的金额负号在符号前', expect: '余额写成了',
