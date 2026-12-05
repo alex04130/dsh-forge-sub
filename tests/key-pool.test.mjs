@@ -9,10 +9,11 @@ import { join } from 'node:path'
 import { run } from './contracts/key-pool.contract.js'
 import { MemoryKeyPool } from './fakes/memory-key-pool.js'
 import { CredentialKeyPool, keyFailureKind } from '../host/key-pool.js'
-import { createSelector } from '../core/selection.js'
+import { AutoSwitch } from '../host/auto-switch.js'
+import { createSelector, currentOfPool } from '../core/selection.js'
 import { accountIdFor, poolOf } from '../core/ids.js'
 import { KEY_PROVIDERS } from '../providers/key/index.js'
-import { openState } from '../store/state.js'
+import { openState, pinAccount } from '../store/state.js'
 
 const NOW = Date.parse('2026-12-05T10:00:00Z')
 const REFS = KEY_PROVIDERS.kimi.credentialRefs
@@ -137,4 +138,184 @@ test('CredentialKeyPool：只认这一家、这个池的 key 账号；凭据服�
   })
   await assert.rejects(absent.resolveKey(h.ids[0]), { code: 'MISSING_CREDENTIAL' })
   assert.deepEqual(await absent.usableModels(['kimi-for-coding']), [])
+})
+
+// ── 全局切号：AutoSwitch 包在真的 key 池外面（kimi-key-route-plan 4.1 后半、4.6「全局切号」；照主人 2026-12-05 的改法） ──
+
+/**
+ * 真的 key 池外面包一层 AutoSwitch。这家的自动切换开关由 setup.autoSwitch 定（选号引擎与 AutoSwitch 读的是同一个开关）。
+ * @param {import('node:test').TestContext} t
+ * @param {import('./contracts/key-pool.contract.js').KeyPoolSetup & { allowlist?: Record<string, string[]> }} setup
+ * @param {{ failWrites?: boolean }} [options] failWrites：账号登记的写盘失败（内存里照样改了）
+ */
+async function autoPool(t, setup, options = {}) {
+  const h = await credentialPool(t, setup)
+  /** @type {string[]} */
+  const switched = []
+  /** @type {unknown[]} */
+  const writeErrors = []
+  const store = h.state.accounts
+  const auto = new AutoSwitch({
+    inner: h.pool,
+    provider: 'kimi',
+    pool: 'key',
+    enabled: () => setup.autoSwitch,
+    accounts: options.failWrites === true
+      ? { get: () => store.get(), update: async (fn) => { await store.update(fn); throw Object.assign(new Error('写入状态文件失败：磁盘满了'), { code: 'STATE_WRITE_FAILED' }) } }
+      : store,
+    candidates: h.candidates,
+    cooldowns: () => h.selector.cooldowns(),
+    allowlist: () => setup.allowlist ?? {},
+    limits: () => ({}),
+    now: () => NOW,
+    onSwitched: (provider) => { switched.push(provider) },
+    onWriteError: (error) => { writeErrors.push(error) },
+  })
+  const current = () => currentOfPool(store.get().accounts, 'kimi', 'key')?.accountId ?? null
+  const switches = () => (store.get().switches ?? []).map(({ at: _at, ...entry }) => entry)
+  const reasons = () => h.selector.cooldowns().map((entry) => [entry.accountId, entry.reason])
+  return { ...h, auto, switched, writeErrors, current, switches, reasons }
+}
+
+// AutoSwitch 自己也是 KeyPool：照样过整组契约。
+run('AutoSwitch(CredentialKeyPool)', async (t, setup) => {
+  const h = await autoPool(t, setup)
+  return { pool: h.auto, ids: h.ids, keys: h.keys, now: h.now, setKey: h.setKey }
+})
+
+const QUOTA = { code: 'ACCOUNT_QUOTA', message: 'Kimi：额度用尽', retryAfterMs: 30 * 60_000 }
+
+test('全局切号：出内容前额度用尽 → 当前 key 换到下一把，记一条 { by: auto, reason: quota-exhausted, from, to }；这一次换那一把重发', async (t) => {
+  const h = await autoPool(t, { keys: 3, current: 0, autoSwitch: true })
+  const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
+  assert.equal(binding.accountId, h.ids[0])
+  const decision = await h.auto.failBeforeOutput(binding.bindingId, QUOTA)
+  assert.deepEqual(decision, { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: h.ids[1] })
+  assert.equal(h.current(), h.ids[1])
+  assert.deepEqual(h.switches(), [{ by: 'auto', provider: 'kimi', pool: 'key', from: h.ids[0], to: h.ids[1], reason: 'quota-exhausted' }])
+  assert.equal(h.state.accounts.get().switches?.[0].at, NOW)
+  assert.deepEqual(h.switched, ['kimi'])
+  // 所有会话的下一步都落在新的当前 key 上。
+  await h.auto.release(binding.bindingId)
+  assert.equal((await h.auto.acquire({ model: 'k3' })).accountId, h.ids[1])
+  assert.equal((await h.auto.accounts()).find((entry) => entry.current)?.accountId, h.ids[1])
+})
+
+test('全局切号：十个绑定同时撞上同一把用尽的 key，只换一次、只记一条', async (t) => {
+  const h = await autoPool(t, { keys: 3, current: 0, autoSwitch: true })
+  const bindings = await Promise.all(Array.from({ length: 10 }, () => h.auto.acquire({ model: 'kimi-for-coding' })))
+  assert.ok(bindings.every((binding) => binding.accountId === h.ids[0]))
+  const decisions = await Promise.all(bindings.map((binding) => h.auto.failBeforeOutput(binding.bindingId, QUOTA)))
+  // 每一次都换下一把重发（这一次的事）；池的当前 key 只换了一次。
+  assert.ok(decisions.every((decision) => decision.action === 'switch' && decision.accountId === h.ids[1]))
+  assert.equal(h.current(), h.ids[1])
+  assert.equal(h.switches().length, 1)
+  assert.deepEqual(h.switched, ['kimi'])
+})
+
+test('全局切号：写之前当前 key 已经被换过（人刚设了别的）→ 不动；这一次照样换下一把重发', async (t) => {
+  const h = await autoPool(t, { keys: 3, current: 0, autoSwitch: true })
+  const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
+  await h.state.accounts.update((file) => pinAccount(file, { provider: 'kimi', accountId: h.ids[2] }, { by: 'panel', at: NOW }))
+  const decision = await h.auto.failBeforeOutput(binding.bindingId, QUOTA)
+  assert.equal(decision.action, 'switch')
+  assert.equal(h.current(), h.ids[2])
+  assert.deepEqual(h.switches().map((entry) => entry.by), ['panel'])
+  assert.deepEqual(h.switched, [])
+})
+
+test('全局切号：出错的不是当前 key（池里没有当前）→ 不设当前；这一次照样换下一把', async (t) => {
+  const h = await autoPool(t, { keys: 2, current: null, autoSwitch: true })
+  const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
+  assert.equal((await h.auto.failBeforeOutput(binding.bindingId, QUOTA)).action, 'switch')
+  assert.equal(h.current(), null)
+  assert.deepEqual(h.switches(), [])
+})
+
+test('全局切号：这家关着自动切换 → 额度用尽照样记冷却，当前 key 不动，这一次不换、不重发，原来的失败照交（02 §4.2「这家关了自动切换」）', async (t) => {
+  const h = await autoPool(t, { keys: 2, current: 0, autoSwitch: false })
+  const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
+  assert.deepEqual(await h.auto.failBeforeOutput(binding.bindingId, QUOTA), { action: 'throw', code: 'QUOTA_EXCEEDED' })
+  assert.equal(h.current(), h.ids[0])
+  assert.deepEqual(h.switches(), [])
+  assert.deepEqual(h.reasons(), [[h.ids[0], 'QUOTA_EXCEEDED']])
+  assert.equal(h.selector.cooldowns()[0].untilMs, NOW + 30 * 60_000)
+  // 出内容后也一样：只记冷却。
+  const after = await h.auto.acquire({ model: 'kimi-for-coding' })
+  await h.auto.commit(after.bindingId)
+  await h.auto.failAfterOutput(after.bindingId, QUOTA)
+  assert.deepEqual([h.current(), h.switches()], [h.ids[0], []])
+  assert.deepEqual(h.switched, [])
+})
+
+test('全局切号：不是明确的额度用尽（限速、上游忙、服务端、断流、认不出的码）→ 当前 key 不动，这一次不换，也不冷却', async (t) => {
+  const h = await autoPool(t, { keys: 2, current: 0, autoSwitch: true })
+  for (const code of ['RATE_LIMIT', 'OVERLOADED', 'SERVER', 'TIMEOUT', 'TRANSPORT', 'EMPTY_RESPONSE', 'HTTP_429', 'HTTP_403']) {
+    const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
+    const decision = await h.auto.failBeforeOutput(binding.bindingId, { code, message: 'Kimi：' + code, retryAfterMs: 60_000 })
+    assert.equal(decision.action, 'throw', code)
+    await h.auto.release(binding.bindingId)
+    const after = await h.auto.acquire({ model: 'kimi-for-coding' })
+    await h.auto.commit(after.bindingId)
+    await h.auto.failAfterOutput(after.bindingId, { code, message: 'Kimi：' + code })
+    await h.auto.release(after.bindingId)
+  }
+  assert.deepEqual([h.current(), h.switches(), h.reasons(), h.switched], [h.ids[0], [], [], []])
+})
+
+test('全局切号：key 被拒（401）→ 当前 key 不动，这一次不换；照旧冷却一小时、标成要更换 key，之后的选号先绕开它', async (t) => {
+  const h = await autoPool(t, { keys: 2, current: 0, autoSwitch: true })
+  const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
+  assert.deepEqual(await h.auto.failBeforeOutput(binding.bindingId, { code: 'AUTH', message: 'Kimi：key 被拒（HTTP 401）' }), { action: 'throw', code: 'AUTH' })
+  await h.auto.reportAuthLost(h.ids[0], 'Kimi：key 被拒（HTTP 401）')
+  assert.deepEqual(h.authLost, [[h.ids[0], 'Kimi：key 被拒（HTTP 401）']])
+  assert.deepEqual([h.current(), h.switches()], [h.ids[0], []])
+  assert.deepEqual(h.reasons(), [[h.ids[0], 'AUTH']])
+  assert.equal(h.selector.cooldowns()[0].untilMs, NOW + 60 * 60_000)
+  await h.auto.release(binding.bindingId)
+  assert.equal((await h.auto.acquire({ model: 'kimi-for-coding' })).accountId, h.ids[1])
+  // 选中之后 key 才被删：取不到给 MISSING_CREDENTIAL，交回来也一样：冷却、照实失败，这一次不换（计划 4.6 原写「换下一把重发」，照主人 12-05 改）。
+  const h2 = await autoPool(t, { keys: 2, current: 0, autoSwitch: true })
+  const late = await h2.auto.acquire({ model: 'kimi-for-coding' })
+  await h2.setKey(late.accountId, null)
+  const missing = await h2.auto.resolveKey(late.accountId).then(() => null, (/** @type {any} */ error) => error)
+  assert.equal(missing?.code, 'MISSING_CREDENTIAL')
+  assert.deepEqual(await h2.auto.failBeforeOutput(late.bindingId, { code: missing.code, message: 'Kimi：取不到这把 key' }), { action: 'throw', code: 'MISSING_CREDENTIAL' })
+  assert.deepEqual([h2.current(), h2.switches(), h2.reasons()], [h2.ids[0], [], [[h2.ids[0], 'MISSING_CREDENTIAL']]])
+})
+
+test('全局切号：出内容后额度用尽 → 照样换当前 key（绕开出错的、冷却中的、停用的），但不给重发用的 key', async (t) => {
+  const h = await autoPool(t, { keys: 4, current: 0, autoSwitch: true, disabled: [3] })
+  // 第二把在冷却（key 被拒过）：换的时候绕开它。
+  h.selector.reportFailure({ provider: 'kimi', pool: 'key', accountId: h.ids[1], model: 'kimi-for-coding' }, { code: 'AUTH' })
+  const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
+  await h.auto.commit(binding.bindingId)
+  assert.equal(await h.auto.failAfterOutput(binding.bindingId, QUOTA), undefined)
+  assert.equal(h.current(), h.ids[2])
+  assert.deepEqual(h.switches(), [{ by: 'auto', provider: 'kimi', pool: 'key', from: h.ids[0], to: h.ids[2], reason: 'quota-exhausted' }])
+  assert.deepEqual(h.reasons(), [[h.ids[1], 'AUTH'], [h.ids[0], 'QUOTA_EXCEEDED']])
+  assert.deepEqual(h.switched, ['kimi'])
+})
+
+test('全局切号：没有可换的 key → 不动，原来的失败照交', async (t) => {
+  const one = await autoPool(t, { keys: 1, current: 0, autoSwitch: true })
+  const binding = await one.auto.acquire({ model: 'kimi-for-coding' })
+  assert.deepEqual(await one.auto.failBeforeOutput(binding.bindingId, QUOTA), { action: 'throw', code: 'QUOTA_EXCEEDED', earliestRecoveryMs: NOW + 30 * 60_000 })
+  assert.deepEqual([one.current(), one.switches()], [one.ids[0], []])
+  // 出内容后：另外几把都不能用（停用的、冷却中的）。
+  const h = await autoPool(t, { keys: 3, current: 0, autoSwitch: true, disabled: [1] })
+  h.selector.reportFailure({ provider: 'kimi', pool: 'key', accountId: h.ids[2], model: 'kimi-for-coding' }, { code: 'ACCOUNT_QUOTA', retryAfterMs: 60_000 })
+  const after = await h.auto.acquire({ model: 'kimi-for-coding' })
+  await h.auto.commit(after.bindingId)
+  await h.auto.failAfterOutput(after.bindingId, QUOTA)
+  assert.deepEqual([h.current(), h.switches(), h.switched], [h.ids[0], [], []])
+})
+
+test('全局切号：写盘失败不拦这一次请求（内存里已经换了），并报出来', async (t) => {
+  const h = await autoPool(t, { keys: 2, current: 0, autoSwitch: true }, { failWrites: true })
+  const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
+  assert.equal((await h.auto.failBeforeOutput(binding.bindingId, QUOTA)).action, 'switch')
+  assert.equal(h.current(), h.ids[1])
+  assert.equal(h.writeErrors.length, 1)
+  assert.deepEqual(h.switched, ['kimi'])
 })

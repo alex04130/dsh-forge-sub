@@ -16,7 +16,8 @@
 // 原生接入的模型路由要的东西（某家某个池的账号表、某个账号的 accessor、只在这些账号里选号、响应头里的额度）由 native 给出，
 // 只在进程内用：不进 ctx.forgeSubscription，也不进任何路由。
 // 给 leader 的切号接口只有三样：查一个池的当前账号、把一个账号设为它所在池的当前账号（记一条切号记录）、看哪个会话最近在哪个账号上。
-// 没有「额度用尽时自动换下一个」的方法，不换号的池在这里也就不存在自动轮换。
+// 没有「额度用尽时自动换下一个」的方法，不换号的池在这里也就不存在自动轮换。key 池（Kimi）的路由用的 KeyPool 由 keyPools 给出（只在进程内），
+// 只有它会在明确的额度用尽、这家开着自动切换时自己换池的当前 key（host/auto-switch.js）。
 import { PROVIDERS, accountIdFor, canonicalProviderId, keyPoolOf, loginKindOf, poolIdsOf, poolInfo, poolOf, poolRotation, providerInfo } from '../core/ids.js'
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
 import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS } from '../core/inventory.js'
@@ -28,6 +29,8 @@ import { groupAgyModels } from '../providers/runtime/agy-usage.js'
 import { DEFAULT_SLOT } from '../providers/runtime/index.js'
 import { pinAccount, pinOnFirstLogin, readingKey, upsertDiscovered } from '../store/state.js'
 import { createLoginManager } from './login.js'
+import { CredentialKeyPool } from './key-pool.js'
+import { AutoSwitch } from './auto-switch.js'
 import { randomBytes } from 'node:crypto'
 import { mkdir, rm } from 'node:fs/promises'
 import { basename, join, resolve, sep } from 'node:path'
@@ -1055,6 +1058,8 @@ export function createService(deps) {
           await dropAccount(provider, accountId)
           await discover()
         }
+        // key 池的成员变过（新 key 登记了又撤掉）：让 DSH 重新列这一家路由的模型。
+        if (pooled && existing === undefined) notifyAccounts(provider)
         throw new ServiceError(ERROR_CODES.QUOTA_AUTH_REQUIRED, String(error.message ?? error))
       }
     }
@@ -1063,6 +1068,8 @@ export function createService(deps) {
       if (fresh) await state.accounts.update((file) => pinOnFirstLogin(file, { provider, accountId }, now()))
       // 换了 key：这个号之前因为 key 被拒、取不到记下的冷却不再成立（额度的冷却照旧），不然换过的 key 也要等满一小时。
       if (existing !== undefined) selector.clearCooldown({ provider, accountId, reasons: [FAILURE.AUTH, FAILURE.INVALID_CREDENTIAL, FAILURE.MISSING_CREDENTIAL] })
+      // 填 key 是 key 进号池的主要路：让 DSH 重新列这一家路由的模型（第一把 key 进来之前，那条路由没有能用的 key）。
+      notifyAccounts(provider)
     }
     return { ok: true, accountId, inventory: snapshot() }
   }
@@ -1076,6 +1083,8 @@ export function createService(deps) {
     await credentials.unset(record.source.ref)
     await dropAccount(record.provider, record.accountId)
     await discover()
+    // key 池的成员少了一把（删了最后一把，这一家路由就没有能用的 key 了）：让 DSH 重新列模型。
+    if (keyPoolOf(record.provider) !== null) notifyAccounts(record.provider)
     return { ok: true, inventory: snapshot() }
   }
 
@@ -1371,6 +1380,42 @@ export function createService(deps) {
     stats: () => ({ ...selector.stats(), headerQuota: headerQuota.size }),
   })
 
+  /**
+   * key 池（core/ids 的 keyPoolOf，眼下只有 Kimi 的池 key）：每家一个 KeyPool，给这一家自己的 key 池路由用，只在进程内（不进 ctx.forgeSubscription，
+   * 不进任何路由）。CredentialKeyPool 选号、取 key、记失败，外面包一层 AutoSwitch 做全局切号（只在明确的额度用尽、这家开着自动切换时换当前 key）。
+   * @type {Readonly<Record<string, import('../types/state.js').KeyPool>>}
+   */
+  const keyPools = Object.freeze(Object.fromEntries(PROVIDERS.map((info) => info.id).filter((provider) => keyPoolOf(provider) !== null && keyProvider(provider) !== undefined).map((provider) => {
+    const pool = /** @type {string} */ (keyPoolOf(provider))
+    const allowlist = () => state.settings.get().allowlist
+    const inner = new CredentialKeyPool({
+      provider,
+      pool,
+      selector,
+      accounts: allAccounts,
+      candidates: () => candidatesFor(provider),
+      credentials: () => deps.credentials(),
+      allowlist,
+      limits: effectiveLimits,
+      isModelEnabled: (model) => isModelEnabled(provider, model),
+      reportAuthLost: (accountId, message) => reportAuthLost(provider, accountId, message),
+    })
+    return [provider, new AutoSwitch({
+      inner,
+      provider,
+      pool,
+      enabled: () => state.autoSwitch(provider),
+      accounts: state.accounts,
+      candidates: () => candidatesFor(provider),
+      cooldowns: () => selector.cooldowns(),
+      allowlist,
+      limits: effectiveLimits,
+      now,
+      onSwitched: notifyAccounts,
+      onWriteError: (error) => warn('forge-subscription: 自动切换当前 key 写盘失败', error),
+    })]
+  })))
+
   // ── leader 的切号接口 ──────────────────────────────────────────────────────
 
   /**
@@ -1400,7 +1445,8 @@ export function createService(deps) {
   /**
    * 把一个账号设为它所在池的当前账号：就是面板上的「设为当前」，另记一条切号记录（谁、何时、从哪个号到哪个号）。
    * 对整个池立即生效：在跑的会话下一步就用新号（自动换号的池里它只是排在最前）。账号必须在请求说的那个池里。
-   * 这里没有、插件里也没有「额度用尽时自动换下一个」：什么时候换由调用方决定。
+   * 这里没有「额度用尽时自动换下一个」的方法：什么时候换由调用方决定。插件里只有 key 池（Kimi）会自己换当前 key
+   * （明确的额度用尽、这家开着自动切换时，见 host/auto-switch.js），别的池都不会。
    * @param {{ provider?: unknown, pool?: unknown, accountId?: unknown, by?: unknown }} body by：'leader'（缺省）或 'panel'
    */
   async function setCurrent(body) {
@@ -1506,5 +1552,5 @@ export function createService(deps) {
     sessionsByAccount,
   })
 
-  return { api, native, close: () => { logins.close(); return state.flush() } }
+  return { api, native, keyPools, close: () => { logins.close(); return state.flush() } }
 }

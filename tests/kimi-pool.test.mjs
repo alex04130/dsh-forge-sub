@@ -183,3 +183,100 @@ test('换 key：这个号凭据类的冷却（key 被拒、取不到）清掉，
   await h.api.credentialsSet({ accountId: kimi, value: fakeKey('a3') })
   assert.deepEqual(reasons(), [['deepseek', 'AUTH'], ['kimi', 'QUOTA_EXCEEDED']])
 })
+
+// ── 服务里的 key 池：keyPools.kimi（CredentialKeyPool 外面包 AutoSwitch），只在进程内 ────────────────
+
+const QUOTA = { code: 'ACCOUNT_QUOTA', message: 'Kimi：额度用尽', retryAfterMs: 30 * MINUTE }
+const TWO_KEYS = { secrets: { KIMI_CODING_API_KEY: fakeKey('a'), KIMI_CODING_API_KEY_2: fakeKey('b') } }
+
+test('服务：只有 Kimi 有 key 池；它不进 ctx.forgeSubscription 的方法表；key 每次从凭据库现取，删了就取不到', async (t) => {
+  const h = await kimiService(t, TWO_KEYS)
+  assert.deepEqual(Object.keys(h.service.keyPools), ['kimi'])
+  assert.ok(!Object.keys(h.api).some((name) => name === 'keyPools' || name === 'resolveKey'))
+  await h.api.inventory()
+  const pool = h.service.keyPools.kimi
+  const [a, b] = [kimiId('KIMI_CODING_API_KEY'), kimiId('KIMI_CODING_API_KEY_2')]
+  assert.deepEqual((await pool.accounts()).map((entry) => [entry.accountId, entry.label, entry.enabled, entry.current]), [[a, 'KIMI_CODING_API_KEY', true, false], [b, 'KIMI_CODING_API_KEY_2', true, false]])
+  const binding = await pool.acquire({ model: 'kimi-for-coding' })
+  assert.equal(await pool.resolveKey(binding.accountId), fakeKey('a'))
+  h.secrets.KIMI_CODING_API_KEY = fakeKey('a2')
+  assert.equal(await pool.resolveKey(binding.accountId), fakeKey('a2'))
+  await h.api.credentialsUnset({ provider: 'kimi', accountId: a })
+  await assert.rejects(pool.resolveKey(a), { code: 'MISSING_CREDENTIAL' })
+  await pool.release(binding.bindingId)
+  assert.deepEqual(h.leaked, [])
+})
+
+test('服务：开着自动切换时，当前 key 出内容前额度用尽 → 当前 key 换到下一把、落盘、通知 DSH；面板的「当前」跟着换', async (t) => {
+  const h = await kimiService(t, TWO_KEYS)
+  await h.api.inventory()
+  const [a, b] = [kimiId('KIMI_CODING_API_KEY'), kimiId('KIMI_CODING_API_KEY_2')]
+  await h.api.setAutoSwitch({ provider: 'kimi', enabled: true })
+  await h.api.setCurrent({ provider: 'kimi', pool: 'key', accountId: a, by: 'panel' })
+  h.notified.length = 0
+  const pool = h.service.keyPools.kimi
+  const binding = await pool.acquire({ model: 'kimi-for-coding' })
+  assert.equal(binding.accountId, a)
+  assert.deepEqual(await pool.failBeforeOutput(binding.bindingId, QUOTA), { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: b })
+  await pool.commit(binding.bindingId)
+  await pool.release(binding.bindingId)
+  assert.deepEqual(h.notified, ['kimi'])
+  const kimi = kimiOf(await h.api.inventory())
+  assert.equal(kimi.pools[0].current, b)
+  assert.equal(kimi.accounts.find((/** @type {any} */ account) => account.accountId === a).cooldownUntil, new Date(START + 30 * MINUTE).toISOString())
+  await h.state.flush()
+  const file = JSON.parse(await readFile(join(h.dir, 'accounts.json'), 'utf8'))
+  assert.deepEqual(switchesOf(file).at(-1), { by: 'auto', provider: 'kimi', pool: 'key', from: a, to: b, reason: 'quota-exhausted' })
+  assert.equal((await h.api.currentAccount({ provider: 'kimi', pool: 'key' })).current?.accountId, b)
+})
+
+test('服务：关着自动切换时额度用尽照样记冷却，当前 key 不动、这一次不换；key 被拒（401）不换 key，照旧冷却并标成要更换 key', async (t) => {
+  const h = await kimiService(t, TWO_KEYS)
+  await h.api.inventory()
+  const [a, b] = [kimiId('KIMI_CODING_API_KEY'), kimiId('KIMI_CODING_API_KEY_2')]
+  await h.api.setAutoSwitch({ provider: 'kimi', enabled: false })
+  await h.api.setCurrent({ provider: 'kimi', pool: 'key', accountId: a })
+  const pool = h.service.keyPools.kimi
+  const quota = await pool.acquire({ model: 'kimi-for-coding' })
+  assert.deepEqual(await pool.failBeforeOutput(quota.bindingId, QUOTA), { action: 'throw', code: 'QUOTA_EXCEEDED' })
+  await pool.release(quota.bindingId)
+  assert.equal((await h.api.currentAccount({ provider: 'kimi', pool: 'key' })).current?.accountId, a)
+  assert.equal(switchesOf(h.state.accounts.get()).filter((/** @type {any} */ entry) => entry.by === 'auto').length, 0)
+  assert.deepEqual(h.api.cooldowns().map((/** @type {any} */ entry) => [entry.accountId, entry.reason]), [[a, 'QUOTA_EXCEEDED']])
+  // 开着也一样：401 不换当前 key，这一次也不换。
+  await h.api.setAutoSwitch({ provider: 'kimi', enabled: true })
+  h.api.clearCooldown({ provider: 'kimi', accountId: a })
+  // 过了一分钟（被拒晚于上一次读数，面板才把它当成「要更换 key」）。
+  h.clock.now += MINUTE
+  const rejected = await pool.acquire({ model: 'kimi-for-coding' })
+  assert.equal(rejected.accountId, a)
+  assert.deepEqual(await pool.failBeforeOutput(rejected.bindingId, { code: 'AUTH', message: 'Kimi：key 被拒（HTTP 401）' }), { action: 'throw', code: 'AUTH' })
+  await pool.reportAuthLost(a, 'Kimi：key 被拒（HTTP 401）')
+  await pool.release(rejected.bindingId)
+  const kimi = kimiOf(await h.api.inventory())
+  const account = kimi.accounts.find((/** @type {any} */ entry) => entry.accountId === a)
+  assert.deepEqual([account.needsLogin, account.quotaErrorCode, account.cooldownUntil], [true, 'QUOTA_AUTH_REQUIRED', new Date(START + 61 * MINUTE).toISOString()])
+  assert.ok(account.actions.includes('set-key'))
+  assert.equal(kimi.pools[0].current, a)
+  // 之后的选号先绕开被拒的那一把（当前 key 还是它）。
+  const next = await pool.acquire({ model: 'kimi-for-coding' })
+  assert.equal(next.accountId, b)
+  await pool.release(next.bindingId)
+})
+
+test('服务：填 key、删 key 之后告诉 DSH 模型变了（含新 key 被拒、撤回的那一支）；DeepSeek、OpenCode 照旧不通知', async (t) => {
+  const h = await kimiService(t)
+  await h.api.inventory()
+  const first = await h.api.credentialsSet({ provider: 'kimi', value: fakeKey('a') })
+  assert.deepEqual(h.notified, ['kimi'])
+  await assert.rejects(h.api.credentialsSet({ provider: 'kimi', value: fakeKey('BAD') }), { code: 'QUOTA_AUTH_REQUIRED' })
+  assert.deepEqual(h.notified, ['kimi', 'kimi'])
+  await h.api.credentialsSet({ accountId: first.accountId, value: fakeKey('a2') })
+  assert.deepEqual(h.notified, ['kimi', 'kimi', 'kimi'])
+  await h.api.credentialsUnset({ provider: 'kimi', accountId: first.accountId })
+  assert.deepEqual(h.notified, ['kimi', 'kimi', 'kimi', 'kimi'])
+  const deepseek = await h.api.credentialsSet({ provider: 'deepseek', value: 'sk-deepseek-FAKE-0000' })
+  await h.api.credentialsSet({ provider: 'opencode', value: 'sk-opencode-FAKE-0000' })
+  await h.api.credentialsUnset({ provider: 'deepseek', accountId: deepseek.accountId })
+  assert.deepEqual(h.notified, ['kimi', 'kimi', 'kimi', 'kimi'])
+})
