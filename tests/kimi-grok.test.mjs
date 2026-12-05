@@ -80,8 +80,8 @@ test('一家两种账号：grok 先给登录、再给 API key；kimi 只有 API 
   // 每种方式带上种类（面板按它写按钮名）。grok 的条目没写种类，按 id 认。
   assert.deepEqual(byId(first, 'kimi').login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }])
   assert.deepEqual(byId(first, 'grok').login.methods, [{ id: 'device', label: '登录', kind: 'device' }, { id: 'api-key', label: 'API key', kind: 'api-key' }])
-  // kimi 只有一个 key 位置，已经占了：只能换 key，不能再加账号，也没有登录流程可走。
-  assert.equal(byId(first, 'kimi').login.canAdd, false)
+  // kimi 的 key 号池有六个位置，只占了一个：还能再加 key；没有登录流程可走。
+  assert.equal(byId(first, 'kimi').login.canAdd, true)
   assert.deepEqual(byId(first, 'kimi').accounts.map((account) => [account.origin, account.auth]), [['credential', 'api-key']])
   await assert.rejects(h.api.loginStart({ provider: 'kimi' }), { code: 'ACTION_UNSUPPORTED' })
   // xAI 的 key 没有可查额度的官方接口：这个账号没有「刷新」，原因如实给出；它不妨碍这家别的账号去读。
@@ -209,7 +209,10 @@ test('插件入口：加载时拿掉以前经官方 Kimi Code CLI 登录的 Kimi
   assert.deepEqual(await readdir(join(dir, 'accounts', 'kimi')), [])
   assert.deepEqual(plugin.logged(), [['info', 'forge-subscription: Kimi 只用 API key，清理以前经官方 Kimi Code CLI 登录留下的账号与目录：拿掉 1 个账号及其读数、冷却与会话游标，删掉 accounts/kimi/ 下的目录 1 个']])
   await plugin.unload()
-  assert.deepEqual(JSON.parse(await readFile(join(dir, 'accounts.json'), 'utf8')).accounts, [key])
+  // key 记录只多了一样：它是 Kimi key 池里唯一的一把 key，加载时被置顶为当前（kimi-pool.test.mjs 测这一步本身）。
+  const written = JSON.parse(await readFile(join(dir, 'accounts.json'), 'utf8'))
+  assert.deepEqual(written.accounts, [{ ...key, pinned: true }])
+  assert.deepEqual(written.switches.map(({ at: _at, ...entry }) => entry), [{ by: 'auto', provider: 'kimi', pool: 'key', from: null, to: key.accountId, reason: 'only-key' }])
   assert.deepEqual(attempted, [])
 })
 
@@ -232,8 +235,11 @@ test('插件入口：accounts/kimi/ 下的目录删不掉时记一条告警（�
   assert.deepEqual(first.logged(), [['warn', 'forge-subscription: Kimi 只用 API key，清理以前经官方 Kimi Code CLI 登录留下的账号与目录：有 1 个没删掉（下次加载再删）：' + home + '：EACCES']])
   await first.unload()
   assert.deepEqual(await readdir(parent), ['abcd1234'])
-  // 没有要拿掉的记录：账号登记一字不动。
-  assert.equal(await readFile(join(dir, 'accounts.json'), 'utf8'), accountsText)
+  // 没有要拿掉的记录：清理这一步不碰账号登记。登记里只多了加载时给 Kimi 唯一的一把 key 的置顶与它那条切号记录（kimi-pool.test.mjs）。
+  const pinnedText = await readFile(join(dir, 'accounts.json'), 'utf8')
+  const pinned = JSON.parse(pinnedText)
+  assert.deepEqual(pinned.accounts, JSON.parse(accountsText).accounts.map((account) => ({ ...account, pinned: true })))
+  assert.deepEqual(pinned.switches.map(({ at: _at, ...entry }) => entry), [{ by: 'auto', provider: 'kimi', pool: 'key', from: null, to: KIMI_KEY_RECORD.accountId, reason: 'only-key' }])
   await chmod(parent, 0o755)
   const second = await loadPlugin(dir)
   assert.deepEqual(second.logged(), [['info', 'forge-subscription: Kimi 只用 API key，清理以前经官方 Kimi Code CLI 登录留下的账号与目录：删掉 accounts/kimi/ 下的目录 1 个']])
@@ -242,5 +248,7 @@ test('插件入口：accounts/kimi/ 下的目录删不掉时记一条告警（�
   const third = await loadPlugin(dir)
   assert.deepEqual(third.logged(), [])
   await third.unload()
+  // 之后的加载不再写账号登记。
+  assert.equal(await readFile(join(dir, 'accounts.json'), 'utf8'), pinnedText)
   assert.deepEqual(attempted, [])
 })

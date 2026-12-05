@@ -384,9 +384,8 @@ test('API key：面板里填的 key 进 DSH 凭据库并读一次确认；被拒
   assert.ok(account.actions.includes('set-key'))
   // 返回里没有 key。
   assert.ok(!JSON.stringify(added).includes('sk-kimi-new-key'))
-  // kimi 只有一个位置：放满了。
-  assert.equal(byId(added.inventory, 'kimi').login.canAdd, false)
-  await assert.rejects(h.api.credentialsSet({ provider: 'kimi', value: 'sk-kimi-another' }), { code: 'BAD_REQUEST' })
+  // kimi 的 key 号池有六个位置：放了一把还能再放（放满之后如实拒绝，见 kimi-pool.test.mjs）。
+  assert.equal(byId(added.inventory, 'kimi').login.canAdd, true)
   await assert.rejects(h.api.credentialsSet({ provider: 'kimi', value: 'has space' }), { code: 'BAD_REQUEST' })
   await assert.rejects(h.api.credentialsSet({ provider: 'claude', value: 'sk-whatever-1' }), { code: 'ACTION_UNSUPPORTED' })
 

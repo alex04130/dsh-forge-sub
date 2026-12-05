@@ -44,6 +44,8 @@ const LEGACY_PROVIDER_IDS = Object.freeze({
   // 本插件原生接入的 ChatGPT 在 DSH 里的路由名：每个账号池一条（见 POOLS）。
   'forge-chatgpt-codex': 'chatgpt',
   'forge-chatgpt-siwc': 'chatgpt',
+  // 本插件自己的 Kimi key 池路由（见 POOLS.kimi）。
+  'forge-kimi': 'kimi',
   'deepseek-account': 'deepseek',
   'deepseek-api': 'deepseek',
   'deepseek-official': 'deepseek',
@@ -66,23 +68,29 @@ export function providerInfo(id) {
 }
 
 /**
- * @typedef {{ id: string, name: string, route: string, rotation: 'auto' | 'none', experimental?: boolean }} PoolInfo
+ * @typedef {{ id: string, name: string, route: string, rotation: 'auto' | 'none', experimental?: boolean, keys?: boolean }} PoolInfo
  */
 
 /**
  * 一家之内的账号池：登录方式不同、请求走不同 DSH 路由的几组账号。每个池一条路由、一个适配器实例，
  * 所以一个池的请求在构造上就落不到别的池的账号上。没列在这里的供应商没有池，它的账号不属于任何池（和以前一样）。
+ *   name      这个池在面板与盘点里的名字（不是 DSH 模型选择器里的路由显示名：那个见 routeDisplayName）。
  *   route     这个池在 DSH 里的路由名（canonicalProviderId 认得它，归到这一家）。
  *   rotation  auto：照这家的自动切换开关换号，和没有池的供应商一样；
  *             none：只用这个池「设为当前」的那一个号，从不自动换号（额度用完、登录失效都只是失败，等人来换）。
+ *   keys      这个池收这一家的 API key 账号（凭据引用 credential-ref）：key 账号属于哪个池由家推出，记录里不另写池。
  * chatgpt：codex 是本插件自己的常规登录（Codex 客户端的 OAuth，直连订阅后端）；siwc 是 OpenAI 的 Sign in with ChatGPT（实验性）。
  * chatgpt 的每个账号都在某个池里（不在任何池里的旧记录加载时就拿掉，见 store/state.js 的 retireCodexHomeAccounts）。
+ * kimi：key 是 Kimi 的 API key 号池（几把 key、一条路由、全局的当前 key）；Kimi 只用 API key，它的每个账号都在这个池里。
  * @type {Readonly<Record<string, Readonly<Record<string, Readonly<PoolInfo>>>>>}
  */
 export const POOLS = Object.freeze({
   chatgpt: Object.freeze({
     codex: Object.freeze({ id: 'codex', name: 'ChatGPT（常规登录）', route: 'forge-chatgpt-codex', rotation: /** @type {const} */ ('auto') }),
     siwc: Object.freeze({ id: 'siwc', name: 'ChatGPT（SIWC）', route: 'forge-chatgpt-siwc', rotation: /** @type {const} */ ('none'), experimental: true }),
+  }),
+  kimi: Object.freeze({
+    key: Object.freeze({ id: 'key', name: 'Kimi（key 池）', route: 'forge-kimi', rotation: /** @type {const} */ ('auto'), keys: true }),
   }),
 })
 
@@ -118,14 +126,27 @@ export function poolRotation(provider, pool) {
 }
 
 /**
- * 一个账号属于哪个池：账号记录 source.pool 里写的、这一家确实有的那个池。
- * 没写、写了不认识的、API key 账号，都是 null，即不属于任何池、不进任何池的选号。没有池的供应商的账号都是 null。
+ * 这一家收 API key 账号的那个池（声明了 keys 的）；没有就是 null。
+ * @param {unknown} provider
+ * @returns {string | null}
+ */
+export function keyPoolOf(provider) {
+  if (typeof provider !== 'string' || !Object.prototype.hasOwnProperty.call(POOLS, provider)) return null
+  return Object.values(POOLS[provider]).find((info) => info.keys === true)?.id ?? null
+}
+
+/**
+ * 一个账号属于哪个池。登录的账号（runtime-slot）：记录 source.pool 里写的、这一家确实有的那个池；没写、写了不认识的是 null。
+ * API key 账号（credential-ref）：这一家声明了收 key 的池（keyPoolOf）就是那个池，记录里不另写；没有就是 null（Grok 的 key 照旧不进任何池）。
+ * null 即不属于任何池、不进任何池的选号。没有池的供应商的账号都是 null。
  * @param {{ provider?: unknown, source?: { kind?: unknown, pool?: unknown } | null } | null | undefined} record
  * @returns {string | null}
  */
 export function poolOf(record) {
   const source = record?.source
-  if (source === null || source === undefined || source.kind !== 'runtime-slot' || typeof source.pool !== 'string') return null
+  if (source === null || source === undefined) return null
+  if (source.kind === 'credential-ref') return keyPoolOf(record?.provider)
+  if (source.kind !== 'runtime-slot' || typeof source.pool !== 'string') return null
   return poolInfo(record?.provider, source.pool) === null ? null : source.pool
 }
 

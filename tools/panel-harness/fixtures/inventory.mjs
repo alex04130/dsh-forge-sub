@@ -101,26 +101,36 @@ const MASCOTS = { claude: 'xiaoke', chatgpt: 'gpt', agy: 'gemini', opencode: nul
 /**
  * 各家的登录方式：契约 §1 的 { id, label, kind, pool?, experimental? }（照 host/service.js 与 providers/runtime/index.js 现在交出的样子）。
  * chatgpt 是插件原生的常规登录两种，都进 codex 池（经官方 codex 的登录与它的账号 2026-11-27 退役）。
- * kimi、deepseek 各只有一个凭据引用名（KIMI_CODING_API_KEY、DEEPSEEK_API_KEY），也没有登录流程：夹具里它们都有 key，位置占了，
- * 宿主给的 canAdd 是 false（工具条上没有加账号的按钮，卡上是「更换 key」）。没有账号时另给 canAdd: true（见 edge() 的 kimi）。
+ * deepseek 只有一个凭据引用名（DEEPSEEK_API_KEY），也没有登录流程：夹具里它有 key，位置占了，宿主给的 canAdd 是 false
+ * （工具条上没有加账号的按钮，卡上是「更换 key」）。kimi 的 key 号池有六个引用名（KIMI_CODING_API_KEY … _6）：夹具里最多三把，
+ * 位置没满，canAdd 是 true（工具条上有「添加 API key」，卡上是「更换 key」）。
  */
 export const LOGIN = {
   claude: { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }, { id: 'token', label: '长期 token', kind: 'token' }], canAdd: true },
   chatgpt: { methods: [{ id: 'codex-browser', label: 'OAuth 登录', kind: 'oauth', pool: 'codex' }, { id: 'codex-device', label: '设备码登录', kind: 'device', pool: 'codex' }], canAdd: true },
   agy: { methods: [{ id: 'oauth', label: '登录', kind: 'oauth' }], canAdd: true },
   opencode: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
-  kimi: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: false },
+  kimi: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
   grok: { methods: [{ id: 'device', label: '登录', kind: 'device' }, { id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: true },
   deepseek: { methods: [{ id: 'api-key', label: 'API key', kind: 'api-key' }], canAdd: false },
 }
 
-/** 账号池（照 core/ids.js 的 POOLS）：一家之内走不同 DSH 模型路由的几组账号。目前只有 chatgpt 有。 */
+/**
+ * 账号池（照 core/ids.js 的 POOLS）：一家之内走不同 DSH 模型路由的几组账号。chatgpt 有两个；kimi 有一个收 API key 的 key 池
+ * （keys 只在夹具里用来认「这家的 key 进哪个池」，宿主的契约里不带它，poolsFor 也不带出去）。
+ */
 export const POOL_INFO = {
   chatgpt: {
     codex: { id: 'codex', name: 'ChatGPT（常规登录）', route: 'forge-chatgpt-codex', rotation: 'auto' },
     siwc: { id: 'siwc', name: 'ChatGPT（SIWC）', route: 'forge-chatgpt-siwc', rotation: 'none', experimental: true },
   },
+  kimi: {
+    key: { id: 'key', name: 'Kimi（key 池）', route: 'forge-kimi', rotation: 'auto', keys: true },
+  },
 }
+
+/** 这一家收 API key 的池（照 core/ids.js 的 keyPoolOf）；没有是 null。 */
+export const keyPoolOf = (id) => Object.values(POOL_INFO[id] ?? {}).find((pool) => pool.keys === true)?.id ?? null
 
 /**
  * 宿主的 poolsOf（host/service.js）在夹具里的一份照抄：只列有登录方式进它、或已经有账号在里面的池，按 POOL_INFO 的先后；
@@ -133,7 +143,8 @@ export function poolsFor(id, accounts, login) {
     .filter((pool) => declared.has(pool.id) || accounts.some((entry) => entry.pool === pool.id))
     .map((pool) => {
       const pinned = accounts.filter((entry) => entry.pool === pool.id && entry.pinned === true && entry.enabled !== false)
-      return { ...pool, current: pinned.length === 1 ? pinned[0].accountId : null }
+      const { keys: _keys, ...shown } = pool
+      return { ...shown, current: pinned.length === 1 ? pinned[0].accountId : null }
     })
 }
 
@@ -224,7 +235,7 @@ export function full() {
       account('oc-studio', 'Studio', { origin: 'credential', auth: 'api-key', windows: [win('5h', 70), win('weekly', 20), win('monthly', 50)], actions: KEY_ACTIONS }),
     ]),
     provider('kimi', [
-      account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', windows: [win('5h', 84), win('weekly', 61)], actions: KEY_ACTIONS }),
+      account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', pool: 'key', windows: [win('5h', 84), win('weekly', 61)], actions: KEY_ACTIONS }),
     ]),
     provider('grok', [
       account('grok-login', 'Grok', { email: 'personal@example.com', auth: 'device', windows: [win('weekly', 75)] }),
@@ -283,7 +294,7 @@ export function states() {
     ]),
     provider('kimi', [
       account('kimi-key-rejected', 'Kimi', {
-        origin: 'credential', auth: 'api-key', needsLogin: true, quotaSource: 'stale', ageMs: 26 * HOUR,
+        origin: 'credential', auth: 'api-key', pool: 'key', needsLogin: true, quotaSource: 'stale', ageMs: 26 * HOUR,
         quotaError: STATE_REASONS.kimiKey, quotaErrorCode: 'QUOTA_AUTH_REQUIRED',
         windows: [win('5h', 70), win('weekly', 72)], actions: KEY_ACTIONS,
       }),
@@ -427,8 +438,38 @@ export function deepseekKey(variant) {
  */
 export function kimiNewPlan() {
   const base = full()
-  const key = account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', windows: [win('5h', 84), win('monthly', 70), win('monthly', 90, undefined, 'code')], actions: KEY_ACTIONS })
+  const key = account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', pool: 'key', windows: [win('5h', 84), win('monthly', 70), win('monthly', 90, undefined, 'code')], actions: KEY_ACTIONS })
   return inventory(base.providers.map((entry) => (entry.id !== 'kimi' ? entry : provider('kimi', [key]))))
+}
+
+/** kimiPool() 里那把被拒的 key：宿主的原话（读 /usages 回 401）。 */
+export const KIMI_POOL_REJECTED = 'Kimi：密钥无效或没有权限（HTTP 401）'
+
+/**
+ * kimiPool() —— full() 的盘点，Kimi 一栏换成 key 号池里的三把 key（都在池 key 里，契约 §1 Pool）：
+ *   kimi-a  当前的一把（池的 current）；名字是以前发现时起的引用名（宿主照账号的 label 原样给，02:155 允许）
+ *   kimi-b  额度用尽（5 小时窗口剩 0%）、在冷却中：多出「清除冷却」
+ *   kimi-c  key 被拒（要更换 key），旧读数还在
+ * 只有一个池、它会自动换号：详情页不分组，没有池的小标题。还能再加 key（canAdd: true）。
+ */
+export function kimiPool() {
+  const base = full()
+  const keys = [
+    account('kimi-a', 'KIMI_CODING_API_KEY', {
+      origin: 'credential', auth: 'api-key', pool: 'key', pinned: true, windows: [win('5h', 60), win('weekly', 70)],
+      actions: ['refresh', 'unpin', 'disable', 'rename', 'set-key', 'remove'],
+    }),
+    account('kimi-b', 'Kimi 2', {
+      origin: 'credential', auth: 'api-key', pool: 'key', state: 'blocked', cooldownUntil: iso(BASE + 90 * MINUTE),
+      windows: [win('5h', 0), win('weekly', 40)],
+      actions: ['refresh', 'pin', 'disable', 'rename', 'set-key', 'clear-cooldown', 'remove'],
+    }),
+    account('kimi-c', 'Kimi 3', {
+      origin: 'credential', auth: 'api-key', pool: 'key', state: 'unknown', needsLogin: true, quotaSource: 'stale', ageMs: 3 * HOUR,
+      quotaError: KIMI_POOL_REJECTED, quotaErrorCode: 'QUOTA_AUTH_REQUIRED', windows: [win('5h', 90), win('weekly', 80)], actions: KEY_ACTIONS,
+    }),
+  ]
+  return inventory(base.providers.map((entry) => (entry.id !== 'kimi' ? entry : provider('kimi', keys))))
 }
 
 /**

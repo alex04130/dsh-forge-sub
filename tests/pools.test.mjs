@@ -588,7 +588,7 @@ test('退役那一步删目录很小心：只删本插件 accounts/chatgpt/ 之�
   }
 })
 
-test('没有旧账号的旧状态文件原样读入：没有池字段的 Grok、Kimi 账号不属于任何池；不触发任何写盘', async () => {
+test('没有旧账号的旧状态文件原样读入：没有池字段的 Grok 账号不属于任何池，Kimi 的 key 账号由家推出属于 key 池；不触发任何写盘', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'forge-pools-'))
   try {
     const accounts = {
@@ -611,7 +611,7 @@ test('没有旧账号的旧状态文件原样读入：没有池字段的 Grok、
     const state = await openState({ stateDir: dir, now: () => T0 })
     assert.deepEqual(state.warnings(), [])
     assert.deepEqual(state.accounts.get(), accounts)
-    assert.deepEqual(state.accounts.get().accounts.map(poolOf), [null, null])
+    assert.deepEqual(state.accounts.get().accounts.map(poolOf), [null, 'key'])
     assert.equal(state.autoSwitch('chatgpt'), false)
     assert.equal(currentOfPool(state.accounts.get().accounts, 'grok', null), null)
     // 发现逻辑给出的来源和旧记录一样：同一个引用，不写盘。

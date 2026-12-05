@@ -1,6 +1,9 @@
 {
   // 只查新代码（14 §3.1 的检查，订阅模块暂不重构）：checkJs 为 false，开头写了 // @ts-check 的文件才查；
   // include 只列 types/ 的声明与 Kimi 号池这一轮新写的文件。它们 import 的旧文件跟着进程序、照 JSDoc 给类型，本身不查。
+  // 进程序的文件不能 import host/service.js 或 plugin.js：它们经 providers/runtime/claude-sdk.js 的 import('@anthropic-ai/claude-agent-sdk')
+  // 把可选依赖的声明拉进来（这台机器上从上层目录的 node_modules 解析到），其中 @modelcontextprotocol/sdk 要 DOM 的 HeadersInit，
+  // 在 lib 不含 dom 时报 TS2304。所以起整个服务的测试（tests/kimi-pool.test.mjs）不在 include 里，和旧测试一样不查类型。
   "compilerOptions": {
     "allowJs": true,
     "checkJs": false,
@@ -22,7 +25,6 @@
     "tests/fakes/**/*.js",
     "tests/contracts/**/*.js",
     "tests/key-pool.test.mjs",
-    "tests/kimi-pool.test.mjs",
     "tests/kimi-route.test.mjs"
   ]
 }

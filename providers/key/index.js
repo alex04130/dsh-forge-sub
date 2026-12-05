@@ -204,7 +204,8 @@ export const KEY_PROVIDERS = Object.freeze({
     id: 'kimi',
     kind: 'key',
     capabilities: { quota: 'live' },
-    credentialRefs: ['KIMI_CODING_API_KEY'],
+    // Kimi 的 key 号池（core/ids 的 POOLS.kimi）：一把 key 一个账号，最多六把。第一个引用名不变，已有账号的 id 不变。
+    credentialRefs: ['KIMI_CODING_API_KEY', 'KIMI_CODING_API_KEY_2', 'KIMI_CODING_API_KEY_3', 'KIMI_CODING_API_KEY_4', 'KIMI_CODING_API_KEY_5', 'KIMI_CODING_API_KEY_6'],
     quota: async (input) => parseKimiUsage(await getJson({ name: 'Kimi', url: KIMI_USAGE_URL, ...input })),
   },
   opencode: {

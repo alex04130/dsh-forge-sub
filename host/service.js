@@ -17,12 +17,12 @@
 // 只在进程内用：不进 ctx.forgeSubscription，也不进任何路由。
 // 给 leader 的切号接口只有三样：查一个池的当前账号、把一个账号设为它所在池的当前账号（记一条切号记录）、看哪个会话最近在哪个账号上。
 // 没有「额度用尽时自动换下一个」的方法，不换号的池在这里也就不存在自动轮换。
-import { PROVIDERS, accountIdFor, canonicalProviderId, loginKindOf, poolIdsOf, poolInfo, poolOf, poolRotation, providerInfo } from '../core/ids.js'
+import { PROVIDERS, accountIdFor, canonicalProviderId, keyPoolOf, loginKindOf, poolIdsOf, poolInfo, poolOf, poolRotation, providerInfo } from '../core/ids.js'
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
 import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS } from '../core/inventory.js'
 import { buildModels, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
 import { createQuotaFreshness, ageOf } from '../core/freshness.js'
-import { EXCLUSION, FAILURE, ROTATION, createSelector, currentOfPool, routeAccounts, windowKey } from '../core/selection.js'
+import { EXCLUSION, FAILURE, ROTATION, accountsOfPool, createSelector, currentOfPool, routeAccounts, windowKey } from '../core/selection.js'
 import { quotaChanged } from '../providers/chatgpt/quota.js'
 import { groupAgyModels } from '../providers/runtime/agy-usage.js'
 import { DEFAULT_SLOT } from '../providers/runtime/index.js'
@@ -97,6 +97,29 @@ export function createService(deps) {
       state.selection.update(() => ({ version: 1, cooldowns: next.cooldowns, cursors: next.cursors })).catch((error) => warn('forge-subscription: 写冷却表失败', error))
     },
   })
+
+  /**
+   * key 池（core/ids 的 keyPoolOf，眼下只有 Kimi 的）加载时做一步：池里没有当前 key、只有一把启用的 key、这个池又从没有过切号记录，
+   * 就给它置顶，记一条 { by: 'auto', reason: 'only-key' }。只限「从没有过切号记录」：取消置顶不记切号记录，这一步自己留下记录之后
+   * 就不会再做，人有意取消置顶，下次加载不会被置顶回去。这一家在有池之前记下的切号记录（pool 为 null）也算：那时整家一组，说的是同一批账号。
+   * 没事可做时什么也不写。
+   */
+  function pinOnlyKeys() {
+    const at = now()
+    return state.accounts.update((file) => {
+      let next = file
+      for (const info of PROVIDERS) {
+        const pool = keyPoolOf(info.id)
+        if (pool === null || currentOfPool(next.accounts, info.id, pool) !== null) continue
+        const enabled = accountsOfPool(next.accounts, info.id, pool).filter((account) => account.enabled !== false)
+        if (enabled.length !== 1) continue
+        if ((Array.isArray(next.switches) ? next.switches : []).some((entry) => entry?.provider === info.id && (entry?.pool === pool || entry?.pool === null))) continue
+        next = pinAccount(next, { provider: info.id, accountId: enabled[0].accountId }, { by: 'auto', at, reason: 'only-key' })
+      }
+      return next
+    })
+  }
+  pinOnlyKeys().catch((error) => warn('forge-subscription: 加载时给唯一的一把 key 置顶，写盘失败', error))
 
   const logins = createLoginManager({ now, logger: deps.logger })
   const accountsDir = resolve(deps.accountsDir)
@@ -1008,11 +1031,20 @@ export function createService(deps) {
     if (!API_KEY_VALUE.test(value)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'key 不能为空，也不能带空白')
     const ref = existing !== undefined && existing.source.kind === 'credential-ref' ? existing.source.ref : freeRefs.get(provider)
     if (typeof ref !== 'string' || !CREDENTIAL_REF.test(ref)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这家能放的 key 已经放满了')
-    await credentials.set(ref, value)
     const accountId = accountIdFor(provider, 'ref:' + ref)
+    // 有 key 池的一家（Kimi）：新加的 key 不拿引用名当名字，起「Kimi 2」这样的名字（在新记录出现之前算，不把它自己算进去）。
+    const pooled = keyPoolOf(provider) !== null
+    const fresh = existing === undefined && findRecord(provider, accountId) === undefined
+    const label = pooled && fresh ? nextLabel(provider) : null
+    await credentials.set(ref, value)
     const key = readingKey(provider, accountId)
     await state.accounts.update((file) => (file.removed.includes(key) ? { ...file, removed: file.removed.filter((entry) => entry !== key) } : file))
     await discover()
+    if (label !== null) {
+      await state.accounts.update((file) => (file.accounts.some((account) => account.provider === provider && account.accountId === accountId && account.label === ref)
+        ? { ...file, accounts: file.accounts.map((account) => (account.provider === provider && account.accountId === accountId ? { ...account, label } : account)) }
+        : file))
+    }
     try {
       if (canFetch(provider, accountId)) await fetchOne({ provider, accountId })
     } catch (/** @type {any} */ error) {
@@ -1025,6 +1057,12 @@ export function createService(deps) {
         }
         throw new ServiceError(ERROR_CODES.QUOTA_AUTH_REQUIRED, String(error.message ?? error))
       }
+    }
+    if (pooled) {
+      // 新 key 进了一个没有别的启用账号的池：它就是这个池的当前 key（记 by 'login'）；池里还有别的就不动置顶。
+      if (fresh) await state.accounts.update((file) => pinOnFirstLogin(file, { provider, accountId }, now()))
+      // 换了 key：这个号之前因为 key 被拒、取不到记下的冷却不再成立（额度的冷却照旧），不然换过的 key 也要等满一小时。
+      if (existing !== undefined) selector.clearCooldown({ provider, accountId, reasons: [FAILURE.AUTH, FAILURE.INVALID_CREDENTIAL, FAILURE.MISSING_CREDENTIAL] })
     }
     return { ok: true, accountId, inventory: snapshot() }
   }

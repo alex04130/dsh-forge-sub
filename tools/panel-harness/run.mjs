@@ -366,9 +366,9 @@ await scenario('02-full', { inventory: fixtures.full() }, async (s) => {
   s.equal([...app.need('.p-total-section').querySelectorAll('.p-money > div')].map((entry) => entry.textContent), ['USD24.80', 'CNY8.50'], 'DeepSeek 的总余额')
   await app.press('Escape')
   await s.openDetail('kimi')
-  // Kimi 只用 API key、只有一个 key 位置，已经占了（宿主给 canAdd: false）：工具条上没有加账号的按钮，换 key 在卡上。
-  s.equal(s.toolbar('kimi'), [], 'Kimi 的 key 位置占了：工具条上没有「添加 API key」，也没有登录按钮')
-  s.equal(app.$$('.p-quota-actions button').length, 0, 'Kimi 的工具条上一个按钮也没有')
+  // Kimi 只用 API key；key 号池有六个位置，只占了一个（宿主给 canAdd: true）：工具条上是「添加 API key」，没有登录按钮；换 key 在卡上。
+  s.equal(s.toolbar('kimi'), [['api-key', '添加 API key', true]], 'Kimi 的 key 号池没放满：工具条上只有「添加 API key」，没有登录按钮')
+  s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['添加 API key'], 'Kimi 的工具条上只有这一个按钮')
   app.events.length = 0
   s.calls()
   await app.click(s.action('kimi-key', 'set-key'))
@@ -1129,7 +1129,8 @@ await scenario('09-key-成功', { inventory: fixtures.live() }, async (s) => {
   s.expect(s.dialog() === null, '保存成功：弹窗关掉')
   s.equal(app.need('.sbh-login-notice').textContent, '已保存', '保存成功的提示')
   s.equal(app.$$('[data-account]').length, 1, '新账号出现')
-  s.equal([...app.need('[data-account]').querySelectorAll('[data-action]')].map((button) => button.textContent), ['刷新', '停用', '设为当前', '重命名', '更换 key', '移除'], 'key 账号的动作')
+  // 第一把 key 进了空的 key 池：宿主把它设为当前（记 by login），卡上是「取消当前」。
+  s.equal([...app.need('[data-account]').querySelectorAll('[data-action]')].map((button) => button.textContent), ['刷新', '停用', '取消当前', '重命名', '更换 key', '移除'], 'key 账号的动作')
   noTrace(s, KEY, '保存之后')
   await s.dump('保存成功')
 })
@@ -1231,7 +1232,7 @@ await scenario('10-english', { inventory: fixtures.full(), locale: 'en' }, async
   await s.exit()
   await app.press('Escape')
   await s.openDetail('kimi')
-  s.equal(s.toolbar('kimi'), [], '英文：Kimi 的 key 位置占了，没有加账号的按钮')
+  s.equal(s.toolbar('kimi'), [['api-key', 'Add API key', true]], '英文：Kimi 的 key 号池没放满，工具条上是「Add API key」')
   s.equal(s.action('kimi-key', 'set-key').textContent, 'Replace key', '英文：Kimi 卡上是「Replace key」')
   await app.press('Escape')
   await s.openDetail('xiaoke')
@@ -2813,7 +2814,7 @@ await scenario('25-kimi-new-plan', { inventory: fixtures.kimiNewPlan(), storage:
   await s.dump('主页')
   await s.openDetail('kimi')
   s.equal([...s.card('kimi-key').querySelectorAll('.label')].map((label) => label.textContent), ['5h 窗口', '月窗口', 'code · 月窗口'], 'Kimi 账号卡的窗口名')
-  s.equal([s.toolbar('kimi'), s.action('kimi-key', 'set-key').textContent], [[], '更换 key'], 'Kimi 有 key 时：没有加账号的按钮，卡上是「更换 key」')
+  s.equal([s.toolbar('kimi'), s.action('kimi-key', 'set-key').textContent], [[['api-key', '添加 API key', true]], '更换 key'], 'Kimi 有 key 时：工具条上还能「添加 API key」，卡上是「更换 key」')
   s.hides('周窗口', '详情页没有周窗口')
   await s.dump('详情')
   await app.press('Escape')
@@ -3043,6 +3044,58 @@ await scenario('28-chatgpt-stale-pin', { inventory: fixtures.chatgptPools('stale
   await tapPet(app, 'gpt')
   s.equal(bubbleOf(app, 'gpt').rows.filter((row) => row.includes('当前')).length, 0, '气泡里也不带「当前」')
   await s.dump('气泡')
+})
+
+// ── 29 Kimi 的 key 号池（契约 §1 Pool、§2「设为当前」）：几把 key、一个池、一个当前 ────────────────
+
+const kimiCards = (app) => app.$$('[data-account]').map((card) => [card.getAttribute('data-account'), card.querySelector('.sbh-name').textContent])
+
+await scenario('29-kimi-pool', { inventory: fixtures.kimiPool(), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(kimiCards(app), [['kimi-a', 'KIMI_CODING_API_KEY'], ['kimi-b', 'Kimi 2'], ['kimi-c', 'Kimi 3']], '三把 key 各一张卡，名字照账号的 label')
+  s.equal(app.$$('.fsub-pool-head').length, 0, '只有一个池、它会自动换号：不分组，没有池的小标题')
+  s.equal(currents(app), ['kimi-a'], '「当前」只在池的 current 那一张上')
+  s.shows(fixtures.KIMI_POOL_REJECTED, '被拒的 key：宿主的原话')
+  s.equal(s.action('kimi-c', 'set-key').textContent, '更换 key', '被拒的 key：卡上是「更换 key」')
+  s.expect(app.$('[data-account="kimi-b"] [data-action="clear-cooldown"]') !== null, '冷却中的那一把：有「清除冷却」')
+  s.equal(s.toolbar('kimi'), [['api-key', '添加 API key', true]], '还能再加 key')
+  s.hides('KIMI_CODING_API_KEY_2', '不出现账号记录里没有的引用名')
+  await s.dump('三把 key')
+
+  // 对第二把点「设为当前」：只换掉这个池的当前。
+  s.calls()
+  await app.click(s.action('kimi-b', 'pin'))
+  s.equal(s.calls().map((call) => [call.path, call.body]), [['accounts/pin', { accountId: 'kimi-b', provider: 'kimi' }]], '设为当前的请求')
+  s.equal(currents(app), ['kimi-b'], '「当前」换到了第二把')
+  s.equal(host.inventory().providers.find((entry) => entry.id === 'kimi').pools.map((pool) => pool.id + ':' + pool.current), ['key:kimi-b'], '宿主那边 key 池的当前')
+  await s.dump('设为当前之后')
+
+  // 再加一把 key：发 credentials/set { provider: 'kimi', value }；新的一把叫「Kimi 4」，不是当前。
+  await s.begin('kimi', 'api-key')
+  await app.type(app.need('.sbh-modal input'), KEY)
+  s.calls()
+  await app.click(app.need('.sbh-modal .sbh-flow-row button'))
+  await app.settle()
+  await s.exit()
+  s.equal(s.calls().filter((call) => call.path === 'credentials/set').map((call) => call.body), [{ provider: 'kimi', value: KEY }], '加 key 的请求')
+  noTrace(s, KEY, '加 key 之后')
+  s.equal(kimiCards(app).at(-1), ['key-kimi-4', 'Kimi 4'], '新加的一把：名字是「Kimi 4」')
+  s.equal(currents(app), ['kimi-b'], '新加的不是当前')
+  await s.dump('加了第四把')
+})
+
+await scenario('29-kimi-pool-english', { inventory: fixtures.kimiPool(), locale: 'en', storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(kimiCards(app).map(([id]) => id), ['kimi-a', 'kimi-b', 'kimi-c'], '英文：三张卡')
+  s.equal(app.$$('.fsub-pool-head').length, 0, '英文：不分组')
+  s.equal(currents(app), ['kimi-a'], '英文：「当前」只在池的 current 上')
+  s.equal(s.toolbar('kimi'), [['api-key', 'Add API key', true]], '英文：还能再加 key')
+  s.equal(s.action('kimi-c', 'set-key').textContent, 'Replace key', '英文：被拒的 key 卡上是「Replace key」')
+  await s.dump('三把 key')
 })
 
 // ── 结果 ────────────────────────────────────────────────────────────────

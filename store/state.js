@@ -55,8 +55,9 @@ export function resolveStateDir(options = {}) {
  *   source: AccountSource,
  *   createdAt: number,
  * }} AccountRecord
- * @typedef {{ at: number, by: 'panel' | 'leader' | 'login', provider: string, pool: string | null, from: string | null, to: string }} SwitchEntry
- *   一次「设为当前」：谁（面板、leader、登录后自动）、何时、哪一家哪个池、从哪个账号换到哪个账号（from 为 null 是之前没有当前号）。
+ * @typedef {{ at: number, by: 'panel' | 'leader' | 'login' | 'auto', provider: string, pool: string | null, from: string | null, to: string, reason?: string }} SwitchEntry
+ *   一次「设为当前」：谁（面板、leader、登录后自动、本模块自己）、何时、哪一家哪个池、从哪个账号换到哪个账号（from 为 null 是之前没有当前号）。
+ *   reason：为什么换（可选）。by 'auto' 只由本模块自己写：'quota-exhausted'（额度用尽，全局切号）、'only-key'（加载时池里只有一把 key）。
  * @typedef {{ version: 1, accounts: AccountRecord[], removed: string[], switches?: SwitchEntry[] }} AccountsFile
  *   removed：被用户移除的「provider:accountId」，发现逻辑不会把它们加回来。
  *   switches：切号记录，最近的在后，最多 MAX_SWITCHES 条；旧文件没有这个字段，当作空表。
@@ -190,17 +191,17 @@ function keepPool(previous, next) {
 /** 切号记录最多留这么多条（最近的）：leader 频繁切号时状态文件不能无限长。 */
 export const MAX_SWITCHES = 200
 
-/** 谁发起的「设为当前」。 */
-export const SWITCH_SOURCES = Object.freeze(['panel', 'leader', 'login'])
+/** 谁发起的「设为当前」。auto：本模块自己（Kimi key 池的全局切号、加载时给唯一的一把 key 置顶）。 */
+export const SWITCH_SOURCES = Object.freeze(['panel', 'leader', 'login', 'auto'])
 
 /**
  * 把一个账号设为它所在池的当前账号（置顶）：同一家、同一个池里别的账号取消置顶；别的池、不属于任何池的账号都不动。
- * 没有池的供应商（grok、kimi……）整家算一组，和以前「每家只有一个置顶」一样。
- * 给了 audit 就记一条切号记录（只留最近 MAX_SWITCHES 条）。
+ * 没有池的供应商（grok、deepseek……）整家算一组，和以前「每家只有一个置顶」一样。
+ * 给了 audit 就记一条切号记录（只留最近 MAX_SWITCHES 条），audit.reason 给了就一起记下。
  * 纯函数：账号不在、或它已经是这个池唯一的置顶时返回同一个引用（不写盘、不记录）。不管启停：停用的号置顶了也不算当前号。
  * @param {AccountsFile} file
  * @param {{ provider: string, accountId: string }} target
- * @param {{ by: 'panel' | 'leader' | 'login', at: number }} [audit]
+ * @param {{ by: 'panel' | 'leader' | 'login' | 'auto', at: number, reason?: string }} [audit]
  * @returns {AccountsFile}
  */
 export function pinAccount(file, target, audit) {
@@ -217,7 +218,7 @@ export function pinAccount(file, target, audit) {
   const accounts = file.accounts.map((account) => (settled(account) ? account : { ...account, pinned: account.accountId === record.accountId }))
   if (audit === undefined) return { ...file, accounts }
   /** @type {SwitchEntry} */
-  const entry = { at: audit.at, by: audit.by, provider: record.provider, pool, from: from?.accountId ?? null, to: record.accountId }
+  const entry = { at: audit.at, by: audit.by, provider: record.provider, pool, from: from?.accountId ?? null, to: record.accountId, ...(typeof audit.reason === 'string' ? { reason: audit.reason } : {}) }
   const previous = Array.isArray(file.switches) ? file.switches : []
   return { ...file, accounts, switches: [...previous, entry].slice(-MAX_SWITCHES) }
 }

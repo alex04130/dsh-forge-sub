@@ -7,7 +7,7 @@
 // 账号池（契约 §1 Pool、§2）：「设为当前」只取消同一家、同一个池里别的账号的置顶；新登录进一个没有启用账号的池时成为当前；
 // 移除原生账号时回带 revoke（setRevoke 排）。
 // 报错的形状和文案照 host/ 里的实现：{ ok: false, error: { code, message } } 加状态码。
-import { account as makeAccount, recompute, win } from '../fixtures/inventory.mjs'
+import { account as makeAccount, keyPoolOf, recompute, win } from '../fixtures/inventory.mjs'
 
 const ENDED = new Set(['authorized', 'failed', 'cancelled', 'expired'])
 const clone = (value) => JSON.parse(JSON.stringify(value))
@@ -271,10 +271,18 @@ export function createHost({ inventory, clock, events }) {
       let accountId
       if (existing === null) {
         accountId = 'key-' + entry.id + '-' + (entry.accounts.length + 1)
-        entry.accounts = [...entry.accounts, makeAccount(accountId, entry.name, {
+        // 有 key 池的一家（kimi）照宿主：新 key 进这一家的 key 池，名字是「Kimi 2」这样（不拿引用名当名字），
+        // 池里没有别的启用账号时它就是当前。别家照旧：名字是这家的名字，不进任何池。
+        const pool = keyPoolOf(entry.id)
+        const taken = new Set(entry.accounts.map((candidate) => candidate.label))
+        let n = taken.size + 1
+        while (taken.has(entry.name + ' ' + n)) n += 1
+        const first = pool !== null && !entry.accounts.some((other) => other.pool === pool && other.enabled !== false)
+        entry.accounts = [...entry.accounts, makeAccount(accountId, pool === null ? entry.name : entry.name + ' ' + n, {
           origin: 'credential', auth: 'api-key', windows: entry.id === 'deepseek' ? [] : [win('5h', 100), win('weekly', 100)],
           balances: entry.id === 'deepseek' ? { CNY: { total: 12.5, granted: 2.5, toppedUp: 10 } } : null,
-          actions: ['refresh', 'pin', 'disable', 'rename', 'set-key', 'remove'],
+          pool, pinned: first,
+          actions: ['refresh', first ? 'unpin' : 'pin', 'disable', 'rename', 'set-key', 'remove'],
         })]
       } else {
         accountId = existing.account.accountId
