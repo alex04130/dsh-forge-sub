@@ -1,0 +1,9 @@
+{
+  "name": "@forge/kimi-load-peer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "k-load：把 pi 库写成 peerDependency、自己不带一份。",
+  "exports": { ".": "./index.mjs", "./package.json": "./package.json" },
+  "peerDependencies": { "@earendil-works/pi-ai": "*" }
+}

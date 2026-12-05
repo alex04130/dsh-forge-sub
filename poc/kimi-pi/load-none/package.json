@@ -1,0 +1,8 @@
+{
+  "name": "@forge/kimi-load-none",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "k-load：既不写 peer、也不带自己的一份。",
+  "exports": { ".": "./index.mjs", "./package.json": "./package.json" }
+}

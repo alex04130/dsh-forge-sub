@@ -1,0 +1,125 @@
+{
+  "own": {
+    "resolved": "file:///tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/probe/node_modules/@earendil-works/pi-ai/dist/models.js",
+    "version": "1.6.0",
+    "openaiFromPi": "/tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/probe/node_modules/openai/index.js",
+    "sameAsDshCopy": false,
+    "send": {
+      "events": [
+        "start",
+        "text_start",
+        "text_delta",
+        "text_delta",
+        "text_end",
+        "done"
+      ],
+      "upstreamRequests": 1,
+      "userAgent": "pi/1.6.0 (linux; node/v24.22.3; x64)",
+      "authorization": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+    }
+  },
+  "peer": {
+    "importer": "file:///tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/load-peer/index.mjs",
+    "resolved": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/models.js",
+    "ok": true,
+    "version": "1.6.0",
+    "openaiFromPi": "/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/openai/index.js",
+    "sameAsDshCopy": true,
+    "send": {
+      "events": [
+        "start",
+        "text_start",
+        "text_delta",
+        "text_delta",
+        "text_end",
+        "done"
+      ],
+      "upstreamRequests": 1,
+      "userAgent": "pi/1.6.0 (linux; node/v24.22.3; x64)",
+      "authorization": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+    }
+  },
+  "none": {
+    "importer": "file:///tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/load-none/index.mjs",
+    "resolveError": {
+      "code": "ERR_MODULE_NOT_FOUND",
+      "message": "Cannot find package '@earendil-works/pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/load-none/index.mjs"
+    },
+    "ok": false,
+    "importError": {
+      "code": "ERR_MODULE_NOT_FOUND",
+      "message": "Cannot find package '@earendil-works/pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/load-none/index.mjs"
+    }
+  },
+  "both": {
+    "importer": "file:///tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/load-both/index.mjs",
+    "resolved": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/models.js",
+    "ok": true,
+    "version": "1.6.0",
+    "openaiFromPi": "/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/openai/index.js",
+    "sameAsDshCopy": true,
+    "send": {
+      "events": [
+        "start",
+        "text_start",
+        "text_delta",
+        "text_delta",
+        "text_end",
+        "done"
+      ],
+      "upstreamRequests": 1,
+      "userAgent": "pi/1.6.0 (linux; node/v24.22.3; x64)",
+      "authorization": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+    }
+  },
+  "path": {
+    "resolved": "/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/models.js",
+    "ok": true,
+    "sameAsDshCopy": true,
+    "send": {
+      "events": [
+        "start",
+        "text_start",
+        "text_delta",
+        "text_delta",
+        "text_end",
+        "done"
+      ],
+      "upstreamRequests": 1,
+      "userAgent": "pi/1.6.0 (linux; node/v24.22.3; x64)",
+      "authorization": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+    }
+  },
+  "dshpkg": {
+    "importer": "file:///tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/load-dshpkg/index.mjs",
+    "resolved": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js",
+    "ok": true,
+    "exports": [
+      "Config",
+      "PiAiAdapter",
+      "apply",
+      "inject",
+      "name",
+      "supportedProtocols"
+    ],
+    "srcImport": {
+      "code": "ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING",
+      "message": "Stripping types is currently unsupported for files under node_modules, for \"file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/src/stream.ts\""
+    },
+    "piResolved": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/models.js",
+    "piSameAsDshCopy": true,
+    "sendChunks": [
+      "block-start",
+      "text-delta",
+      "text-delta",
+      "block-end",
+      "usage",
+      "finish"
+    ],
+    "send": {
+      "upstreamRequests": 1,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+      "authorization": "Bearer sk-kimi-FAKE-forge-key-B-2222222222222222"
+    }
+  }
+}

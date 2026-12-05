@@ -1,0 +1,9 @@
+{
+  "name": "@forge/kimi-load-both",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "k-load：写了 peer，又带着自己的一份（node_modules 指到 probe 的那份）。",
+  "exports": { ".": "./index.mjs", "./package.json": "./package.json" },
+  "peerDependencies": { "@earendil-works/pi-ai": "*" }
+}

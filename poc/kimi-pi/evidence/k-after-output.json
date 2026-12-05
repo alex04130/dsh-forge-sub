@@ -1,0 +1,105 @@
+{
+  "destroy": {
+    "builtin": {
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "terminated: other side closed (UND_ERR_SOCKET)",
+          "code": "TRANSPORT"
+        }
+      },
+      "upstream": [
+        {
+          "key": "BUILTIN",
+          "outcome": "destroyed-after-first"
+        }
+      ]
+    },
+    "forge": {
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "terminated: other side closed (UND_ERR_SOCKET)",
+          "code": "TRANSPORT"
+        }
+      },
+      "upstream": [
+        {
+          "key": "A",
+          "outcome": "destroyed-after-first"
+        }
+      ],
+      "adapter": [
+        {
+          "outcome": "failed-after-output",
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "failed-after-output",
+              "decision": {
+                "action": "pass",
+                "why": "other"
+              },
+              "switch": null
+            }
+          ]
+        }
+      ],
+      "currentAfter": "A"
+    },
+    "eventDiff": []
+  },
+  "sse-quota": {
+    "builtin": {
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "You've reached your 5-hour usage limit",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "upstream": [
+        {
+          "key": "BUILTIN",
+          "outcome": "sse-error-after-first"
+        }
+      ]
+    },
+    "forge": {
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "You've reached your 5-hour usage limit",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "upstream": [
+        {
+          "key": "A",
+          "outcome": "sse-error-after-first"
+        }
+      ],
+      "adapter": [
+        {
+          "outcome": "failed-after-output",
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "failed-after-output",
+              "decision": {
+                "action": "switch",
+                "why": "quota"
+              },
+              "switch": {
+                "switched": true,
+                "current": "B"
+              }
+            }
+          ]
+        }
+      ],
+      "currentAfter": "B"
+    },
+    "eventDiff": []
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "X1-sse-error-before-content": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "upstream": [
+      "A:sseErrorBeforeContent",
+      "B:ok"
+    ],
+    "attempts": [
+      {
+        "key": "A",
+        "status": 200,
+        "outcome": "failed-before-output",
+        "piErrorMessage": "You've reached your 5-hour usage limit",
+        "dshStyleCode": "PI_AI_ERROR",
+        "decision": {
+          "status": 200,
+          "type": null,
+          "text": "You've reached your 5-hour usage limit",
+          "inStream": true,
+          "action": "switch",
+          "why": "quota"
+        }
+      },
+      {
+        "key": "B",
+        "status": 200,
+        "outcome": "ok",
+        "piErrorMessage": null,
+        "dshStyleCode": null,
+        "decision": null
+      }
+    ],
+    "currentAfter": "B",
+    "dshEventTypes": [
+      "request/header",
+      "assistant/message",
+      "turn/end"
+    ]
+  },
+  "X2-429-no-error-envelope": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "upstream": [
+      "A:http",
+      "B:ok"
+    ],
+    "attempts": [
+      {
+        "key": "A",
+        "status": 429,
+        "outcome": "failed-before-output",
+        "piErrorMessage": "429: {\"code\":\"exceeded_current_quota_error\",\"message\":\"You've reached your 5-hour usage limit\"}",
+        "dshStyleCode": "RATE_LIMIT",
+        "decision": {
+          "status": 429,
+          "type": null,
+          "text": "You've reached your 5-hour usage limit",
+          "inStream": false,
+          "action": "switch",
+          "why": "quota"
+        }
+      },
+      {
+        "key": "B",
+        "status": 200,
+        "outcome": "ok",
+        "piErrorMessage": null,
+        "dshStyleCode": null,
+        "decision": null
+      }
+    ],
+    "currentAfter": "B",
+    "dshEventTypes": [
+      "request/header",
+      "assistant/message",
+      "turn/end"
+    ]
+  },
+  "X3-429-plain-text": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "upstream": [
+      "A:http",
+      "B:ok"
+    ],
+    "attempts": [
+      {
+        "key": "A",
+        "status": 429,
+        "outcome": "failed-before-output",
+        "piErrorMessage": "429 You've reached your 5-hour usage limit",
+        "dshStyleCode": "RATE_LIMIT",
+        "decision": {
+          "status": 429,
+          "type": null,
+          "text": "429 You've reached your 5-hour usage limit",
+          "inStream": false,
+          "action": "switch",
+          "why": "quota"
+        }
+      },
+      {
+        "key": "B",
+        "status": 200,
+        "outcome": "ok",
+        "piErrorMessage": null,
+        "dshStyleCode": null,
+        "decision": null
+      }
+    ],
+    "currentAfter": "B",
+    "dshEventTypes": [
+      "request/header",
+      "assistant/message",
+      "turn/end"
+    ]
+  }
+}

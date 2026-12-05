@@ -1,0 +1,22 @@
+{
+  "name": "@forge/kimi-pi-probe",
+  "version": "0.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "探针：forge-kimi 路由经 pi 库（插件自己 node_modules 里的那份）发请求。只在 seams 的临时 DSH_HOME 里用。故意不声明任何 peerDependencies（a2 的形态）。",
+  "exports": {
+    ".": "./plugin.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "engines": {
+    "node": ">=24",
+    "dsh": ">=0.2.3-alpha.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

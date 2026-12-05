@@ -1,0 +1,90 @@
+{
+  "builtinRoute": {
+    "method": "POST",
+    "url": "/coding/v1/chat/completions",
+    "headersVerbatim": [
+      [
+        "host",
+        "127.0.0.1:3231"
+      ],
+      [
+        "connection",
+        "keep-alive"
+      ],
+      [
+        "accept",
+        "application/json"
+      ],
+      [
+        "x-stainless-retry-count",
+        "0"
+      ],
+      [
+        "x-stainless-lang",
+        "js"
+      ],
+      [
+        "x-stainless-package-version",
+        "7.59.0"
+      ],
+      [
+        "x-stainless-os",
+        "Linux"
+      ],
+      [
+        "x-stainless-arch",
+        "x64"
+      ],
+      [
+        "x-stainless-runtime",
+        "node"
+      ],
+      [
+        "x-stainless-runtime-version",
+        "v24.22.3"
+      ],
+      [
+        "authorization",
+        "Bearer sk-kimi-FAKE-builtin-route-000000000000"
+      ],
+      [
+        "user-agent",
+        "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+      ],
+      [
+        "content-type",
+        "application/json"
+      ],
+      [
+        "accept-language",
+        "*"
+      ],
+      [
+        "sec-fetch-mode",
+        "cors"
+      ],
+      [
+        "accept-encoding",
+        "gzip, deflate"
+      ],
+      [
+        "content-length",
+        "42010"
+      ]
+    ],
+    "bodyKeys": [
+      "model",
+      "messages",
+      "stream",
+      "stream_options",
+      "max_tokens",
+      "tools"
+    ],
+    "turnEnd": {
+      "kind": "completed"
+    }
+  },
+  "dshUserAgentSuffixEnv": "dsh-profile/seams",
+  "piLibraryDefaultUserAgent": "pi/1.6.0 (linux; node/v24.22.3; x64)",
+  "builtinUserAgentEqualsPiDefault": false
+}

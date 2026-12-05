@@ -1,0 +1,663 @@
+{
+  "cases": {
+    "q429-5h": {
+      "route": "forge-kimi",
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:http-429",
+        "B:ok"
+      ],
+      "adapterAttempts": [
+        {
+          "key": "A",
+          "status": 429,
+          "retryAfter": "30",
+          "outcome": "failed-before-output",
+          "decision": {
+            "action": "switch",
+            "why": "quota",
+            "type": "exceeded_current_quota_error"
+          },
+          "switch": {
+            "switched": true,
+            "current": "B"
+          },
+          "dshWouldClassifyAs": "RATE_LIMIT"
+        },
+        {
+          "key": "B",
+          "status": 200,
+          "retryAfter": null,
+          "outcome": "ok",
+          "decision": null,
+          "switch": null,
+          "dshWouldClassifyAs": null
+        }
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": 0,
+        "assistantAttempts": 0,
+        "requestErrors": [],
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0,
+        "types": [
+          "permission/preset",
+          "sandbox/mode",
+          "approval/policy",
+          "model/selection",
+          "agent/inbox/spliced",
+          "turn/start",
+          "agent/inbox/spliced",
+          "step/start",
+          "system/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "request/header",
+          "request/context",
+          "session/title",
+          "assistant/message",
+          "step/end",
+          "turn/end"
+        ]
+      }
+    },
+    "q403-weekly": {
+      "route": "forge-kimi",
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:http-403",
+        "B:ok"
+      ],
+      "adapterAttempts": [
+        {
+          "key": "A",
+          "status": 403,
+          "retryAfter": null,
+          "outcome": "failed-before-output",
+          "decision": {
+            "action": "switch",
+            "why": "quota",
+            "type": "permission_error"
+          },
+          "switch": {
+            "switched": true,
+            "current": "B"
+          },
+          "dshWouldClassifyAs": "AUTH"
+        },
+        {
+          "key": "B",
+          "status": 200,
+          "retryAfter": null,
+          "outcome": "ok",
+          "decision": null,
+          "switch": null,
+          "dshWouldClassifyAs": null
+        }
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": 0,
+        "assistantAttempts": 0,
+        "requestErrors": [],
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0,
+        "types": [
+          "permission/preset",
+          "sandbox/mode",
+          "approval/policy",
+          "model/selection",
+          "agent/inbox/spliced",
+          "turn/start",
+          "agent/inbox/spliced",
+          "step/start",
+          "system/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "request/header",
+          "request/context",
+          "session/title",
+          "assistant/message",
+          "step/end",
+          "turn/end"
+        ]
+      }
+    },
+    "q429-credit": {
+      "route": "forge-kimi",
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:http-429",
+        "B:ok"
+      ],
+      "adapterAttempts": [
+        {
+          "key": "A",
+          "status": 429,
+          "retryAfter": null,
+          "outcome": "failed-before-output",
+          "decision": {
+            "action": "switch",
+            "why": "quota",
+            "type": "exceeded_current_quota_error"
+          },
+          "switch": {
+            "switched": true,
+            "current": "B"
+          },
+          "dshWouldClassifyAs": "RATE_LIMIT"
+        },
+        {
+          "key": "B",
+          "status": 200,
+          "retryAfter": null,
+          "outcome": "ok",
+          "decision": null,
+          "switch": null,
+          "dshWouldClassifyAs": null
+        }
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": 0,
+        "assistantAttempts": 0,
+        "requestErrors": [],
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0,
+        "types": [
+          "permission/preset",
+          "sandbox/mode",
+          "approval/policy",
+          "model/selection",
+          "agent/inbox/spliced",
+          "turn/start",
+          "agent/inbox/spliced",
+          "step/start",
+          "system/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "request/header",
+          "request/context",
+          "session/title",
+          "assistant/message",
+          "step/end",
+          "turn/end"
+        ]
+      }
+    },
+    "q403-monthly": {
+      "route": "forge-kimi",
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:http-403",
+        "B:ok"
+      ],
+      "adapterAttempts": [
+        {
+          "key": "A",
+          "status": 403,
+          "retryAfter": null,
+          "outcome": "failed-before-output",
+          "decision": {
+            "action": "switch",
+            "why": "quota",
+            "type": "permission_error"
+          },
+          "switch": {
+            "switched": true,
+            "current": "B"
+          },
+          "dshWouldClassifyAs": "AUTH"
+        },
+        {
+          "key": "B",
+          "status": 200,
+          "retryAfter": null,
+          "outcome": "ok",
+          "decision": null,
+          "switch": null,
+          "dshWouldClassifyAs": null
+        }
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": 0,
+        "assistantAttempts": 0,
+        "requestErrors": [],
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0,
+        "types": [
+          "permission/preset",
+          "sandbox/mode",
+          "approval/policy",
+          "model/selection",
+          "agent/inbox/spliced",
+          "turn/start",
+          "agent/inbox/spliced",
+          "step/start",
+          "system/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "request/header",
+          "request/context",
+          "session/title",
+          "assistant/message",
+          "step/end",
+          "turn/end"
+        ]
+      }
+    },
+    "n429-concurrency": {
+      "route": "forge-kimi",
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "A:http-429"
+      ],
+      "adapterAttempts": [
+        {
+          "key": "A",
+          "status": 429,
+          "retryAfter": null,
+          "outcome": "failed-before-output",
+          "decision": {
+            "action": "pass",
+            "why": "concurrency-limit",
+            "type": "rate_limit_reached_error"
+          },
+          "switch": null,
+          "dshWouldClassifyAs": "RATE_LIMIT"
+        }
+      ],
+      "currentAfter": "A",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": 0,
+        "assistantAttempts": 1,
+        "requestErrors": [
+          "RATE_LIMIT"
+        ],
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 1,
+        "types": [
+          "permission/preset",
+          "sandbox/mode",
+          "approval/policy",
+          "model/selection",
+          "agent/inbox/spliced",
+          "turn/start",
+          "agent/inbox/spliced",
+          "step/start",
+          "system/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "request/header",
+          "request/context",
+          "session/title",
+          "assistant/attempt",
+          "step/end",
+          "turn/end"
+        ]
+      }
+    },
+    "n403-terminated": {
+      "route": "forge-kimi",
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "403: {\"message\":\"Kimi For Coding is currently only available for Coding Agents\",\"type\":\"access_terminated_error\"}",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [
+        "A:http-403"
+      ],
+      "adapterAttempts": [
+        {
+          "key": "A",
+          "status": 403,
+          "retryAfter": null,
+          "outcome": "failed-before-output",
+          "decision": {
+            "action": "pass",
+            "why": "client-rejected",
+            "type": "access_terminated_error"
+          },
+          "switch": null,
+          "dshWouldClassifyAs": "AUTH"
+        }
+      ],
+      "currentAfter": "A",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": 0,
+        "assistantAttempts": 1,
+        "requestErrors": [
+          "AUTH"
+        ],
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 1,
+        "types": [
+          "permission/preset",
+          "sandbox/mode",
+          "approval/policy",
+          "model/selection",
+          "agent/inbox/spliced",
+          "turn/start",
+          "agent/inbox/spliced",
+          "step/start",
+          "system/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "request/header",
+          "request/context",
+          "session/title",
+          "assistant/attempt",
+          "step/end",
+          "turn/end"
+        ]
+      }
+    },
+    "both-exhausted": {
+      "route": "forge-kimi",
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "A:http-429",
+        "B:http-429"
+      ],
+      "adapterAttempts": [
+        {
+          "key": "A",
+          "status": 429,
+          "retryAfter": "30",
+          "outcome": "failed-before-output",
+          "decision": {
+            "action": "switch",
+            "why": "quota",
+            "type": "exceeded_current_quota_error"
+          },
+          "switch": {
+            "switched": true,
+            "current": "B"
+          },
+          "dshWouldClassifyAs": "RATE_LIMIT"
+        },
+        {
+          "key": "B",
+          "status": 429,
+          "retryAfter": "30",
+          "outcome": "failed-before-output",
+          "decision": {
+            "action": "switch",
+            "why": "quota",
+            "type": "exceeded_current_quota_error"
+          },
+          "switch": {
+            "switched": false,
+            "current": "B",
+            "reason": "pool-exhausted"
+          },
+          "dshWouldClassifyAs": "RATE_LIMIT"
+        }
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": 0,
+        "assistantAttempts": 1,
+        "requestErrors": [
+          "RATE_LIMIT"
+        ],
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 1,
+        "types": [
+          "permission/preset",
+          "sandbox/mode",
+          "approval/policy",
+          "model/selection",
+          "agent/inbox/spliced",
+          "turn/start",
+          "agent/inbox/spliced",
+          "step/start",
+          "system/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "request/header",
+          "request/context",
+          "session/title",
+          "assistant/attempt",
+          "step/end",
+          "turn/end"
+        ]
+      }
+    },
+    "builtin-q429": {
+      "route": "kimi-coding",
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "BUILTIN:http-429"
+      ],
+      "adapterAttempts": [],
+      "currentAfter": "A",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": 0,
+        "assistantAttempts": 1,
+        "requestErrors": [
+          "RATE_LIMIT"
+        ],
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 1,
+        "types": [
+          "permission/preset",
+          "sandbox/mode",
+          "approval/policy",
+          "model/selection",
+          "agent/inbox/spliced",
+          "turn/start",
+          "agent/inbox/spliced",
+          "step/start",
+          "system/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "user/message",
+          "request/header",
+          "request/context",
+          "session/title",
+          "assistant/attempt",
+          "step/end",
+          "turn/end"
+        ]
+      }
+    }
+  },
+  "poolFile": {
+    "current": "A",
+    "switches": [
+      {
+        "from": "A",
+        "to": "A",
+        "why": "experiment q429-5h: start on A",
+        "at": "2026-12-05T01:56:35.663Z",
+        "by": "main"
+      },
+      {
+        "from": "A",
+        "to": "B",
+        "why": "quota",
+        "at": "2026-12-05T01:56:35.795Z",
+        "by": "main"
+      },
+      {
+        "from": "B",
+        "to": "A",
+        "why": "experiment q403-weekly: start on A",
+        "at": "2026-12-05T01:56:35.808Z",
+        "by": "main"
+      },
+      {
+        "from": "A",
+        "to": "B",
+        "why": "quota",
+        "at": "2026-12-05T01:56:35.840Z",
+        "by": "main"
+      },
+      {
+        "from": "B",
+        "to": "A",
+        "why": "experiment q429-credit: start on A",
+        "at": "2026-12-05T01:56:35.850Z",
+        "by": "main"
+      },
+      {
+        "from": "A",
+        "to": "B",
+        "why": "quota",
+        "at": "2026-12-05T01:56:35.876Z",
+        "by": "main"
+      },
+      {
+        "from": "B",
+        "to": "A",
+        "why": "experiment q403-monthly: start on A",
+        "at": "2026-12-05T01:56:35.882Z",
+        "by": "main"
+      },
+      {
+        "from": "A",
+        "to": "B",
+        "why": "quota",
+        "at": "2026-12-05T01:56:35.902Z",
+        "by": "main"
+      },
+      {
+        "from": "B",
+        "to": "A",
+        "why": "experiment n429-concurrency: start on A",
+        "at": "2026-12-05T01:56:35.907Z",
+        "by": "main"
+      },
+      {
+        "from": "A",
+        "to": "A",
+        "why": "experiment n403-terminated: start on A",
+        "at": "2026-12-05T01:56:35.931Z",
+        "by": "main"
+      },
+      {
+        "from": "A",
+        "to": "A",
+        "why": "experiment both-exhausted: start on A",
+        "at": "2026-12-05T01:56:35.952Z",
+        "by": "main"
+      },
+      {
+        "from": "A",
+        "to": "B",
+        "why": "quota",
+        "at": "2026-12-05T01:56:35.980Z",
+        "by": "main"
+      },
+      {
+        "from": "B",
+        "to": "A",
+        "why": "experiment builtin-q429: start on A",
+        "at": "2026-12-05T01:56:35.985Z",
+        "by": "main"
+      }
+    ]
+  }
+}

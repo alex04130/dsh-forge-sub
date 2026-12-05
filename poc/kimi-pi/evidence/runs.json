@@ -1,0 +1,137 @@
+{
+  "kpi-identity": {
+    "run": "kpi-identity-20261205-015624-1235477",
+    "command": "node /home/alex/.dsh/forge/seams/run.mjs /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/kpi-identity.mjs --port 3230 --timeout 280",
+    "verdict": "holds",
+    "reason": "9 条 check 全部通过",
+    "checks": [
+      "ok   k-identity 自带路由一轮正常结束，假上游收到恰好一个请求",
+      "ok   k-identity 请求用的是进程环境里那把假 key",
+      "ok   k-key-per-request 三轮都正常结束，上游各收到一个请求，key 依次是 A、B、A（同一会话的第 2、3 轮之间也换了）",
+      "ok   k-key-per-request 除 user-agent、authorization、content-length 外，每个头的名字与值都与自带路由那一次相同",
+      "ok   k-key-per-request forge-kimi 线上的 user-agent 就是这份 pi 库不加设置时报的 formatUserAgent()",
+      "ok   漏给 key：pi 报「没配置」、上游一个请求都没收到（进程环境里的 KIMI_API_KEY 没被读来用）",
+      "ok   k-builtin-untouched forge-kimi 在时：kimi-coding 有适配器、在模型选择器里、列出 6 个模型；forge-kimi 也在选择器里",
+      "ok   k-builtin-untouched 不装探针的进程（之前）里 kimi-coding 的目录与装了探针时相同（选择器里的模型、listModels、模型信息），且那边没有 forge-kimi",
+      "ok   k-builtin-untouched 两边的 kimi-coding 一轮都正常结束；上游收到的头除 content-length 与 user-agent 末尾的 profile 名外逐个相同"
+    ],
+    "notes": [
+      "自带 kimi-coding 线上 user-agent：deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+      "pi 库不加设置时自己报的：pi/1.6.0 (linux; node/v24.22.3; x64)",
+      "两边请求体的差别（jsonDiff，2 处）见 k-builtin-untouched.json"
+    ],
+    "leftoverProcesses": [],
+    "ownerDshHomeChanged": []
+  },
+  "kpi-load": {
+    "run": "kpi-load-20261205-015630-1235544",
+    "command": "node /home/alex/.dsh/forge/seams/run.mjs /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/kpi-load.mjs --port 3230 --timeout 280",
+    "verdict": "holds",
+    "reason": "5 条 check 全部通过",
+    "checks": [
+      "ok   own：插件自己 node_modules 里的一份载成，解析到插件目录里，不是 DSH 那份的模块对象；发出的 user-agent 是 pi 的",
+      "ok   peer：写成 peer、自己不带 → 载到的是 DSH 安装里那一份（同一个模块对象）；直接调它发出的 user-agent 也是 pi 的",
+      "ok   path：按安装目录绝对路径能载、能发，user-agent 是 pi 的",
+      "ok   none：不写 peer 也不带 → 载不到（不会悄悄落到 DSH 那份）",
+      "ok   dshpkg：DSH 的 pi 包写成 peer 能载到 PiAiAdapter，插件自己 new 一个能发请求；经它发出的 user-agent 是 DSH 的，不是 pi 的"
+    ],
+    "notes": [
+      "both（写了 peer 又带着自己的）：用的是 DSH 那份（peer 赢）；解析到 file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/models.js",
+      "dshpkg：PiAiAdapter 载成；./src/*.ts：{\"code\":\"ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING\",\"message\":\"Stripping types is currently unsupported for files under node_modules, for \\\"file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/src/stream.ts\\\"\"}；经它发出的 user-agent：deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    ],
+    "leftoverProcesses": [],
+    "ownerDshHomeChanged": []
+  },
+  "kpi-switch": {
+    "run": "kpi-switch-20261205-015633-1235592",
+    "command": "node /home/alex/.dsh/forge/seams/run.mjs /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/kpi-switch.mjs --port 3230 --timeout 280",
+    "verdict": "holds",
+    "reason": "11 条 check 全部通过",
+    "checks": [
+      "ok   q429-5h：这一轮正常结束，回答来自 B；上游依次收到 A（一次，pi 没有自己重试）、B；适配器只被 DSH 调了一次 stream()，里面两次尝试；当前号换成 B",
+      "ok   q429-5h：DSH 只看到一次模型请求，没有 llm/retry、assistant/attempt、request-error（活的事件与落盘日志都是）",
+      "ok   q403-weekly：这一轮正常结束，回答来自 B；上游依次收到 A（一次，pi 没有自己重试）、B；适配器只被 DSH 调了一次 stream()，里面两次尝试；当前号换成 B",
+      "ok   q403-weekly：DSH 只看到一次模型请求，没有 llm/retry、assistant/attempt、request-error（活的事件与落盘日志都是）",
+      "ok   q429-credit：这一轮正常结束，回答来自 B；上游依次收到 A（一次，pi 没有自己重试）、B；适配器只被 DSH 调了一次 stream()，里面两次尝试；当前号换成 B",
+      "ok   q429-credit：DSH 只看到一次模型请求，没有 llm/retry、assistant/attempt、request-error（活的事件与落盘日志都是）",
+      "ok   q403-monthly：这一轮正常结束，回答来自 B；上游依次收到 A（一次，pi 没有自己重试）、B；适配器只被 DSH 调了一次 stream()，里面两次尝试；当前号换成 B",
+      "ok   q403-monthly：DSH 只看到一次模型请求，没有 llm/retry、assistant/attempt、request-error（活的事件与落盘日志都是）",
+      "ok   n429-concurrency（不该换号）：不换、不重发；上游只收到 A 一次；失败原样交给 DSH，这一轮以错误结束；当前号仍是 A",
+      "ok   n403-terminated（不该换号）：不换、不重发；上游只收到 A 一次；失败原样交给 DSH，这一轮以错误结束；当前号仍是 A",
+      "ok   both-exhausted：A、B 都额度用尽 → 各试一次、没有可换的号，失败交给 DSH，这一轮以错误结束"
+    ],
+    "notes": [
+      "对照：自带 kimi-coding 遇到同一个 429 额度错误，DSH 分类为 RATE_LIMIT，这一轮 {\"kind\":\"error\",\"error\":{\"message\":\"429: {\\\"message\\\":\\\"You've reached your 5-hour usage limit\\\",\\\"type\\\":\\\"exceeded_current_quota_error\\\"}\",\"code\":\"RATE_LIMIT\"}}"
+    ],
+    "leftoverProcesses": [],
+    "ownerDshHomeChanged": []
+  },
+  "kpi-pass": {
+    "run": "kpi-pass-20261205-023931-1250451",
+    "command": "node /home/alex/.dsh/forge/seams/run.mjs /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/apply-kpi/experiments/kpi-pass.mjs --port 3230 --timeout 260",
+    "verdict": "holds",
+    "reason": "11 条 check 全部通过",
+    "checks": [
+      "ok   P 两条路由的两轮都正常结束，上游各收到 3 个请求（第 1 轮两步、第 2 轮一步）",
+      "ok   P 会话事件逐字段相同（会话 id、时间、uuid、路由名换成占位之后）",
+      "ok   P 不换路由名时的差别全都只是路由名本身（kimi-coding ↔ forge-kimi），逐处列在 pass-diff.json 的 routeNameDiff",
+      "ok   P 上游收到的 3 个请求体逐字段相同（含第 2、3 次里回放的推理 reasoning_content 与工具调用）",
+      "ok   P 请求头只差 user-agent 与 authorization（content-length 也相同才算请求体一样长）",
+      "ok   P forge-kimi 回放历史时没有一条退化成「外来消息」（回放状态都认得）",
+      "ok   A-destroy 两条路由都以错误结束、错误码与消息相同；上游各只收到一个请求（适配器没有重发）",
+      "ok   A-destroy 会话事件逐字段相同（占位之后）",
+      "ok   A-sse-quota 两条路由都以错误结束、错误码与消息相同；上游各只收到一个请求（适配器没有重发）",
+      "ok   A-sse-quota 会话事件逐字段相同（占位之后）",
+      "ok   A-sse-quota forge-kimi 认出出内容后的额度用尽：当前号换成 B，但不重发"
+    ],
+    "notes": [],
+    "leftoverProcesses": [],
+    "ownerDshHomeChanged": []
+  },
+  "kpi-cancel": {
+    "run": "kpi-cancel-20261205-015640-1235700",
+    "command": "node /home/alex/.dsh/forge/seams/run.mjs /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/kpi-cancel.mjs --port 3230 --timeout 280",
+    "verdict": "holds",
+    "reason": "6 条 check 全部通过",
+    "checks": [
+      "ok   C1 kimi-coding：上游一直不回时按停止 → 这一轮 aborted，上游看到客户端断开（停止后 10 ms）",
+      "ok   C2 kimi-coding：出了第一块内容后停住时按停止 → aborted，上游看到客户端断开（停止后 12 ms）",
+      "ok   C1 forge-kimi：上游一直不回时按停止 → 这一轮 aborted，上游看到客户端断开（停止后 8 ms）",
+      "ok   C2 forge-kimi：出了第一块内容后停住时按停止 → aborted，上游看到客户端断开（停止后 8 ms）",
+      "ok   C3 forge-kimi：A 的额度错误还没到就按停止 → A 的请求被中止，此后没有 B 的请求，当前号仍是 A",
+      "ok   C4 forge-kimi：A 额度用尽、已在同一次 stream() 里换到 B，B 不回时按停止 → B 的请求被中止，这一轮 aborted"
+    ],
+    "notes": [],
+    "leftoverProcesses": [],
+    "ownerDshHomeChanged": []
+  },
+  "kpi-multi": {
+    "run": "kpi-multi-20261205-015658-1235840",
+    "command": "node /home/alex/.dsh/forge/seams/run.mjs /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/kpi-multi.mjs --port 3230 --timeout 280",
+    "verdict": "holds",
+    "reason": "4 条 check 全部通过",
+    "checks": [
+      "ok   两个进程是不同的进程，读的是 DSH_HOME 下同一个文件",
+      "ok   1：当前号 A，主进程与第二个进程各一轮都用 A",
+      "ok   2：主进程 A 额度用尽 → 换到 B 并重发，文件里当前号变成 B",
+      "ok   3：第二个进程下一轮第一次尝试就用 B（没有先撞 A），上游只收到 B"
+    ],
+    "notes": [],
+    "leftoverProcesses": [],
+    "ownerDshHomeChanged": []
+  },
+  "kpi-extra": {
+    "run": "kpi-extra-20261205-023935-1250508",
+    "command": "node /home/alex/.dsh/forge/seams/run.mjs /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/apply-kpi/experiments/kpi-extra.mjs --port 3234 --timeout 150",
+    "verdict": "holds",
+    "reason": "3 条 check 全部通过",
+    "checks": [
+      "ok   X1 HTTP 200 之后、出内容前流里报额度：换到 B，在同一次 stream() 里重发，这一轮完成，DSH 没看到重试",
+      "ok   X2 429 正文没有 error 外壳：照样认出额度、换到 B 重发（pi 的 errorMessage 原样记在 data 里）",
+      "ok   X3 429 正文是纯文字：照样认出额度、换到 B 重发（pi 的 errorMessage 原样记在 data 里）"
+    ],
+    "notes": [],
+    "leftoverProcesses": [],
+    "ownerDshHomeChanged": []
+  }
+}

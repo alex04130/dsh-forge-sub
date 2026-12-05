@@ -1,0 +1,203 @@
+{
+  "C1-kimi-coding": {
+    "label": "C1-kimi-coding",
+    "route": "kimi-coding",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 1,
+        "key": "BUILTIN",
+        "outcome": "stalled-before-headers+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 10
+      }
+    ],
+    "target": {
+      "key": "BUILTIN",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 10
+    },
+    "adapter": null
+  },
+  "C2-kimi-coding": {
+    "label": "C2-kimi-coding",
+    "route": "kimi-coding",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 2,
+        "key": "BUILTIN",
+        "outcome": "stalled-after-first+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 12
+      }
+    ],
+    "target": {
+      "key": "BUILTIN",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 12
+    },
+    "adapter": null
+  },
+  "C1-forge-kimi": {
+    "label": "C1-forge-kimi",
+    "route": "forge-kimi",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 3,
+        "key": "A",
+        "outcome": "stalled-before-headers+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 8
+      }
+    ],
+    "target": {
+      "key": "A",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 8
+    },
+    "adapter": [
+      {
+        "outcome": "aborted-before-output",
+        "attempts": [
+          {
+            "key": "A",
+            "outcome": "aborted-before-output"
+          }
+        ]
+      }
+    ]
+  },
+  "C2-forge-kimi": {
+    "label": "C2-forge-kimi",
+    "route": "forge-kimi",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 4,
+        "key": "A",
+        "outcome": "stalled-after-first+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 8
+      }
+    ],
+    "target": {
+      "key": "A",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 8
+    },
+    "adapter": [
+      {
+        "outcome": null,
+        "attempts": [
+          {
+            "key": "A",
+            "outcome": null
+          }
+        ]
+      }
+    ]
+  },
+  "C3-forge-before-switch": {
+    "label": "C3-forge-before-switch",
+    "route": "forge-kimi",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 5,
+        "key": "A",
+        "outcome": "pending+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 6
+      }
+    ],
+    "target": {
+      "key": "A",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 6
+    },
+    "adapter": [
+      {
+        "outcome": "aborted-before-output",
+        "attempts": [
+          {
+            "key": "A",
+            "outcome": "aborted-before-output"
+          }
+        ]
+      }
+    ]
+  },
+  "C4-forge-after-switch": {
+    "label": "C4-forge-after-switch",
+    "route": "forge-kimi",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 6,
+        "key": "A",
+        "outcome": "http-429",
+        "clientClosedEarly": false,
+        "closedAfterCancelMs": -308
+      },
+      {
+        "n": 7,
+        "key": "B",
+        "outcome": "stalled-before-headers+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 3
+      }
+    ],
+    "target": {
+      "key": "B",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 3
+    },
+    "adapter": [
+      {
+        "outcome": "aborted-before-output",
+        "attempts": [
+          {
+            "key": "A",
+            "outcome": "failed-before-output"
+          },
+          {
+            "key": "B",
+            "outcome": "aborted-before-output"
+          }
+        ]
+      }
+    ]
+  }
+}

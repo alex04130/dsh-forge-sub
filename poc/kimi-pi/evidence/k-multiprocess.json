@@ -1,0 +1,98 @@
+{
+  "mainPid": 2,
+  "peerPid": 15,
+  "stateFile": {
+    "main": "/tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/seams/kpi-multi-20261205-015658-1235840/home/forge-kimi-probe/current.json",
+    "second": "/tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/seams/kpi-multi-20261205-015658-1235840/home/forge-kimi-probe/current.json"
+  },
+  "main1": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "upstream": [
+      "A"
+    ]
+  },
+  "second1": {
+    "currentSeenBeforeTurn": "A",
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "calls": [
+      {
+        "by": "second",
+        "outcome": "ok",
+        "attempts": [
+          {
+            "key": "A",
+            "status": 200,
+            "outcome": "ok"
+          }
+        ]
+      }
+    ],
+    "upstream": [
+      {
+        "key": "A",
+        "userAgent": "pi/1.6.0 (linux; node/v24.22.3; x64)"
+      }
+    ]
+  },
+  "main2": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "upstream": [
+      "A",
+      "B"
+    ],
+    "attempts": [
+      "A:failed-before-output",
+      "B:ok"
+    ]
+  },
+  "fileAfterSwitch": {
+    "current": "B",
+    "switches": [
+      {
+        "from": "A",
+        "to": "A",
+        "why": "kpi-multi start",
+        "at": "2026-12-05T01:57:00.394Z",
+        "by": "main"
+      },
+      {
+        "from": "A",
+        "to": "B",
+        "why": "quota",
+        "at": "2026-12-05T01:57:02.708Z",
+        "by": "main"
+      }
+    ]
+  },
+  "second2": {
+    "currentSeenBeforeTurn": "B",
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "calls": [
+      {
+        "by": "second",
+        "outcome": "ok",
+        "attempts": [
+          {
+            "key": "B",
+            "status": 200,
+            "outcome": "ok"
+          }
+        ]
+      }
+    ],
+    "upstream": [
+      {
+        "key": "B",
+        "userAgent": "pi/1.6.0 (linux; node/v24.22.3; x64)"
+      }
+    ]
+  }
+}

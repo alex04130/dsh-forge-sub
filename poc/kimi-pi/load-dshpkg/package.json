@@ -1,0 +1,9 @@
+{
+  "name": "@forge/kimi-load-dshpkg",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "k-load：用 DSH 的 pi 包（@deepseek-ai/dsh-llm-pi-ai 的 PiAiAdapter），写成 peer。",
+  "exports": { ".": "./index.mjs", "./package.json": "./package.json" },
+  "peerDependencies": { "@deepseek-ai/dsh-llm-pi-ai": "*", "@earendil-works/pi-ai": "*" }
+}

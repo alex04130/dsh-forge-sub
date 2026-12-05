@@ -1,0 +1,360 @@
+{
+  "forgeRequests": [
+    {
+      "n": 2,
+      "key": "A",
+      "headersVerbatim": [
+        [
+          "host",
+          "127.0.0.1:3231"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "x-stainless-retry-count",
+          "0"
+        ],
+        [
+          "x-stainless-lang",
+          "js"
+        ],
+        [
+          "x-stainless-package-version",
+          "7.59.0"
+        ],
+        [
+          "x-stainless-os",
+          "Linux"
+        ],
+        [
+          "x-stainless-arch",
+          "x64"
+        ],
+        [
+          "x-stainless-runtime",
+          "node"
+        ],
+        [
+          "x-stainless-runtime-version",
+          "v24.22.3"
+        ],
+        [
+          "authorization",
+          "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        ],
+        [
+          "user-agent",
+          "pi/1.6.0 (linux; node/v24.22.3; x64)"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "42002"
+        ]
+      ]
+    },
+    {
+      "n": 3,
+      "key": "B",
+      "headersVerbatim": [
+        [
+          "host",
+          "127.0.0.1:3231"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "x-stainless-retry-count",
+          "0"
+        ],
+        [
+          "x-stainless-lang",
+          "js"
+        ],
+        [
+          "x-stainless-package-version",
+          "7.59.0"
+        ],
+        [
+          "x-stainless-os",
+          "Linux"
+        ],
+        [
+          "x-stainless-arch",
+          "x64"
+        ],
+        [
+          "x-stainless-runtime",
+          "node"
+        ],
+        [
+          "x-stainless-runtime-version",
+          "v24.22.3"
+        ],
+        [
+          "authorization",
+          "Bearer sk-kimi-FAKE-forge-key-B-2222222222222222"
+        ],
+        [
+          "user-agent",
+          "pi/1.6.0 (linux; node/v24.22.3; x64)"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "42002"
+        ]
+      ]
+    },
+    {
+      "n": 4,
+      "key": "A",
+      "headersVerbatim": [
+        [
+          "host",
+          "127.0.0.1:3231"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "x-stainless-retry-count",
+          "0"
+        ],
+        [
+          "x-stainless-lang",
+          "js"
+        ],
+        [
+          "x-stainless-package-version",
+          "7.59.0"
+        ],
+        [
+          "x-stainless-os",
+          "Linux"
+        ],
+        [
+          "x-stainless-arch",
+          "x64"
+        ],
+        [
+          "x-stainless-runtime",
+          "node"
+        ],
+        [
+          "x-stainless-runtime-version",
+          "v24.22.3"
+        ],
+        [
+          "authorization",
+          "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        ],
+        [
+          "user-agent",
+          "pi/1.6.0 (linux; node/v24.22.3; x64)"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "42189"
+        ]
+      ]
+    }
+  ],
+  "headerDiffsVsBuiltin": [
+    {
+      "diffs": [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        },
+        {
+          "header": "user-agent",
+          "a": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+          "b": "pi/1.6.0 (linux; node/v24.22.3; x64)"
+        },
+        {
+          "header": "content-length",
+          "a": "42010",
+          "b": "42002"
+        }
+      ],
+      "sameOrder": true
+    },
+    {
+      "diffs": [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-B-2222222222222222"
+        },
+        {
+          "header": "user-agent",
+          "a": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+          "b": "pi/1.6.0 (linux; node/v24.22.3; x64)"
+        },
+        {
+          "header": "content-length",
+          "a": "42010",
+          "b": "42002"
+        }
+      ],
+      "sameOrder": true
+    },
+    {
+      "diffs": [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        },
+        {
+          "header": "user-agent",
+          "a": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+          "b": "pi/1.6.0 (linux; node/v24.22.3; x64)"
+        },
+        {
+          "header": "content-length",
+          "a": "42010",
+          "b": "42189"
+        }
+      ],
+      "sameOrder": true
+    }
+  ],
+  "unexpectedHeaderDiffs": [],
+  "turns": [
+    {
+      "sessionId": "session-cee4acca-dbda-43ad-99b9-d68a0f0c770f",
+      "endReason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "sessionId": "session-cf9eaeef-a2fc-44bb-831e-ef6e2dc3a78e",
+      "endReason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "sessionId": "session-cf9eaeef-a2fc-44bb-831e-ef6e2dc3a78e",
+      "endReason": {
+        "kind": "completed"
+      }
+    }
+  ],
+  "adapterCalls": [
+    {
+      "n": 1,
+      "sessionId": "session-cee4acca-dbda-43ad-99b9-d68a0f0c770f",
+      "attempts": [
+        {
+          "key": "A",
+          "status": 200,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "sessionId": "session-cf9eaeef-a2fc-44bb-831e-ef6e2dc3a78e",
+      "attempts": [
+        {
+          "key": "B",
+          "status": 200,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "sessionId": "session-cf9eaeef-a2fc-44bb-831e-ef6e2dc3a78e",
+      "attempts": [
+        {
+          "key": "A",
+          "status": 200,
+          "outcome": "ok"
+        }
+      ]
+    }
+  ],
+  "piCopy": {
+    "resolvedFrom": "file:///tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-pi/experiments/probe/node_modules/@earendil-works/pi-ai/dist/models.js",
+    "version": "1.6.0",
+    "defaultUserAgent": "pi/1.6.0 (linux; node/v24.22.3; x64)"
+  },
+  "sendWithoutKey": {
+    "events": [
+      {
+        "type": "error",
+        "errorMessage": "Provider is not configured: forge-kimi",
+        "stopReason": "error"
+      }
+    ],
+    "upstreamRequests": 0,
+    "processHasKimiApiKey": true
+  }
+}
