@@ -22,7 +22,7 @@ import { fixedCodexVersion } from './codex-version.js'
 import { quotaFromHeaders } from './quota.js'
 import { CHATGPT_AUTH_CODES, isChatgptAuthError } from './tokens.js'
 import { ResponsesWireError } from '../responses/errors.js'
-import { poolInfo } from '../../core/ids.js'
+import { poolInfo, routeDisplayName } from '../../core/ids.js'
 import { EXCLUSION, NO_CURRENT_ACCOUNT } from '../../core/selection.js'
 
 /** 选号服务里的供应商 id。 */
@@ -30,7 +30,8 @@ export const CHATGPT_PROVIDER = 'chatgpt'
 /** 常规登录的池（core/ids 的 POOLS.chatgpt.codex）。 */
 export const CODEX_POOL = 'codex'
 export const CODEX_ROUTE = /** @type {string} */ (poolInfo(CHATGPT_PROVIDER, CODEX_POOL)?.route)
-export const CODEX_ROUTE_NAME = /** @type {string} */ (poolInfo(CHATGPT_PROVIDER, CODEX_POOL)?.name)
+/** DSH 模型选择器里这条路由的名字（core/ids 的 routeDisplayName：forge-gpt）；面板上的池名另是 POOLS 里的 name，不跟着改。 */
+export const CODEX_ROUTE_NAME = routeDisplayName(CODEX_ROUTE)
 
 // normal 模式：只重试这几类暂时性失败（同 Grok）；maxDelayMs 放到 120 秒，服务端 120 秒以内的等待才会被照办（更长的 DSH 会直接放弃）。
 // 用量上限（ACCOUNT_QUOTA）、套餐不含、工作区无权、内容拒绝、推理内容不兼容都不重试。
@@ -142,7 +143,7 @@ export function resolvedInfo(provider, model, row) {
  *   now?: () => number,
  *   logger?: { warn: (...args: unknown[]) => void },
  * }} options
- *   pool：这个实例服务的池（缺省 codex）；路由名与显示名缺省取 core/ids 的 POOLS。
+ *   pool：这个实例服务的池（缺省 codex）；路由名与报错里的池名缺省取 core/ids 的 POOLS，模型选择器里的显示名取 core/ids 的 routeDisplayName。
  *   codexVersion：发版本号用的来源（每一步现取）；不给就是固定的 clientVersion，再不给是内置底线。
  *   onModelsChanged：生效的 Codex 版本换了、按新版本重读出来的目录与之前不同时调用（插件入口在这里让 DSH 重新列这条路由）。
  *   firstListingWaitMs：从没读到过目录时，一步最多等实时目录这么久（缺省 0：不等，直接用内置目录）。
@@ -158,7 +159,9 @@ export function createChatgptAdapter(options) {
   const codexVersion = options.codexVersion ?? fixedCodexVersion(options.clientVersion ?? CODEX_BASELINE_VERSION)
   const versionOf = () => codexVersion.current()
   const idleTimeoutMs = options.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS
+  // routeName：报错与日志里怎么称呼这个池（面板上的池名）；pickerName：DSH 模型选择器里这条路由的名字（forge-<系列>）。
   const routeName = options.name ?? info.name
+  const pickerName = options.name ?? routeDisplayName(info.route)
   const now = options.now ?? Date.now
   const firstListingWaitMs = options.firstListingWaitMs ?? 0
   const pinnedOnly = info.rotation === 'none'
@@ -557,7 +560,7 @@ export function createChatgptAdapter(options) {
   return {
     /** @param {string} provider */
     providerInfo(provider) {
-      return { id: provider, name: routeName }
+      return { id: provider, name: pickerName }
     },
     /** @param {string} _provider */
     providerRetryPolicy(_provider) {

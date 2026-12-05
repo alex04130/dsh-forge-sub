@@ -4,8 +4,8 @@ dsh-forge 的订阅模块。只管这几件事：
 
 - **订阅与余额**：供应商 → 账号 → 额度窗口 / 余额 / 冷却，以及在面板里登录和管理账号。
 - **模型与供应商**：各家的模型目录、启用 / 停用、额度池与 allowlist（宿主接口在；页面等模型桥做完再做）。
-- **Grok 订阅的模型路由**：经面板登录的 Grok 账号，在 DSH 里是一条模型路由 `forge-grok`（「Grok（订阅）」），见下文「Grok 原生接入」。
-- **ChatGPT 订阅的模型路由**：经面板常规登录的 ChatGPT 账号，在 DSH 里是一条模型路由 `forge-chatgpt-codex`（「ChatGPT（常规登录）」），见下文「ChatGPT 原生接入」。
+- **Grok 订阅的模型路由**：经面板登录的 Grok 账号，在 DSH 里是一条模型路由 `forge-grok`（DSH 模型选择器里也叫 `forge-grok`），见下文「Grok 原生接入」。
+- **ChatGPT 订阅的模型路由**：经面板常规登录的 ChatGPT 账号，在 DSH 里是一条模型路由 `forge-chatgpt-codex`（DSH 模型选择器里叫 `forge-gpt`），见下文「ChatGPT 原生接入」。
 
 面板长什么样、为什么这样做，依据是规划期间的笔记：原型的逐元素规格（`prototype-spec.md`）、用户自己的话（`user-intent.md`）、各家官方登录流程的实测（`login-flows.md`）。这些笔记连同各家线上约定的整理，单独保存，不在本仓库里；本仓库的文档和代码注释里写作「规划笔记/sub/<文件名>」。宿主与面板之间的接口约定在 `docs/panel-contract.md`。
 
@@ -75,7 +75,7 @@ Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3
 
 本插件的规则是只走官方 runtime；Grok 是用户批准的唯一例外（只对 Grok）：登录、刷新令牌、模型目录、额度与模型请求都由插件自己完成，不运行 grok 二进制。做法照 xAI 开源的 Grok Build（Apache-2.0）与两份现行开源实现 OpenClaw、Shunt；线上约定与取舍见 `规划笔记/sub/grok-four-way-comparison.md` 第 6 节与 `规划笔记/sub/grok-build-wire.md` 的两份回查。代码在 `providers/grok/`。
 
-**模型路由。** DSH 的模型服务在时，插件登记路由 `forge-grok`（显示名「Grok（订阅）」），随插件卸载一起撤掉。
+**模型路由。** DSH 的模型服务在时，插件登记路由 `forge-grok`（模型选择器里的显示名 `forge-grok`），随插件卸载一起撤掉。
 
 - 目录来自 `GET {grokBaseUrl}/models`（按账号缓存 5 分钟，同一账号同时只有一次请求，各账号并行读；失败也缓存 1 分钟，免得一个坏掉的目录让每一步都去打上游）。读不到时用上一次读到的；从没读到过就用内置的 grok-4.6 / grok-4.5，并在说明里标出来。还没有登录任何账号时，这条路由的目录是空的。
 - 每一步（DSH 的 prepareCall）不等上游目录：有缓存就用（过期了也用，刷新放到后台）；只有从没读到过目录时才等它最多 5 秒，等不到先用内置目录。
@@ -104,12 +104,12 @@ Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3
 
 Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户承担）：**常规登录**——用 Codex 客户端自己的 OAuth client（`app_EMoamEEZ73f0CkXaXp7hrann`）登录，直连 ChatGPT 订阅后端的 Responses 接口 `POST https://chatgpt.com/backend-api/codex/responses`，无状态、`store:false`、每个 DSH 步骤一个请求、每步带全部历史，形状和 OpenCode、OpenClaw、Pi 的「Codex 登录」一样。登录、刷新与注销、模型目录、额度与模型请求都由插件自己完成，不运行 `codex` 二进制，不读 `~/.codex`。线上约定与取舍见 `规划笔记/sub/chatgpt-native-wire.md`（第 4 节是常规登录的线上契约，第 5–7 节是本仓库里怎么放）。代码在 `providers/chatgpt/`；SSE 解析、用量、回放与一次请求的收尾是从 Grok 分叉出来、参数化过的一份核心 `providers/responses/`，眼下只给 ChatGPT 用，Grok 一行没动。两份并存期间，任何一份里的泄露或收尾修复都要改到另一份。
 
-**账号池与路由。** ChatGPT 的账号分池（`source.pool`），每个池一条 DSH 路由、一个适配器实例，一个池的请求在构造上就落不到别的池的账号上，`replayState` 也不会交错：
+**账号池与路由。** ChatGPT 的账号分池（`source.pool`），每个池一条 DSH 路由、一个适配器实例，一个池的请求在构造上就落不到别的池的账号上，`replayState` 也不会交错。本模块的每条路由在 DSH 模型选择器里一律叫 `forge-<系列>`（`core/ids.js` 的 `routeDisplayName`，主人 2026-12-05）；路由 id 不跟着改，面板上的池名照旧：
 
-| 池 | 路由（显示名） | 换号 | 状态 |
+| 池 | 路由（选择器里的显示名；面板上的池名） | 换号 | 状态 |
 |---|---|---|---|
-| `codex` | `forge-chatgpt-codex`（「ChatGPT（常规登录）」） | 照这家的自动切换开关，和 Grok 一样 | 已做 |
-| `siwc` | `forge-chatgpt-siwc`（「ChatGPT（SIWC）」，实验性） | 从不自动换号，只用「设为当前」的那一个 | 选号规则已做；登录、线上格式、路由没做（见下） |
+| `codex` | `forge-chatgpt-codex`（`forge-gpt`；「ChatGPT（常规登录）」） | 照这家的自动切换开关，和 Grok 一样 | 已做 |
+| `siwc` | `forge-chatgpt-siwc`（`forge-gpt`；「ChatGPT（SIWC）」，实验性） | 从不自动换号，只用「设为当前」的那一个 | 选号规则已做；登录、线上格式、路由没做（见下） |
 
 两池之间换号，在 DSH 里算「换模型」，会多一条「[model changed…]」并做压缩的换模型检查。
 

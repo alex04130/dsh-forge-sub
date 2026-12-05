@@ -151,6 +151,31 @@ export function poolOf(record) {
 }
 
 /**
+ * 本模块每条模型路由属于哪个系列。DSH 模型选择器里这条路由叫 forge-<系列>（routeDisplayName；主人 2026-12-05：
+ * 「forge-kimi 在模型选择器里的名字，就叫做forge-kimi。模型系列就做forge-xxx claude gpt claude等等」）。
+ * 只是显示名：路由 id 不跟着改（会话里记着它、DSH 按它找路由），面板上的池名（POOLS 的 name）也不跟着改。
+ * 加一条路由就在这里加一行。
+ * @type {Readonly<Record<string, string>>}
+ */
+export const ROUTE_SERIES = Object.freeze({
+  'forge-grok': 'grok',
+  'forge-chatgpt-codex': 'gpt',
+  'forge-chatgpt-siwc': 'gpt',
+  'forge-kimi': 'kimi',
+})
+
+/**
+ * 一条路由在 DSH 模型选择器里的名字：forge-<系列>。不是本模块的路由就抛错（不猜）。
+ * @param {unknown} route
+ * @returns {string}
+ */
+export function routeDisplayName(route) {
+  const series = typeof route === 'string' && Object.prototype.hasOwnProperty.call(ROUTE_SERIES, route) ? ROUTE_SERIES[route] : undefined
+  if (series === undefined) throw new TypeError('不是本模块的模型路由：' + String(route))
+  return 'forge-' + series
+}
+
+/**
  * DSH 路由名 → 它服务的那一家的那个池；不是哪个池的路由就是 null。
  * @param {unknown} route
  * @returns {{ provider: string, pool: string } | null}

@@ -339,7 +339,7 @@ test('登录经服务层（OAuth 贴回）：凭据包只进凭据库、账号�
     { id: 'codex-browser', label: 'OAuth 登录', kind: 'oauth', pool: 'codex' },
     { id: 'codex-device', label: '设备码登录', kind: 'device', pool: 'codex' },
   ])
-  assert.deepEqual(before.pools, [{ id: 'codex', name: CODEX_ROUTE_NAME, route: CODEX_ROUTE, rotation: 'auto', current: null }])
+  assert.deepEqual(before.pools, [{ id: 'codex', name: 'ChatGPT（常规登录）', route: CODEX_ROUTE, rotation: 'auto', current: null }])
 
   // 登录视图带着这种方式的说明与它进的池；授权链接是 Codex 的 client、本插件的 originator、localhost:1455。
   h.openai.state.nextLogin = WHO_A
@@ -367,7 +367,7 @@ test('登录经服务层（OAuth 贴回）：凭据包只进凭据库、账号�
   const account = inventory.accounts.find((entry) => entry.accountId === done.accountId)
   assert.deepEqual([account.email, account.plan, account.auth, account.origin, account.pool, account.pinned, account.quotaSource], ['a@example.com', 'plus', 'codex-browser', 'managed', 'codex', true, 'live'])
   assert.deepEqual(account.windows.map((window) => [window.kind, window.usedPercent]), [['5h', 12], ['weekly', 40]])
-  assert.deepEqual(inventory.pools, [{ id: 'codex', name: CODEX_ROUTE_NAME, route: CODEX_ROUTE, rotation: 'auto', current: done.accountId }])
+  assert.deepEqual(inventory.pools, [{ id: 'codex', name: 'ChatGPT（常规登录）', route: CODEX_ROUTE, rotation: 'auto', current: done.accountId }])
   assert.ok(account.actions.includes('relogin') && account.actions.includes('unpin') && account.actions.includes('remove'))
 
   // 凭据包只在凭据库里；登记表里只有引用名与池。第一个进池的号被设为当前，记了一条 by login 的切号记录。
@@ -452,7 +452,7 @@ test('移除：凭据删掉、令牌管理忘掉它、用删之前的 refresh to
 test('路由 forge-chatgpt-codex：目录、模型信息、块的形状与用量、请求头与体；系统文字进开头的 developer、工具在 additional_tools；推理照原样回放；提交在第一个内容块、每步释放', async (t) => {
   const h = await harness(t)
   const a = await login(h, WHO_A)
-  assert.deepEqual(h.adapter.providerInfo(CODEX_ROUTE), { id: CODEX_ROUTE, name: 'ChatGPT（常规登录）' })
+  assert.deepEqual(h.adapter.providerInfo(CODEX_ROUTE), { id: CODEX_ROUTE, name: 'forge-gpt' })
   assert.equal(h.adapter.providerRetryPolicy(CODEX_ROUTE), RETRY_POLICY)
   assert.deepEqual((await h.adapter.listModels(CODEX_ROUTE)).map((model) => [model.id, model.name]), [['gpt-6.2-sol', 'GPT-6.2-Sol'], ['gpt-5.5', 'GPT-5.5']])
   const info = await h.adapter.resolveModel(CODEX_ROUTE, MODEL)
@@ -886,7 +886,7 @@ test('不换号的池（SIWC 的规矩，用假记录测适配器这一半）：
     await h.state.accounts.update((file) => upsertDiscovered(file, { provider: 'chatgpt', accountId, identity: 'slot:' + slot, label: slot, source: { kind: 'runtime-slot', slot, auth: 'siwc', managed: true, tokenRef: ref, pool: 'siwc' } }, at))
   }
   const [s1, s2] = ids
-  assert.equal(h.adapter.providerInfo('forge-chatgpt-siwc').name, 'ChatGPT（SIWC）')
+  assert.equal(h.adapter.providerInfo('forge-chatgpt-siwc').name, 'forge-gpt')
 
   // 没有当前号：不发请求，不重试的 MISSING_CREDENTIAL，叫人去设；目录也是空的（只用当前号读）。
   const none = await collect(h.adapter.stream(request({ provider: 'forge-chatgpt-siwc' })))

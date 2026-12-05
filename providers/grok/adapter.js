@@ -12,9 +12,11 @@
 import { DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, DEFAULT_IDLE_TIMEOUT_MS, RETRY_AFTER_CAP_MS, GrokWireError, buildRequest, streamTurn } from './wire.js'
 import { FALLBACK_MODELS, awaitWithSignal, effortName, usableRow } from './catalog.js'
 import { GROK_AUTH_CODES, isGrokAuthError } from './tokens.js'
+import { routeDisplayName } from '../../core/ids.js'
 
 export const GROK_ROUTE = 'forge-grok'
-export const GROK_ROUTE_NAME = 'Grok（订阅）'
+/** DSH 模型选择器里这条路由的名字（core/ids 的 routeDisplayName：forge-grok）。 */
+export const GROK_ROUTE_NAME = routeDisplayName(GROK_ROUTE)
 /** 选号服务里的供应商 id。 */
 export const GROK_PROVIDER = 'grok'
 
