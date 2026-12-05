@@ -12,7 +12,7 @@
     "./client": "./client/index.js"
   },
   "scripts": {
-    "test": "node --expose-gc --test tests/*.test.mjs"
+    "test": "tsc --noEmit && node --expose-gc --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=24.22.3",
@@ -34,5 +34,9 @@
   },
   "optionalDependencies": {
     "@anthropic-ai/claude-agent-sdk": ">=0.3.332"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "~6.0.3"
   }
 }

@@ -1,0 +1,28 @@
+{
+  // 只查新代码（14 §3.1 的检查，订阅模块暂不重构）：checkJs 为 false，开头写了 // @ts-check 的文件才查；
+  // include 只列 types/ 的声明与 Kimi 号池这一轮新写的文件。它们 import 的旧文件跟着进程序、照 JSDoc 给类型，本身不查。
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noEmit": true,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "esnext",
+    "lib": ["es2024", "esnext.disposable"],
+    "exactOptionalPropertyTypes": true,
+    "types": ["node"]
+  },
+  "include": [
+    "types/**/*.d.ts",
+    "host/key-pool.js",
+    "host/auto-switch.js",
+    "providers/retry-policy.js",
+    "providers/kimi/**/*.js",
+    "tests/fakes/**/*.js",
+    "tests/contracts/**/*.js",
+    "tests/key-pool.test.mjs",
+    "tests/kimi-pool.test.mjs",
+    "tests/kimi-route.test.mjs"
+  ]
+}
