@@ -17,7 +17,8 @@
 // 宿主给的原因和报错原样显示；只画盘点里列出的账号动作和登录方式（一种方式一个按钮）；
 // 宿主给的链接只有 https、或 http://127.0.0.1 / localhost 才会被打开或做成链接；
 // 贴进来的代码、回调地址和 key 不进任何状态、不记日志，提交后立刻清空输入框；
-// 有账号池的一家（chatgpt）：「当前」按池算，不在任何池里的账号标「只读」，两个以上的池里有账号时才按池分组。
+// 有账号池的一家（chatgpt、kimi）：「当前」按池算，两个以上的池里有账号时才按池分组；kimi、grok、chatgpt 的详情页另有「主动换号」开关
+// （只画在这个设置真改变插件行为的地方），kimi 的另有只读的「最近切号」（契约 §1 Provider.autoSwitch、§2、§4）。
 window.__ModuleLoader__.load({
   id: '@forge/subscription',
   factory: (require) => {
@@ -194,6 +195,19 @@ window.__ModuleLoader__.load({
         'bubble.expand': '展开全部账号',
         'bubble.collapse': '收起全部账号',
         'bubble.accounts': '各账号独立额度',
+        'rotation.label': '主动换号',
+        'rotation.switch': '{name} 主动换号',
+        'rotation.note.key': '额度用尽时，把当前 key 换成下一把；别的失败都不换。',
+        'rotation.note.request': '请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换这家的另一个账号重发；当前账号不变。',
+        'rotation.note.pool': '请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换同一个池里的另一个账号重发；当前账号不变。',
+        'switches.title': '最近切号',
+        'switches.none': '无',
+        'switches.removed': '已移除',
+        'switches.reason.quota': '额度用尽',
+        'switches.reason.manual': '手动',
+        'switches.reason.newKey': '新 key',
+        'switches.reason.onlyKey': '唯一的 key',
+        'error.badSwitches': '读取切号记录：宿主的回答格式不对',
       },
       en: {
         title: 'Subscriptions & Balance',
@@ -316,6 +330,19 @@ window.__ModuleLoader__.load({
         'bubble.expand': 'Expand all accounts',
         'bubble.collapse': 'Collapse all accounts',
         'bubble.accounts': 'Quota by account',
+        'rotation.label': 'Auto-switch',
+        'rotation.switch': 'Auto-switch for {name}',
+        'rotation.note.key': 'When the quota runs out, make the next key current. Nothing else switches keys.',
+        'rotation.note.request': 'When a request fails before any output (quota, rate limit, sign-in, server or connection error), that request is retried on another account of this provider. The current account stays.',
+        'rotation.note.pool': 'When a request fails before any output (quota, rate limit, sign-in, server or connection error), that request is retried on another account in the same pool. The current account stays.',
+        'switches.title': 'Recent switches',
+        'switches.none': 'None',
+        'switches.removed': 'Removed',
+        'switches.reason.quota': 'Quota exhausted',
+        'switches.reason.manual': 'Manual',
+        'switches.reason.newKey': 'New key',
+        'switches.reason.onlyKey': 'Only key',
+        'error.badSwitches': 'Switch log: unexpected response from the host',
       },
     }
 
@@ -389,6 +416,30 @@ window.__ModuleLoader__.load({
       return { load, put, source: { getSnapshot: store.getSnapshot, subscribe: store.subscribe } }
     }
 
+    /**
+     * 切号记录（契约 §4 GET /switches）：和盘点一样的状态机 idle → loading → ready | error，放在组件之外（离开页面不丢）。
+     * data 是宿主给的整张表（旧的在前）；读取失败时上一次的表留着，失败原文另给。
+     * @param {() => string} badShape 宿主回了 2xx 但不是切号记录时显示的那句话
+     */
+    function createSwitchLog(badShape) {
+      const store = createSnapshotStore({ status: 'idle', data: null, error: null })
+      let seq = 0
+      const load = () => {
+        const mine = ++seq
+        const before = store.getSnapshot()
+        store.set({ status: 'loading', data: before.data, error: before.error })
+        return api('switches').then(
+          (data) => {
+            if (mine !== seq) return
+            if (data !== null && typeof data === 'object' && Array.isArray(data.switches)) store.set({ status: 'ready', data: data.switches, error: null })
+            else store.set({ status: 'error', data: store.getSnapshot().data, error: badShape() })
+          },
+          (failure) => { if (mine === seq) store.set({ status: 'error', data: store.getSnapshot().data, error: messageOf(failure) }) },
+        )
+      }
+      return { load, source: { getSnapshot: store.getSnapshot, subscribe: store.subscribe } }
+    }
+
     /** 宿主的全部写操作。每一个都回带最新盘点：成功就直接换上（没带或带的不像盘点就重读一次）；失败把宿主原文抛给调用的界面去显示。 */
     function createService(inventory) {
       const adopt = (data) => { if (!(data && inventory.put(data))) inventory.load() }
@@ -403,6 +454,8 @@ window.__ModuleLoader__.load({
         /** @param {'pin'|'unpin'|'enable'|'disable'|'remove'|'rename'} action */
         account: (action, body) => post('accounts/' + action, body),
         clearCooldown: (body) => post('cooldown/clear', body),
+        /** 「主动换号」开关（契约 §2）。 @param {{ provider: string, enabled: boolean }} body */
+        setAutoSwitch: (body) => post('providers/auto-switch', body),
         /** @param {{ provider: string, value: string, accountId?: string }} body value 只经过这一次请求，不落在任何地方。 */
         setKey: (body) => post('credentials/set', body),
         /** @param {'start'|'status'|'submit'|'cancel'} step */
@@ -586,7 +639,7 @@ window.__ModuleLoader__.load({
     /** 登录失效的提醒写哪一句（红字）：能重新登录的写「重新登录」；用 key 的账号是 key 被拒了，写「需更换 key」。 */
     const loginBadge = (account) => (!list(account.actions).includes('relogin') && list(account.actions).includes('set-key') ? 'badge.needsKey' : 'badge.needsLogin')
 
-    // ── 账号池（契约 §1 Pool）：一家之内走不同 DSH 模型路由的几组账号。目前只有 chatgpt 有，没有池的供应商是空表。 ──
+    // ── 账号池（契约 §1 Pool）：一家之内走不同 DSH 模型路由的几组账号。chatgpt 有两个，kimi 有一个 key 池，没有池的供应商是空表。 ──
 
     /** 这家的账号池（形状不对的条目丢掉）。 */
     const poolsOf = (provider) => records(provider && provider.pools).filter((pool) => text(pool.id) !== null)
@@ -690,6 +743,8 @@ window.__ModuleLoader__.load({
       const date = new Date(ms)
       return pad2(date.getHours()) + ':' + pad2(date.getMinutes()) + (withSeconds ? ':' + pad2(date.getSeconds()) : '')
     }
+    /** 本地「月-日 时:分」（切号记录：可能是几天前的事，只写时刻分不清是哪一天）。 */
+    const dayClock = (ms) => pad2(new Date(ms).getMonth() + 1) + '-' + pad2(new Date(ms).getDate()) + ' ' + clock(ms, false)
     const money = (amount) => amount.toFixed(2)
     /** 气泡里的金额照原型带币种符号：美元 $，人民币 ¥，其余只写数字（币种另写在前面）。负数照实写，负号在符号前面。 */
     const moneyWithSign = (amount, unit) => (amount < 0 ? '-' : '') + (unit === 'USD' ? '$' : unit === 'CNY' ? '¥' : '') + Math.abs(amount).toFixed(2)
@@ -1300,13 +1355,117 @@ window.__ModuleLoader__.load({
         error === '' ? null : h('div', { className: 'sbh-err', role: 'alert' }, error))
     }
 
+    // ── 详情页：「主动换号」开关与「最近切号」 ──
+
+    /**
+     * 「主动换号」开关只画在这几家：宿主的这个设置（POST /providers/auto-switch，盘点里每家的 autoSwitch）此刻真的改变插件的行为。
+     * 值是开关旁边那句话：kimi 是 key 池的全局切号（只在明确的额度用尽时把池的当前 key 换成下一把，host/auto-switch.js）；
+     * grok、chatgpt 是选号引擎的老路（一次请求出内容之前失败，在别的账号上重发这一次，当前账号不动，core/selection.js）：
+     * grok 没有池，换的是这家别的账号；chatgpt 只在同一个池里换，不自动换号的池（rotation none）不看这个设置。
+     * 别家的这个设置眼下只影响 ctx.forgeSubscription 的 acquire，插件自己没有一条路由用它：不画，免得有一个按了什么也不变的开关。
+     * 同样的道理，这家没有一个照它换号的账号时也不画（rotatable）。
+     * 原型把它放在「模型与提供商」页每家的「调度」区，那一页还没有（README），所以先放在这一家详情页的账号下面。
+     */
+    const ROTATION_NOTES = { kimi: 'rotation.note.key', grok: 'rotation.note.request', chatgpt: 'rotation.note.pool' }
+    /**
+     * 这家有没有照「主动换号」换号的账号：kimi 是 key 池里的 key；grok、chatgpt 是插件原生登录的号（它们的 API key 账号不走插件的路由）。
+     * 在不自动换号的池（rotation none）里的都不算；池不在列表里的照宿主算 auto。
+     */
+    const rotatable = (provider, accounts) => accounts.some((account) => {
+      const pool = poolOfAccount(provider, account)
+      return (pool === null || pool.rotation !== 'none') && (provider.id === 'kimi' || account.origin !== 'credential')
+    })
+    /** 「最近切号」只画在 Kimi 页（key 池会自己换当前 key；原因的字样也是按 key 池写的）；最多列最近 10 条。 */
+    const SWITCH_LOG_PROVIDERS = ['kimi']
+    const SWITCH_LOG_ROWS = 10
+
+    /**
+     * 开关读盘点里这家的 autoSwitch（宿主没存过就是 false，宿主那边算好）；不是布尔值就写「查不到」，不画成关。
+     * 点了之后立刻显示要改成的样子、转为忙（不能再点），宿主回答后换上它带回的盘点；失败就退回原来的样子并写出宿主的原话。
+     * 写到一半离开了页面：失败原文写进页面的提示（同保存 key）。
+     */
+    function RotationSwitch({ t, provider, service, activity }) {
+      const live = useLive()
+      const [pending, setPending] = useState(null)
+      const [error, setError] = useState('')
+      const known = typeof provider.autoSwitch === 'boolean'
+      const checked = pending !== null ? pending : provider.autoSwitch === true
+      const toggle = () => {
+        if (pending !== null || !known) return
+        const enabled = !checked
+        setPending(enabled)
+        setError('')
+        service.setAutoSwitch({ provider: provider.id, enabled }).then(
+          () => { if (live.current) setPending(null) },
+          (failure) => {
+            if (live.current) { setPending(null); setError(messageOf(failure)) } else activity.alert(t('providerFailure', { provider: titleOf(provider), message: messageOf(failure) }))
+          })
+      }
+      return h('section', { className: 'sbh-section fsub-rotation', 'data-provider': provider.id },
+        h('div', { className: 'fsub-rotation-row' },
+          h('span', { className: 'fsub-rotation-label' }, t('rotation.label')),
+          known
+            ? h('button', {
+              type: 'button', className: 'p-switch', role: 'switch', 'aria-checked': checked, 'aria-label': t('rotation.switch', { name: titleOf(provider) }),
+              'aria-busy': pending !== null ? 'true' : undefined, disabled: pending !== null, onClick: toggle,
+            }, h('i'))
+            : h('span', { className: 'fsub-rotation-unknown', 'data-tone': 'unknown' }, t('unknown'))),
+        h('p', { className: 'fsub-rotation-note' }, t(ROTATION_NOTES[provider.id])),
+        error === '' ? null : h('div', { className: 'sbh-err', role: 'alert' }, error))
+    }
+
+    /** 切号记录的原因：只有这四种字样（照 key 池写）；认不出来的写「查不到」，不猜。 */
+    function switchReason(t, entry) {
+      if (entry.by === 'panel' || entry.by === 'leader') return t('switches.reason.manual')
+      if (entry.by === 'login') return t('switches.reason.newKey')
+      if (entry.by === 'auto' && entry.reason === 'quota-exhausted') return t('switches.reason.quota')
+      if (entry.by === 'auto' && entry.reason === 'only-key') return t('switches.reason.onlyKey')
+      return t('unknown')
+    }
+    /** 切号记录里的一头：宿主给的账号现在的名字（label）；之前没有当前号是「无」；账号已经移除（label 为 null）是「已移除」。 */
+    function switchSide(t, side) {
+      if (side === null) return t('switches.none')
+      if (side === undefined || typeof side !== 'object') return t('unknown')
+      return text(side.label) || (side.label === null ? t('switches.removed') : t('unknown'))
+    }
+
+    /**
+     * 「最近切号」：只读，这一家最近的 10 条，新的在上；每条写时刻、从哪个号到哪个号（照宿主给的账号名字）、原因。
+     * 打开时读一次，之后盘点每换一次（写操作之后、每分钟的重读）就再读一次：切号可能是请求里自动发生的。
+     * 三种样子：还没读到时写「读取中…」；读不到时写宿主的原话并给「重试」（之前读到的照旧列着）；单条里读不出来的字段写「查不到」。
+     * 读到了、这一家没有记录：不画这一块。
+     */
+    function SwitchLog({ t, provider, switchLog }) {
+      const state = useStore(switchLog.source)
+      useEffect(() => { switchLog.load() }, [switchLog, provider])
+      const rows = records(state.data).filter((entry) => entry.provider === provider.id).slice(-SWITCH_LOG_ROWS).reverse()
+      const waiting = state.data === null && (state.status === 'idle' || state.status === 'loading')
+      const failed = state.status === 'error'
+      if (!waiting && !failed && rows.length === 0) return null
+      return h('section', { className: 'sbh-section p-total-section fsub-switch-log', 'data-provider': provider.id, 'data-state': waiting ? 'loading' : failed ? 'error' : 'ready' },
+        h('h2', { className: 'p-total-label' }, t('switches.title')),
+        waiting ? h('div', { className: 'sbh-empty' }, t('loading')) : null,
+        rows.length === 0 ? null : h('ol', { className: 'fsub-switch-rows' }, rows.map((entry, index) => {
+          const at = timeMs(entry.at)
+          return h('li', { className: 'fsub-switch-row', key: index + ':' + String(entry.at) },
+            h('span', { className: 'fsub-switch-at' }, at === null ? t('unknown') : dayClock(at)),
+            h('span', { className: 'fsub-switch-move' }, switchSide(t, entry.from) + ' → ' + switchSide(t, entry.to)),
+            h('span', { className: 'fsub-switch-reason' }, switchReason(t, entry)))
+        })),
+        failed
+          ? h('div', { className: 'fsub-load' },
+            h('div', { className: 'sbh-err', role: 'alert' }, text(state.error) || t('unknown')),
+            h('button', { type: 'button', className: 'sbh-btn', onClick: () => switchLog.load() }, t('retry')))
+          : null)
+    }
+
     // ── 详情页：一家（总额度 + 各账号 + 登录入口） ──
 
     /**
      * 详情页的一家：工具条（账号数 + 每种登录方式一个按钮，按种类称呼；第一个是主按钮）、登录 / 保存成功的提示、总额度、各账号。
      * 还没有账号的只写「未接入」，不带原因（还没接入不是出错）；只有连加账号的入口都没有时才写宿主给的原因。
      */
-    function ProviderSection({ t, provider, attributed, now, service, activity, notice, onAdd, onRelogin, onKey }) {
+    function ProviderSection({ t, provider, attributed, now, service, activity, switchLog, notice, onAdd, onRelogin, onKey }) {
       const summary = aggregateOf(provider)
       const accounts = accountsOf(provider)
       const methods = provider.login && provider.login.canAdd === true ? methodsOf(provider) : []
@@ -1344,10 +1503,13 @@ window.__ModuleLoader__.load({
               h('h3', { className: 'fsub-pool-name' }, text(group.pool.name) || group.pool.id),
               group.pool.experimental === true ? h('span', { className: 'sbh-badge' }, t('poolGroup.experimental')) : null,
               group.pool.rotation === 'none' ? h('span', { className: 'sbh-badge' }, t('poolGroup.noRotation')) : null),
-            group.accounts.map(card))))
+            group.accounts.map(card))),
+        // 账号（池）下面：「主动换号」开关、「最近切号」。这家还没有账号时都不画（没有可换的号）。
+        Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accounts) ? h(RotationSwitch, { t, provider, service, activity }) : null,
+        accounts.length > 0 && SWITCH_LOG_PROVIDERS.includes(provider.id) ? h(SwitchLog, { t, provider, switchLog }) : null)
     }
 
-    function DetailPage({ t, series, inventory, now, service, activity, refreshing, loadError, alerts, notice, onBack, onRefresh, onAdd, onRelogin, onKey }) {
+    function DetailPage({ t, series, inventory, now, service, activity, switchLog, refreshing, loadError, alerts, notice, onBack, onRefresh, onAdd, onRelogin, onKey }) {
       const at = timeMs(inventory && inventory.at)
       const backButton = useRef(null)
       // 整页换过来之后焦点放在「‹ 返回」上：点开它的那张卡已经不在了，焦点不落空。
@@ -1363,7 +1525,7 @@ window.__ModuleLoader__.load({
             h(Alerts, { t, loadError, alerts, inventory, only: series.sections.map((provider) => provider.id) }),
             series.sections.length === 0 ? h('div', { className: 'sbh-empty' }, inventory ? t('notConnected') : t('loading')) : null,
             series.sections.map((provider) => h(ProviderSection, {
-              key: provider.id, t, provider, attributed: provider !== series.provider, now, service, activity, notice, onAdd, onRelogin, onKey,
+              key: provider.id, t, provider, attributed: provider !== series.provider, now, service, activity, switchLog, notice, onAdd, onRelogin, onKey,
             })))))
     }
 
@@ -1676,7 +1838,7 @@ window.__ModuleLoader__.load({
 
     // ── 面板本体 ──
 
-    function SubscriptionPanel({ t, useInventory, service, activity }) {
+    function SubscriptionPanel({ t, useInventory, service, activity, switchLog }) {
       const snapshot = useInventory((value) => value)
       const inventory = snapshot.data
       const work = useStore(activity.source)
@@ -1797,7 +1959,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'fsub-scroll', ref: scroller, inert: dialog !== null ? '' : undefined },
           shown !== null
             ? h(DetailPage, {
-              key: shown.id, t, series: shown, inventory, now, service, activity, refreshing: work.refreshing, loadError, alerts: work.alerts, notice,
+              key: shown.id, t, series: shown, inventory, now, service, activity, switchLog, refreshing: work.refreshing, loadError, alerts: work.alerts, notice,
               onBack: back, onRefresh: () => refresh(shown.sections), onAdd: beginAdd, onRelogin: beginRelogin, onKey: beginKey,
             })
             : h('div', { className: 'p-page fsub-main' },
@@ -2288,7 +2450,8 @@ window.__ModuleLoader__.load({
       const inventory = createInventory(() => t('error.badInventory'))
       const service = createService(inventory)
       const activity = createActivity(t)
-      const face = { service, activity, hooks: { inventory: inventory.source } }
+      const switchLog = createSwitchLog(() => t('error.badSwitches'))
+      const face = { service, activity, switchLog, hooks: { inventory: inventory.source } }
 
       ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS, inject: () => face }, SubscriptionPanel))
       ctx.slots.inject('sidebar.panellist', () => ctx.slots.register(
@@ -2461,6 +2624,19 @@ window.__ModuleLoader__.load({
           // 一家有两个以上的池里有账号时，每个池一个小标题（池名 + 徽章）。
           '.fsub-root .fsub-pool-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}',
           '.fsub-root .fsub-pool-name{font-size:14px;font-weight:600;margin:0}',
+          // 账号下面的「主动换号」：一行名字 + 开关（开关靠右，同浮动小人的开关行），下面一句它做什么；「最近切号」是和总额度同样的一张卡。
+          '.fsub-root .fsub-rotation{gap:4px;padding:12px 16px;border:.5px solid var(--p-line);border-radius:var(--p-radius);background:var(--dsw-alias-bg-layer-1)}',
+          '.fsub-root .fsub-rotation-row{display:flex;align-items:center;gap:var(--p-space-m);min-height:28px}',
+          '.fsub-root .fsub-rotation-label{font-size:14px;font-weight:600}',
+          '.fsub-root .fsub-rotation-unknown{margin-left:auto;font-size:var(--p-text-s)}',
+          '.fsub-root .fsub-rotation-note{margin:0;font-size:var(--p-text-s);color:var(--p-secondary);overflow-wrap:anywhere}',
+          '.fsub-root .fsub-switch-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}',
+          '.fsub-root .fsub-switch-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"at move reason";gap:2px 12px;align-items:baseline;font-size:var(--p-text-s)}',
+          '.fsub-root .fsub-switch-at{grid-area:at;color:var(--p-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}',
+          '.fsub-root .fsub-switch-move{grid-area:move;min-width:0;overflow-wrap:anywhere}',
+          '.fsub-root .fsub-switch-reason{grid-area:reason;color:var(--p-secondary);white-space:nowrap}',
+          // 窄的时候一条记录分两行：时刻与原因一行，「从 → 到」整行（名字不必在词中间断开）。
+          '@container fsub (max-width:520px){.fsub-root .fsub-switch-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"at reason" "move move"}}',
           // —— 弹窗：登录与 API key ——
           '.fsub-root .sbh-modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;padding:24px;animation:fsub-fade var(--p-fast) var(--p-ease) both}',
           '.fsub-root .sbh-modal[data-closing=true]{animation:fsub-fade-out var(--p-fast) var(--p-ease) forwards;pointer-events:none}',

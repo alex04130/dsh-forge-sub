@@ -42,16 +42,18 @@ async function readBody(request) {
 /**
  * 路由表：纯数据，方便测试与文档对照。
  * @param {ReturnType<typeof import('./service.js').createService>['api']} api
+ * @param {{ switches: () => unknown }} panel 只给面板路由用的方法（服务的 panel；不进 ctx.forgeSubscription）
  * @returns {Array<{ path: string, method: 'GET' | 'POST', handle: (body: Record<string, unknown>) => unknown }>}
  */
-export function routeTable(api) {
+export function routeTable(api, panel) {
   return [
     { path: '/describe', method: 'GET', handle: () => api.describe() },
     { path: '/inventory', method: 'GET', handle: () => api.inventory() },
     { path: '/refresh', method: 'POST', handle: (body) => api.refresh(body) },
     ...ACCOUNT_ACTIONS.map((action) => ({ path: '/accounts/' + action, method: /** @type {const} */ ('POST'), handle: (body) => api.accountAction(action, body) })),
-    // 以下三条是契约之外的扩展：按供应商开关自动切换、清除冷却、读写 limits 与 allowlist。
+    // 按供应商开关自动切换（面板的「主动换号」，契约 §2）。
     { path: '/providers/auto-switch', method: 'POST', handle: (body) => api.setAutoSwitch(body) },
+    // 清除冷却（契约 §2）；读写 limits 与 allowlist（契约之外的扩展）。
     { path: '/cooldown/clear', method: 'POST', handle: (body) => api.clearCooldown(body) },
     { path: '/models/policy', method: 'POST', handle: (body) => api.setPolicy(body) },
     { path: '/models', method: 'GET', handle: () => api.models() },
@@ -69,6 +71,8 @@ export function routeTable(api) {
     { path: '/pools/current', method: 'POST', handle: (body) => api.currentAccount(body) },
     { path: '/pools/set-current', method: 'POST', handle: (body) => api.setCurrent({ ...body, by: body.by ?? 'panel' }) },
     { path: '/pools/sessions', method: 'POST', handle: (body) => api.sessionsByAccount(body) },
+    // 切号记录（面板的「最近切号」）：只有这条路由，进程内服务里没有对应的方法。
+    { path: '/switches', method: 'GET', handle: () => panel.switches() },
   ]
 }
 
@@ -99,10 +103,11 @@ export function toFetchHandler(route, logger) {
  * 注册全部路由。每条都包在 ctx.effect 里，随插件卸载自动注销。
  * @param {any} ctx 已注入 connection 的上下文
  * @param {ReturnType<typeof import('./service.js').createService>['api']} api
+ * @param {{ switches: () => unknown }} panel
  */
-export function registerRoutes(ctx, api) {
+export function registerRoutes(ctx, api, panel) {
   const logger = ctx.logger('forge-subscription')
-  for (const route of routeTable(api)) {
+  for (const route of routeTable(api, panel)) {
     ctx.effect(
       () => ctx.connection.fetch.register({ path: BASE + route.path, methods: [route.method], requestBody: 'buffered', fetch: toFetchHandler(route, logger) }),
       'forge-subscription: ' + route.method + ' ' + route.path,

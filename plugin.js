@@ -152,10 +152,13 @@ export function apply(ctx, rawConfig) {
     reportQuota: async (provider, accountId, quota) => (await ready).native.reportQuota(provider, accountId, quota),
   })
 
+  /** 只给面板路由用的方法（不进 ctx.forgeSubscription）：同样先等服务就绪。 */
+  const panel = Object.freeze({ switches: async () => (await ready).panel.switches() })
+
   ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')
 
   ctx.provide('forgeSubscription', api)
-  ctx.inject(['connection'], (scoped) => { registerRoutes(scoped, api); registerAssets(scoped, fileURLToPath(new URL('./client/assets/', import.meta.url))) })
+  ctx.inject(['connection'], (scoped) => { registerRoutes(scoped, api, panel); registerAssets(scoped, fileURLToPath(new URL('./client/assets/', import.meta.url))) })
   ctx.inject(['llm'], (scoped) => {
     const adapter = grok.createAdapter({ host: nativeHost })
     scoped.effect(() => () => adapter.dispose(), 'forge-subscription: dispose grok adapter')

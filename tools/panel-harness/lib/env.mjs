@@ -219,8 +219,8 @@ export async function createRuntime(clientFile) {
 
   /**
    * 起一个场景：全新的模块实例（factory 重新执行）、全新的假宿主、时钟回到 BASE、存储清空。
-   * @param {{ inventory: any, locale?: 'zh' | 'en', popupBlocked?: boolean, storage?: Record<string, string>, viewport?: { width: number, height: number }, random?: number, prepare?: (host: ReturnType<typeof createHost>) => void }} options
-   *   viewport：窗口大小（缺省 1024×768）；random：Math.random 固定返回的值（缺省 0.5，待机动画于是每 8 秒一轮）
+   * @param {{ inventory: any, switches?: any[], locale?: 'zh' | 'en', popupBlocked?: boolean, storage?: Record<string, string>, viewport?: { width: number, height: number }, random?: number, prepare?: (host: ReturnType<typeof createHost>) => void }} options
+   *   switches：假宿主盘上的切号记录（缺省没有）；viewport：窗口大小（缺省 1024×768）；random：Math.random 固定返回的值（缺省 0.5，待机动画于是每 8 秒一轮）
    */
   async function start(options) {
     const record = loaded[0]
@@ -238,7 +238,7 @@ export async function createRuntime(clientFile) {
     /** 一条时间线：fetch、window.open、标签页被导向 / 被关掉，按发生的先后。 */
     const events = []
     const tabs = []
-    const host = createHost({ inventory: options.inventory, clock, events })
+    const host = createHost({ inventory: options.inventory, clock, events, switches: options.switches ?? [] })
     if (options.prepare) options.prepare(host)
     define('fetch', (input, init) => host.fetch(input, init))
     win.open = (url, target, features) => {

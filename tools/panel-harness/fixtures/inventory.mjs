@@ -149,7 +149,10 @@ export function poolsFor(id, accounts, login) {
     })
 }
 
-/** 一家供应商；state / reason 按宿主的规则从账号推出来，除非夹具另外指定。 */
+/**
+ * 一家供应商；state / reason 按宿主的规则从账号推出来，除非夹具另外指定。
+ * autoSwitch（「主动换号」，契约 §1 Provider）：宿主总给一个布尔值，没设过就是 false（主人 2026-12-05：自动切换默认是关）。
+ */
 export function provider(id, accounts, fields = {}) {
   const summary = fields.aggregate ?? aggregate(accounts)
   const enabled = accounts.filter((entry) => entry.enabled)
@@ -168,6 +171,7 @@ export function provider(id, accounts, fields = {}) {
     attributedTo: id === 'opencode' ? 'whale' : null,
     state,
     reason,
+    autoSwitch: false,
     availableCount: summary.availableCount,
     accounts,
     aggregate: summary,
@@ -447,30 +451,71 @@ export function kimiNewPlan() {
 export const KIMI_POOL_REJECTED = 'Kimi：密钥无效或没有权限（HTTP 401）'
 
 /**
- * kimiPool() —— full() 的盘点，Kimi 一栏换成 key 号池里的三把 key（都在池 key 里，契约 §1 Pool）：
- *   kimi-a  当前的一把（池的 current）；名字是以前发现时起的引用名（宿主照账号的 label 原样给，02:155 允许）
- *   kimi-b  额度用尽（5 小时窗口剩 0%）、在冷却中：多出「清除冷却」
- *   kimi-c  key 被拒（要更换 key），旧读数还在
- * 只有一个池、它会自动换号：详情页不分组，没有池的小标题。还能再加 key（canAdd: true）。
+ * kimiPool(variant) —— full() 的盘点，Kimi 一栏换成 key 号池里的 key（都在池 key 里，契约 §1 Pool）。只有一个池、它会自动换号：
+ * 详情页不分组，没有池的小标题。还能再加 key（canAdd: true）。
+ *   缺省       三把：
+ *                kimi-a  当前的一把（池的 current）；名字是以前发现时起的引用名（宿主照账号的 label 原样给，02:155 允许）
+ *                kimi-b  额度用尽（5 小时窗口剩 0%）、在冷却中：多出「清除冷却」
+ *                kimi-c  key 被拒（要更换 key），旧读数还在
+ *              「主动换号」关着（没设过）。
+ *   switched   同样三把，但 kimi-a 的 5 小时额度用尽、在冷却，当前 key 已经自动换到了第二把 kimi-b；「主动换号」开着。
+ *   one        只有 kimi-a 一把，是当前；「主动换号」关着（没设过）。
  */
-export function kimiPool() {
+export function kimiPool(variant = 'three') {
   const base = full()
+  const switched = variant === 'switched'
   const keys = [
     account('kimi-a', 'KIMI_CODING_API_KEY', {
-      origin: 'credential', auth: 'api-key', pool: 'key', pinned: true, windows: [win('5h', 60), win('weekly', 70)],
-      actions: ['refresh', 'unpin', 'disable', 'rename', 'set-key', 'remove'],
+      origin: 'credential', auth: 'api-key', pool: 'key', pinned: !switched,
+      ...(switched ? { state: 'blocked', cooldownUntil: iso(BASE + 3 * HOUR + 40 * MINUTE), windows: [win('5h', 0, iso(BASE + 3 * HOUR + 40 * MINUTE)), win('weekly', 52)] } : { windows: [win('5h', 60), win('weekly', 70)] }),
+      actions: switched ? ['refresh', 'pin', 'disable', 'rename', 'set-key', 'clear-cooldown', 'remove'] : ['refresh', 'unpin', 'disable', 'rename', 'set-key', 'remove'],
     }),
     account('kimi-b', 'Kimi 2', {
-      origin: 'credential', auth: 'api-key', pool: 'key', state: 'blocked', cooldownUntil: iso(BASE + 90 * MINUTE),
-      windows: [win('5h', 0), win('weekly', 40)],
-      actions: ['refresh', 'pin', 'disable', 'rename', 'set-key', 'clear-cooldown', 'remove'],
+      origin: 'credential', auth: 'api-key', pool: 'key',
+      ...(switched
+        ? { pinned: true, windows: [win('5h', 92), win('weekly', 81)], actions: ['refresh', 'unpin', 'disable', 'rename', 'set-key', 'remove'] }
+        : { state: 'blocked', cooldownUntil: iso(BASE + 90 * MINUTE), windows: [win('5h', 0), win('weekly', 40)], actions: ['refresh', 'pin', 'disable', 'rename', 'set-key', 'clear-cooldown', 'remove'] }),
     }),
     account('kimi-c', 'Kimi 3', {
       origin: 'credential', auth: 'api-key', pool: 'key', state: 'unknown', needsLogin: true, quotaSource: 'stale', ageMs: 3 * HOUR,
       quotaError: KIMI_POOL_REJECTED, quotaErrorCode: 'QUOTA_AUTH_REQUIRED', windows: [win('5h', 90), win('weekly', 80)], actions: KEY_ACTIONS,
     }),
   ]
-  return inventory(base.providers.map((entry) => (entry.id !== 'kimi' ? entry : provider('kimi', keys))))
+  const shown = variant === 'one' ? keys.slice(0, 1) : keys
+  return inventory(base.providers.map((entry) => (entry.id !== 'kimi' ? entry : provider('kimi', shown, { autoSwitch: switched }))))
+}
+
+/**
+ * kimiSwitches(variant) —— 和 kimiPool(variant) 配套的、盘上的切号记录（store/state.js 的 SwitchEntry：时刻是毫秒，旧的在前）。
+ *   缺省       四条：加载时给唯一的一把置顶（only-key）；面板设为当前到一把后来删掉了的 key（kimi-gone，名字查不到 → 「已移除」）；
+ *              再设回 kimi-a；有池之前记下的一条（pool 为 null，照样是 Kimi 的）
+ *   switched   两条：加载时给唯一的一把置顶；额度用尽、自动从 kimi-a 换到 kimi-b
+ *   one        一条：加载时给唯一的一把置顶
+ *   many       十二条（只列最近 10 条）：缺省那四条之前再加八条面板来回切
+ *   odd        读不出来的字段：时刻不是数、来源与原因认不出来；外加一条别家的（不该出现在 Kimi 页上）
+ */
+export function kimiSwitches(variant = 'three') {
+  const onlyKey = { at: BASE - 3 * DAY, by: 'auto', provider: 'kimi', pool: 'key', from: null, to: 'kimi-a', reason: 'only-key' }
+  if (variant === 'one') return [onlyKey]
+  if (variant === 'switched') return [onlyKey, { at: BASE - 25 * MINUTE, by: 'auto', provider: 'kimi', pool: 'key', from: 'kimi-a', to: 'kimi-b', reason: 'quota-exhausted' }]
+  const three = [
+    { at: BASE - 5 * DAY, by: 'panel', provider: 'kimi', pool: null, from: null, to: 'kimi-a' },
+    onlyKey,
+    { at: BASE - 2 * DAY, by: 'panel', provider: 'kimi', pool: 'key', from: 'kimi-a', to: 'kimi-gone' },
+    { at: BASE - 26 * HOUR, by: 'leader', provider: 'kimi', pool: 'key', from: 'kimi-gone', to: 'kimi-a' },
+  ]
+  if (variant === 'many') {
+    const back = Array.from({ length: 8 }, (_, index) => ({ at: BASE - 20 * DAY + index * HOUR, by: 'panel', provider: 'kimi', pool: 'key', from: index % 2 === 0 ? 'kimi-a' : 'kimi-c', to: index % 2 === 0 ? 'kimi-c' : 'kimi-a' }))
+    return [...back, ...three]
+  }
+  if (variant === 'odd') {
+    return [
+      { at: 'yesterday', by: 'auto', provider: 'kimi', pool: 'key', from: 'kimi-a', to: 'kimi-c', reason: 'mystery' },
+      { at: BASE - HOUR, by: 'robot', provider: 'kimi', pool: 'key', from: 'kimi-c', to: 'kimi-a' },
+      { at: BASE - 30 * MINUTE, by: 'panel', provider: 'chatgpt', pool: 'codex', from: null, to: 'gpt-personal' },
+    ]
+  }
+  return three
 }
 
 /**

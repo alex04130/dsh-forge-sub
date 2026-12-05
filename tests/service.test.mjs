@@ -512,14 +512,14 @@ test('选号贯通：按读数选号 → 出内容前失败换号 → 冷却进�
 
 test('路由：表里的地址与方法；JSON 往返；错误收敛成 { ok:false, error } 与对应状态码', async (t) => {
   const h = await harness(t)
-  const table = routeTable(h.api)
+  const table = routeTable(h.api, h.service.panel)
   assert.equal(BASE, '/api/subscription')
   assert.deepEqual(table.map((route) => route.method + ' ' + route.path), [
     'GET /describe', 'GET /inventory', 'POST /refresh',
     'POST /accounts/pin', 'POST /accounts/unpin', 'POST /accounts/rename', 'POST /accounts/disable', 'POST /accounts/enable', 'POST /accounts/relogin', 'POST /accounts/remove',
     'POST /providers/auto-switch', 'POST /cooldown/clear', 'POST /models/policy', 'GET /models', 'POST /models/enable', 'POST /models/disable',
     'POST /login/start', 'POST /login/status', 'POST /login/submit', 'POST /login/cancel', 'POST /credentials/set', 'POST /credentials/unset',
-    'POST /pools/current', 'POST /pools/set-current', 'POST /pools/sessions',
+    'POST /pools/current', 'POST /pools/set-current', 'POST /pools/sessions', 'GET /switches',
   ])
   const logger = { warn: () => {} }
   const call = async (path, method, body, headers = { 'content-type': 'application/json' }) => {
@@ -543,6 +543,9 @@ test('路由：表里的地址与方法；JSON 往返；错误收敛成 { ok:fal
   const describe = await call('/describe', 'GET')
   assert.equal(describe.body.name, '@forge/subscription')
   assert.equal(describe.body.providers.find((p) => p.id === 'grok').capabilities.quota, 'unknown')
+  // 切号记录：GET 回 { switches }，没有记录是空表，不缓存。
+  const switches = await call('/switches', 'GET')
+  assert.deepEqual([switches.status, switches.body, switches.cache], [200, { switches: [] }, 'no-store'])
 })
 
 test('key 型解析：各家响应的归一与「结构不对就报错」', () => {
@@ -697,8 +700,8 @@ test('Kimi 用量换了写法：读到的窗口整份换掉，旧写法的窗口
 
 test('DeepSeek 只有 API key 账号：没有 DSH 自己登录的那一行，那一行以前的 id 就是不认识的账号', async (t) => {
   const h = await harness(t)
-  // 服务交出的东西里没有 DSH 账号那一份（keyPools 是 Kimi key 池给它自己的路由用的，只在进程内）。
-  assert.deepEqual(Object.keys(h.service).sort(), ['api', 'close', 'keyPools', 'native'])
+  // 服务交出的东西里没有 DSH 账号那一份（keyPools 是 Kimi key 池给它自己的路由用的，只在进程内；panel 只给面板路由）。
+  assert.deepEqual(Object.keys(h.service).sort(), ['api', 'close', 'keyPools', 'native', 'panel'])
   const deepseek = byId(await h.api.inventory(), 'deepseek')
   assert.deepEqual(deepseek.accounts.map((account) => [account.origin, account.auth, account.label]), [['credential', 'api-key', 'DEEPSEEK_API_KEY']])
   assert.deepEqual(deepseek.login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }])

@@ -297,3 +297,111 @@ test('服务：自动切换缺省是关（主人 2026-12-05）——没设过开
   assert.deepEqual(h.api.cooldowns().map((/** @type {any} */ entry) => [entry.accountId, entry.reason]), [[a, 'QUOTA_EXCEEDED']])
   assert.deepEqual(h.notified, [])
 })
+
+// ── 面板的「最近切号」：GET /switches（只经 HTTP 路由，进程内服务里没有这个方法） ────────────────
+
+test('GET /switches：切号记录旧的在前，时刻是 ISO；名字取账号现在的 label，账号移除了是 null（不拿引用名补）；原因原样带出；不进 ctx.forgeSubscription', async (t) => {
+  const { routeTable, toFetchHandler, BASE } = await import('../host/routes.js')
+  const { API_METHODS } = await import('../host/service.js')
+  const h = await kimiService(t)
+  await h.api.inventory()
+  const first = await h.api.credentialsSet({ provider: 'kimi', value: fakeKey('a') })
+  h.clock.now += MINUTE
+  const second = await h.api.credentialsSet({ provider: 'kimi', value: fakeKey('b') })
+  await h.api.setAutoSwitch({ provider: 'kimi', enabled: true })
+  // 出内容前额度用尽：当前 key 从第一把换到第二把，记 { by: auto, reason: quota-exhausted }。
+  h.clock.now += MINUTE
+  const pool = h.service.keyPools.kimi
+  const binding = await pool.acquire({ model: 'kimi-for-coding' })
+  assert.deepEqual(await pool.failBeforeOutput(binding.bindingId, QUOTA), { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: second.accountId })
+  await pool.release(binding.bindingId)
+  // 面板改名、再设回第一把、然后把第一把删掉。
+  h.clock.now += MINUTE
+  await h.api.accountAction('rename', { provider: 'kimi', accountId: second.accountId, label: '备用' })
+  await h.api.accountAction('pin', { provider: 'kimi', accountId: first.accountId })
+  await h.api.credentialsUnset({ provider: 'kimi', accountId: first.accountId })
+
+  const table = routeTable(h.api, h.service.panel)
+  const route = table.find((entry) => entry.method === 'GET' && entry.path === '/switches')
+  assert.ok(route)
+  const response = await toFetchHandler(/** @type {any} */ (route), { warn: () => {} })(new Request('http://127.0.0.1' + BASE + '/switches'))
+  assert.equal(response.status, 200)
+  const body = await response.json()
+  assert.deepEqual(body, {
+    switches: [
+      { at: new Date(START).toISOString(), by: 'login', provider: 'kimi', pool: 'key', from: null, to: { accountId: first.accountId, label: null } },
+      { at: new Date(START + 2 * MINUTE).toISOString(), by: 'auto', provider: 'kimi', pool: 'key', from: { accountId: first.accountId, label: null }, to: { accountId: second.accountId, label: '备用' }, reason: 'quota-exhausted' },
+      { at: new Date(START + 3 * MINUTE).toISOString(), by: 'panel', provider: 'kimi', pool: 'key', from: { accountId: second.accountId, label: '备用' }, to: { accountId: first.accountId, label: null } },
+    ],
+  })
+  // 回答里没有 key，也没有引用名（账号记录的名字不是引用名时）。
+  assert.ok(!JSON.stringify(body).includes('sk-kimi-FAKE'))
+  assert.ok(!JSON.stringify(body).includes('KIMI_CODING_API_KEY'))
+  // 只有路由：进程内服务的方法表里没有它。
+  assert.ok(!API_METHODS.includes('switches'))
+  assert.ok(!Object.keys(h.api).includes('switches'))
+  assert.deepEqual(h.leaked, [])
+})
+
+test('GET /switches：盘上形状不对的条目（不是对象、没有 to）不交出去；时刻、来源读不出来的照样交出、写成 null', async (t) => {
+  const record = kimiRecord('KIMI_CODING_API_KEY')
+  const switches = [
+    null,
+    'x',
+    { at: START, by: 'panel', provider: 'kimi', pool: 'key', from: null },
+    { at: 'yesterday', by: 7, provider: 'kimi', pool: null, from: '', to: record.accountId },
+  ]
+  const h = await kimiService(t, { secrets: { KIMI_CODING_API_KEY: fakeKey('a') }, files: { accounts: { version: 1, accounts: [{ ...record, pinned: true }], removed: [], switches } } })
+  assert.deepEqual(h.service.panel.switches(), {
+    switches: [{ at: null, by: null, provider: 'kimi', pool: null, from: null, to: { accountId: record.accountId, label: 'KIMI_CODING_API_KEY' } }],
+  })
+})
+
+test('插件：面板的两条路由登记在 /api/subscription 下——GET /switches 等服务就绪后回答；POST /providers/auto-switch 打开、关上 Kimi 的「主动换号」，没设过是关', async (t) => {
+  const { apply } = await import('../plugin.js')
+  const { mkdtemp, rm } = await import('node:fs/promises')
+  const { tmpdir } = await import('node:os')
+  const dir = await mkdtemp(join(tmpdir(), 'fsub-panel-routes-'))
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async () => { throw new TypeError('测试里不许联网') }
+  /** @type {Array<() => unknown>} */
+  const disposers = []
+  t.after(async () => {
+    for (const dispose of disposers.reverse()) await dispose?.()
+    globalThis.fetch = realFetch
+    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+  })
+  /** @type {Map<string, (request: Request) => Promise<Response>>} */
+  const routes = new Map()
+  /** @type {Record<string, any>} */
+  const services = {
+    connection: { fetch: { register: (/** @type {any} */ spec) => { for (const method of spec.methods) routes.set(method + ' ' + spec.path, spec.fetch); return () => {} } } },
+  }
+  const ctx = {
+    logger: () => ({ warn: () => {}, info: () => {} }),
+    get: (/** @type {string} */ name) => services[name],
+    provide: (/** @type {string} */ name, /** @type {any} */ value) => { services[name] = value },
+    effect: (/** @type {() => unknown} */ fn) => { disposers.push(/** @type {any} */ (fn())) },
+    emit: () => {},
+    on: () => () => {},
+    inject: (/** @type {string[]} */ deps, /** @type {(scoped: any) => void} */ callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
+  }
+  apply(ctx, { stateDir: dir })
+  const call = async (/** @type {string} */ method, /** @type {string} */ path, /** @type {any} */ body) => {
+    const handler = routes.get(method + ' /api/subscription' + path)
+    assert.ok(handler, method + ' ' + path + ' 没有登记')
+    const response = await handler(new Request('http://127.0.0.1/api/subscription' + path, body === undefined ? { method } : { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }))
+    return { status: response.status, body: await response.json() }
+  }
+  assert.deepEqual(await call('GET', '/switches'), { status: 200, body: { switches: [] } })
+  const kimiAutoSwitch = (/** @type {any} */ inventory) => kimiOf(inventory).autoSwitch
+  assert.equal(kimiAutoSwitch((await call('GET', '/inventory')).body), false)
+  const on = await call('POST', '/providers/auto-switch', { provider: 'kimi', enabled: true })
+  assert.deepEqual([on.status, on.body.ok, on.body.provider, on.body.autoSwitch, kimiAutoSwitch(on.body.inventory)], [200, true, 'kimi', true, true])
+  const off = await call('POST', '/providers/auto-switch', { provider: 'kimi', enabled: false })
+  assert.deepEqual([off.body.autoSwitch, kimiAutoSwitch(off.body.inventory)], [false, false])
+  const bad = await call('POST', '/providers/auto-switch', { provider: 'kimi', enabled: 'yes' })
+  assert.deepEqual([bad.status, bad.body.ok, bad.body.error.code], [400, false, 'BAD_REQUEST'])
+  // 切号记录只经路由：ctx.forgeSubscription 里没有它。
+  assert.equal(services.forgeSubscription.switches, undefined)
+})

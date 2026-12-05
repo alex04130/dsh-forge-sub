@@ -26,7 +26,8 @@
   "availableCount": 1,
   "accounts": [ Account ],
   "aggregate": Aggregate,
-  "pools": [ Pool ],              // 这一家的账号池；没有池的供应商是 []（目前只有 chatgpt 有）
+  "pools": [ Pool ],              // 这一家的账号池；没有池的供应商是 []（目前 chatgpt 与 kimi 有）
+  "autoSwitch": false,            // 这一家的「主动换号」（自动切换）开关；总是布尔值，没设过是 false。见下面「主动换号」
   "login": {
     "methods": [ { "id": "oauth", "label": "登录", "kind": "oauth" }, { "id": "token", "label": "长期 token", "kind": "token" } ],
     "canAdd": true                // 能不能再加账号
@@ -34,13 +35,23 @@
 }
 ```
 
+**「主动换号」`autoSwitch`**（原型「调度」区的叫法）：每家一个，经 `POST /providers/auto-switch`（第 2 节）改；宿主总给布尔值，没设过的一家是 `false`（主人 2026-12-05：「自动切换默认是关，但是可以打开」）。打开之后插件真正做的事，各家不同：
+
+| 供应商 | 打开时 | 关着时 |
+|---|---|---|
+| kimi | key 池的全局切号：请求遇到**明确的额度用尽**时，把池的 `current` 换成下一把可用的 key（所有会话一起），记一条 `by: "auto"`、`reason: "quota-exhausted"` 的切号记录；出内容之前用尽的，这一次请求换到那一把重发。限速、上游忙、key 被拒、服务端与连接出错都不换 | 额度用尽只给那把 key 记冷却，当前 key 不变，这一次请求照实失败 |
+| grok、chatgpt | 选号引擎的老路（只对插件原生登录的号，API key 账号不走插件的路由；只对 `rotation: "auto"` 的池与没有池的一家）：一次请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，换同一个池里（没有池就是这一家）的另一个账号重发这一次；`current` 不变 | 只记冷却，这一次请求照实失败 |
+| 别家 | 插件自己的路由都不看它（只影响 `ctx.forgeSubscription` 的 `acquire`） | 同左 |
+
+面板只在它真改变插件行为的地方画这个开关：kimi、grok、chatgpt，而且这一家有照它换号的账号（kimi 的 key；grok、chatgpt 不在 `rotation: "none"` 池里、`origin` 不是 `credential` 的号），画在这一家详情页的账号下面；开关旁边一句话写明它在这一家做什么。盘点里的 `autoSwitch` 不是布尔值时写「查不到」，不画成关着的开关。Kimi 的那一条要等 `forge-kimi` 路由接上 key 池才在请求里起作用（路由的发送一侧还在做）；开关、设置与 key 池里的切号逻辑这一轮已经在。
+
 ### Pool（账号池）
 
 一家之内登录方式不同、走不同 DSH 模型路由的几组账号。只列这家此刻用得上的池（有登录方式进它、或已经有账号在里面的）。
 
 ```jsonc
 {
-  "id": "codex",                       // chatgpt：codex（常规登录）| siwc（Sign in with ChatGPT，实验性，眼下不会出现）
+  "id": "codex",                       // chatgpt：codex（常规登录）| siwc（Sign in with ChatGPT，实验性，眼下不会出现）；kimi：key（API key 号池）
   "name": "ChatGPT（常规登录）",        // 面板与盘点里的池名；不是 DSH 模型选择器里的路由显示名（那个一律是 forge-<系列>，如 forge-chatgpt）
   "route": "forge-chatgpt-codex",      // DSH 里的模型路由
   "rotation": "auto",                  // auto：照这家的 autoSwitch 换号；none：从不自动换号，只用 current 那一个
@@ -50,7 +61,8 @@
 ```
 
 - `rotation: "none"` 的池旁边要写明「这个池不自动换号」：只要这个池里有账号就写，哪怕它是这家唯一有账号的池（面板这时也按池分组，给它一个小标题）；`current` 为 null 时，这个池的路由报「还没有设为当前的账号」，直到有人点「设为当前」。
-- 账号属于哪个池看 Account 的 `pool`。有池的一家，每个账号都在某个池里（chatgpt 经官方 codex 登录、不在任何池里的旧账号 2026-11-27 退役）。万一盘点里有账号不在列出的池里，面板不分组、照盘点的顺序把账号全画出来，一个也不藏。
+- 账号属于哪个池看 Account 的 `pool`。有池的一家，每个账号都在某个池里（chatgpt 经官方 codex 登录、不在任何池里的旧账号 2026-11-27 退役；kimi 的每把 API key 都在 `key` 池里，池由家推出，账号记录里不另写）。万一盘点里有账号不在列出的池里，面板不分组、照盘点的顺序把账号全画出来，一个也不藏。
+- kimi 只有一个池 `key`（`name` 是「Kimi（key 池）」，路由 `forge-kimi`，在 DSH 模型选择器里叫 `forge-kimi`），`rotation: "auto"`：面板不分组、不画池的小标题，「当前」照这个池的 `current`。
 
 小人与供应商的对应：`whale`→deepseek（并带上 opencode）、`kimi`→kimi、`gpt`→chatgpt、`xiaoke`→claude、`gemini`→agy、`grok`→grok、`fox`→没有供应商（GLM，未接入）。
 
@@ -115,7 +127,7 @@ Kimi 与 DeepSeek 只用 API key：加账号的入口只有 `api-key`。
   "origin": "default",                 // default（官方工具的缺省登录）| managed（面板加的，含插件原生登录的 grok、chatgpt 账号）| credential（DSH 凭据库里的 key）
   "needsLogin": false,                 // 官方工具（或原生接入的服务端）说这个账号没登录或登录失效
   "auth": "oauth",                     // 这个账号是怎么登录的（登录方式的 id）：oauth | token | device | codex-browser | codex-device | api-key | null（不知道）
-  "pool": null,                        // 所在的账号池（Pool 的 id，例如 "codex"）；没有池的供应商是 null
+  "pool": null,                        // 所在的账号池（Pool 的 id，例如 "codex"、"key"）；没有池的供应商是 null
   "windows": [ { "kind": "5h", "scope": null, "usedPercent": 12, "remainingPercent": 88, "resetsAt": "…", "status": null } ],
   "balances": { "CNY": { "total": 12.5, "granted": 2.5, "toppedUp": 10 } },   // 没有时为 null
   "multiplier": 1,
@@ -133,6 +145,8 @@ Kimi 与 DeepSeek 只用 API key：加账号的入口只有 `api-key`。
 **chatgpt 的账号**都是插件原生常规登录的（`pool: "codex"`，`auth` 是 `codex-browser` 或 `codex-device`）：跑模型（路由 `forge-chatgpt-codex`），额度来自 `wham/usage` 与每次推理的响应头；`pinned` 就是这个池的「当前」。以后 SIWC 的账号是 `pool: "siwc"`。
 以前经官方 `codex app-server` 登录、`pool: null` 的「只读旧账号」2026-11-27 退役：宿主加载时就把还留着的这种记录拿掉，盘点里不会再有（面板也不再有「只读」那枚徽章）。
 
+**kimi 的账号**都是 API key（`origin: "credential"`，`auth: "api-key"`，`pool: "key"`），一把 key 一个账号，最多六把；`pinned` 就是 key 池的「当前」。面板新加的 key 起名「Kimi <n>」（n 从这一家现有的账号数加一往后数，跳过已经用掉的名字，如「Kimi 2」）；以前发现时起的名字（可能就是凭据引用名，如 `KIMI_CODING_API_KEY`）照原样给。第一把 key 进空池时成为 `current`（切号记录 `by: "login"`）；加载时池里只有一把启用的 key、没有当前、这个池从没有过切号记录，就把它设为当前（`by: "auto"`、`reason: "only-key"`），之后不再做，有人取消了当前也不会被设回去。
+
 chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数算——`wham/usage` 读到的，或推理响应头 `x-codex-*` 确认过的（值没有明显变化时宿主不写盘，但确认的时刻照样算）。宿主后台读 `wham/usage` 最多每 5 分钟一次（读数过了 5 分钟、有人读盘点时才读），`/refresh` 立刻读。
 
 「查不到」的表达：窗口的 `usedPercent` / `remainingPercent` 为 `null` 表示这条读不到，面板画空条、不写百分比；`quotaSource: "unavailable"` 时 `windows` 可能为空，`quotaError` 给原因。**读不到不等于剩余 0%。**
@@ -145,6 +159,9 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 | `POST /accounts/pin` `unpin` `enable` `disable` `remove` | `{ accountId, provider? }` | `{ ok, accountId, inventory }`；`remove` 能注销的原生账号另带 `revoke` |
 | `POST /accounts/rename` | `{ accountId, label }` | 同上 |
 | `POST /cooldown/clear` | `{ accountId, provider? }` | `{ ok, cleared, inventory }` |
+| `POST /providers/auto-switch` | `{ provider, enabled }` | `{ ok, provider, autoSwitch, inventory }` |
+
+`providers/auto-switch` 打开或关上这一家的「主动换号」（第 1 节 Provider 的 `autoSwitch`）；`enabled` 不是布尔值回 400 `BAD_REQUEST`，不认识的供应商回 404 `UNKNOWN_PROVIDER`。面板点开关时立刻显示要改成的样子、转为忙，宿主回答后换上带回的盘点；失败就退回原来的样子，把 `message` 写在开关下面。
 
 `remove` 对面板加的账号会连同它的登录目录一起删掉；缺省账号（`origin: "default"`）只是从面板里隐藏，不动官方工具的登录。
 
@@ -222,11 +239,11 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 | `POST /credentials/set` | `{ provider, value, accountId? }` | `{ ok, accountId, inventory }` |
 | `POST /credentials/unset` | `{ accountId }` | `{ ok, inventory }` |
 
-密钥写进 DSH 凭据库，面板和状态文件里都不保存；任何路由都不回显它。不带 `accountId` 是新增（opencode 可以有多把）。
+密钥写进 DSH 凭据库，面板和状态文件里都不保存；任何路由都不回显它。不带 `accountId` 是新增（opencode、kimi 可以有多把；kimi 最多六把，放满了 `canAdd` 为 false）。
 
 ## 4. 账号池与 leader 接口
 
-进程内服务（`ctx.forgeSubscription`）有同名的三个方法 `currentAccount`、`setCurrent`、`sessionsByAccount`，参数与回答和下面的路由相同；leader 程序用进程内的，面板用路由。没有「额度用尽时自动换下一个」的方法。
+进程内服务（`ctx.forgeSubscription`）有同名的三个方法 `currentAccount`、`setCurrent`、`sessionsByAccount`，参数与回答和下面的路由相同；leader 程序用进程内的，面板用路由。没有「额度用尽时自动换下一个」的方法：kimi 的 key 池在「主动换号」打开时自己换当前 key（第 1 节），不经这里。切号记录只有面板的路由 `GET /switches`（下面），进程内服务里没有对应的方法。
 
 | 路由 | 请求体 | 返回 |
 |---|---|---|
@@ -234,11 +251,31 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 | `POST /pools/set-current` | `{ provider, pool, accountId, by? }` | `{ ok, provider, pool, from, current, inventory }` |
 | `POST /pools/sessions` | `{ provider?, pool?, accountId? }` | `{ ok, sessions: [ { sessionId, provider, pool, accountId, model } ] }` |
 
-- 没有池的供应商 `pool` 省略或为 null（整家一组）；**有池的供应商（chatgpt）必须给 `pool`**，省略或 null 回 400 `BAD_REQUEST`——每个池各有自己的当前号，不说是哪个池就不知道要查、要设的是哪一个。给了不认识的池也回 400 `BAD_REQUEST`。
+- 没有池的供应商 `pool` 省略或为 null（整家一组）；**有池的供应商（chatgpt、kimi）必须给 `pool`**（kimi 是 `"key"`），省略或 null 回 400 `BAD_REQUEST`——每个池各有自己的当前号，不说是哪个池就不知道要查、要设的是哪一个。给了不认识的池也回 400 `BAD_REQUEST`。
 - `set-current`：账号必须就在这个池里（不然 400「这个账号不在这个池里」）；`by` 是 `"leader"` 或 `"panel"`（进程内缺省 `leader`，经路由缺省 `panel`），记进切号记录；`from` 是之前的当前账号（没有是 null）。对整个池立即生效：在跑的会话下一步就用新号。与 `/accounts/pin` 是同一个动作，这里另外核对池。
 - `sessions`：哪个会话最近在哪个账号上产出过内容，最近的在前，最多 500 条；是「最近一次」，不是「此刻正在跑」。给了 `pool` 就必须给 `provider`。
-- 切号记录存在状态文件 `accounts.json` 的 `switches` 里（`{ at, by, provider, pool, from, to }`，`by` 还可能是 `login`：新登录进空池时自动设为当前），只留最近 200 条；这几个路由不回显它。
+- 切号记录存在状态文件 `accounts.json` 的 `switches` 里（`{ at, by, provider, pool, from, to, reason? }`，`at` 是毫秒），只留最近 200 条；这几个路由不回显它，读它用 `GET /switches`。`by` 是 `panel`、`leader`、`login`（新登录、新 key 进空池时自动设为当前）或 `auto`（只由本模块自己写：kimi key 池额度用尽时自动换，`reason: "quota-exhausted"`；加载时给唯一的一把 key 设为当前，`reason: "only-key"`）。`reason` 只在 `by: "auto"` 时有。
 - 选号接口（只在进程内）：`ctx.forgeSubscription` 的 `failBeforeOutput`、`failAfterOutput`、`commit`、`release` 只认它自己的 `acquire` 给出去的绑定；插件模型路由的绑定（含不换号的池）外面碰不到，给别的 id 回 `NOT_FOUND`（`release` 对已经放掉的绑定什么也不做）。`reportFailure` 的 `provider` 写路由名（`forge-grok`、`forge-chatgpt-codex`）也按它所属的那一家记——以前写路由名记下的冷却对不上任何账号，现在会真的冷却那个号，这是有意的；不换号的池里的号记不下。
+
+### 切号记录 `GET /switches`
+
+只读，给面板的「最近切号」。没有请求体，回答 `{ "switches": [ Switch ] }`：盘上留存的全部记录（最多 200 条），各家都在一张表里，**旧的在前**，不缓存。只有这条路由，`ctx.forgeSubscription` 里没有对应的方法。
+
+```jsonc
+{
+  "at": "2026-11-25T14:38:11.000Z",                       // 切号的时刻；盘上的值读不出来时为 null
+  "by": "auto",                                           // panel | leader | login | auto；读不出来时为 null
+  "provider": "kimi",
+  "pool": "key",                                          // 池；没有池的供应商、以及这一家有池之前记的旧记录是 null
+  "from": { "accountId": "5d0e7a91c2f4", "label": "KIMI_CODING_API_KEY" },   // 之前的当前号；之前没有当前号是 null
+  "to": { "accountId": "b83f16e0a7d2", "label": "Kimi 2" },
+  "reason": "quota-exhausted"                             // 只在 by 为 auto 时有：quota-exhausted | only-key
+}
+```
+
+- `label` 是账号**现在**的名字（照账号记录，可能就是以前发现时起的引用名）；账号已经移除了是 `null`，宿主不拿引用名或别的什么去补。回答里没有 key。
+- 盘上形状不对、画不出来的条目（不是对象、没有 `provider` 或 `to`）不交出；别的字段读不出来的照样交出、那一项写 `null`。
+- 面板只在 kimi 页画「最近切号」（有账号、有这一家的记录时）：最近 10 条，新的在上；每条写本地时刻（月-日 时:分）、「从 → 到」（照 `label`；`from` 为 null 写「无」，`label` 为 null 写「已移除」）、原因。原因只有四种字样：「额度用尽」（`auto` + `quota-exhausted`）、「手动」（`panel` 或 `leader` 指定）、「新 key」（`login`）、「唯一的 key」（`auto` + `only-key`）；认不出来的原因、读不出来的时刻写「查不到」。打开页面时读一次，之后盘点每换一次（写操作之后、每分钟的重读）再读一次；还没读到写「读取中…」，读不到写宿主的原话并给「重试」（之前读到的照旧列着）。
 
 ## 5. 素材 `GET /assets/<文件名>`
 

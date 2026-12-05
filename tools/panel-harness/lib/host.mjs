@@ -6,6 +6,9 @@
 // （以前经官方 codex 登录时转交给本机官方进程的那一套 2026-11-27 随旧账号一起去掉了。）
 // 账号池（契约 §1 Pool、§2）：「设为当前」只取消同一家、同一个池里别的账号的置顶；新登录进一个没有启用账号的池时成为当前；
 // 移除原生账号时回带 revoke（setRevoke 排）。
+// 切号记录（契约 §4 GET /switches）：照宿主的 store/state.js 记——「设为当前」真换了当前号时记一条 by panel，第一把 key 进空的 key 池时
+// 记一条 by login；回答时照宿主的 switches() 给每一头带上账号现在的名字（账号已经不在了是 null），时刻写成 ISO，旧的在前。
+// 「主动换号」（契约 §2 POST /providers/auto-switch）：改这一家的 autoSwitch，回带盘点。
 // 报错的形状和文案照 host/ 里的实现：{ ok: false, error: { code, message } } 加状态码。
 import { account as makeAccount, keyPoolOf, recompute, win } from '../fixtures/inventory.mjs'
 
@@ -74,10 +77,13 @@ function parsePasted(pasted, expectedState) {
 }
 
 /**
- * @param {{ inventory: any, clock: { now: number }, events: any[] }} options events：与 window.open 共用的一条时间线
+ * @param {{ inventory: any, clock: { now: number }, events: any[], switches?: any[] }} options events：与 window.open 共用的一条时间线；
+ *   switches：盘上的切号记录（{ at: 毫秒, by, provider, pool, from, to, reason? }，旧的在前），缺省是空表
  */
-export function createHost({ inventory, clock, events }) {
+export function createHost({ inventory, clock, events, switches = [] }) {
   let current = clone(inventory)
+  /** 盘上的切号记录（照 store/state.js 的 SwitchEntry），旧的在前。 */
+  let switchLog = clone(switches)
   /** @type {Map<string, any>} */
   const sessions = new Map()
   /** @type {Array<{ method: string, path: string, body: any }>} */
@@ -113,6 +119,26 @@ export function createHost({ inventory, clock, events }) {
     throw new HttpError(404, 'UNKNOWN_ACCOUNT', '没有这个账号：' + String(body.accountId))
   }
   const replaceProvider = (entry) => { current.providers = current.providers.map((other) => (other.id === entry.id ? recompute(entry) : other)) }
+  /** 账号现在的名字；账号已经不在了是 null（照宿主的 switches()：不拿别的补）。 */
+  const labelOf = (provider, accountId) => current.providers.find((entry) => entry.id === provider)?.accounts.find((account) => account.accountId === accountId)?.label ?? null
+  /** GET /switches 的回答里的那张表（宿主的 switches()）。 */
+  const switchView = () => switchLog
+    .filter((entry) => entry !== null && typeof entry === 'object' && typeof entry.provider === 'string' && typeof entry.to === 'string' && entry.to !== '')
+    .map((entry) => ({
+      at: Number.isFinite(entry.at) ? iso(entry.at) : null,
+      by: typeof entry.by === 'string' ? entry.by : null,
+      provider: entry.provider,
+      pool: typeof entry.pool === 'string' ? entry.pool : null,
+      from: typeof entry.from === 'string' && entry.from !== '' ? { accountId: entry.from, label: labelOf(entry.provider, entry.from) } : null,
+      to: { accountId: entry.to, label: labelOf(entry.provider, entry.to) },
+      ...(typeof entry.reason === 'string' ? { reason: entry.reason } : {}),
+    }))
+  /** 一个号所在的那一组（同一家、同一个池；没有池的一家整家一组）此刻的当前号（置顶且启用的恰好那一个）。 */
+  const currentOfGroup = (entry, pool) => {
+    const pinned = entry.accounts.filter((candidate) => (candidate.pool ?? null) === pool && candidate.pinned === true && candidate.enabled !== false)
+    return pinned.length === 1 ? pinned[0].accountId : null
+  }
+  const recordSwitch = (fields) => { switchLog = [...switchLog, { at: clock.now, ...fields }].slice(-200) }
   const swap = (list, from, to) => list.map((item) => (item === from ? to : item))
 
   const view = (session) => ({
@@ -193,6 +219,10 @@ export function createHost({ inventory, clock, events }) {
     'POST accounts/pin': (body) => mutate(body, (account, entry) => {
       const pool = (entry.pools ?? []).find((candidate) => candidate.id === account.pool) ?? null
       if (pool !== null && pool.rotation === 'none' && account.enabled === false) throw new HttpError(400, 'ACTION_UNSUPPORTED', '这个账号已停用：先启用它，再设为当前')
+      // 宿主的 pinAccount：已经是这一组唯一置顶的，什么也不改、不记；否则记一条 by panel 的切号记录。
+      const group = account.pool ?? null
+      const settled = entry.accounts.every((candidate) => (candidate.pool ?? null) !== group || candidate.pinned === (candidate.accountId === account.accountId))
+      if (!settled) recordSwitch({ by: 'panel', provider: entry.id, pool: group, from: currentOfGroup(entry, group), to: account.accountId })
       entry.accounts = entry.accounts.map((candidate) => (candidate === account || (candidate.pool ?? null) !== (account.pool ?? null) ? candidate : { ...candidate, pinned: false, actions: swap(candidate.actions, 'unpin', 'pin') }))
       return { ...account, pinned: true, actions: swap(account.actions, 'pin', 'unpin') }
     }),
@@ -278,6 +308,7 @@ export function createHost({ inventory, clock, events }) {
         let n = taken.size + 1
         while (taken.has(entry.name + ' ' + n)) n += 1
         const first = pool !== null && !entry.accounts.some((other) => other.pool === pool && other.enabled !== false)
+        if (first) recordSwitch({ by: 'login', provider: entry.id, pool, from: null, to: accountId })
         entry.accounts = [...entry.accounts, makeAccount(accountId, pool === null ? entry.name : entry.name + ' ' + n, {
           origin: 'credential', auth: 'api-key', windows: entry.id === 'deepseek' ? [] : [win('5h', 100), win('weekly', 100)],
           balances: entry.id === 'deepseek' ? { CNY: { total: 12.5, granted: 2.5, toppedUp: 10 } } : null,
@@ -295,6 +326,13 @@ export function createHost({ inventory, clock, events }) {
       }
       replaceProvider(entry)
       return { ok: true, accountId, inventory: snapshot() }
+    },
+    'GET switches': () => ({ switches: switchView() }),
+    'POST providers/auto-switch': (body) => {
+      const entry = providerOf(body.provider)
+      if (typeof body.enabled !== 'boolean') throw new HttpError(400, 'BAD_REQUEST', 'enabled 必须是布尔值')
+      entry.autoSwitch = body.enabled
+      return { ok: true, provider: entry.id, autoSwitch: entry.autoSwitch, inventory: snapshot() }
     },
   }
 
@@ -387,5 +425,9 @@ export function createHost({ inventory, clock, events }) {
     forget() { sessions.clear() },
     /** 夹具之外直接改盘点（比如让某个账号出现冷却）。 */
     edit(change) { current = change(clone(current)) ?? current },
+    /** 此刻 GET /switches 会回的那张表（断言用）。 */
+    switches: () => clone(switchView()),
+    /** 夹具之外记一条切号记录（比如请求里自动切号），时刻是此刻。 */
+    addSwitch(fields) { recordSwitch(fields) },
   }
 }

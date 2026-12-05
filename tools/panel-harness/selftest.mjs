@@ -710,6 +710,115 @@ const MUTATIONS = [
     name: 'note-as-alert', rule: '不算失败的原话是 status，不是 alert', expect: '这句提示是 status',
     from: "h('div', { className: 'fsub-alerts', role: 'status' }", to: "h('div', { className: 'fsub-alerts', role: 'alert' }",
   },
+  // ── 「主动换号」与「最近切号」（契约 §2 POST /providers/auto-switch、§4 GET /switches） ──
+  {
+    name: "rotation-everywhere", rule: "「主动换号」只画在这个设置真改变插件行为的几家", expect: "「主动换号」画了",
+    from: "Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accounts) ? h(RotationSwitch", to: "rotatable(provider, accounts) ? h(RotationSwitch",
+  },
+  {
+    name: "rotation-without-accounts", rule: "还没有账号的一家不画「主动换号」", expect: "「主动换号」画了",
+    from: "const rotatable = (provider, accounts) => accounts.some(", to: "const rotatable = (provider, accounts) => accounts.length === 0 || accounts.some(",
+  },
+  {
+    name: "rotation-fixed-pool", rule: "账号全在不自动换号的池里时不画「主动换号」", expect: "「主动换号」画了",
+    from: "return (pool === null || pool.rotation !== 'none') && ", to: "return ",
+  },
+  {
+    name: "rotation-key-account", rule: "Grok、ChatGPT 只有 API key 账号时不画「主动换号」（API key 不走插件的路由）", expect: "「主动换号」画了",
+    from: "&& (provider.id === 'kimi' || account.origin !== 'credential')", to: "&& true",
+  },
+  {
+    name: "rotation-above-accounts", rule: "「主动换号」在账号（池）的下面", expect: "应在账号（池）的下面",
+    edits: [{ from: "        Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accounts) ? h(RotationSwitch, { t, provider, service, activity }) : null,\n", to: "" }, { from: "        groups === null\n          ? accounts.map(card)", to: "        Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accounts) ? h(RotationSwitch, { t, provider, service, activity }) : null,\n        groups === null\n          ? accounts.map(card)" }],
+  },
+  {
+    name: "rotation-label", rule: "「主动换号」照原型的叫法", expect: "「主动换号」的名字是",
+    from: "'rotation.label': '主动换号',", to: "'rotation.label': '自动切换',",
+  },
+  {
+    name: "rotation-note-mixed", rule: "开关旁边那句话说的是这一家真做的事", expect: "旁边那句话应为",
+    from: "const ROTATION_NOTES = { kimi: 'rotation.note.key', grok: 'rotation.note.request'", to: "const ROTATION_NOTES = { kimi: 'rotation.note.request', grok: 'rotation.note.request'",
+  },
+  {
+    name: "rotation-note-pool", rule: "ChatGPT 的那句话说只在同一个池里换", expect: "旁边那句话应为",
+    from: "chatgpt: 'rotation.note.pool' }", to: "chatgpt: 'rotation.note.request' }",
+  },
+  {
+    name: "rotation-inverted", rule: "开关照盘点的 autoSwitch（没设过是关）", expect: "「主动换号」开关是",
+    from: "const checked = pending !== null ? pending : provider.autoSwitch === true", to: "const checked = pending !== null ? pending : provider.autoSwitch !== true",
+  },
+  {
+    name: "rotation-unnamed", rule: "开关的名字里带上是哪一家", expect: "开关的名字里没有这家的名字",
+    from: "'aria-label': t('rotation.switch', { name: titleOf(provider) }),", to: "'aria-label': t('rotation.label'),",
+  },
+  {
+    name: "rotation-unknown-as-off", rule: "查不到的 autoSwitch 不画成关着的开关", expect: "却画了开关",
+    from: "const known = typeof provider.autoSwitch === 'boolean'", to: "const known = true",
+  },
+  {
+    name: "rotation-busy-missing", rule: "写的时候开关显示要改成的样子、转为忙", expect: "写的时候：显示要改成的样子",
+    from: "'aria-busy': pending !== null ? 'true' : undefined, disabled: pending !== null, onClick: toggle,", to: "onClick: toggle,",
+  },
+  {
+    name: "rotation-error-dropped", rule: "开关写失败时写出宿主的原话", expect: "写失败：宿主的原话写在开关下面",
+    from: "if (live.current) { setPending(null); setError(messageOf(failure)) }", to: "if (live.current) { setPending(null) }",
+  },
+  {
+    name: "switch-log-elsewhere", rule: "「最近切号」只在 Kimi 页", expect: "不该有「最近切号」",
+    from: "const SWITCH_LOG_PROVIDERS = ['kimi']", to: "const SWITCH_LOG_PROVIDERS = ['kimi', 'chatgpt']",
+  },
+  {
+    name: "switch-log-without-accounts", rule: "还没有账号的一家不画、也不读「最近切号」", expect: "没有账号时不去读切号记录",
+    from: "accounts.length > 0 && SWITCH_LOG_PROVIDERS.includes(provider.id)", to: "SWITCH_LOG_PROVIDERS.includes(provider.id)",
+  },
+  {
+    name: "switch-log-hidden", rule: "有切号记录就画「最近切号」", expect: "却没有画「最近切号」",
+    from: "if (!waiting && !failed && rows.length === 0) return null", to: "if (!waiting && !failed) return null",
+  },
+  {
+    name: "switch-log-empty-drawn", rule: "没有切号记录不画「最近切号」", expect: "没有切号记录，却画了「最近切号」",
+    from: "      if (!waiting && !failed && rows.length === 0) return null\n", to: "",
+  },
+  {
+    name: "switch-log-oldest-first", rule: "「最近切号」新的在上", expect: "的时刻应为",
+    from: ".slice(-SWITCH_LOG_ROWS).reverse()", to: ".slice(-SWITCH_LOG_ROWS)",
+  },
+  {
+    name: "switch-log-uncapped", rule: "「最近切号」只列最近 10 条", expect: "「最近切号」列了",
+    from: "const SWITCH_LOG_ROWS = 10", to: "const SWITCH_LOG_ROWS = 20",
+  },
+  {
+    name: "switch-log-removed-as-id", rule: "移除了的账号写「已移除」，不写 id", expect: "条应写",
+    from: "return text(side.label) || (side.label === null ? t('switches.removed') : t('unknown'))", to: "return text(side.label) || String(side.accountId)",
+  },
+  {
+    name: "switch-log-ref-name", rule: "「最近切号」不出现账号记录里没有的引用名", expect: "账号记录里没有的引用名",
+    from: "return text(side.label) || (side.label === null ? t('switches.removed') : t('unknown'))", to: "return text(side.label) || (side.label === null ? 'KIMI_CODING_API_KEY_2' : t('unknown'))",
+  },
+  {
+    name: "switch-log-reason-mapping", rule: "切号记录的原因照来源与 reason 写", expect: "的原因应为",
+    from: "if (entry.by === 'auto' && entry.reason === 'only-key') return t('switches.reason.onlyKey')", to: "if (entry.by === 'auto' && entry.reason === 'only-key') return t('switches.reason.newKey')",
+  },
+  {
+    name: "switch-log-reason-wording", rule: "切号记录的原因只有那四种字样", expect: "只许是那四种字样",
+    from: "'switches.reason.quota': '额度用尽',", to: "'switches.reason.quota': '额度没了',",
+  },
+  {
+    name: "switch-log-unknown-time", rule: "读不出来的时刻写「查不到」，不当成 0", expect: "的时刻应为",
+    from: "at === null ? t('unknown') : dayClock(at)", to: "dayClock(at === null ? 0 : at)",
+  },
+  {
+    name: "switch-log-no-loading", rule: "「最近切号」还没读到时写「读取中…」", expect: "还没读到：画出这一块",
+    from: "const waiting = state.data === null && (state.status === 'idle' || state.status === 'loading')", to: "const waiting = false",
+  },
+  {
+    name: "switch-log-no-failure", rule: "「最近切号」读不到时写原话并给「重试」", expect: "读不到：画出这一块",
+    from: "const failed = state.status === 'error'", to: "const failed = false",
+  },
+  {
+    name: "switch-log-not-refreshed", rule: "盘点换了之后「最近切号」跟着重读", expect: "之后重读切号记录",
+    from: "useEffect(() => { switchLog.load() }, [switchLog, provider])", to: "useEffect(() => { switchLog.load() }, [switchLog])",
+  },
 ]
 
 const print = (line) => process.stdout.write(line + '\n')

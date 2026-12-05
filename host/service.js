@@ -1474,6 +1474,30 @@ export function createService(deps) {
     return { ok: true, sessions }
   }
 
+  /**
+   * 切号记录（accounts.json 的 switches），给面板的「最近切号」用：旧的在前，照盘上的留存（最多 MAX_SWITCHES 条）。
+   * 只经 HTTP 路由 GET /switches（见下面的 panel），不进 ctx.forgeSubscription：02 §2.1 的 switches 方法留到以后。
+   * from / to 带上账号现在的名字（账号记录的 label，可能就是引用名，02:155 允许）；账号记录已经没有了（移除了）的 label 为 null，
+   * 不拿引用名或别的什么去补。时刻写成 ISO；形状不对、画不出来的条目（不是对象、没有 provider 或 to）不交出去。
+   */
+  function switches() {
+    const file = state.accounts.get()
+    /** @param {string} provider @param {string} accountId */
+    const named = (provider, accountId) => ({ accountId, label: findRecord(provider, accountId)?.label ?? null })
+    const list = (Array.isArray(file.switches) ? file.switches : [])
+      .filter((entry) => entry !== null && typeof entry === 'object' && typeof entry.provider === 'string' && typeof entry.to === 'string' && entry.to !== '')
+      .map((entry) => ({
+        at: Number.isFinite(entry.at) ? new Date(entry.at).toISOString() : null,
+        by: typeof entry.by === 'string' ? entry.by : null,
+        provider: entry.provider,
+        pool: typeof entry.pool === 'string' ? entry.pool : null,
+        from: typeof entry.from === 'string' && entry.from !== '' ? named(entry.provider, entry.from) : null,
+        to: named(entry.provider, entry.to),
+        ...(typeof entry.reason === 'string' ? { reason: entry.reason } : {}),
+      }))
+    return { switches: list }
+  }
+
   function describe() {
     return {
       name: '@forge/subscription',
@@ -1552,5 +1576,8 @@ export function createService(deps) {
     sessionsByAccount,
   })
 
-  return { api, native, keyPools, close: () => { logins.close(); return state.flush() } }
+  /** 只给面板路由用的方法（不在 API_METHODS 里，不进 ctx.forgeSubscription）。 */
+  const panel = Object.freeze({ switches })
+
+  return { api, panel, native, keyPools, close: () => { logins.close(); return state.flush() } }
 }

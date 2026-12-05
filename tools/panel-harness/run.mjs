@@ -124,7 +124,7 @@ async function scenario(name, options, body) {
     ohides(text, message) { checks += 1; if (app.overlayText().includes(text)) fail((message ?? '浮动层里不应有') + '「' + text + '」') },
     /**
      * 导出这个状态的大纲，并过一遍通用规则：面板挂着就查面板，浮动层每次都查（面板挂着时它必须是空的）。
-     * inventory: null 表示盘点还没到（或这一步不拿盘点对照）。
+     * inventory: null 表示盘点还没到（或这一步不拿盘点对照）；switches: null 表示这一步不拿切号记录对照「最近切号」的内容。
      */
     async dump(label, extra = {}) {
       step = label
@@ -133,7 +133,7 @@ async function scenario(name, options, body) {
       const inventory = extra.inventory === undefined ? app.host.inventory() : extra.inventory
       const storage = window.localStorage.getItem(FLOAT_KEY)
       const problems = [
-        ...(app.panelMounted ? checkDom({ container: app.container, inventory, tabs: app.tabs, events: app.events, noise: [], dictionaryKeys, cascade }) : []),
+        ...(app.panelMounted ? checkDom({ container: app.container, inventory, switches: extra.switches === undefined ? app.host.switches() : extra.switches, tabs: app.tabs, events: app.events, noise: [], dictionaryKeys, cascade }) : []),
         ...checkOverlay({ overlay: app.overlay, mounted: app.overlayMounted, panelMounted: app.panelMounted, inventory, storage, viewport: app.viewport(), dictionaryKeys, cascade }),
         ...app.noise.map((line) => '渲染期间有输出：' + line),
       ]
@@ -3049,8 +3049,20 @@ await scenario('28-chatgpt-stale-pin', { inventory: fixtures.chatgptPools('stale
 // ── 29 Kimi 的 key 号池（契约 §1 Pool、§2「设为当前」）：几把 key、一个池、一个当前 ────────────────
 
 const kimiCards = (app) => app.$$('[data-account]').map((card) => [card.getAttribute('data-account'), card.querySelector('.sbh-name').textContent])
+/** 「最近切号」的各行：[时刻, 从 → 到, 原因]，从上往下。 */
+const switchRows = (app) => app.$$('.fsub-switch-log .fsub-switch-row').map((row) => [...row.children].map((cell) => cell.textContent))
+/** 某一家的「主动换号」：[名字, aria-checked（没有开关是 null）, 那句话]；没画是 null。 */
+const rotationOf = (app, providerId) => {
+  const section = app.$('.fsub-rotation[data-provider="' + providerId + '"]')
+  if (section === null) return null
+  const control = section.querySelector('[role=switch]')
+  return [section.querySelector('.fsub-rotation-label').textContent, control === null ? null : control.getAttribute('aria-checked'), section.querySelector('.fsub-rotation-note').textContent]
+}
+const KIMI_NOTE = '额度用尽时，把当前 key 换成下一把；别的失败都不换。'
+const REQUEST_NOTE = '请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换这家的另一个账号重发；当前账号不变。'
+const POOL_NOTE = '请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换同一个池里的另一个账号重发；当前账号不变。'
 
-await scenario('29-kimi-pool', { inventory: fixtures.kimiPool(), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+await scenario('29-kimi-pool', { inventory: fixtures.kimiPool(), switches: fixtures.kimiSwitches(), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
   const { app, host } = s
   await app.mount()
   await s.openDetail('kimi')
@@ -3062,17 +3074,26 @@ await scenario('29-kimi-pool', { inventory: fixtures.kimiPool(), storage: preset
   s.expect(app.$('[data-account="kimi-b"] [data-action="clear-cooldown"]') !== null, '冷却中的那一把：有「清除冷却」')
   s.equal(s.toolbar('kimi'), [['api-key', '添加 API key', true]], '还能再加 key')
   s.hides('KIMI_CODING_API_KEY_2', '不出现账号记录里没有的引用名')
+  // 账号下面：「主动换号」（没设过就是关）和「最近切号」（新的在上；删掉了的 key 写「已移除」，之前没有当前号写「无」）。
+  s.equal(rotationOf(app, 'kimi'), ['主动换号', 'false', KIMI_NOTE], '「主动换号」：关着，旁边一句话说它做什么')
+  s.equal(switchRows(app), [
+    ['11-24 21:03', '已移除 → KIMI_CODING_API_KEY', '手动'],
+    ['11-23 23:03', 'KIMI_CODING_API_KEY → 已移除', '手动'],
+    ['11-22 23:03', '无 → KIMI_CODING_API_KEY', '唯一的 key'],
+    ['11-20 23:03', '无 → KIMI_CODING_API_KEY', '手动'],
+  ], '「最近切号」：时刻、从哪把到哪把、原因，新的在上')
   await s.dump('三把 key')
 
-  // 对第二把点「设为当前」：只换掉这个池的当前。
+  // 对第二把点「设为当前」：只换掉这个池的当前；「最近切号」随后重读，最上面多一条「手动」。
   s.calls()
   await app.click(s.action('kimi-b', 'pin'))
-  s.equal(s.calls().map((call) => [call.path, call.body]), [['accounts/pin', { accountId: 'kimi-b', provider: 'kimi' }]], '设为当前的请求')
+  s.equal(s.calls().map((call) => [call.path, call.body]), [['accounts/pin', { accountId: 'kimi-b', provider: 'kimi' }], ['switches', undefined]], '设为当前的请求，之后重读切号记录')
   s.equal(currents(app), ['kimi-b'], '「当前」换到了第二把')
   s.equal(host.inventory().providers.find((entry) => entry.id === 'kimi').pools.map((pool) => pool.id + ':' + pool.current), ['key:kimi-b'], '宿主那边 key 池的当前')
+  s.equal(switchRows(app)[0], ['11-25 23:03', 'KIMI_CODING_API_KEY → Kimi 2', '手动'], '「最近切号」最上面是刚才那一次')
   await s.dump('设为当前之后')
 
-  // 再加一把 key：发 credentials/set { provider: 'kimi', value }；新的一把叫「Kimi 4」，不是当前。
+  // 再加一把 key：发 credentials/set { provider: 'kimi', value }；新的一把叫「Kimi 4」，不是当前，也不记切号。
   await s.begin('kimi', 'api-key')
   await app.type(app.need('.sbh-modal input'), KEY)
   s.calls()
@@ -3083,10 +3104,11 @@ await scenario('29-kimi-pool', { inventory: fixtures.kimiPool(), storage: preset
   noTrace(s, KEY, '加 key 之后')
   s.equal(kimiCards(app).at(-1), ['key-kimi-4', 'Kimi 4'], '新加的一把：名字是「Kimi 4」')
   s.equal(currents(app), ['kimi-b'], '新加的不是当前')
+  s.equal(switchRows(app).length, 5, '加第二把以后的 key 不记切号')
   await s.dump('加了第四把')
 })
 
-await scenario('29-kimi-pool-english', { inventory: fixtures.kimiPool(), locale: 'en', storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+await scenario('29-kimi-pool-english', { inventory: fixtures.kimiPool(), switches: fixtures.kimiSwitches(), locale: 'en', storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
   const { app } = s
   await app.mount()
   await s.openDetail('kimi')
@@ -3095,7 +3117,241 @@ await scenario('29-kimi-pool-english', { inventory: fixtures.kimiPool(), locale:
   s.equal(currents(app), ['kimi-a'], '英文：「当前」只在池的 current 上')
   s.equal(s.toolbar('kimi'), [['api-key', 'Add API key', true]], '英文：还能再加 key')
   s.equal(s.action('kimi-c', 'set-key').textContent, 'Replace key', '英文：被拒的 key 卡上是「Replace key」')
+  s.equal(rotationOf(app, 'kimi'), ['Auto-switch', 'false', 'When the quota runs out, make the next key current. Nothing else switches keys.'], '英文：「主动换号」')
+  s.equal(app.need('.fsub-rotation [role=switch]').getAttribute('aria-label'), 'Auto-switch for Kimi', '英文：开关的名字')
+  s.equal(app.need('.fsub-switch-log h2').textContent, 'Recent switches', '英文：「最近切号」的标题')
+  s.equal(switchRows(app).map(([, move, reason]) => [move, reason]), [
+    ['Removed → KIMI_CODING_API_KEY', 'Manual'], ['KIMI_CODING_API_KEY → Removed', 'Manual'], ['None → KIMI_CODING_API_KEY', 'Only key'], ['None → KIMI_CODING_API_KEY', 'Manual'],
+  ], '英文：「最近切号」的各行')
   await s.dump('三把 key')
+})
+
+// ── 30 「主动换号」（契约 §2 POST /providers/auto-switch）：只在这个设置真改变插件行为的几家画 ────────────────
+
+await scenario('30-rotation-kimi', { inventory: fixtures.kimiPool('one'), switches: fixtures.kimiSwitches('one'), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(kimiCards(app), [['kimi-a', 'KIMI_CODING_API_KEY']], '一把 key')
+  s.equal(currents(app), ['kimi-a'], '它是当前')
+  s.equal(rotationOf(app, 'kimi'), ['主动换号', 'false', KIMI_NOTE], '没设过：关着')
+  s.equal(switchRows(app), [['11-22 23:03', '无 → KIMI_CODING_API_KEY', '唯一的 key']], '加载时给唯一的一把置顶的那一条')
+  await s.dump('一把 key、关着')
+
+  // 打开：写的时候开关立刻显示成开、转为忙（不能再点）；宿主回答后换上它带回的盘点。
+  const release = host.hold('POST providers/auto-switch')
+  s.calls()
+  await app.click('.fsub-rotation [role=switch]')
+  const busy = app.$('.fsub-rotation [role=switch]')
+  s.equal([busy?.getAttribute('aria-checked'), busy?.getAttribute('aria-busy'), busy?.disabled], ['true', 'true', true], '写的时候：显示要改成的样子，忙，不能再点')
+  await s.dump('正在打开', { inventory: host.inventory() })
+  await app.act(release)
+  s.equal(s.calls().map((call) => [call.method + ' ' + call.path, call.body]), [['POST providers/auto-switch', { provider: 'kimi', enabled: true }], ['GET switches', undefined]], '打开的请求')
+  const on = app.need('.fsub-rotation [role=switch]')
+  s.equal([on.getAttribute('aria-checked'), on.getAttribute('aria-busy'), on.disabled], ['true', null, false], '宿主回答之后：开着，不忙')
+  s.equal(host.inventory().providers.find((entry) => entry.id === 'kimi').autoSwitch, true, '宿主那边开了')
+  await s.dump('开着')
+
+  // 再关上。
+  await app.click('.fsub-rotation [role=switch]')
+  s.equal(s.last('providers/auto-switch').body, { provider: 'kimi', enabled: false }, '关上的请求')
+  s.equal(app.need('.fsub-rotation [role=switch]').getAttribute('aria-checked'), 'false', '关着')
+  await s.dump('又关上')
+})
+
+await scenario('30-rotation-failed', { inventory: fixtures.kimiPool(), switches: fixtures.kimiSwitches(), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  host.failOnce('POST providers/auto-switch', 500, 'STATE_CORRUPT', CORRUPT)
+  await app.click('.fsub-rotation [role=switch]')
+  s.equal(app.need('.fsub-rotation [role=switch]').getAttribute('aria-checked'), 'false', '写失败：退回原来的样子')
+  s.equal(app.$$('.fsub-rotation .sbh-err[role=alert]').map((line) => line.textContent), [CORRUPT], '写失败：宿主的原话写在开关下面')
+  s.equal(host.inventory().providers.find((entry) => entry.id === 'kimi').autoSwitch, false, '宿主那边没变')
+  await s.dump('打开失败')
+  await app.click('.fsub-rotation [role=switch]')
+  s.equal(app.need('.fsub-rotation [role=switch]').getAttribute('aria-checked'), 'true', '再点一次成了')
+  s.equal(app.$$('.fsub-rotation .sbh-err').length, 0, '成了以后原话收起')
+  await s.dump('再点一次')
+
+  // 写到一半离开了详情页、之后失败：原话写进主页的提示（带上是哪一家）。
+  const release = host.hold('POST providers/auto-switch')
+  host.failOnce('POST providers/auto-switch', 503, 'INTERNAL', 'Service Unavailable')
+  await app.click('.fsub-rotation [role=switch]')
+  await app.click(app.need('.sbh-head .sbh-btn.ghost'))
+  await app.act(release)
+  s.equal(app.$$('.fsub-alerts .sbh-err').map((line) => line.textContent), ['Kimi：Service Unavailable'], '离开之后才失败：主页的提示里有原话')
+  await s.dump('离开之后才失败')
+})
+
+await scenario('30-rotation-unknown', { inventory: (() => { const inventory = fixtures.kimiPool(); delete inventory.providers.find((entry) => entry.id === 'kimi').autoSwitch; return inventory })(), switches: fixtures.kimiSwitches() }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(rotationOf(app, 'kimi'), ['主动换号', null, KIMI_NOTE], '盘点里没有 autoSwitch：不画开关')
+  s.equal(app.$('.fsub-rotation .fsub-rotation-unknown')?.textContent ?? null, '查不到', '写「查不到」，不画成关')
+  await s.dump('查不到')
+})
+
+// ChatGPT 也有一条切号记录（面板设为当前）：「最近切号」只在 Kimi 页，ChatGPT 页上不画。
+await scenario('30-rotation-where', { inventory: fixtures.full(), switches: [{ at: fixtures.BASE - 60 * 60_000, by: 'panel', provider: 'chatgpt', pool: 'codex', from: null, to: 'gpt-personal' }] }, async (s) => {
+  const { app } = s
+  await app.mount()
+  // 有开关的三家：Kimi 一句；Grok、ChatGPT 是选号引擎老路的那一句（Grok 没有池，换这家别的账号；ChatGPT 只在同一个池里换）。
+  for (const [series, provider, note] of [['kimi', 'kimi', KIMI_NOTE], ['grok', 'grok', REQUEST_NOTE], ['gpt', 'chatgpt', POOL_NOTE]]) {
+    await s.openDetail(series)
+    s.equal(rotationOf(app, provider), ['主动换号', 'false', note], provider + '：有「主动换号」')
+    s.equal(app.$$('.fsub-rotation').length, 1, provider + '：只有一处')
+    s.equal(app.$$('.fsub-switch-log').length, 0, provider + '：不画「最近切号」（Kimi 没有记录；ChatGPT 的不在它的页上画）')
+    await s.dump('详情-' + series)
+    await app.click(app.need('.sbh-head .sbh-btn.ghost'))
+  }
+  // 别家：这个设置插件自己的路由都不看，不画开关。
+  for (const series of ['whale', 'xiaoke', 'gemini']) {
+    await s.openDetail(series)
+    s.equal(app.$$('.fsub-rotation').length, 0, series + '：没有「主动换号」')
+    await app.click(app.need('.sbh-head .sbh-btn.ghost'))
+  }
+  // ChatGPT 打开：只发这一家。
+  await s.openDetail('gpt')
+  await app.click('.fsub-rotation[data-provider="chatgpt"] [role=switch]')
+  s.equal(s.last('providers/auto-switch').body, { provider: 'chatgpt', enabled: true }, 'ChatGPT 打开的请求')
+  s.equal(rotationOf(app, 'chatgpt')[1], 'true', 'ChatGPT 开着')
+  await s.dump('ChatGPT 开着')
+})
+
+await scenario('30-rotation-two-pools', { inventory: fixtures.chatgptPools('twoPools') }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('gpt')
+  s.equal(app.$$('.fsub-pool-head').length, 2, '按池分组')
+  s.equal(rotationOf(app, 'chatgpt'), ['主动换号', 'false', POOL_NOTE], '两个池时开关在所有池的下面，只有一个')
+  await s.dump('两个池')
+})
+
+// Grok 只有一把 API key（API key 不走插件的路由）：这个设置不起作用，不画开关。
+await scenario('30-rotation-grok-key-only', { inventory: fixtures.edge() }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('grok')
+  s.equal(app.$$('[data-account]').map((card) => card.getAttribute('data-account')), ['grok-key'], '只有一把 API key')
+  s.equal(rotationOf(app, 'grok'), null, '没有「主动换号」')
+  await s.dump('Grok 只有 API key')
+})
+
+// 账号全在不自动换号的池（SIWC）里：这个设置不起作用，不画开关。
+await scenario('30-rotation-siwc-only', { inventory: fixtures.chatgptPools('siwcOnly') }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('gpt')
+  s.equal(app.$$('.fsub-pool-head').map((head) => head.getAttribute('data-pool')), ['siwc'], '只有不自动换号的池')
+  s.equal(rotationOf(app, 'chatgpt'), null, '没有「主动换号」：这个池不看它')
+  await s.dump('只有 SIWC')
+})
+
+await scenario('30-rotation-no-accounts', { inventory: fixtures.live() }, async (s) => {
+  const { app } = s
+  await app.mount()
+  for (const series of ['kimi', 'grok']) {
+    await s.openDetail(series)
+    s.equal(app.$$('.fsub-rotation, .fsub-switch-log').length, 0, series + '：还没有账号，不画开关、不画切号记录')
+    s.expect(s.count('GET', 'switches') === 0, series + '：没有账号时不去读切号记录')
+    await app.click(app.need('.sbh-head .sbh-btn.ghost'))
+  }
+})
+
+// ── 31 「最近切号」（契约 §4 GET /switches）：只读，Kimi 页；读取中、读不到、查不到 ────────────────
+
+await scenario('31-switch-log-switched', { inventory: fixtures.kimiPool('switched'), switches: fixtures.kimiSwitches('switched'), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(currents(app), ['kimi-b'], '当前 key 已经自动换到了第二把')
+  s.equal(rotationOf(app, 'kimi'), ['主动换号', 'true', KIMI_NOTE], '「主动换号」开着')
+  s.equal(switchRows(app), [['11-25 22:38', 'KIMI_CODING_API_KEY → Kimi 2', '额度用尽'], ['11-22 23:03', '无 → KIMI_CODING_API_KEY', '唯一的 key']], '额度用尽那一条在最上面')
+  await s.dump('自动换过')
+
+  // 请求里又换了一次（宿主自己写的记录）：下一次读盘点之后「最近切号」跟着重读。
+  host.addSwitch({ by: 'auto', provider: 'kimi', pool: 'key', from: 'kimi-b', to: 'kimi-a', reason: 'quota-exhausted' })
+  await app.advance(60_000)
+  s.equal(switchRows(app)[0], ['11-25 23:03', 'Kimi 2 → KIMI_CODING_API_KEY', '额度用尽'], '每分钟读盘点之后重读：新的一条在最上面')
+  await s.dump('每分钟重读')
+})
+
+await scenario('31-switch-log-many', { inventory: fixtures.kimiPool(), switches: fixtures.kimiSwitches('many') }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(switchRows(app).length, 10, '十二条只列最近 10 条')
+  s.equal(switchRows(app)[0][1], '已移除 → KIMI_CODING_API_KEY', '最新的在最上面')
+  await s.dump('十二条')
+})
+
+await scenario('31-switch-log-odd', { inventory: fixtures.kimiPool(), switches: fixtures.kimiSwitches('odd') }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(switchRows(app), [['11-25 22:03', 'Kimi 3 → KIMI_CODING_API_KEY', '查不到'], ['查不到', 'KIMI_CODING_API_KEY → Kimi 3', '查不到']], '认不出来的原因、读不出来的时刻写「查不到」；别家的记录不在 Kimi 页上')
+  await s.dump('查不到')
+})
+
+let releaseSwitchLog = () => {}
+await scenario('31-switch-log-loading', { inventory: fixtures.kimiPool(), switches: fixtures.kimiSwitches(), prepare: (host) => { releaseSwitchLog = host.hold('GET switches') } }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(app.$('.fsub-switch-log')?.getAttribute('data-state') ?? null, 'loading', '还没读到：画出这一块')
+  s.equal(app.$('.fsub-switch-log .sbh-empty')?.textContent ?? null, '读取中…', '写「读取中…」')
+  s.equal(switchRows(app).length, 0, '还没读到：一条都不列')
+  await s.dump('读取中')
+  await app.act(releaseSwitchLog)
+  s.equal(app.need('.fsub-switch-log').getAttribute('data-state'), 'ready', '读到了')
+  s.equal(switchRows(app).length, 4, '读到了：四条')
+  await s.dump('读到了')
+})
+
+await scenario('31-switch-log-failed', { inventory: fixtures.kimiPool(), switches: fixtures.kimiSwitches(), prepare: (host) => host.failOnce('GET switches', 500, 'STATE_CORRUPT', CORRUPT) }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(app.$('.fsub-switch-log')?.getAttribute('data-state') ?? null, 'error', '读不到：画出这一块')
+  s.equal(app.$$('.fsub-switch-log .sbh-err[role=alert]').map((line) => line.textContent), [CORRUPT], '读不到：宿主的原话')
+  s.equal(app.$$('.fsub-switch-log button').map((button) => button.textContent), ['重试'], '读不到：有「重试」')
+  await s.dump('读不到')
+  if (app.$('.fsub-switch-log button') !== null) await app.click('.fsub-switch-log button')
+  else await app.advance(60_000)
+  s.equal(app.need('.fsub-switch-log').getAttribute('data-state'), 'ready', '重试成了')
+  s.equal(switchRows(app).length, 4, '重试成了：四条')
+  await s.dump('重试成了')
+
+  // 之后的重读失败：之前读到的照旧列着，原话加「重试」。
+  host.respondOnce('GET switches', 200, { nope: true })
+  await app.advance(60_000)
+  s.equal(app.$$('.fsub-switch-log .sbh-err').map((line) => line.textContent), ['读取切号记录：宿主的回答格式不对'], '宿主的回答不像切号记录')
+  s.equal(switchRows(app).length, 4, '之前读到的照旧列着')
+  await s.dump('重读格式不对')
+})
+
+await scenario('31-switch-log-none', { inventory: fixtures.kimiPool('one') }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(s.count('GET', 'switches'), 1, '读了一次切号记录')
+  s.equal(app.$$('.fsub-switch-log').length, 0, '没有记录：不画这一块')
+  s.expect(rotationOf(app, 'kimi') !== null, '「主动换号」照样有')
+  await s.dump('没有记录')
+})
+
+await scenario('31-switch-log-english', { inventory: fixtures.kimiPool('switched'), switches: fixtures.kimiSwitches('switched'), locale: 'en', prepare: (host) => host.failOnce('GET switches', 500, 'INTERNAL', 'Service Unavailable') }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(app.$$('.fsub-switch-log button').map((button) => button.textContent), ['Retry'], '英文：读不到时有 Retry')
+  await s.dump('读不到')
+  await app.click('.fsub-switch-log button')
+  s.equal(switchRows(app).map(([, move, reason]) => [move, reason]), [['KIMI_CODING_API_KEY → Kimi 2', 'Quota exhausted'], ['None → KIMI_CODING_API_KEY', 'Only key']], '英文：各行')
+  s.equal(rotationOf(app, 'kimi')[1], 'true', '英文：开着')
+  await s.dump('读到了')
 })
 
 // ── 结果 ────────────────────────────────────────────────────────────────

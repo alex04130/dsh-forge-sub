@@ -54,6 +54,42 @@ function moneyOrder(list, amountOf) {
 }
 const signed = (amount, unit) => (amount < 0 ? '-' : '') + (unit === 'USD' ? '$' : unit === 'CNY' ? '¥' : '') + Math.abs(amount).toFixed(2)
 const MASCOTS = ['whale', 'kimi', 'gpt', 'xiaoke', 'gemini', 'fox', 'grok']
+/**
+ * 「主动换号」开关（契约 §2 POST /providers/auto-switch）：只画在这个设置此刻真改变插件行为的几家，旁边一句话说它做什么（中文、英文）。
+ * kimi 是 key 池的全局切号（host/auto-switch.js：只在明确的额度用尽时换池的当前 key）；grok、chatgpt 是选号引擎的老路
+ * （core/selection.js：出内容之前失败，在别的账号上重发这一次，当前号不动；grok 没有池，chatgpt 只在同一个池里换）。
+ * 别家的这个设置插件自己的路由都不看：不许画。账号全在不自动换号的池（rotation none）里时这个设置也不起作用：不许画。
+ */
+const ROTATION_LABEL = ['主动换号', 'Auto-switch']
+const ROTATION_KEY_NOTE = ['额度用尽时，把当前 key 换成下一把；别的失败都不换。', 'When the quota runs out, make the next key current. Nothing else switches keys.']
+const ROTATION_REQUEST_NOTE = ['请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换这家的另一个账号重发；当前账号不变。', 'When a request fails before any output (quota, rate limit, sign-in, server or connection error), that request is retried on another account of this provider. The current account stays.']
+const ROTATION_POOL_NOTE = ['请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换同一个池里的另一个账号重发；当前账号不变。', 'When a request fails before any output (quota, rate limit, sign-in, server or connection error), that request is retried on another account in the same pool. The current account stays.']
+const ROTATION_NOTES = { kimi: ROTATION_KEY_NOTE, grok: ROTATION_REQUEST_NOTE, chatgpt: ROTATION_POOL_NOTE }
+const UNKNOWN_TEXT = ['查不到', 'Unknown']
+/**
+ * 「最近切号」（契约 §4 GET /switches）：只在 Kimi 页；最近 10 条、新的在上；名字照宿主给的账号名字（label），账号已经不在了写「已移除」，
+ * 之前没有当前号写「无」；原因只有那四种字样，认不出来的写「查不到」。
+ */
+const SWITCH_LOG_PROVIDERS = ['kimi']
+const SWITCH_LOG_ROWS = 10
+const SWITCH_TITLE = ['最近切号', 'Recent switches']
+const SWITCH_NONE = ['无', 'None']
+const SWITCH_REMOVED = ['已移除', 'Removed']
+const SWITCH_REASONS = { quota: ['额度用尽', 'Quota exhausted'], manual: ['手动', 'Manual'], newKey: ['新 key', 'New key'], onlyKey: ['唯一的 key', 'Only key'] }
+/** 一条切号记录该写哪个原因（SWITCH_REASONS 的键；认不出来是 null，页面上写「查不到」）。 */
+function switchReasonOf(entry) {
+  if (entry.by === 'panel' || entry.by === 'leader') return 'manual'
+  if (entry.by === 'login') return 'newKey'
+  if (entry.by === 'auto' && entry.reason === 'quota-exhausted') return 'quota'
+  if (entry.by === 'auto' && entry.reason === 'only-key') return 'onlyKey'
+  return null
+}
+/** 切号记录里的一头该写的字（两种语言的候选）。 */
+const switchSideOf = (side) => (side === null ? SWITCH_NONE : typeof side?.label === 'string' && side.label !== '' ? [side.label] : side?.label === null ? SWITCH_REMOVED : UNKNOWN_TEXT)
+/** 本地「月-日 时:分」（同面板）。 */
+const dayClockOf = (ms) => { const date = new Date(ms); const pad = (value) => String(value).padStart(2, '0'); return pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) }
+/** 像凭据引用名的字样（KIMI_CODING_API_KEY、KIMI_CODING_API_KEY_2……）。 */
+const REF_LIKE = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_KEY(?:_\d+)?\b/g
 
 /** 契约允许打开 / 做成链接的地址。 */
 export function isAllowedUrl(raw) {
@@ -619,9 +655,99 @@ function checkSurface(root, dictionaryKeys, problems) {
 }
 
 /**
- * @param {{ container: Element, inventory: any, tabs: any[], events: any[], noise: string[], dictionaryKeys: string[], cascade?: ReturnType<typeof createCascade> }} input
+ * 一家在详情页上的「主动换号」与「最近切号」（这一家的那一段 part：从它的工具条到下一家的工具条）。
+ * @param {any} entry 盘点里的这一家 @param {Element[]} part @param {any[] | null} switches 假宿主此刻 GET /switches 会回的表（不知道是 null）
  */
-export function checkDom({ container, inventory, tabs, events, noise, dictionaryKeys, cascade }) {
+function checkRotationAndLog(entry, part, switches, problems) {
+  const where = '详情页 ' + entry.id
+  const hasAccounts = !zeroAccounts(entry)
+  const cardsAt = part.map((node, index) => (node.matches('[data-account], .fsub-pool-head') ? index : -1)).filter((index) => index !== -1)
+  const lastCard = cardsAt.length === 0 ? -1 : cardsAt.at(-1)
+
+  // 「主动换号」：只在 ROTATION_NOTES 的几家、有照它换号的账号时画，一处；在账号下面；名字、开关、那句话；开关的状态照盘点的 autoSwitch。
+  // 照它换号的账号：kimi 是 key 池里的 key；grok、chatgpt 是插件原生登录的号（API key 账号不走插件的路由）；不自动换号的池里的号都不算。
+  const toggles = part.filter((node) => node.classList.contains('fsub-rotation'))
+  const rotating = accountsOf(entry).some((account) => poolsOfEntry(entry).find((pool) => pool.id === account.pool)?.rotation !== 'none' && (entry.id === 'kimi' || account.origin !== 'credential'))
+  const wantToggle = rotating && Object.prototype.hasOwnProperty.call(ROTATION_NOTES, entry.id)
+  if (toggles.length !== (wantToggle ? 1 : 0)) problems.push(where + '：「主动换号」画了 ' + toggles.length + ' 处，应为 ' + (wantToggle ? 1 : 0) + ' 处（只画在这个设置真改变插件行为的 ' + Object.keys(ROTATION_NOTES).join('、') + '，而且这家有照它换号的账号）')
+  for (const toggle of toggles.slice(0, 1)) {
+    if (toggle.getAttribute('data-provider') !== entry.id) problems.push(where + '：「主动换号」的 data-provider 是 ' + toggle.getAttribute('data-provider'))
+    if (part.indexOf(toggle) < lastCard) problems.push(where + '：「主动换号」应在账号（池）的下面')
+    const label = toggle.querySelector('.fsub-rotation-label')?.textContent ?? null
+    if (!ROTATION_LABEL.includes(label)) problems.push(where + '：「主动换号」的名字是「' + label + '」，应为「' + ROTATION_LABEL[0] + '」')
+    const note = toggle.querySelector('.fsub-rotation-note')?.textContent ?? null
+    const notes = ROTATION_NOTES[entry.id] ?? []
+    if (!notes.includes(note)) problems.push(where + '：「主动换号」旁边那句话应为「' + notes[0] + '」，实际「' + note + '」')
+    const switchEl = toggle.querySelector('[role=switch]')
+    const unknown = toggle.querySelector('.fsub-rotation-unknown')
+    if (typeof entry.autoSwitch === 'boolean') {
+      if (switchEl === null) problems.push(where + '：盘点给了 autoSwitch，却没有画开关')
+      else {
+        if (switchEl.getAttribute('aria-busy') !== 'true' && switchEl.getAttribute('aria-checked') !== String(entry.autoSwitch)) problems.push(where + '：「主动换号」开关是 ' + switchEl.getAttribute('aria-checked') + '，盘点里是 ' + entry.autoSwitch)
+        if (!(switchEl.getAttribute('aria-label') ?? '').includes(entry.name)) problems.push(where + '：「主动换号」开关的名字里没有这家的名字：' + switchEl.getAttribute('aria-label'))
+      }
+      if (unknown !== null) problems.push(where + '：盘点给了 autoSwitch，却写了「查不到」')
+    } else {
+      // 查不到就是查不到：不画成关着的开关。
+      if (switchEl !== null) problems.push(where + '：盘点里没有 autoSwitch（查不到），却画了开关（' + switchEl.getAttribute('aria-checked') + '）')
+      if (unknown === null || !UNKNOWN_TEXT.includes(unknown.textContent) || unknown.getAttribute('data-tone') !== 'unknown') problems.push(where + '：盘点里没有 autoSwitch，应写「查不到」')
+    }
+  }
+
+  // 「最近切号」：只在 Kimi 页、有账号时；有记录就画（还没读到时是「读取中…」，读不到时是原话加「重试」），没有记录不画。
+  const logs = part.filter((node) => node.classList.contains('fsub-switch-log'))
+  const records = (switches ?? []).filter((record) => record?.provider === entry.id)
+  const allowed = hasAccounts && SWITCH_LOG_PROVIDERS.includes(entry.id)
+  if (!allowed && logs.length > 0) problems.push(where + '：不该有「最近切号」（只在 Kimi 页、有账号时画）')
+  if (allowed && logs.length > 1) problems.push(where + '：「最近切号」画了 ' + logs.length + ' 处')
+  if (allowed && logs.length === 0 && switches !== null && records.length > 0) problems.push(where + '：有 ' + records.length + ' 条切号记录，却没有画「最近切号」')
+  for (const log of allowed ? logs.slice(0, 1) : []) {
+    const state = log.getAttribute('data-state')
+    if (part.indexOf(log) < lastCard || (toggles.length > 0 && part.indexOf(log) < part.indexOf(toggles[0]))) problems.push(where + '：「最近切号」应在账号（池）与「主动换号」的下面')
+    if (!SWITCH_TITLE.includes(log.querySelector('h2')?.textContent ?? null)) problems.push(where + '：「最近切号」的标题不对：' + log.querySelector('h2')?.textContent)
+    const rows = [...log.querySelectorAll('.fsub-switch-row')]
+    if (state === 'loading') {
+      if (rows.length > 0) problems.push(where + '：「最近切号」还在读取，却列了 ' + rows.length + ' 条')
+      if (!/读取中…|Loading…/.test(log.textContent)) problems.push(where + '：「最近切号」还没读到，应写「读取中…」')
+      continue
+    }
+    if (state === 'error') {
+      if (log.querySelector('.sbh-err[role=alert]') === null) problems.push(where + '：「最近切号」读不到，没有写出原因（红字）')
+      if (![...log.querySelectorAll('button')].some((button) => ['重试', 'Retry'].includes(button.textContent))) problems.push(where + '：「最近切号」读不到，没有「重试」')
+    } else if (state !== 'ready') problems.push(where + '：「最近切号」的 data-state 是 ' + state)
+    if (state === 'ready' && records.length === 0) problems.push(where + '：没有切号记录，却画了「最近切号」')
+    if (switches === null) continue
+    // 最近 10 条，新的在上；每条：时刻、「从 → 到」、原因。
+    const expected = records.slice(-SWITCH_LOG_ROWS).reverse()
+    if (state === 'ready' && rows.length !== expected.length) { problems.push(where + '：「最近切号」列了 ' + rows.length + ' 条，应为 ' + expected.length + ' 条（最近的 ' + SWITCH_LOG_ROWS + ' 条）'); continue }
+    rows.forEach((row, index) => {
+      const record = expected[index]
+      if (record === undefined) return
+      const at = row.querySelector('.fsub-switch-at')?.textContent ?? null
+      const atMs = typeof record.at === 'string' ? Date.parse(record.at) : NaN
+      const wantAt = Number.isFinite(atMs) ? [dayClockOf(atMs)] : UNKNOWN_TEXT
+      if (!wantAt.includes(at)) problems.push(where + '：「最近切号」第 ' + (index + 1) + ' 条的时刻应为「' + wantAt[0] + '」，实际「' + at + '」（新的在上）')
+      const move = row.querySelector('.fsub-switch-move')?.textContent ?? null
+      const wanted = switchSideOf(record.from).flatMap((from) => switchSideOf(record.to).map((to) => from + ' → ' + to))
+      if (!wanted.includes(move)) problems.push(where + '：「最近切号」第 ' + (index + 1) + ' 条应写「' + wanted[0] + '」，实际「' + move + '」')
+      const reason = row.querySelector('.fsub-switch-reason')?.textContent ?? null
+      const key = switchReasonOf(record)
+      const wantReason = key === null ? UNKNOWN_TEXT : SWITCH_REASONS[key]
+      if (!wantReason.includes(reason)) problems.push(where + '：「最近切号」第 ' + (index + 1) + ' 条的原因应为「' + wantReason[0] + '」，实际「' + reason + '」')
+    })
+    // 原因只有那四种字样（或「查不到」）。
+    for (const reason of log.querySelectorAll('.fsub-switch-reason')) if (![...Object.values(SWITCH_REASONS).flat(), ...UNKNOWN_TEXT].includes(reason.textContent)) problems.push(where + '：「最近切号」的原因只许是那四种字样，出现了「' + reason.textContent + '」')
+    // 不出现账号记录里没有的引用名：像引用名的字样只许是某个账号现在的名字（名字就是引用名的旧记录照原样显示）。
+    const names = new Set([...accountsOf(entry).map((account) => account.label), ...(switches ?? []).flatMap((record) => [record?.from?.label, record?.to?.label])].filter((name) => typeof name === 'string'))
+    for (const match of log.textContent.matchAll(REF_LIKE)) if (!names.has(match[0])) problems.push(where + '：「最近切号」里出现了账号记录里没有的引用名「' + match[0] + '」')
+  }
+}
+
+/**
+ * @param {{ container: Element, inventory: any, switches?: any[] | null, tabs: any[], events: any[], noise: string[], dictionaryKeys: string[], cascade?: ReturnType<typeof createCascade> }} input
+ *   switches：假宿主此刻 GET /switches 会回的表（不给是 null：不拿它对照「最近切号」的内容）
+ */
+export function checkDom({ container, inventory, switches = null, tabs, events, noise, dictionaryKeys, cascade }) {
   const problems = []
   const root = container.querySelector('.fsub-root')
   if (root === null) return ['没有渲染出 .fsub-root']
@@ -764,6 +890,7 @@ export function checkDom({ container, inventory, tabs, events, noise, dictionary
         const want = layout.heads.some((pool) => pool.id === account.pool) ? account.pool : null
         if (under !== want) problems.push('详情页 ' + entry.id + '：账号 ' + account.accountId + ' 应' + (want === null ? '不在任何池的小标题下' : '在池「' + want + '」的小标题下面') + '，实际' + (under === null ? '不在任何小标题下' : '在池「' + under + '」下面'))
       }
+      checkRotationAndLog(entry, part, switches, problems)
       for (const account of accountsOf(entry)) {
         const card = page.querySelector('[data-account="' + account.accountId + '"]')
         if (card === null) { problems.push('详情页 ' + entry.id + '：没有画账号 ' + account.accountId); continue }

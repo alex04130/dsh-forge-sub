@@ -190,7 +190,7 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 | `POST /credentials/set` | `{provider, value, accountId?}` | 填一把 API key（不回显）；被这家明确拒绝的新 key 会撤掉 |
 | `POST /credentials/unset` | `{accountId}` | 从 DSH 凭据库删掉这把 key |
 | `GET /assets/<文件>` | | 小人图片 |
-| `POST /providers/auto-switch` | `{provider, enabled}` | 按供应商开关自动切换（契约扩展） |
+| `POST /providers/auto-switch` | `{provider, enabled}` | 按供应商开关自动切换（面板的「主动换号」）；没设过的一家是关 |
 | `POST /cooldown/clear` | `{accountId, provider?, model?}` | 清除冷却（契约扩展） |
 | `GET /models` | | 模型目录。`source` 为 `catalog` / `local` / `fallback` |
 | `POST /models/{enable,disable}` | `{provider, model}` | 启停。目前只是登记（`enforcement: "recorded-only"`） |
@@ -199,6 +199,7 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 | `POST /pools/current` | `{provider, pool}` | 一个池的当前账号（leader 接口） |
 | `POST /pools/set-current` | `{provider, pool, accountId, by?}` | 设为当前，记一条切号记录；经这里缺省记作 `panel` |
 | `POST /pools/sessions` | `{provider?, pool?, accountId?}` | 哪个会话最近在哪个账号上 |
+| `GET /switches` | | 切号记录（旧的在前，最多 200 条，名字取账号现在的名字），给面板的「最近切号」；进程内服务里没有对应的方法 |
 
 失败一律是 `{ ok: false, error: { code, message, details? } }` 加对应状态码。
 
