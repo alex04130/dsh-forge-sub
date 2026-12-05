@@ -18,6 +18,11 @@ export interface KeyPool {
   /** 池里的 key 账号；不含 key。current：这个池「设为当前」的那一把。 */
   accounts: () => Promise<Array<{ accountId: string, label: string, enabled: boolean, current: boolean }>>
   usableModels: (models: string[]) => Promise<string[]>
+  /**
+   * 每个请求都从池的当前 key 起步：没有当前 key → POOL_EXHAUSTED（details.reason 'NO_CURRENT_ACCOUNT'）；当前 key 因被拒、取不到在冷却，
+   * 或这家关着自动切换而它不能用 → POOL_EXHAUSTED，不落到别的 key 上；只有开着、当前 key 因额度不能用时落到下一把。
+   * POOL_EXHAUSTED 的 details：excluded（候选里被排除的与原因）、cooling（池里冷却中的 key 与原因）、有冷却时 earliestRecoveryMs（毫秒时刻）。
+   */
   acquire: (req: { model: string, purpose?: string }) => Promise<{ bindingId: string, accountId: string }>
   /** 每次请求一次，不缓存；取不到抛 MISSING_CREDENTIAL，错误里不带 key，也不带引用名。 */
   resolveKey: (accountId: string) => Promise<string>

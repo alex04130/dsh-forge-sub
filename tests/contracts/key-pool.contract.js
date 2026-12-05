@@ -1,6 +1,9 @@
 // @ts-check
 // KeyPool 的契约（types/state.d.ts）：真的（host/key-pool.js 的 CredentialKeyPool）与假的（tests/fakes/memory-key-pool.js 的 MemoryKeyPool）跑同一组断言。
 // 只测接口上看得到的：选哪一把、key 每次现取、失败怎么处置（只有明确的额度用尽才换 key，主人 2026-12-05）、冷却挡不挡下一次。
+// 每个请求都从池的当前 key 起步（kimi-key-route-plan 第 6 节第一处小改）：没有当前 key、当前 key 因被拒或取不到在冷却、关着自动切换而当前 key
+// 不能用，都是 POOL_EXHAUSTED，不落到别的 key 上；只有开着自动切换、当前 key 因额度不能用时，才落到排序里的下一把。
+// POOL_EXHAUSTED 的 details 带 cooling：池里冷却中的 key 与原因（第二处小改），excluded、earliestRecoveryMs 照旧。
 // 被测的一方由 make 搭好：几把 key（登记的先后就是 ids 的先后）、哪一把是当前、这家开没开自动切换，时钟固定不走。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -24,6 +27,10 @@ const MINUTE = 60_000
 const MODEL = 'kimi-for-coding'
 /** @param {string} code @param {number} [retryAfterMs] */
 const failure = (code, retryAfterMs) => ({ code, message: '契约：' + code, ...(retryAfterMs === undefined ? {} : { retryAfterMs }) })
+/** 一次 acquire 的失败（没失败是 null）。 @param {Promise<unknown>} pending @returns {Promise<any>} */
+const rejection = (pending) => pending.then(() => null, (/** @type {unknown} */ error) => error)
+/** excluded 只比 [账号, 原因]，不比先后（真的照选号的排序，假的照登记的先后）。 @param {any} details */
+const excludedOf = (details) => (Array.isArray(details?.excluded) ? details.excluded.map((/** @type {any} */ entry) => [entry.accountId, entry.reason]).sort() : null)
 
 /**
  * 对一种实现跑整组契约。
@@ -39,7 +46,7 @@ export function run(name, make) {
     for (const key of h.keys) assert.ok(!JSON.stringify(accounts).includes(key))
   })
 
-  test(name + '：acquire 落在当前 key 上；没有当前就是登记的第一把；停用的不选', async (t) => {
+  test(name + '：acquire 落在当前 key 上；池里没有当前 key（没设，或设的那把停用了）→ POOL_EXHAUSTED（NO_CURRENT_ACCOUNT），开关两种情形都不挑一把来用；停用的不选', async (t) => {
     const pinned = await make(t, { keys: 2, current: 1, autoSwitch: true })
     const first = await pinned.pool.acquire({ model: MODEL })
     assert.equal(first.accountId, pinned.ids[1])
@@ -47,8 +54,23 @@ export function run(name, make) {
     const second = await pinned.pool.acquire({ model: MODEL, purpose: 'compaction' })
     assert.notEqual(second.bindingId, first.bindingId)
     assert.equal(second.accountId, pinned.ids[1])
-    const none = await make(t, { keys: 2, current: null, autoSwitch: true, disabled: [0] })
-    assert.equal((await none.pool.acquire({ model: MODEL })).accountId, none.ids[1])
+    for (const autoSwitch of [true, false]) {
+      for (const setup of [{ keys: 2, current: null, autoSwitch }, { keys: 2, current: 0, autoSwitch, disabled: [0] }]) {
+        const label = JSON.stringify(setup)
+        const none = await make(t, setup)
+        const error = await rejection(none.pool.acquire({ model: MODEL }))
+        assert.equal(error?.code, 'POOL_EXHAUSTED', label)
+        assert.equal(error.details?.reason, 'NO_CURRENT_ACCOUNT', label)
+        assert.deepEqual(error.details?.cooling, [], label)
+      }
+    }
+    // 停用的不选：开着自动切换、当前 key 额度用尽时，换到的下一把绕开停用的那一把，之后的请求也是。
+    const skip = await make(t, { keys: 3, current: 0, autoSwitch: true, disabled: [1] })
+    const binding = await skip.pool.acquire({ model: MODEL })
+    assert.equal(binding.accountId, skip.ids[0])
+    assert.deepEqual(await skip.pool.failBeforeOutput(binding.bindingId, failure('ACCOUNT_QUOTA', 30 * MINUTE)), { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: skip.ids[2] })
+    await skip.pool.release(binding.bindingId)
+    assert.equal((await skip.pool.acquire({ model: MODEL })).accountId, skip.ids[2])
   })
 
   test(name + '：resolveKey 每次现取（换了值下一次就是新值）；取不到给 MISSING_CREDENTIAL，错误里没有 key', async (t) => {
@@ -66,6 +88,7 @@ export function run(name, make) {
     }
   })
 
+  // 开着自动切换、当前 key 因额度在冷却、下一把能用 → 之后的请求落到下一把（这一条与出内容后那一条的末尾都这样断言）。
   test(name + '：出内容前额度用尽、开着自动切换、还有下一把 → switch 到下一把（带回 code）；之后的选号绕开冷却中的那一把', async (t) => {
     const h = await make(t, { keys: 2, current: 0, autoSwitch: true })
     const binding = await h.pool.acquire({ model: MODEL })
@@ -88,13 +111,18 @@ export function run(name, make) {
     await assert.rejects(two.pool.acquire({ model: MODEL }), { code: 'POOL_EXHAUSTED' })
   })
 
-  test(name + '：这家关着自动切换 → 额度用尽照样记冷却，但这一次不换，照实失败', async (t) => {
+  test(name + '：这家关着自动切换 → 额度用尽照样记冷却，但这一次不换，照实失败；之后的请求也不落到别的 key 上', async (t) => {
     const h = await make(t, { keys: 2, current: 0, autoSwitch: false })
     const binding = await h.pool.acquire({ model: MODEL })
     assert.deepEqual(await h.pool.failBeforeOutput(binding.bindingId, failure('ACCOUNT_QUOTA', 30 * MINUTE)), { action: 'throw', code: 'QUOTA_EXCEEDED' })
     await h.pool.release(binding.bindingId)
-    // 冷却记下了：下一次选号绕开它。
-    assert.equal((await h.pool.acquire({ model: MODEL })).accountId, h.ids[1])
+    // 冷却记下了；下一次请求照样从当前 key 起步：它在冷却就照实失败，不落到第二把上。
+    const error = await rejection(h.pool.acquire({ model: MODEL }))
+    assert.equal(error?.code, 'POOL_EXHAUSTED')
+    assert.equal(error.details?.reason, undefined)
+    assert.deepEqual(error.details?.cooling, [{ accountId: h.ids[0], reason: 'QUOTA_EXCEEDED' }])
+    assert.deepEqual(excludedOf(error.details), [[h.ids[0], 'COOLDOWN']])
+    assert.equal(error.details?.earliestRecoveryMs, h.now + 30 * MINUTE)
   })
 
   test(name + '：不是额度用尽的失败（限速、上游忙、服务端、超时、断流、认不出的码）→ throw，不换 key，也不冷却', async (t) => {
@@ -108,17 +136,46 @@ export function run(name, make) {
     assert.equal((await h.pool.acquire({ model: MODEL })).accountId, h.ids[0], '没有冷却：还是这一把')
   })
 
-  test(name + '：key 被拒、取不到 → throw，这一次不换 key；照旧冷却，之后的选号先绕开它', async (t) => {
-    for (const code of ['AUTH', 'INVALID_API_KEY', 'MISSING_CREDENTIAL']) {
-      const h = await make(t, { keys: 2, current: 0, autoSwitch: true })
-      const binding = await h.pool.acquire({ model: MODEL })
-      const decision = await h.pool.failBeforeOutput(binding.bindingId, failure(code))
-      assert.equal(decision.action, 'throw', code)
-      assert.equal('accountId' in decision, false, code)
-      await h.pool.release(binding.bindingId)
-      assert.equal((await h.pool.acquire({ model: MODEL })).accountId, h.ids[1], code)
-      await h.pool.reportAuthLost(h.ids[0], 'key 被拒（HTTP 401）')
+  test(name + '：key 被拒、取不到 → throw，这一次不换 key；照旧冷却，之后的请求也不落到别的 key 上（开关两种情形都是 POOL_EXHAUSTED，cooling 写明原因）', async (t) => {
+    for (const autoSwitch of [true, false]) {
+      // INVALID_API_KEY 归 AUTH。
+      for (const [code, reason] of [['AUTH', 'AUTH'], ['INVALID_API_KEY', 'AUTH'], ['MISSING_CREDENTIAL', 'MISSING_CREDENTIAL']]) {
+        const label = code + (autoSwitch ? '（开着自动切换）' : '（关着自动切换）')
+        const h = await make(t, { keys: 2, current: 0, autoSwitch })
+        const binding = await h.pool.acquire({ model: MODEL })
+        const decision = await h.pool.failBeforeOutput(binding.bindingId, failure(code))
+        assert.deepEqual(decision, { action: 'throw', code: reason }, label)
+        await h.pool.release(binding.bindingId)
+        const error = await rejection(h.pool.acquire({ model: MODEL }))
+        assert.equal(error?.code, 'POOL_EXHAUSTED', label)
+        assert.deepEqual(error.details?.cooling, [{ accountId: h.ids[0], reason }], label)
+        assert.deepEqual(excludedOf(error.details), [[h.ids[0], 'COOLDOWN']], label)
+        assert.equal(error.details?.earliestRecoveryMs, h.now + 60 * MINUTE, label)
+        await h.pool.reportAuthLost(h.ids[0], 'key 被拒（HTTP 401）')
+      }
     }
+  })
+
+  test(name + '：选不出 key 时 POOL_EXHAUSTED 的 details.cooling 列出池里冷却中的 key 与原因（登记的先后）：两把都额度用尽是两条 QUOTA_EXCEEDED；一把额度、一把被拒是 QUOTA_EXCEEDED 与 AUTH', async (t) => {
+    const quota = await make(t, { keys: 2, current: 0, autoSwitch: true })
+    const both = await quota.pool.acquire({ model: MODEL })
+    assert.equal((await quota.pool.failBeforeOutput(both.bindingId, failure('ACCOUNT_QUOTA', 30 * MINUTE))).action, 'switch')
+    assert.equal((await quota.pool.failBeforeOutput(both.bindingId, failure('ACCOUNT_QUOTA', 10 * MINUTE))).action, 'throw')
+    await quota.pool.release(both.bindingId)
+    const exhausted = await rejection(quota.pool.acquire({ model: MODEL }))
+    assert.equal(exhausted?.code, 'POOL_EXHAUSTED')
+    assert.deepEqual(exhausted.details?.cooling, [{ accountId: quota.ids[0], reason: 'QUOTA_EXCEEDED' }, { accountId: quota.ids[1], reason: 'QUOTA_EXCEEDED' }])
+    assert.deepEqual(excludedOf(exhausted.details), [[quota.ids[0], 'COOLDOWN'], [quota.ids[1], 'COOLDOWN']].sort())
+    assert.equal(exhausted.details?.earliestRecoveryMs, quota.now + 10 * MINUTE)
+
+    const mixed = await make(t, { keys: 2, current: 0, autoSwitch: true })
+    const binding = await mixed.pool.acquire({ model: MODEL })
+    assert.deepEqual(await mixed.pool.failBeforeOutput(binding.bindingId, failure('ACCOUNT_QUOTA', 30 * MINUTE)), { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: mixed.ids[1] })
+    assert.deepEqual(await mixed.pool.failBeforeOutput(binding.bindingId, failure('AUTH')), { action: 'throw', code: 'AUTH' })
+    await mixed.pool.release(binding.bindingId)
+    const rejected = await rejection(mixed.pool.acquire({ model: MODEL }))
+    assert.equal(rejected?.code, 'POOL_EXHAUSTED')
+    assert.deepEqual(rejected.details?.cooling, [{ accountId: mixed.ids[0], reason: 'QUOTA_EXCEEDED' }, { accountId: mixed.ids[1], reason: 'AUTH' }])
   })
 
   test(name + '：出内容后失败只记、不换；额度用尽与 key 被拒挡住下一次，别的不挡；出过内容之后不许再走出内容前那一支', async (t) => {

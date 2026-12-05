@@ -1392,6 +1392,7 @@ export function createService(deps) {
       provider,
       pool,
       selector,
+      autoSwitch: () => state.autoSwitch(provider),
       accounts: allAccounts,
       candidates: () => candidatesFor(provider),
       credentials: () => deps.credentials(),

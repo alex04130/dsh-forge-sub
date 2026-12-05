@@ -197,6 +197,9 @@ test('服务：只有 Kimi 有 key 池；它不进 ctx.forgeSubscription 的方�
   const pool = h.service.keyPools.kimi
   const [a, b] = [kimiId('KIMI_CODING_API_KEY'), kimiId('KIMI_CODING_API_KEY_2')]
   assert.deepEqual((await pool.accounts()).map((entry) => [entry.accountId, entry.label, entry.enabled, entry.current]), [[a, 'KIMI_CODING_API_KEY', true, false], [b, 'KIMI_CODING_API_KEY_2', true, false]])
+  // 两把都是发现来的、没有当前 key：选号照实失败（还没有设为当前的 key），不挑一把来用。
+  await assert.rejects(pool.acquire({ model: 'kimi-for-coding' }), (/** @type {any} */ error) => error.code === 'POOL_EXHAUSTED' && error.details?.reason === 'NO_CURRENT_ACCOUNT')
+  await h.api.setCurrent({ provider: 'kimi', pool: 'key', accountId: a })
   const binding = await pool.acquire({ model: 'kimi-for-coding' })
   assert.equal(await pool.resolveKey(binding.accountId), fakeKey('a'))
   h.secrets.KIMI_CODING_API_KEY = fakeKey('a2')
@@ -230,10 +233,10 @@ test('服务：开着自动切换时，当前 key 出内容前额度用尽 → �
   assert.equal((await h.api.currentAccount({ provider: 'kimi', pool: 'key' })).current?.accountId, b)
 })
 
-test('服务：关着自动切换时额度用尽照样记冷却，当前 key 不动、这一次不换；key 被拒（401）不换 key，照旧冷却并标成要更换 key', async (t) => {
+test('服务：关着自动切换时额度用尽照样记冷却，当前 key 不动、这一次不换；key 被拒（401）不换 key，照旧冷却并标成要更换 key；之后的请求都从当前 key 起步，不落到别的 key 上', async (t) => {
   const h = await kimiService(t, TWO_KEYS)
   await h.api.inventory()
-  const [a, b] = [kimiId('KIMI_CODING_API_KEY'), kimiId('KIMI_CODING_API_KEY_2')]
+  const a = kimiId('KIMI_CODING_API_KEY')
   await h.api.setAutoSwitch({ provider: 'kimi', enabled: false })
   await h.api.setCurrent({ provider: 'kimi', pool: 'key', accountId: a })
   const pool = h.service.keyPools.kimi
@@ -243,6 +246,10 @@ test('服务：关着自动切换时额度用尽照样记冷却，当前 key 不
   assert.equal((await h.api.currentAccount({ provider: 'kimi', pool: 'key' })).current?.accountId, a)
   assert.equal(switchesOf(h.state.accounts.get()).filter((/** @type {any} */ entry) => entry.by === 'auto').length, 0)
   assert.deepEqual(h.api.cooldowns().map((/** @type {any} */ entry) => [entry.accountId, entry.reason]), [[a, 'QUOTA_EXCEEDED']])
+  // 下一次请求是 POOL_EXHAUSTED，不是 b：关着自动切换只用当前 key。
+  const afterQuota = await pool.acquire({ model: 'kimi-for-coding' }).then(() => null, (/** @type {any} */ error) => error)
+  assert.equal(afterQuota?.code, 'POOL_EXHAUSTED')
+  assert.deepEqual(afterQuota.details?.cooling, [{ accountId: a, reason: 'QUOTA_EXCEEDED' }])
   // 开着也一样：401 不换当前 key，这一次也不换。
   await h.api.setAutoSwitch({ provider: 'kimi', enabled: true })
   h.api.clearCooldown({ provider: 'kimi', accountId: a })
@@ -258,10 +265,17 @@ test('服务：关着自动切换时额度用尽照样记冷却，当前 key 不
   assert.deepEqual([account.needsLogin, account.quotaErrorCode, account.cooldownUntil], [true, 'QUOTA_AUTH_REQUIRED', new Date(START + 61 * MINUTE).toISOString()])
   assert.ok(account.actions.includes('set-key'))
   assert.equal(kimi.pools[0].current, a)
-  // 之后的选号先绕开被拒的那一把（当前 key 还是它）。
-  const next = await pool.acquire({ model: 'kimi-for-coding' })
-  assert.equal(next.accountId, b)
-  await pool.release(next.bindingId)
+  // 之后的请求也不落到 b 上：当前 key 因被拒在冷却 → POOL_EXHAUSTED，当前 key 还是 a。
+  const afterAuth = await pool.acquire({ model: 'kimi-for-coding' }).then(() => null, (/** @type {any} */ error) => error)
+  assert.equal(afterAuth?.code, 'POOL_EXHAUSTED')
+  assert.deepEqual(afterAuth.details?.cooling, [{ accountId: a, reason: 'AUTH' }])
+  assert.equal((await h.api.currentAccount({ provider: 'kimi', pool: 'key' })).current?.accountId, a)
+  assert.equal(switchesOf(h.state.accounts.get()).filter((/** @type {any} */ entry) => entry.by === 'auto').length, 0)
+  // 换掉被拒的 key 的值：凭据类的冷却清掉（7b9845d），下一次请求又落在 a 上。
+  await h.api.credentialsSet({ accountId: a, value: fakeKey('a2') })
+  const replaced = await pool.acquire({ model: 'kimi-for-coding' })
+  assert.equal(replaced.accountId, a)
+  await pool.release(replaced.bindingId)
 })
 
 test('服务：填 key、删 key 之后告诉 DSH 模型变了（含新 key 被拒、撤回的那一支）；DeepSeek、OpenCode 照旧不通知', async (t) => {
