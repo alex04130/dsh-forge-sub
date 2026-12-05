@@ -584,6 +584,75 @@ test('Kimi 用量的两种写法：新套餐的 5 小时、7 天与两个月度�
   assert.throws(() => parseKimiUsage(null), { code: 'QUOTA_UPSTREAM_ERROR' })
 })
 
+// 省零：Kimi 不写值为 0 的计数字段，用量为 0 时 used 整个省掉，只剩 limit 与 remaining。
+// KIMI_LIVE_1203 是 2026-12-03 实读的老套餐原始回答（tests/fixtures/kimi/usages-2026-12-03.json）：
+// 身份字段都在 booster_wallet 里，整块去掉了，别的照原样。
+const KIMI_LIVE_1203 = Object.freeze(JSON.parse(fixture('kimi/usages-2026-12-03.json')))
+const FIVE_HOURS = Object.freeze({ timeUnit: 'TIME_UNIT_MINUTE', duration: 300 })
+const NOT_RECOGNIZED = Object.freeze({ code: 'QUOTA_UPSTREAM_ERROR', message: 'Kimi：用量响应里没有可识别的额度窗口' })
+
+test('Kimi 省零 1：12-03 的回答原样读，5 小时 0%、周 3.43%（两种写法都报，以 usages 为准）', () => {
+  assert.deepEqual(parseKimiUsage(KIMI_LIVE_1203).windows, [
+    { kind: '5h', usedPercent: 0, resetsAt: '2026-12-03T03:59:32Z' },
+    { kind: 'weekly', usedPercent: 3.43, resetsAt: '2026-12-04T06:59:33Z' },
+  ])
+})
+
+test('Kimi 省零 2：同一份去掉 usages，旧写法给出 5 小时 0%（detail 里没有 used，只有 remaining）和周 3%', () => {
+  const { usages: _usages, ...oldOnly } = KIMI_LIVE_1203
+  assert.deepEqual(parseKimiUsage(oldOnly).windows, [
+    { kind: '5h', usedPercent: 0, resetsAt: '2026-12-03T03:59:33.816139Z' },
+    { kind: 'weekly', usedPercent: 3, resetsAt: '2026-12-04T06:59:33.816139Z' },
+  ])
+})
+
+test('Kimi 省零 3：12-05 的样子，顶层 usage 只有 limit、remaining、resetTime，给出周 0%', () => {
+  // 形状照 12-05 实读（周用量为 0 时顶层 usage 没有 used）；数是拼的。
+  const usage = { limit: '100', remaining: '100', resetTime: '2026-12-11T06:59:33.816139Z' }
+  // 旁边有一个照常读得出的 5 小时窗口：周窗口不丢。
+  const limits = [{ window: FIVE_HOURS, detail: { limit: '100', used: '1', remaining: '99', resetTime: '2026-12-05T05:59:33.816139Z' } }]
+  assert.deepEqual(kindsOf(parseKimiUsage({ usage, limits }).windows), [['5h', null, 1], ['weekly', null, 0]])
+  // 只有它一个：也是周 0%，不是读不到。
+  assert.deepEqual(parseKimiUsage({ usage }).windows, [{ kind: 'weekly', usedPercent: 0, resetsAt: '2026-12-11T06:59:33.816139Z' }])
+})
+
+test('Kimi 省零 4：used 与 remaining 对不上时以 used 为准；remaining 大于 limit 给 0%；写成字符串的数照认', () => {
+  /** @param {object} detail */
+  const fiveHour = (detail) => kindsOf(parseKimiUsage({ limits: [{ window: FIVE_HOURS, detail }] }).windows)
+  assert.deepEqual(fiveHour({ limit: '100', used: '30', remaining: '50' }), [['5h', null, 30]])
+  assert.deepEqual(fiveHour({ limit: '100', used: '0', remaining: '40' }), [['5h', null, 0]])
+  assert.deepEqual(fiveHour({ limit: 100, remaining: 150 }), [['5h', null, 0]])
+  assert.deepEqual(fiveHour({ limit: '200', remaining: '150' }), [['5h', null, 25]])
+  assert.deepEqual(fiveHour({ limit: 200, remaining: 150 }), [['5h', null, 25]])
+  // 顶层 usage 用同一条规则。
+  assert.deepEqual(kindsOf(parseKimiUsage({ usage: { limit: '100', used: '10', remaining: '20' } }).windows), [['weekly', null, 10]])
+  assert.deepEqual(kindsOf(parseKimiUsage({ usage: { limit: '100', remaining: '250' } }).windows), [['weekly', null, 0]])
+})
+
+test('Kimi 省零 5：只有 limit 的那一条不出；整份只剩这样的条目时报「没有可识别的额度窗口」，不当成 0', () => {
+  const limitOnly = { window: FIVE_HOURS, detail: { limit: '100', resetTime: '2026-12-05T05:59:33.816139Z' } }
+  assert.deepEqual(kindsOf(parseKimiUsage({ limits: [limitOnly], usage: { limit: '100', remaining: '97' } }).windows), [['weekly', null, 3]])
+  for (const payload of [
+    { limits: [limitOnly] },
+    { usage: { limit: '100' } },
+    { limits: [limitOnly], usage: { limit: '100', resetTime: '2026-12-11T06:59:33.816139Z' } },
+    { limits: [limitOnly], usage: { limit: '100', remaining: 'n/a' } },
+    // limit 缺、或 ≤ 0：查不到（同以前），remaining 在也一样。
+    { usage: { remaining: '100' } },
+    { usage: { limit: '0', remaining: '0' } },
+  ]) {
+    assert.throws(() => parseKimiUsage(payload), NOT_RECOGNIZED, JSON.stringify(payload))
+  }
+})
+
+test('Kimi 省零 6：limits[] 里 7 天那一项（10080 分钟）只有 remaining 时出周窗口，顶层 usage 不再重复补', () => {
+  const payload = {
+    usage: { limit: '100', used: '50', resetTime: '2026-12-11T06:59:33.816139Z' },
+    limits: [{ window: { timeUnit: 'TIME_UNIT_MINUTE', duration: 10080 }, detail: { limit: '100', remaining: '90', resetTime: '2026-12-11T06:59:00Z' } }],
+  }
+  assert.deepEqual(parseKimiUsage(payload).windows, [{ kind: 'weekly', usedPercent: 10, resetsAt: '2026-12-11T06:59:00Z' }])
+})
+
 test('Kimi 用量换了写法：读到的窗口整份换掉，旧写法的窗口不留；汇总按 scope 分开', async (t) => {
   const h = await harness(t, { upstream: { 'https://api.kimi.com/coding/v1/usages': () => Response.json({ usages: { limit_5h: KIMI_NEW_PLAN.usages.limit_5h, limit_month_total: KIMI_NEW_PLAN.usages.limit_month_total, limit_month_code: KIMI_NEW_PLAN.usages.limit_month_code } }) } })
   const first = byId((await h.api.refresh({ provider: 'kimi' })).inventory, 'kimi')
