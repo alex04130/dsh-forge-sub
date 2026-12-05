@@ -90,7 +90,8 @@ test('选号：别的模型池打满不影响不受它约束的模型', () => {
 
 test('出内容前失败：记冷却并换到快照里的下一个号；每个号至多试一次', () => {
   let now = 1_000_000
-  const selector = createSelector({ now: () => now })
+  // 这家开着自动切换（缺省是关，见下面「不给 autoSwitch」那一条）。
+  const selector = createSelector({ now: () => now, autoSwitch: () => true })
   const candidates = [acct('a', 10), acct('b', 20), acct('c', 30)]
   const binding = selector.begin({ provider: 'chatgpt', model: 'm', sessionId: 's1', candidates })
   assert.equal(binding.accountId, 'a')
@@ -116,6 +117,17 @@ test('自动切换关闭：只记冷却，把失败原样抛回，不换号', ()
   assert.equal(result.suppressed, true)
   assert.equal(result.cooldown.accountId, 'a')
   assert.equal(selector.cooldowns().length, 1)
+})
+
+test('不给 autoSwitch 就是关（和设置的缺省一样，主人 2026-12-05「自动切换默认是关」）：出内容前失败只记冷却、原样抛回，不换号', () => {
+  const selector = createSelector({ now: () => 5000 })
+  const binding = selector.begin({ provider: 'chatgpt', model: 'm', candidates: [acct('a', 10), acct('b', 20)] })
+  for (const code of ['QUOTA', 'RATE_LIMIT', 'AUTH', 'SERVER', 'TRANSPORT']) {
+    const result = selector.onFailureBeforeOutput(binding.bindingId, { code })
+    assert.deepEqual([result.action, result.suppressed, 'accountId' in result], ['throw', true, false], code)
+  }
+  // 冷却照记（整个号的那一条只留最新的；服务端错误按模型另记一条）。
+  assert.deepEqual(selector.cooldowns().map((entry) => [entry.accountId, entry.reason]), [['a', 'AUTH'], ['a', 'SERVER']])
 })
 
 test('已经产出内容之后绝不换号', () => {
@@ -170,7 +182,7 @@ test('没有被允许的账号：MODEL_NO_ALLOWED_ACCOUNT，而不是 POOL_EXHAU
 
 test('会话游标跨请求生效，且状态变化会交给 onChange 落盘', () => {
   const saved = []
-  const selector = createSelector({ now: () => 1000, onChange: (state) => saved.push(state) })
+  const selector = createSelector({ now: () => 1000, autoSwitch: () => true, onChange: (state) => saved.push(state) })
   const candidates = [acct('a', 10), acct('b', 50)]
   const first = selector.begin({ provider: 'chatgpt', model: 'm', sessionId: 's1', candidates })
   assert.equal(first.accountId, 'a')

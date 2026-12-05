@@ -8,7 +8,7 @@
       "mascot": "xiaoke",
       "attributedTo": null,
       "state": "available",
-      "autoSwitch": true,
+      "autoSwitch": false,
       "availableCount": 1,
       "accounts": [
         {
@@ -114,7 +114,7 @@
       "mascot": "gpt",
       "attributedTo": null,
       "state": "available",
-      "autoSwitch": true,
+      "autoSwitch": false,
       "availableCount": 1,
       "accounts": [
         {
@@ -214,7 +214,7 @@
       "mascot": "gemini",
       "attributedTo": null,
       "state": "available",
-      "autoSwitch": true,
+      "autoSwitch": false,
       "availableCount": 1,
       "accounts": [
         {
@@ -325,7 +325,7 @@
       "attributedTo": "whale",
       "state": "unknown",
       "reason": "凭据库里没有配置 OPENCODE_API_KEY / OPENCODE_API_KEY_2 / OPENCODE_API_KEY_3 / OPENCODE_API_KEY_4 / OPENCODE_API_KEY_5 / OPENCODE_API_KEY_6",
-      "autoSwitch": true,
+      "autoSwitch": false,
       "availableCount": 0,
       "accounts": [],
       "aggregate": {
@@ -354,7 +354,7 @@
       "attributedTo": null,
       "state": "unknown",
       "reason": "凭据库里没有配置 KIMI_CODING_API_KEY",
-      "autoSwitch": true,
+      "autoSwitch": false,
       "availableCount": 0,
       "accounts": [],
       "aggregate": {
@@ -383,7 +383,7 @@
       "attributedTo": null,
       "state": "unknown",
       "reason": "凭据库里没有配置 XAI_API_KEY / GROK_BUILD_ACCESS_TOKEN",
-      "autoSwitch": true,
+      "autoSwitch": false,
       "availableCount": 0,
       "accounts": [],
       "aggregate": {
@@ -412,7 +412,7 @@
       "attributedTo": null,
       "state": "unknown",
       "reason": "凭据库里没有配置 DEEPSEEK_API_KEY",
-      "autoSwitch": true,
+      "autoSwitch": false,
       "availableCount": 0,
       "accounts": [],
       "aggregate": {
@@ -435,13 +435,13 @@
     }
   ],
   "autoSwitch": {
-    "claude": true,
-    "chatgpt": true,
-    "agy": true,
-    "opencode": true,
-    "kimi": true,
-    "grok": true,
-    "deepseek": true
+    "claude": false,
+    "chatgpt": false,
+    "agy": false,
+    "opencode": false,
+    "kimi": false,
+    "grok": false,
+    "deepseek": false
   },
   "availableCount": 3
 }

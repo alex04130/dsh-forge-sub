@@ -280,3 +280,20 @@ test('服务：填 key、删 key 之后告诉 DSH 模型变了（含新 key 被�
   await h.api.credentialsUnset({ provider: 'deepseek', accountId: deepseek.accountId })
   assert.deepEqual(h.notified, ['kimi', 'kimi', 'kimi', 'kimi'])
 })
+
+test('服务：自动切换缺省是关（主人 2026-12-05）——没设过开关时，当前 key 额度用尽只记冷却，当前 key 不动，这一次不换', async (t) => {
+  const h = await kimiService(t, TWO_KEYS)
+  await h.api.inventory()
+  const a = kimiId('KIMI_CODING_API_KEY')
+  assert.equal(kimiOf(await h.api.inventory()).autoSwitch, false)
+  await h.api.setCurrent({ provider: 'kimi', pool: 'key', accountId: a })
+  h.notified.length = 0
+  const pool = h.service.keyPools.kimi
+  const binding = await pool.acquire({ model: 'kimi-for-coding' })
+  assert.deepEqual(await pool.failBeforeOutput(binding.bindingId, QUOTA), { action: 'throw', code: 'QUOTA_EXCEEDED' })
+  await pool.release(binding.bindingId)
+  assert.equal((await h.api.currentAccount({ provider: 'kimi', pool: 'key' })).current?.accountId, a)
+  assert.deepEqual(switchesOf(h.state.accounts.get()).map((/** @type {any} */ entry) => entry.by), ['leader'])
+  assert.deepEqual(h.api.cooldowns().map((/** @type {any} */ entry) => [entry.accountId, entry.reason]), [[a, 'QUOTA_EXCEEDED']])
+  assert.deepEqual(h.notified, [])
+})

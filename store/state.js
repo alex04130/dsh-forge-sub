@@ -128,9 +128,13 @@ export async function openState(options) {
     warnings() {
       return [...accounts.warnings, ...readings.warnings, ...settings.warnings, ...selection.warnings]
     },
-    /** 自动切换开关：没设置过的供应商缺省为开。 @param {string} provider */
+    /**
+     * 自动切换开关：没设置过的供应商缺省为关（主人 2026-12-05：「自动切换默认是关，但是可以打开」）；settings.json 里明写了 true 才开，
+     * 明写的 true、false 照旧。
+     * @param {string} provider
+     */
     autoSwitch(provider) {
-      return settings.get().autoSwitch[provider] !== false
+      return settings.get().autoSwitch[provider] === true
     },
     async flush() {
       await Promise.all([accounts.flush(), readings.flush(), settings.flush(), selection.flush()])

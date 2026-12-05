@@ -253,6 +253,8 @@ test('压力：经适配器跑一千多个回合（大部分中途放弃，另�
     credentials: () => ({ resolve: async (name) => (secrets[name] === undefined ? undefined : { value: secrets[name] }), set: async (name, value) => { secrets[name] = value }, unset: async (name) => { delete secrets[name] } }),
     accountsDir: join(dir, 'accounts'), llm: () => undefined, fetch: async () => { throw new Error('unused') }, config: normalizeConfig({}).value,
   })
+  // 出内容前连接被掐断要换号（switch 那一种回合）：打开这一家的自动切换（缺省是关，主人 2026-12-05）。
+  await service.api.setAutoSwitch({ provider: 'chatgpt', enabled: true })
   const counts = { acquire: 0, release: 0, quota: 0 }
   const native = service.native
   const host = {

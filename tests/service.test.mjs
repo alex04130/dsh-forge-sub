@@ -409,10 +409,39 @@ test('自动切换按供应商开关，并且落盘', async (t) => {
   const h = await harness(t)
   const result = await h.api.setAutoSwitch({ provider: 'claude', enabled: false })
   assert.equal(result.inventory.autoSwitch.claude, false)
-  assert.equal(result.inventory.autoSwitch.chatgpt, true)
+  // 没设过的是关（主人 2026-12-05：「自动切换默认是关，但是可以打开」）。
+  assert.equal(result.inventory.autoSwitch.chatgpt, false)
+  const opened = await h.api.setAutoSwitch({ provider: 'chatgpt', enabled: true })
+  assert.deepEqual([opened.autoSwitch, opened.inventory.autoSwitch.chatgpt], [true, true])
   await h.state.flush()
-  assert.deepEqual(JSON.parse(await readFile(join(h.dir, 'settings.json'), 'utf8')).autoSwitch, { claude: false })
+  assert.deepEqual(JSON.parse(await readFile(join(h.dir, 'settings.json'), 'utf8')).autoSwitch, { claude: false, chatgpt: true })
   await assert.rejects(h.api.setAutoSwitch({ provider: 'claude', enabled: 'no' }), { code: 'BAD_REQUEST' })
+})
+
+test('自动切换的设置：没设过的是关；settings.json 里明写的 true、false 照旧；不是布尔值的当没设过', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'fsub-autoswitch-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  await writeFile(join(dir, 'settings.json'), JSON.stringify({ version: 1, autoSwitch: { grok: true, chatgpt: false, kimi: 'yes' }, disabledModels: {}, limits: {}, allowlist: {}, localModels: {} }) + '\n')
+  const state = await openState({ stateDir: dir })
+  assert.deepEqual(['grok', 'chatgpt', 'kimi', 'opencode', 'deepseek', 'claude', 'agy'].map((provider) => state.autoSwitch(provider)), [true, false, false, false, false, false, false])
+  await state.flush()
+})
+
+test('自动切换缺省是关：没设过的每一家在盘点与 describe 里都是关；对外的 acquire 出内容前失败只记冷却、原样抛回，不换号', async (t) => {
+  const h = await harness(t, {
+    secrets: { OPENCODE_API_KEY: 'sk-oc1', OPENCODE_API_KEY_2: 'sk-oc2' },
+    upstream: { 'https://opencode.ai/zen/go/v1/usage': () => Response.json({ usage: { weekly: { percent: 40, status: 'ok' } } }) },
+  })
+  const inventory = await h.api.inventory()
+  assert.deepEqual(inventory.autoSwitch, Object.fromEntries(PROVIDER_IDS.map((id) => [id, false])))
+  assert.ok(inventory.providers.every((provider) => provider.autoSwitch === false))
+  assert.ok(h.api.describe().providers.every((provider) => provider.autoSwitch === false))
+  const binding = await h.api.acquire({ provider: 'opencode', model: 'm', sessionId: 's1' })
+  assert.equal(binding.candidates.length, 2)
+  const failed = await h.api.failBeforeOutput(binding.bindingId, { code: 'RATE_LIMIT', retryAfterMs: 10 * MIN })
+  assert.deepEqual([failed.action, failed.suppressed, 'accountId' in failed], ['throw', true, false])
+  assert.deepEqual(h.api.cooldowns().map((entry) => [entry.accountId, entry.reason]), [[binding.accountId, 'RATE_LIMIT']])
+  h.api.release(binding.bindingId)
 })
 
 test('模型目录：key 型取自 DSH 路由、agy 取自官方 CLI、未接入的如实说明；启停只是登记', async (t) => {
@@ -453,6 +482,8 @@ test('选号贯通：按读数选号 → 出内容前失败换号 → 冷却进�
     upstream: { 'https://opencode.ai/zen/go/v1/usage': () => Response.json({ usage: { weekly: { percent: 40, status: 'ok' } } }) },
   })
   await h.api.refresh()
+  // 这家开着自动切换（缺省是关，见上一条）。
+  await h.api.setAutoSwitch({ provider: 'opencode', enabled: true })
   const binding = await h.api.acquire({ provider: 'opencode', model: 'm', sessionId: 's1' })
   assert.equal(binding.candidates.length, 2)
   const failed = await h.api.failBeforeOutput(binding.bindingId, { code: 'RATE_LIMIT', retryAfterMs: 10 * MIN })

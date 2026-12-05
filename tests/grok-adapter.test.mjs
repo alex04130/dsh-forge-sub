@@ -446,6 +446,8 @@ test('路由：出内容之前 429 换下一个账号并记冷却；出内容之
   const h = await harness(t)
   const a = await login(h, { sub: 'user-a', email: 'a@example.com' })
   const b = await login(h, { sub: 'user-b', email: 'b@example.com' })
+  // 打开这一家的自动切换（缺省是关，主人 2026-12-05；关着的样子见下一条）。
+  await h.api.setAutoSwitch({ provider: 'grok', enabled: true })
   const seen = []
   h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return Response.json({ error: { message: 'Rate limit reached', type: 'rate_limit_error' } }, { status: 429, headers: { 'retry-after': '30' } }) })
   h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return sse(textTurn('hello from b')) })
@@ -471,6 +473,21 @@ test('路由：出内容之前 429 换下一个账号并记冷却；出内容之
   const pool = await collect(h.adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], sessionId: 'sess-2' }))
   assert.equal(pool.error.code, 'RATE_LIMIT')
   assert.ok(pool.error.failure.providerRetryAfterMs > 0 && pool.error.failure.providerRetryAfterMs <= 120_000)
+})
+
+test('路由：自动切换缺省是关（主人 2026-12-05）：没设过开关时，出内容之前的 429 只记冷却，这一步不换号，原样交给 DSH', async (t) => {
+  const h = await harness(t)
+  const a = await login(h, { sub: 'user-a', email: 'a@example.com' })
+  await login(h, { sub: 'user-b', email: 'b@example.com' })
+  assert.equal((await h.api.inventory()).providers.find((p) => p.id === 'grok').autoSwitch, false)
+  const seen = []
+  h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return Response.json({ error: { message: 'Rate limit reached', type: 'rate_limit_error' } }, { status: 429, headers: { 'retry-after': '30' } }) })
+  const failed = await collect(h.adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], sessionId: 'sess-default' }))
+  assert.equal(failed.error.code, 'RATE_LIMIT')
+  assert.deepEqual(failed.chunks, [])
+  assert.deepEqual(seen, ['user-a'])
+  const accounts = (await h.api.inventory()).providers.find((p) => p.id === 'grok').accounts
+  assert.equal(accounts.find((x) => x.accountId === a.accountId).cooldownUntil, new Date(h.clock.now + 30_000).toISOString())
 })
 
 test('路由：401 先强制刷新一次再重发；再 401 才以 AUTH 失败并标成需要重新登录', async (t) => {
@@ -920,6 +937,8 @@ test('任何地方都不出现令牌：盘点、路由的响应、状态文件�
   const h = await harness(t)
   const a = await login(h, { sub: 'user-a', email: 'a@example.com' })
   await login(h, { sub: 'user-b', email: 'b@example.com' })
+  // 登录失效的那个号要换到另一个号上继续（自动切换缺省是关，主人 2026-12-05；这里打开）。
+  await h.api.setAutoSwitch({ provider: 'grok', enabled: true })
   // 走几遍会产生错误与轮换的路径。
   const { ref, bundle } = storedBundle(h, a.accountId)
   h.secrets[ref] = buildBundle({ ...bundle, expiresAt: h.clock.now + 1000 })

@@ -398,7 +398,8 @@ export function normalizeProvider(provider, context) {
     attributedTo: info?.attributedTo ?? null,
     state,
     ...(reason === null ? {} : { reason }),
-    autoSwitch: provider.autoSwitch !== false,
+    // 自动切换缺省是关（主人 2026-12-05）：来源没给就是关。
+    autoSwitch: provider.autoSwitch === true,
     availableCount,
     accounts,
     aggregate: aggregateAccounts(accounts, context.now),

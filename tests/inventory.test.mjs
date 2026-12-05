@@ -202,7 +202,8 @@ test('供应商汇总：可用数只数「启用 + available + 不在账号级�
   assert.equal(claude.state, 'available')
   assert.equal(claude.autoSwitch, false)
   assert.equal(inventory.autoSwitch.claude, false)
-  assert.equal(inventory.autoSwitch.chatgpt, true)
+  // 来源没给 autoSwitch 的就是关（主人 2026-12-05：「自动切换默认是关」）。
+  assert.equal(inventory.autoSwitch.chatgpt, false)
   assert.equal(inventory.availableCount, 1)
 })
 

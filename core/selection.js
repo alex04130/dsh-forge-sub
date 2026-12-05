@@ -4,7 +4,7 @@
 //   - begin 一次请求一次；候选快照在 begin 时取，换号只在快照内进行，不重算。
 //   - 同一请求内同一账号至多绑定一次。
 //   - commit 表示「本次请求已经产出过内容」。commit 之后绝不换号重发（调用即抛错，属于实现错误）。
-//   - autoSwitch 关闭时：只记冷却、把失败原样抛回，不换下一个账号。
+//   - autoSwitch 关闭时：只记冷却、把失败原样抛回，不换下一个账号。不给 autoSwitch 就是关（和设置的缺省一样，主人 2026-12-05）。
 //   - 没有数据的账号放行（未知 ≠ 不可用），只是排在有读数的账号后面。
 //   - 冷却与会话游标由本引擎跨请求持有，变化时通过 onChange 交给调用方落盘。
 //     （旧内核每个请求新建一个 binding 对象，游标粘性因此从未生效。）
@@ -337,7 +337,7 @@ export function cooldownBlocks(entry, provider, accountId, model, now) {
  */
 export function createSelector(options = {}) {
   const now = typeof options.now === 'function' ? options.now : Date.now
-  const autoSwitch = typeof options.autoSwitch === 'function' ? options.autoSwitch : () => true
+  const autoSwitch = typeof options.autoSwitch === 'function' ? options.autoSwitch : () => false
   const maxCooldownMs = Number.isFinite(options.maxCooldownMs) ? Number(options.maxCooldownMs) : DEFAULT_MAX_COOLDOWN_MS
   const maxCursors = Number.isSafeInteger(options.maxCursors) && Number(options.maxCursors) > 0 ? Number(options.maxCursors) : MAX_CURSORS
   /** @type {CooldownEntry[]} */

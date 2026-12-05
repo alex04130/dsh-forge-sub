@@ -564,6 +564,8 @@ test('出内容之前失败：常规池照自动切换换号（只有用量的�
   const b = await login(h, WHO_B)
   // 第一个号是当前号；第二个登录进来时不动当前号。
   assert.equal(chatgptOf(await h.api.inventory()).pools[0].current, a.accountId)
+  // 打开这一家的自动切换（缺省是关，主人 2026-12-05；关着的样子见下一条）。
+  await h.api.setAutoSwitch({ provider: 'chatgpt', enabled: true })
   const seen = []
 
   // a 回一个只有用量、没有内容的空回答：用量块不算内容，不提交，这一步换到 b；调用方只看到 b 的块（一个用量块）。
@@ -607,6 +609,22 @@ test('出内容之前失败：常规池照自动切换换号（只有用量的�
   assert.equal(noSwitch.error.code, 'RATE_LIMIT')
   assert.equal(noSwitch.error.failure.providerRetryAfterMs, 20_000)
   assert.equal(responsesCalls(h).length, requestsBefore + 1)
+  assert.equal(h.native.stats().bindings, 0)
+})
+
+test('自动切换缺省是关（主人 2026-12-05）：没设过开关时，常规池出内容前的失败只记冷却，这一步不换号，原样交给 DSH', async (t) => {
+  const h = await harness(t)
+  const a = await login(h, WHO_A)
+  await login(h, WHO_B)
+  assert.equal(chatgptOf(await h.api.inventory()).autoSwitch, false)
+  const seen = []
+  h.openai.state.responses.push(({ who }) => { seen.push(who.userId); return Response.json({ error: { code: 'rate_limit_exceeded', message: 'Rate limit reached. Please try again in 20s.' } }, { status: 429 }) })
+  const requestsBefore = responsesCalls(h).length
+  const noSwitch = await collect(h.adapter.stream(request({ sessionId: 'sess-default' })))
+  assert.equal(noSwitch.error.code, 'RATE_LIMIT')
+  assert.deepEqual(seen, ['user-a'])
+  assert.equal(responsesCalls(h).length, requestsBefore + 1)
+  assert.deepEqual(h.native.cooldowns().map((entry) => [entry.accountId, entry.reason]), [[a.accountId, 'RATE_LIMIT']])
   assert.equal(h.native.stats().bindings, 0)
 })
 
@@ -739,6 +757,8 @@ test('leader 接口：查池的当前账号、设为当前（记切号）、看�
   const external = await h.api.acquire({ provider: 'chatgpt', model: MODEL, pool: 'codex' })
   assert.deepEqual([external.pool, external.rotation, external.accountId], ['codex', 'auto', b.accountId])
   // 它自己开的绑定照常能记失败、提交、放掉；放掉之后再放一次也没事，再记失败就找不到了。
+  // （这家开着自动切换才换号：缺省是关，主人 2026-12-05。）
+  await h.api.setAutoSwitch({ provider: 'chatgpt', enabled: true })
   assert.equal(h.api.failBeforeOutput(external.bindingId, { code: 'SERVER', message: 'busy' }).action, 'switch')
   h.api.commit(external.bindingId)
   h.api.release(external.bindingId)
