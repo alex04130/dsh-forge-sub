@@ -30,7 +30,7 @@ export const CHATGPT_PROVIDER = 'chatgpt'
 /** 常规登录的池（core/ids 的 POOLS.chatgpt.codex）。 */
 export const CODEX_POOL = 'codex'
 export const CODEX_ROUTE = /** @type {string} */ (poolInfo(CHATGPT_PROVIDER, CODEX_POOL)?.route)
-/** DSH 模型选择器里这条路由的名字（core/ids 的 routeDisplayName：forge-gpt）；面板上的池名另是 POOLS 里的 name，不跟着改。 */
+/** DSH 模型选择器里这条路由的名字（core/ids 的 routeDisplayName：forge-chatgpt）；面板上的池名另是 POOLS 里的 name，不跟着改。 */
 export const CODEX_ROUTE_NAME = routeDisplayName(CODEX_ROUTE)
 
 // normal 模式：只重试这几类暂时性失败（同 Grok）；maxDelayMs 放到 120 秒，服务端 120 秒以内的等待才会被照办（更长的 DSH 会直接放弃）。

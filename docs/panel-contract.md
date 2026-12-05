@@ -41,7 +41,7 @@
 ```jsonc
 {
   "id": "codex",                       // chatgpt：codex（常规登录）| siwc（Sign in with ChatGPT，实验性，眼下不会出现）
-  "name": "ChatGPT（常规登录）",        // 面板与盘点里的池名；不是 DSH 模型选择器里的路由显示名（那个一律是 forge-<系列>，如 forge-gpt）
+  "name": "ChatGPT（常规登录）",        // 面板与盘点里的池名；不是 DSH 模型选择器里的路由显示名（那个一律是 forge-<系列>，如 forge-chatgpt）
   "route": "forge-chatgpt-codex",      // DSH 里的模型路由
   "rotation": "auto",                  // auto：照这家的 autoSwitch 换号；none：从不自动换号，只用 current 那一个
   "experimental": true,                // 只在为 true 时出现（siwc）

@@ -152,15 +152,16 @@ export function poolOf(record) {
 
 /**
  * 本模块每条模型路由属于哪个系列。DSH 模型选择器里这条路由叫 forge-<系列>（routeDisplayName；主人 2026-12-05：
- * 「forge-kimi 在模型选择器里的名字，就叫做forge-kimi。模型系列就做forge-xxx claude gpt claude等等」）。
+ * 「forge-kimi 在模型选择器里的名字，就叫做forge-kimi。模型系列就做forge-xxx claude gpt claude等等」；ChatGPT 的系列名他随后定了：
+ * 「forge-chatgpt吧，就别动了」）。
  * 只是显示名：路由 id 不跟着改（会话里记着它、DSH 按它找路由），面板上的池名（POOLS 的 name）也不跟着改。
  * 加一条路由就在这里加一行。
  * @type {Readonly<Record<string, string>>}
  */
 export const ROUTE_SERIES = Object.freeze({
   'forge-grok': 'grok',
-  'forge-chatgpt-codex': 'gpt',
-  'forge-chatgpt-siwc': 'gpt',
+  'forge-chatgpt-codex': 'chatgpt',
+  'forge-chatgpt-siwc': 'chatgpt',
   'forge-kimi': 'kimi',
 })
 

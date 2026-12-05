@@ -452,7 +452,7 @@ test('移除：凭据删掉、令牌管理忘掉它、用删之前的 refresh to
 test('路由 forge-chatgpt-codex：目录、模型信息、块的形状与用量、请求头与体；系统文字进开头的 developer、工具在 additional_tools；推理照原样回放；提交在第一个内容块、每步释放', async (t) => {
   const h = await harness(t)
   const a = await login(h, WHO_A)
-  assert.deepEqual(h.adapter.providerInfo(CODEX_ROUTE), { id: CODEX_ROUTE, name: 'forge-gpt' })
+  assert.deepEqual(h.adapter.providerInfo(CODEX_ROUTE), { id: CODEX_ROUTE, name: 'forge-chatgpt' })
   assert.equal(h.adapter.providerRetryPolicy(CODEX_ROUTE), RETRY_POLICY)
   assert.deepEqual((await h.adapter.listModels(CODEX_ROUTE)).map((model) => [model.id, model.name]), [['gpt-6.2-sol', 'GPT-6.2-Sol'], ['gpt-5.5', 'GPT-5.5']])
   const info = await h.adapter.resolveModel(CODEX_ROUTE, MODEL)
@@ -886,7 +886,7 @@ test('不换号的池（SIWC 的规矩，用假记录测适配器这一半）：
     await h.state.accounts.update((file) => upsertDiscovered(file, { provider: 'chatgpt', accountId, identity: 'slot:' + slot, label: slot, source: { kind: 'runtime-slot', slot, auth: 'siwc', managed: true, tokenRef: ref, pool: 'siwc' } }, at))
   }
   const [s1, s2] = ids
-  assert.equal(h.adapter.providerInfo('forge-chatgpt-siwc').name, 'forge-gpt')
+  assert.equal(h.adapter.providerInfo('forge-chatgpt-siwc').name, 'forge-chatgpt')
 
   // 没有当前号：不发请求，不重试的 MISSING_CREDENTIAL，叫人去设；目录也是空的（只用当前号读）。
   const none = await collect(h.adapter.stream(request({ provider: 'forge-chatgpt-siwc' })))

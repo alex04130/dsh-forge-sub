@@ -5,7 +5,7 @@ dsh-forge 的订阅模块。只管这几件事：
 - **订阅与余额**：供应商 → 账号 → 额度窗口 / 余额 / 冷却，以及在面板里登录和管理账号。
 - **模型与供应商**：各家的模型目录、启用 / 停用、额度池与 allowlist（宿主接口在；页面等模型桥做完再做）。
 - **Grok 订阅的模型路由**：经面板登录的 Grok 账号，在 DSH 里是一条模型路由 `forge-grok`（DSH 模型选择器里也叫 `forge-grok`），见下文「Grok 原生接入」。
-- **ChatGPT 订阅的模型路由**：经面板常规登录的 ChatGPT 账号，在 DSH 里是一条模型路由 `forge-chatgpt-codex`（DSH 模型选择器里叫 `forge-gpt`），见下文「ChatGPT 原生接入」。
+- **ChatGPT 订阅的模型路由**：经面板常规登录的 ChatGPT 账号，在 DSH 里是一条模型路由 `forge-chatgpt-codex`（DSH 模型选择器里叫 `forge-chatgpt`），见下文「ChatGPT 原生接入」。
 
 面板长什么样、为什么这样做，依据是规划期间的笔记：原型的逐元素规格（`prototype-spec.md`）、用户自己的话（`user-intent.md`）、各家官方登录流程的实测（`login-flows.md`）。这些笔记连同各家线上约定的整理，单独保存，不在本仓库里；本仓库的文档和代码注释里写作「规划笔记/sub/<文件名>」。宿主与面板之间的接口约定在 `docs/panel-contract.md`。
 
@@ -108,8 +108,8 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 
 | 池 | 路由（选择器里的显示名；面板上的池名） | 换号 | 状态 |
 |---|---|---|---|
-| `codex` | `forge-chatgpt-codex`（`forge-gpt`；「ChatGPT（常规登录）」） | 照这家的自动切换开关，和 Grok 一样 | 已做 |
-| `siwc` | `forge-chatgpt-siwc`（`forge-gpt`；「ChatGPT（SIWC）」，实验性） | 从不自动换号，只用「设为当前」的那一个 | 选号规则已做；登录、线上格式、路由没做（见下） |
+| `codex` | `forge-chatgpt-codex`（`forge-chatgpt`；「ChatGPT（常规登录）」） | 照这家的自动切换开关，和 Grok 一样 | 已做 |
+| `siwc` | `forge-chatgpt-siwc`（`forge-chatgpt`；「ChatGPT（SIWC）」，实验性） | 从不自动换号，只用「设为当前」的那一个 | 选号规则已做；登录、线上格式、路由没做（见下） |
 
 两池之间换号，在 DSH 里算「换模型」，会多一条「[model changed…]」并做压缩的换模型检查。
 
