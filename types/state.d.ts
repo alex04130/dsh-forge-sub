@@ -2,24 +2,33 @@
 // 成员一律写成函数类型属性，不用方法写法：方法写法按双变比参数，真、假两边放宽或收窄参数都不报错；
 // 属性写法按 strictFunctionTypes 逆变查，两边各报 TS2416。
 
-/** 交给选号引擎的一次失败。code、message 都由 providers/kimi/failures.js 定，不放 pi 的原文。 */
+/**
+ * 交给 key 池的一次失败。code、message 由路由自己的失败认法定；message 不放上游的原文：
+ * 选号引擎遇到不认得的码会拿原文去配「usage limit / quota」「rate limit」等字样（core/selection.js 的 normalizeFailureCode）。
+ */
 export type KeyFailure = { code: string, message: string, retryAfterMs?: number }
 
 /**
- * key 池：forge-kimi 的适配器经它选号、取 key、报失败（和请求怎么发无关）。
+ * key 池：key 池路由（眼下是 forge-kimi）的适配器经它选号、取 key、报失败（和请求怎么发无关）。
  * key 的值只在进程内交给适配器：不进 ctx.forgeSubscription，不进 HTTP，不进日志。
+ * 换 key 只有一种理由：明确的额度用尽（主人 2026-12-05：「换号一直都是明确额度错误」）。限速、上游忙、key 被拒、服务端错误、
+ * 连接断了都不换当前 key，这一次请求也不换别的 key 重发，照实失败；被拒、取不到的 key 照旧记冷却、标出来给人看。
  */
 export interface KeyPool {
-  /** 池里的 key 账号；不含 key。 */
+  /** 池里的 key 账号；不含 key。current：这个池「设为当前」的那一把。 */
   accounts: () => Promise<Array<{ accountId: string, label: string, enabled: boolean, current: boolean }>>
   usableModels: (models: string[]) => Promise<string[]>
   acquire: (req: { model: string, purpose?: string }) => Promise<{ bindingId: string, accountId: string }>
-  /** 每次请求一次，不缓存；取不到抛 MISSING_CREDENTIAL，错误里不带引用名。 */
+  /** 每次请求一次，不缓存；取不到抛 MISSING_CREDENTIAL，错误里不带 key，也不带引用名。 */
   resolveKey: (accountId: string) => Promise<string>
-  /** 原样带回选号引擎给的 code 与 earliestRecoveryMs（没有下一把时）。 */
+  /**
+   * 出内容之前失败。只有额度用尽、这家开着自动切换、池里还有下一把时给 switch（这一次换那一把重发）；别的一律 throw。
+   * 原样带回选号引擎给的 code，没有下一把时带回 earliestRecoveryMs（毫秒时刻）。
+   */
   failBeforeOutput: (bindingId: string, f: KeyFailure) => Promise<
     | { action: 'switch', code: string, accountId: string }
     | { action: 'throw', code: string, earliestRecoveryMs?: number }>
+  /** 出内容之后失败：只记，从不换 key 重发。 */
   failAfterOutput: (bindingId: string, f: KeyFailure) => Promise<void>
   commit: (bindingId: string) => Promise<void>
   release: (bindingId: string) => Promise<void>
