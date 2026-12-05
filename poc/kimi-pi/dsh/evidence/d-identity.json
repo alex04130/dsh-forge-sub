@@ -1,0 +1,455 @@
+{
+  "dshUserAgentSuffixEnv": "dsh-profile/seams",
+  "builtinRequestHeadersVerbatim": [
+    [
+      "host",
+      "127.0.0.1:3231"
+    ],
+    [
+      "connection",
+      "keep-alive"
+    ],
+    [
+      "accept",
+      "application/json"
+    ],
+    [
+      "x-stainless-retry-count",
+      "0"
+    ],
+    [
+      "x-stainless-lang",
+      "js"
+    ],
+    [
+      "x-stainless-package-version",
+      "7.59.0"
+    ],
+    [
+      "x-stainless-os",
+      "Linux"
+    ],
+    [
+      "x-stainless-arch",
+      "x64"
+    ],
+    [
+      "x-stainless-runtime",
+      "node"
+    ],
+    [
+      "x-stainless-runtime-version",
+      "v24.22.3"
+    ],
+    [
+      "authorization",
+      "Bearer sk-kimi-FAKE-builtin-route-000000000000"
+    ],
+    [
+      "user-agent",
+      "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    ],
+    [
+      "content-type",
+      "application/json"
+    ],
+    [
+      "accept-language",
+      "*"
+    ],
+    [
+      "sec-fetch-mode",
+      "cors"
+    ],
+    [
+      "accept-encoding",
+      "gzip, deflate"
+    ],
+    [
+      "content-length",
+      "41986"
+    ]
+  ],
+  "forgeRequestHeadersVerbatim": [
+    {
+      "n": 2,
+      "key": "A",
+      "headersVerbatim": [
+        [
+          "host",
+          "127.0.0.1:3231"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "x-stainless-retry-count",
+          "0"
+        ],
+        [
+          "x-stainless-lang",
+          "js"
+        ],
+        [
+          "x-stainless-package-version",
+          "7.59.0"
+        ],
+        [
+          "x-stainless-os",
+          "Linux"
+        ],
+        [
+          "x-stainless-arch",
+          "x64"
+        ],
+        [
+          "x-stainless-runtime",
+          "node"
+        ],
+        [
+          "x-stainless-runtime-version",
+          "v24.22.3"
+        ],
+        [
+          "authorization",
+          "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        ],
+        [
+          "user-agent",
+          "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "41986"
+        ]
+      ]
+    },
+    {
+      "n": 3,
+      "key": "B",
+      "headersVerbatim": [
+        [
+          "host",
+          "127.0.0.1:3231"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "x-stainless-retry-count",
+          "0"
+        ],
+        [
+          "x-stainless-lang",
+          "js"
+        ],
+        [
+          "x-stainless-package-version",
+          "7.59.0"
+        ],
+        [
+          "x-stainless-os",
+          "Linux"
+        ],
+        [
+          "x-stainless-arch",
+          "x64"
+        ],
+        [
+          "x-stainless-runtime",
+          "node"
+        ],
+        [
+          "x-stainless-runtime-version",
+          "v24.22.3"
+        ],
+        [
+          "authorization",
+          "Bearer sk-kimi-FAKE-forge-key-B-2222222222222222"
+        ],
+        [
+          "user-agent",
+          "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "41986"
+        ]
+      ]
+    },
+    {
+      "n": 4,
+      "key": "A",
+      "headersVerbatim": [
+        [
+          "host",
+          "127.0.0.1:3231"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "x-stainless-retry-count",
+          "0"
+        ],
+        [
+          "x-stainless-lang",
+          "js"
+        ],
+        [
+          "x-stainless-package-version",
+          "7.59.0"
+        ],
+        [
+          "x-stainless-os",
+          "Linux"
+        ],
+        [
+          "x-stainless-arch",
+          "x64"
+        ],
+        [
+          "x-stainless-runtime",
+          "node"
+        ],
+        [
+          "x-stainless-runtime-version",
+          "v24.22.3"
+        ],
+        [
+          "authorization",
+          "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        ],
+        [
+          "user-agent",
+          "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "42134"
+        ]
+      ]
+    },
+    {
+      "n": 5,
+      "key": "A",
+      "headersVerbatim": [
+        [
+          "host",
+          "127.0.0.1:3231"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "x-stainless-retry-count",
+          "0"
+        ],
+        [
+          "x-stainless-lang",
+          "js"
+        ],
+        [
+          "x-stainless-package-version",
+          "7.59.0"
+        ],
+        [
+          "x-stainless-os",
+          "Linux"
+        ],
+        [
+          "x-stainless-arch",
+          "x64"
+        ],
+        [
+          "x-stainless-runtime",
+          "node"
+        ],
+        [
+          "x-stainless-runtime-version",
+          "v24.22.3"
+        ],
+        [
+          "authorization",
+          "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        ],
+        [
+          "user-agent",
+          "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "41986"
+        ]
+      ]
+    }
+  ],
+  "headerDiffsVsBuiltin": [
+    {
+      "diffs": [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        }
+      ],
+      "sameOrder": true
+    },
+    {
+      "diffs": [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-B-2222222222222222"
+        }
+      ],
+      "sameOrder": true
+    },
+    {
+      "diffs": [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        },
+        {
+          "header": "content-length",
+          "a": "41986",
+          "b": "42134"
+        }
+      ],
+      "sameOrder": true
+    },
+    {
+      "diffs": [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        }
+      ],
+      "sameOrder": true
+    }
+  ],
+  "unexpectedHeaderDiffs": [],
+  "firstForgeBodyVsBuiltinBody": [],
+  "probeSourceMentionsOfUserAgentOrIdentity": [
+    {
+      "file": "route.js",
+      "line": 7,
+      "text": "//   - 本文件不写任何请求头、不传 identity、不传 prepareHeaders：线上的 User-Agent 是 DSH 的适配器自己盖的（attributionHeaders()）。"
+    },
+    {
+      "file": "route.js",
+      "line": 415,
+      "text": "seen.userAgent = headers.get('user-agent')"
+    },
+    {
+      "file": "route.js",
+      "line": 432,
+      "text": "&& typeof seen.userAgent === 'string' && seen.userAgent.startsWith('deepseek-harness/') && seen.authorizationIsSelfCheckKey === true"
+    }
+  ],
+  "probeConfig": {
+    "autoSwitch": false,
+    "observeFetch": true,
+    "retryPolicy": {
+      "mode": "normal",
+      "maxRetries": 0,
+      "retryableCodes": [
+        "EMPTY_RESPONSE",
+        "RATE_LIMIT",
+        "SERVER",
+        "TIMEOUT",
+        "TRANSPORT"
+      ],
+      "initialDelayMs": 500,
+      "maxDelayMs": 10000,
+      "jitterRatio": 0.1
+    }
+  }
+}

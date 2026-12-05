@@ -1,0 +1,16 @@
+{
+  "name": "@forge/kimi-dsh-load-plan",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "kd-load-plan：方案 3.1 的 package.json 写法（peer 写确切版本，加 peerDependenciesMeta optional），从嵌套的 providers/kimi/ 文件用 import(常量) 载。",
+  "exports": { ".": "./index.js", "./package.json": "./package.json" },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2",
+    "@earendil-works/pi-ai": "1.6.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-llm-pi-ai": { "optional": true },
+    "@earendil-works/pi-ai": { "optional": true }
+  }
+}

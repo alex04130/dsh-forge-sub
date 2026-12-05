@@ -1,0 +1,149 @@
+{
+  "turns": [
+    {
+      "sessionId": "session-f6d61dbd-695d-40a5-89b9-5d2457f28de8",
+      "endReason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "sessionId": "session-08b296e6-89eb-40c7-bfdd-638fc3d9a407",
+      "endReason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "sessionId": "session-08b296e6-89eb-40c7-bfdd-638fc3d9a407",
+      "endReason": {
+        "kind": "completed"
+      }
+    },
+    {
+      "sessionId": "session-4f683221-88bf-4313-9de8-c3a53c8bdf7b",
+      "endReason": {
+        "kind": "completed"
+      }
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "sessionId": "session-f6d61dbd-695d-40a5-89b9-5d2457f28de8",
+      "attempts": [
+        {
+          "key": "A",
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "sessionId": "session-08b296e6-89eb-40c7-bfdd-638fc3d9a407",
+      "attempts": [
+        {
+          "key": "B",
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "sessionId": "session-08b296e6-89eb-40c7-bfdd-638fc3d9a407",
+      "attempts": [
+        {
+          "key": "A",
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "sessionId": "session-4f683221-88bf-4313-9de8-c3a53c8bdf7b",
+      "attempts": [
+        {
+          "key": "A",
+          "observed": null,
+          "outcome": "ok"
+        }
+      ]
+    }
+  ],
+  "keysOnWire": [
+    "A",
+    "B",
+    "A",
+    "A"
+  ],
+  "noKey": {
+    "turnEnd": {
+      "kind": "error",
+      "error": {
+        "message": "forge-kimi: credential FORGE_KIMI_KEY_MISSING has no value",
+        "code": "MISSING_CREDENTIAL"
+      }
+    },
+    "upstreamRequests": 0,
+    "attempts": [
+      {
+        "key": "A",
+        "outcome": "no-key",
+        "thrown": {
+          "name": "Error",
+          "constructor": "Error",
+          "code": "MISSING_CREDENTIAL",
+          "failure": {
+            "message": "forge-kimi: credential FORGE_KIMI_KEY_MISSING has no value",
+            "code": "MISSING_CREDENTIAL"
+          },
+          "message": "forge-kimi: credential FORGE_KIMI_KEY_MISSING has no value"
+        }
+      }
+    ],
+    "currentAfter": "A",
+    "listModelsWithoutKey": [],
+    "processHasKimiApiKey": true,
+    "innerResolveApiKeyUndefined": {
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "Provider is not configured: forge-kimi",
+              "code": "PI_AI_ERROR"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "upstreamRequests": 0
+    }
+  }
+}

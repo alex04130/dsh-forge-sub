@@ -1,0 +1,54 @@
+{
+  "run": "kd-fetch-ua-20261205-200214-1538600",
+  "command": "node /home/alex/.dsh/forge/seams/run.mjs /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/apply/copy-fetchua/kd-fetch-ua.mjs --port 3233 --timeout 120",
+  "durationMs": 3313,
+  "verdict": "holds",
+  "checks": [
+    "ok   上游只收到一个请求",
+    "ok   DSH 进程里 globalThis.fetch 只给 authorization 与 accept 时，user-agent 是 Node 的缺省值 node，没有 DSH 的名字"
+  ],
+  "notes": [
+    "线上的 user-agent：node"
+  ],
+  "leftoverProcesses": [],
+  "data": {
+    "nodeVersion": "v24.22.3",
+    "globalFetchName": "fetch",
+    "requests": 1,
+    "headersVerbatim": [
+      [
+        "host",
+        "127.0.0.1:3231"
+      ],
+      [
+        "connection",
+        "keep-alive"
+      ],
+      [
+        "authorization",
+        "Bearer <给的假 key>"
+      ],
+      [
+        "accept",
+        "application/json"
+      ],
+      [
+        "accept-language",
+        "*"
+      ],
+      [
+        "sec-fetch-mode",
+        "cors"
+      ],
+      [
+        "user-agent",
+        "node"
+      ],
+      [
+        "accept-encoding",
+        "gzip, deflate"
+      ]
+    ],
+    "userAgent": "node"
+  }
+}

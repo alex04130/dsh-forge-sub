@@ -1,0 +1,57 @@
+{
+  "run": "kd-load-plan-20261205-200214-1538601",
+  "command": "node /home/alex/.dsh/forge/seams/run.mjs /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/apply/copy-loadplan/kd-load-plan.mjs --port 3230 --timeout 150",
+  "durationMs": 3324,
+  "verdict": "holds",
+  "checks": [
+    "ok   嵌套文件里 import(常量)、peer 写确切版本并标 optional：两个包、三个说明符都解析到 DSH 安装里，同一个 node_modules 根",
+    "ok   与按安装路径 import 的是同一个模块对象；DSH 自带 kimi-coding 的适配器是这个类的实例",
+    "ok   读到版本：dsh-llm-pi-ai 的 package.json 是 0.2.3-alpha.2，PI_AI_VERSION 是 1.6.0；形状对",
+    "ok   三个解析结果的真实路径都不在插件目录下"
+  ],
+  "notes": [
+    "DSH 入口 /usr/local/bin/dsh → 真实路径 /usr/local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js；往上找到的安装根 /usr/local/lib/node_modules/@deepseek-ai/dsh；三个解析结果都在它的 node_modules 下：true"
+  ],
+  "leftoverProcesses": [],
+  "data": {
+    "importer": "file:///tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/apply/copy-loadplan/load-plan/providers/kimi/dsh-pi.js",
+    "resolve": {
+      "dshPi": {
+        "ok": true,
+        "url": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js",
+        "real": "/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js"
+      },
+      "piKimi": {
+        "ok": true,
+        "url": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/providers/kimi-coding.js",
+        "real": "/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/providers/kimi-coding.js"
+      },
+      "piVersion": {
+        "ok": true,
+        "url": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/utils/version.js",
+        "real": "/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/utils/version.js"
+      }
+    },
+    "ok": true,
+    "error": null,
+    "versions": {
+      "dshPi": "0.2.3-alpha.2",
+      "piAi": "1.6.0"
+    },
+    "shape": true,
+    "sameAsInstalled": {
+      "PiAiAdapter": true,
+      "kimiCodingProvider": true
+    },
+    "builtinInstance": true,
+    "pluginDirReal": "/tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/apply/copy-loadplan/load-plan",
+    "notUnderPlugin": true,
+    "dshEntry": {
+      "entry": "/usr/local/bin/dsh",
+      "entryReal": "/usr/local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js",
+      "root": "/usr/local/lib/node_modules/@deepseek-ai/dsh",
+      "execPath": "/usr/local/bin/node",
+      "underInstallFromEntry": true
+    }
+  }
+}

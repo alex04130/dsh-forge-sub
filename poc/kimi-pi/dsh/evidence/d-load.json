@@ -1,0 +1,169 @@
+{
+  "probe": {
+    "peerDependencies": {
+      "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2",
+      "@earendil-works/pi-ai": "*"
+    },
+    "dependencies": null,
+    "hasNodeModules": false,
+    "selfCheck": {
+      "checkedAt": "2026-12-05T06:02:07.363Z",
+      "exportShape": true,
+      "dshPiVersion": "0.2.3-alpha.2",
+      "dshPiDependsOnPi": "^1.3.0",
+      "resolved": {
+        "dshPi": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js",
+        "piKimi": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/providers/kimi-coding.js"
+      },
+      "sameNodeModulesRoot": true,
+      "chunkTypes": [
+        "block-start",
+        "text-delta",
+        "block-end",
+        "usage",
+        "finish"
+      ],
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "self-check ok",
+      "wire": {
+        "url": "http://self-check.invalid/coding/v1/chat/completions",
+        "headerNames": [
+          "accept",
+          "authorization",
+          "content-type",
+          "user-agent",
+          "x-stainless-arch",
+          "x-stainless-lang",
+          "x-stainless-os",
+          "x-stainless-package-version",
+          "x-stainless-retry-count",
+          "x-stainless-runtime",
+          "x-stainless-runtime-version"
+        ],
+        "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+        "authorizationIsSelfCheckKey": true
+      },
+      "ok": true
+    },
+    "sameAsInstalled": {
+      "PiAiAdapter": true,
+      "kimiCodingProvider": true
+    },
+    "builtinAdapterIsInstanceOfProbesClass": true,
+    "builtinAdapterClassName": "PiAiAdapter",
+    "forgeKimiRegistered": true
+  },
+  "load-dsh-only": {
+    "package": {
+      "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2"
+    },
+    "importer": "file:///tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-dsh-only/index.mjs",
+    "resolve": {
+      "dshPi": {
+        "ok": true,
+        "url": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js"
+      },
+      "piKimi": {
+        "ok": false,
+        "code": "ERR_MODULE_NOT_FOUND",
+        "message": "Cannot find package '@earendil-works/pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-dsh-only/index.mjs"
+      }
+    },
+    "import": {
+      "dshPi": {
+        "ok": true,
+        "exports": [
+          "Config",
+          "PiAiAdapter",
+          "apply",
+          "inject",
+          "name",
+          "supportedProtocols"
+        ]
+      },
+      "dshPiPackageJson": {
+        "ok": true,
+        "exports": [
+          "default"
+        ]
+      },
+      "dshPiSrcAdapter": {
+        "ok": false,
+        "code": "ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING",
+        "message": "Stripping types is currently unsupported for files under node_modules, for \"file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/src/adapter.ts\""
+      },
+      "dshPiLibIndex": {
+        "ok": false,
+        "code": "ERR_PACKAGE_PATH_NOT_EXPORTED",
+        "message": "Package subpath './lib/index.js' is not defined by \"exports\" in /usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/package.json imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-dsh-only/index.mjs"
+      },
+      "piKimi": {
+        "ok": false,
+        "code": "ERR_MODULE_NOT_FOUND",
+        "message": "Cannot find package '@earendil-works/pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-dsh-only/index.mjs"
+      }
+    }
+  },
+  "load-none": {
+    "package": null,
+    "importer": "file:///tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-none/index.mjs",
+    "resolve": {
+      "dshPi": {
+        "ok": false,
+        "code": "ERR_MODULE_NOT_FOUND",
+        "message": "Cannot find package '@deepseek-ai/dsh-llm-pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-none/index.mjs"
+      },
+      "piKimi": {
+        "ok": false,
+        "code": "ERR_MODULE_NOT_FOUND",
+        "message": "Cannot find package '@earendil-works/pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-none/index.mjs"
+      }
+    },
+    "import": {
+      "dshPi": {
+        "ok": false,
+        "code": "ERR_MODULE_NOT_FOUND",
+        "message": "Cannot find package '@deepseek-ai/dsh-llm-pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-none/index.mjs"
+      },
+      "dshPiPackageJson": {
+        "ok": false,
+        "code": "ERR_MODULE_NOT_FOUND",
+        "message": "Cannot find package '@deepseek-ai/dsh-llm-pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-none/index.mjs"
+      },
+      "dshPiSrcAdapter": {
+        "ok": false,
+        "code": "ERR_MODULE_NOT_FOUND",
+        "message": "Cannot find package '@deepseek-ai/dsh-llm-pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-none/index.mjs"
+      },
+      "dshPiLibIndex": {
+        "ok": false,
+        "code": "ERR_MODULE_NOT_FOUND",
+        "message": "Cannot find package '@deepseek-ai/dsh-llm-pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-none/index.mjs"
+      },
+      "piKimi": {
+        "ok": false,
+        "code": "ERR_MODULE_NOT_FOUND",
+        "message": "Cannot find package '@earendil-works/pi-ai' imported from /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/kimi-dsh-pi/copy-load/load-none/index.mjs"
+      }
+    }
+  },
+  "exportsField": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "installedLibExports": [
+    "Config",
+    "PiAiAdapter",
+    "apply",
+    "inject",
+    "name",
+    "supportedProtocols"
+  ]
+}

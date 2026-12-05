@@ -1,0 +1,228 @@
+{
+  "watchdog": {
+    "stall-after-headers": {
+      "builtin": {
+        "turnEnd": {
+          "kind": "error",
+          "error": {
+            "message": "pi-ai stream idle timeout after 1500ms",
+            "code": "TIMEOUT"
+          }
+        },
+        "upstream": [
+          {
+            "key": "BUILTIN",
+            "outcome": "stalled-after-headers+client-closed",
+            "clientClosedEarly": true
+          }
+        ]
+      },
+      "forge": {
+        "turnEnd": {
+          "kind": "error",
+          "error": {
+            "message": "pi-ai stream idle timeout after 1500ms",
+            "code": "TIMEOUT"
+          }
+        },
+        "upstream": [
+          {
+            "key": "A",
+            "outcome": "stalled-after-headers+client-closed",
+            "clientClosedEarly": true
+          }
+        ],
+        "adapter": [
+          {
+            "outcome": "threw-before-output",
+            "attempts": [
+              {
+                "key": "A",
+                "outcome": "threw-before-output",
+                "thrown": {
+                  "name": "LlmError",
+                  "constructor": "LlmError",
+                  "code": "TIMEOUT",
+                  "failure": {
+                    "message": "pi-ai stream idle timeout after 1500ms",
+                    "code": "TIMEOUT"
+                  },
+                  "message": "pi-ai stream idle timeout after 1500ms"
+                },
+                "received": [],
+                "switch": null
+              }
+            ]
+          }
+        ],
+        "currentAfter": "A"
+      },
+      "eventDiff": []
+    },
+    "stall-after-first": {
+      "builtin": {
+        "turnEnd": {
+          "kind": "error",
+          "error": {
+            "message": "pi-ai stream idle timeout after 1500ms",
+            "code": "TIMEOUT"
+          }
+        },
+        "upstream": [
+          {
+            "key": "BUILTIN",
+            "outcome": "stalled-after-first+client-closed",
+            "clientClosedEarly": true
+          }
+        ]
+      },
+      "forge": {
+        "turnEnd": {
+          "kind": "error",
+          "error": {
+            "message": "pi-ai stream idle timeout after 1500ms",
+            "code": "TIMEOUT"
+          }
+        },
+        "upstream": [
+          {
+            "key": "A",
+            "outcome": "stalled-after-first+client-closed",
+            "clientClosedEarly": true
+          }
+        ],
+        "adapter": [
+          {
+            "outcome": "threw-after-output",
+            "attempts": [
+              {
+                "key": "A",
+                "outcome": "threw-after-output",
+                "thrown": {
+                  "name": "LlmError",
+                  "constructor": "LlmError",
+                  "code": "TIMEOUT",
+                  "failure": {
+                    "message": "pi-ai stream idle timeout after 1500ms",
+                    "code": "TIMEOUT"
+                  },
+                  "message": "pi-ai stream idle timeout after 1500ms"
+                },
+                "received": [
+                  "block-start",
+                  "text-delta"
+                ],
+                "switch": null
+              }
+            ]
+          }
+        ],
+        "currentAfter": "A"
+      },
+      "eventDiff": []
+    }
+  },
+  "reasoning": {
+    "high": {
+      "builtin": {
+        "turnEnd": {
+          "kind": "completed"
+        },
+        "upstream": 1,
+        "reasoningEffortOnWire": "high"
+      },
+      "forge": {
+        "turnEnd": {
+          "kind": "completed"
+        },
+        "upstream": 1,
+        "reasoningEffortOnWire": "high"
+      },
+      "bodyDiff": [],
+      "headerDiff": [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        }
+      ]
+    },
+    "max": {
+      "builtin": {
+        "turnEnd": {
+          "kind": "completed"
+        },
+        "upstream": 1,
+        "reasoningEffortOnWire": "max"
+      },
+      "forge": {
+        "turnEnd": {
+          "kind": "completed"
+        },
+        "upstream": 1,
+        "reasoningEffortOnWire": "max"
+      },
+      "bodyDiff": [],
+      "headerDiff": [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        }
+      ]
+    },
+    "medium": {
+      "builtin": {
+        "turnEnd": {
+          "kind": "error",
+          "error": {
+            "message": "provider \"kimi-coding\" model \"kimi-for-coding\" does not support reasoning effort \"medium\"",
+            "code": "UNSUPPORTED_REASONING_EFFORT"
+          }
+        },
+        "upstream": 0,
+        "reasoningEffortOnWire": null
+      },
+      "forge": {
+        "turnEnd": {
+          "kind": "error",
+          "error": {
+            "message": "provider \"forge-kimi\" model \"kimi-for-coding\" does not support reasoning effort \"medium\"",
+            "code": "UNSUPPORTED_REASONING_EFFORT"
+          }
+        },
+        "upstream": 0,
+        "reasoningEffortOnWire": null
+      },
+      "bodyDiff": null,
+      "headerDiff": null
+    }
+  },
+  "hook": {
+    "kimi-coding": {
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "xKdHook": "kimi-coding",
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+      "retryCount": "0"
+    },
+    "forge-kimi": {
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "xKdHook": null,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+      "retryCount": "0"
+    },
+    "listenerCalls": [
+      {
+        "provider": "kimi-coding",
+        "model": "kimi-for-coding"
+      }
+    ]
+  },
+  "config": {
+    "streamIdleTimeoutMs": 1500
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@forge/kimi-dsh-load-dsh-only",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "d-load：peer 只写 @deepseek-ai/dsh-llm-pi-ai，不写 @earendil-works/pi-ai：两样各载不载得到。",
+  "exports": { ".": "./index.mjs", "./package.json": "./package.json" },
+  "peerDependencies": { "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2" }
+}

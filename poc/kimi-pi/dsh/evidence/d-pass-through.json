@@ -1,0 +1,347 @@
+{
+  "turnEnds": {
+    "builtin": [
+      {
+        "kind": "completed"
+      },
+      {
+        "kind": "completed"
+      }
+    ],
+    "forge": [
+      {
+        "kind": "completed"
+      },
+      {
+        "kind": "completed"
+      }
+    ]
+  },
+  "eventTypes": [
+    "permission/preset",
+    "sandbox/mode",
+    "approval/policy",
+    "model/selection",
+    "agent/inbox/spliced",
+    "turn/start",
+    "agent/inbox/spliced",
+    "step/start",
+    "system/message",
+    "user/message",
+    "user/message",
+    "user/message",
+    "user/message",
+    "request/header",
+    "request/context",
+    "session/title",
+    "assistant/message",
+    "tool/call",
+    "tool/result",
+    "step/end",
+    "step/start",
+    "assistant/message",
+    "step/end",
+    "turn/end",
+    "agent/inbox/spliced",
+    "turn/start",
+    "agent/inbox/spliced",
+    "step/start",
+    "user/message",
+    "assistant/message",
+    "step/end",
+    "turn/end"
+  ],
+  "eventTypesEqual": true,
+  "eventDiffAfterPlaceholders": [],
+  "routeNameDiff": [
+    {
+      "path": "$[3].data.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[13].data.header.config.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[14].data.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[16].data.message.source.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[16].data.message.source.replayState.response.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[16].data.stream[10].chunk.replayState.response.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[21].data.message.source.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[21].data.message.source.replayState.response.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[21].data.stream[4].chunk.replayState.response.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[29].data.message.source.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[29].data.message.source.replayState.response.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    },
+    {
+      "path": "$[29].data.stream[7].chunk.replayState.response.provider",
+      "builtin": "kimi-coding",
+      "forge": "forge-kimi"
+    }
+  ],
+  "requestBodyDiffs": [
+    {
+      "request": 1,
+      "diffs": []
+    },
+    {
+      "request": 2,
+      "diffs": []
+    },
+    {
+      "request": 3,
+      "diffs": []
+    }
+  ],
+  "requestHeaderDiffs": [
+    [
+      {
+        "header": "authorization",
+        "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+        "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+      }
+    ],
+    [
+      {
+        "header": "authorization",
+        "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+        "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+      }
+    ],
+    [
+      {
+        "header": "authorization",
+        "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+        "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+      }
+    ]
+  ],
+  "thirdRequestHistory": {
+    "builtin": [
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "assistant",
+        "content": "Calling the echo tool now.",
+        "reasoning_content": "The user wants an echo. I will call the tool.",
+        "tool_calls": [
+          {
+            "id": "call_kd_echo_1",
+            "type": "function",
+            "function": {
+              "name": "kd_echo",
+              "arguments": "{\"text\":\"hello from kd\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": "echo: hello from kd",
+        "tool_call_id": "call_kd_echo_1"
+      },
+      {
+        "role": "assistant",
+        "content": "Done: echo returned.",
+        "reasoning_content": ""
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      }
+    ],
+    "forge": [
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "assistant",
+        "content": "Calling the echo tool now.",
+        "reasoning_content": "The user wants an echo. I will call the tool.",
+        "tool_calls": [
+          {
+            "id": "call_kd_echo_1",
+            "type": "function",
+            "function": {
+              "name": "kd_echo",
+              "arguments": "{\"text\":\"hello from kd\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": "echo: hello from kd",
+        "tool_call_id": "call_kd_echo_1"
+      },
+      {
+        "role": "assistant",
+        "content": "Done: echo returned.",
+        "reasoning_content": ""
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      }
+    ]
+  },
+  "forgeReplayStates": [
+    {
+      "response": {
+        "kind": "pi-ai",
+        "version": 2,
+        "api": "openai-completions",
+        "provider": "<route>",
+        "model": "kimi-for-coding",
+        "responseId": "chatcmpl-kd-pass-1",
+        "stopReason": "toolUse"
+      },
+      "blocks": [
+        {
+          "type": "reasoning",
+          "thinkingSignature": "reasoning_content"
+        },
+        {
+          "type": "text"
+        },
+        {
+          "type": "tool-call"
+        }
+      ]
+    },
+    {
+      "response": {
+        "kind": "pi-ai",
+        "version": 2,
+        "api": "openai-completions",
+        "provider": "<route>",
+        "model": "kimi-for-coding",
+        "responseId": "chatcmpl-kd-pass-2",
+        "stopReason": "stop"
+      },
+      "blocks": [
+        {
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "response": {
+        "kind": "pi-ai",
+        "version": 2,
+        "api": "openai-completions",
+        "provider": "<route>",
+        "model": "kimi-for-coding",
+        "responseId": "chatcmpl-kd-pass-3",
+        "stopReason": "stop"
+      },
+      "blocks": [
+        {
+          "type": "reasoning",
+          "thinkingSignature": "reasoning_content"
+        },
+        {
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "forgeCalls": [
+    {
+      "attempts": [
+        {
+          "key": "A",
+          "yielded": 15,
+          "yieldedSameObjects": true,
+          "replayDegraded": [],
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "attempts": [
+        {
+          "key": "A",
+          "yielded": 6,
+          "yieldedSameObjects": true,
+          "replayDegraded": [],
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "attempts": [
+        {
+          "key": "A",
+          "yielded": 10,
+          "yieldedSameObjects": true,
+          "replayDegraded": [],
+          "outcome": "ok"
+        }
+      ]
+    }
+  ]
+}

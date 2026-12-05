@@ -1,0 +1,321 @@
+{
+  "R1": {
+    "turnEnds": [
+      {
+        "kind": "completed"
+      },
+      {
+        "kind": "completed"
+      }
+    ],
+    "keys": [
+      "A",
+      "A",
+      "B"
+    ],
+    "turn2History": [
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "assistant",
+        "content": "Calling the echo tool now.",
+        "reasoning_content": "The user wants an echo. I will call the tool.",
+        "tool_calls": [
+          {
+            "id": "call_kd_echo_1",
+            "type": "function",
+            "function": {
+              "name": "kd_echo",
+              "arguments": "{\"text\":\"hello from kd\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": "echo: hello from kd",
+        "tool_call_id": "call_kd_echo_1"
+      },
+      {
+        "role": "assistant",
+        "content": "Done: echo returned.",
+        "reasoning_content": ""
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      }
+    ],
+    "turn2BodyVsP": [],
+    "storedReplayStates": [
+      {
+        "response": {
+          "kind": "pi-ai",
+          "version": 2,
+          "api": "openai-completions",
+          "provider": "forge-kimi",
+          "model": "kimi-for-coding",
+          "responseId": "chatcmpl-kd-pass-1",
+          "stopReason": "toolUse"
+        },
+        "blocks": [
+          {
+            "type": "reasoning",
+            "thinkingSignature": "reasoning_content"
+          },
+          {
+            "type": "text"
+          },
+          {
+            "type": "tool-call"
+          }
+        ]
+      },
+      {
+        "response": {
+          "kind": "pi-ai",
+          "version": 2,
+          "api": "openai-completions",
+          "provider": "forge-kimi",
+          "model": "kimi-for-coding",
+          "responseId": "chatcmpl-kd-pass-2",
+          "stopReason": "stop"
+        },
+        "blocks": [
+          {
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "response": {
+          "kind": "pi-ai",
+          "version": 2,
+          "api": "openai-completions",
+          "provider": "forge-kimi",
+          "model": "kimi-for-coding",
+          "responseId": "chatcmpl-kd-pass-3",
+          "stopReason": "stop"
+        },
+        "blocks": [
+          {
+            "type": "reasoning",
+            "thinkingSignature": "reasoning_content"
+          },
+          {
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "attempts": [
+      {
+        "key": "A",
+        "replayDegraded": [],
+        "replayDropped": [],
+        "yieldedSameObjects": true
+      },
+      {
+        "key": "A",
+        "replayDegraded": [],
+        "replayDropped": [],
+        "yieldedSameObjects": true
+      },
+      {
+        "key": "B",
+        "replayDegraded": [],
+        "replayDropped": [],
+        "yieldedSameObjects": true
+      }
+    ]
+  },
+  "R2": {
+    "turnEnds": [
+      {
+        "kind": "completed"
+      },
+      {
+        "kind": "completed"
+      }
+    ],
+    "keys": [
+      "A",
+      "A",
+      "B"
+    ],
+    "turn2History": [
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "assistant",
+        "content": "Calling the echo tool now.",
+        "reasoning_content": "",
+        "tool_calls": [
+          {
+            "id": "call_kd_echo_1",
+            "type": "function",
+            "function": {
+              "name": "kd_echo",
+              "arguments": "{\"text\":\"hello from kd\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": "echo: hello from kd",
+        "tool_call_id": "call_kd_echo_1"
+      },
+      {
+        "role": "assistant",
+        "content": "Done: echo returned.",
+        "reasoning_content": ""
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      }
+    ],
+    "turn2BodyVsP": [
+      {
+        "path": "$.messages[5].reasoning_content",
+        "P": "The user wants an echo. I will call the tool.",
+        "here": ""
+      }
+    ],
+    "storedReplayStates": [
+      {
+        "response": {
+          "forgeKimiKey": "A",
+          "inner": {
+            "kind": "pi-ai",
+            "version": 2,
+            "api": "openai-completions",
+            "provider": "forge-kimi",
+            "model": "kimi-for-coding",
+            "responseId": "chatcmpl-kd-pass-1",
+            "stopReason": "toolUse"
+          }
+        },
+        "blocks": [
+          {
+            "type": "reasoning",
+            "thinkingSignature": "reasoning_content"
+          },
+          {
+            "type": "text"
+          },
+          {
+            "type": "tool-call"
+          }
+        ]
+      },
+      {
+        "response": {
+          "forgeKimiKey": "A",
+          "inner": {
+            "kind": "pi-ai",
+            "version": 2,
+            "api": "openai-completions",
+            "provider": "forge-kimi",
+            "model": "kimi-for-coding",
+            "responseId": "chatcmpl-kd-pass-2",
+            "stopReason": "stop"
+          }
+        },
+        "blocks": [
+          {
+            "type": "text"
+          }
+        ]
+      },
+      {
+        "response": {
+          "forgeKimiKey": "B",
+          "inner": {
+            "kind": "pi-ai",
+            "version": 2,
+            "api": "openai-completions",
+            "provider": "forge-kimi",
+            "model": "kimi-for-coding",
+            "responseId": "chatcmpl-kd-pass-3",
+            "stopReason": "stop"
+          }
+        },
+        "blocks": [
+          {
+            "type": "reasoning",
+            "thinkingSignature": "reasoning_content"
+          },
+          {
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "attempts": [
+      {
+        "key": "A",
+        "replayDegraded": [],
+        "replayDropped": [],
+        "yieldedSameObjects": false
+      },
+      {
+        "key": "A",
+        "replayDegraded": [],
+        "replayDropped": [],
+        "yieldedSameObjects": false
+      },
+      {
+        "key": "B",
+        "replayDegraded": [],
+        "replayDropped": [
+          {
+            "messageId": "642410d5-b1c1-48ff-b99b-72afc0f49df2",
+            "producedBy": "A"
+          },
+          {
+            "messageId": "f0b4de88-78dd-48f6-b99c-89a7fd9d5803",
+            "producedBy": "A"
+          }
+        ],
+        "yieldedSameObjects": false
+      }
+    ]
+  },
+  "turn2HistoryR1vsR2": [
+    {
+      "path": "$[4].reasoning_content",
+      "a": "The user wants an echo. I will call the tool.",
+      "b": ""
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "turnEnd": {
+    "kind": "error",
+    "error": {
+      "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+      "code": "RATE_LIMIT"
+    }
+  },
+  "upstream": [
+    "A"
+  ],
+  "attempts": [
+    {
+      "key": "A",
+      "decision": "quota",
+      "switch": null,
+      "mark": {
+        "key": "A",
+        "what": "quota",
+        "status": 429,
+        "at": "2026-12-05T06:07:21.498Z",
+        "by": "main"
+      },
+      "yielded": 2,
+      "observed": {
+        "status": 429,
+        "retryAfter": "30",
+        "contentType": "application/json"
+      }
+    }
+  ],
+  "currentAfter": "A",
+  "marks": [
+    {
+      "key": "A",
+      "what": "quota",
+      "status": 429,
+      "at": "2026-12-05T06:07:21.498Z",
+      "by": "main"
+    }
+  ],
+  "dshRetries": 0
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@forge/kimi-dsh-load-none",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "d-load：不写任何 peer、自己也不带：import DSH 的 pi 包会怎样。",
+  "exports": { ".": "./index.mjs", "./package.json": "./package.json" }
+}

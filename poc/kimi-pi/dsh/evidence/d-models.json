@@ -1,0 +1,169 @@
+{
+  "builtinList": [
+    {
+      "id": "k3",
+      "name": "Kimi K3",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "k3-256k",
+      "name": "Kimi K3-256K",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "k3.1-pro-highspeed",
+      "name": "Kimi K3.1 Pro Highspeed",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "kimi-for-coding",
+      "name": "kimi-for-coding",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "kimi-for-coding-highspeed",
+      "name": "Kimi For Coding HighSpeed",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    }
+  ],
+  "forgeList": [
+    {
+      "id": "k3",
+      "name": "Kimi K3",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "k3-256k",
+      "name": "Kimi K3-256K",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "k3.1-pro",
+      "name": "Kimi K3.1 Pro",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "k3.1-pro-highspeed",
+      "name": "Kimi K3.1 Pro Highspeed",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "kimi-for-coding",
+      "name": "kimi-for-coding",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    },
+    {
+      "id": "kimi-for-coding-highspeed",
+      "name": "Kimi For Coding HighSpeed",
+      "inputModalities": [
+        "text",
+        "image"
+      ]
+    }
+  ],
+  "listEqual": true,
+  "infoDiffs": [
+    {
+      "id": "k3",
+      "diffs": []
+    },
+    {
+      "id": "k3-256k",
+      "diffs": []
+    },
+    {
+      "id": "k3.1-pro",
+      "diffs": []
+    },
+    {
+      "id": "k3.1-pro-highspeed",
+      "diffs": []
+    },
+    {
+      "id": "kimi-for-coding",
+      "diffs": []
+    },
+    {
+      "id": "kimi-for-coding-highspeed",
+      "diffs": []
+    }
+  ],
+  "names": {
+    "builtin": {
+      "providerName": "kimi-coding",
+      "pickerGroupName": "kimi-coding"
+    },
+    "forge": {
+      "providerName": "forge-kimi",
+      "pickerGroupName": "forge-kimi"
+    }
+  },
+  "forgeInfoKimiForCoding": {
+    "provider": "forge-kimi",
+    "id": "kimi-for-coding",
+    "name": "kimi-for-coding",
+    "inputModalities": [
+      "text",
+      "image"
+    ],
+    "context": {
+      "contextWindow": 1048576
+    },
+    "systemPromptUpdate": "in-history",
+    "toolUpdate": "addition-only",
+    "reasoning": {
+      "efforts": [
+        {
+          "id": "low",
+          "name": "Low"
+        },
+        {
+          "id": "high",
+          "name": "High"
+        },
+        {
+          "id": "max",
+          "name": "Max"
+        }
+      ]
+    }
+  }
+}

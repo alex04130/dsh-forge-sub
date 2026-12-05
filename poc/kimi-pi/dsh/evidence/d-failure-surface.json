@@ -1,0 +1,607 @@
+{
+  "retryPolicy": {
+    "mode": "normal",
+    "maxRetries": 5,
+    "retryableCodes": [
+      "SERVER",
+      "TRANSPORT",
+      "TIMEOUT",
+      "STREAM_CLOSED",
+      "EMPTY_RESPONSE",
+      "RATE_LIMIT"
+    ],
+    "initialDelayMs": 500,
+    "maxDelayMs": 120000,
+    "jitterRatio": 0.1
+  },
+  "firstAttemptOnKeyA": {
+    "q429-5h": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+              "code": "RATE_LIMIT"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 429,
+        "retryAfter": "30",
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 429,
+        "type": "exceeded_current_quota_error",
+        "code": null,
+        "text": "You've reached your 5-hour usage limit",
+        "inStream": false,
+        "dshCode": "RATE_LIMIT",
+        "kind": "quota"
+      }
+    },
+    "q403-weekly": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "403: {\"message\":\"You've reached your weekly (7-day) usage limit\",\"type\":\"permission_error\"}",
+              "code": "AUTH"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 403,
+        "retryAfter": null,
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 403,
+        "type": "permission_error",
+        "code": null,
+        "text": "You've reached your weekly (7-day) usage limit",
+        "inStream": false,
+        "dshCode": "AUTH",
+        "kind": "quota"
+      }
+    },
+    "q429-credit": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"message\":\"Your credit balance is insufficient\",\"type\":\"exceeded_current_quota_error\"}",
+              "code": "RATE_LIMIT"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 429,
+        "retryAfter": null,
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 429,
+        "type": "exceeded_current_quota_error",
+        "code": null,
+        "text": "Your credit balance is insufficient",
+        "inStream": false,
+        "dshCode": "RATE_LIMIT",
+        "kind": "quota"
+      }
+    },
+    "q403-monthly": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "403: {\"message\":\"You've reached your monthly usage limit\",\"type\":\"permission_error\"}",
+              "code": "AUTH"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 403,
+        "retryAfter": null,
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 403,
+        "type": "permission_error",
+        "code": null,
+        "text": "You've reached your monthly usage limit",
+        "inStream": false,
+        "dshCode": "AUTH",
+        "kind": "quota"
+      }
+    },
+    "x1-sse-quota": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "You've reached your 5-hour usage limit",
+              "code": "PI_AI_ERROR"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 200,
+        "retryAfter": null,
+        "contentType": "text/event-stream"
+      },
+      "decision": {
+        "status": null,
+        "type": null,
+        "code": null,
+        "text": "You've reached your 5-hour usage limit",
+        "inStream": true,
+        "dshCode": "PI_AI_ERROR",
+        "kind": "quota"
+      }
+    },
+    "x2-429-no-envelope": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"code\":\"exceeded_current_quota_error\",\"message\":\"You've reached your 5-hour usage limit\"}",
+              "code": "RATE_LIMIT"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 429,
+        "retryAfter": null,
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 429,
+        "type": null,
+        "code": "exceeded_current_quota_error",
+        "text": "You've reached your 5-hour usage limit",
+        "inStream": false,
+        "dshCode": "RATE_LIMIT",
+        "kind": "quota"
+      }
+    },
+    "x3-429-plain-text": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429 You've reached your 5-hour usage limit",
+              "code": "RATE_LIMIT"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 429,
+        "retryAfter": null,
+        "contentType": "text/plain"
+      },
+      "decision": {
+        "status": 429,
+        "type": null,
+        "code": null,
+        "text": "You've reached your 5-hour usage limit",
+        "inStream": false,
+        "dshCode": "RATE_LIMIT",
+        "kind": "quota"
+      }
+    },
+    "n429-concurrency": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+              "code": "RATE_LIMIT"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 429,
+        "retryAfter": "1",
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 429,
+        "type": "rate_limit_reached_error",
+        "code": null,
+        "text": "You've reached your concurrent request limit",
+        "inStream": false,
+        "dshCode": "RATE_LIMIT",
+        "kind": "other"
+      }
+    },
+    "n429-overloaded": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+              "code": "RATE_LIMIT"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 429,
+        "retryAfter": null,
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 429,
+        "type": "engine_overloaded_error",
+        "code": null,
+        "text": "The engine is currently overloaded, please try again later",
+        "inStream": false,
+        "dshCode": "RATE_LIMIT",
+        "kind": "other"
+      }
+    },
+    "n401-invalid-key": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+              "code": "AUTH"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 401,
+        "retryAfter": null,
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 401,
+        "type": "invalid_authentication_error",
+        "code": null,
+        "text": "Invalid Authentication",
+        "inStream": false,
+        "dshCode": "AUTH",
+        "kind": "key-rejected"
+      }
+    },
+    "n403-terminated": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "403: {\"message\":\"Kimi For Coding is currently only available for Coding Agents\",\"type\":\"access_terminated_error\"}",
+              "code": "AUTH"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 403,
+        "retryAfter": null,
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 403,
+        "type": "access_terminated_error",
+        "code": null,
+        "text": "Kimi For Coding is currently only available for Coding Agents",
+        "inStream": false,
+        "dshCode": "AUTH",
+        "kind": "other"
+      }
+    },
+    "both-exhausted": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+              "code": "RATE_LIMIT"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 429,
+        "retryAfter": "30",
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 429,
+        "type": "exceeded_current_quota_error",
+        "code": null,
+        "text": "You've reached your 5-hour usage limit",
+        "inStream": false,
+        "dshCode": "RATE_LIMIT",
+        "kind": "quota"
+      }
+    },
+    "off-q429-5h": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+              "code": "RATE_LIMIT"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 429,
+        "retryAfter": "30",
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 429,
+        "type": "exceeded_current_quota_error",
+        "code": null,
+        "text": "You've reached your 5-hour usage limit",
+        "inStream": false,
+        "dshCode": "RATE_LIMIT",
+        "kind": "quota"
+      }
+    },
+    "off-q403-weekly": {
+      "thrown": null,
+      "received": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "403: {\"message\":\"You've reached your weekly (7-day) usage limit\",\"type\":\"permission_error\"}",
+              "code": "AUTH"
+            }
+          },
+          "failureFields": [
+            "message",
+            "code"
+          ],
+          "hasReplayState": false
+        }
+      ],
+      "observedByFetch": {
+        "status": 403,
+        "retryAfter": null,
+        "contentType": "application/json"
+      },
+      "decision": {
+        "status": 403,
+        "type": "permission_error",
+        "code": null,
+        "text": "You've reached your weekly (7-day) usage limit",
+        "inStream": false,
+        "dshCode": "AUTH",
+        "kind": "quota"
+      }
+    }
+  }
+}

@@ -1,0 +1,1632 @@
+{
+  "config": {
+    "autoSwitch": true,
+    "retryPolicy": {
+      "mode": "normal",
+      "maxRetries": 5,
+      "retryableCodes": [
+        "SERVER",
+        "TRANSPORT",
+        "TIMEOUT",
+        "STREAM_CLOSED",
+        "EMPTY_RESPONSE",
+        "RATE_LIMIT"
+      ],
+      "initialDelayMs": 500,
+      "maxDelayMs": 120000,
+      "jitterRatio": 0.1
+    }
+  },
+  "cases": {
+    "q429-5h": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:http-429",
+        "B:ok(+8ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "B"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "B",
+            "decision": null,
+            "switch": null,
+            "mark": null,
+            "outcome": "ok",
+            "yielded": 6
+          }
+        ]
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [],
+        "requestHeaders": 1,
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0
+      }
+    },
+    "q403-weekly": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:http-403",
+        "B:ok(+3ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "B"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "B",
+            "decision": null,
+            "switch": null,
+            "mark": null,
+            "outcome": "ok",
+            "yielded": 6
+          }
+        ]
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [],
+        "requestHeaders": 1,
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0
+      }
+    },
+    "q429-credit": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:http-429",
+        "B:ok(+3ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "B"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "B",
+            "decision": null,
+            "switch": null,
+            "mark": null,
+            "outcome": "ok",
+            "yielded": 6
+          }
+        ]
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [],
+        "requestHeaders": 1,
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0
+      }
+    },
+    "q403-monthly": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:http-403",
+        "B:ok(+2ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "B"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "B",
+            "decision": null,
+            "switch": null,
+            "mark": null,
+            "outcome": "ok",
+            "yielded": 6
+          }
+        ]
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [],
+        "requestHeaders": 1,
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0
+      }
+    },
+    "x1-sse-quota": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:sse-error-before-content",
+        "B:ok(+24ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "B"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "B",
+            "decision": null,
+            "switch": null,
+            "mark": null,
+            "outcome": "ok",
+            "yielded": 6
+          }
+        ]
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [],
+        "requestHeaders": 1,
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0
+      }
+    },
+    "x2-429-no-envelope": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:http-429",
+        "B:ok(+2ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "B"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "B",
+            "decision": null,
+            "switch": null,
+            "mark": null,
+            "outcome": "ok",
+            "yielded": 6
+          }
+        ]
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [],
+        "requestHeaders": 1,
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0
+      }
+    },
+    "x3-429-plain-text": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A:http-429",
+        "B:ok(+2ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "B"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "B",
+            "decision": null,
+            "switch": null,
+            "mark": null,
+            "outcome": "ok",
+            "yielded": 6
+          }
+        ]
+      ],
+      "currentAfter": "B",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [],
+        "requestHeaders": 1,
+        "assistantMessages": [
+          "answer from B"
+        ]
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 1,
+        "assistantAttempts": 0
+      }
+    },
+    "n429-concurrency": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "A:http-429",
+        "A:http-429(+528ms)",
+        "A:http-429(+1106ms)",
+        "A:http-429(+1859ms)",
+        "A:http-429(+4327ms)",
+        "A:http-429(+8367ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ]
+      ],
+      "currentAfter": "A",
+      "dsh": {
+        "agentRequests": 6,
+        "llmRetry": [
+          {
+            "retry": 1,
+            "delayMs": 522.3418701053087,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 2,
+            "delayMs": 1092.5884100810756,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 3,
+            "delayMs": 1843.7402587667075,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 4,
+            "delayMs": 4306.910370972195,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 5,
+            "delayMs": 8350.428247684735,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          }
+        ],
+        "requestErrors": [
+          {
+            "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+            "code": "RATE_LIMIT"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 5,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 6
+      }
+    },
+    "n429-overloaded": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "A:http-429",
+        "A:http-429(+527ms)",
+        "A:http-429(+1078ms)",
+        "A:http-429(+2141ms)",
+        "A:http-429(+4315ms)",
+        "A:http-429(+7590ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ]
+      ],
+      "currentAfter": "A",
+      "dsh": {
+        "agentRequests": 6,
+        "llmRetry": [
+          {
+            "retry": 1,
+            "delayMs": 510.86809090353523,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 2,
+            "delayMs": 1070.3606139596595,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 3,
+            "delayMs": 2130.9666170802616,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 4,
+            "delayMs": 4307.582892717918,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 5,
+            "delayMs": 7572.28968198294,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          }
+        ],
+        "requestErrors": [
+          {
+            "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+            "code": "RATE_LIMIT"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 5,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 6
+      }
+    },
+    "n401-invalid-key": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [
+        "A:http-401"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "key-rejected",
+            "switch": null,
+            "mark": "key-rejected",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ]
+      ],
+      "currentAfter": "A",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [
+          {
+            "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+            "code": "AUTH"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 1
+      }
+    },
+    "n403-terminated": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "403: {\"message\":\"Kimi For Coding is currently only available for Coding Agents\",\"type\":\"access_terminated_error\"}",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [
+        "A:http-403"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "other",
+            "switch": null,
+            "mark": null,
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ]
+      ],
+      "currentAfter": "A",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [
+          {
+            "message": "403: {\"message\":\"Kimi For Coding is currently only available for Coding Agents\",\"type\":\"access_terminated_error\"}",
+            "code": "AUTH"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 1
+      }
+    },
+    "both-exhausted": {
+      "route": "forge-kimi",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "A:http-429",
+        "B:http-429(+2ms)",
+        "B:http-429(+493ms)",
+        "A:http-429(+2ms)",
+        "A:http-429(+1060ms)",
+        "B:http-429(+2ms)",
+        "B:http-429(+1906ms)",
+        "A:http-429(+7ms)",
+        "A:http-429(+3843ms)",
+        "B:http-429(+5ms)",
+        "B:http-429(+8242ms)",
+        "A:http-429(+9ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "B"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "B",
+            "decision": "quota",
+            "switch": {
+              "switched": false,
+              "current": "B",
+              "reason": "pool-exhausted"
+            },
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "B",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "A"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": false,
+              "current": "A",
+              "reason": "pool-exhausted"
+            },
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "B"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "B",
+            "decision": "quota",
+            "switch": {
+              "switched": false,
+              "current": "B",
+              "reason": "pool-exhausted"
+            },
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "B",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "A"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": false,
+              "current": "A",
+              "reason": "pool-exhausted"
+            },
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "B"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "B",
+            "decision": "quota",
+            "switch": {
+              "switched": false,
+              "current": "B",
+              "reason": "pool-exhausted"
+            },
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "B",
+            "decision": "quota",
+            "switch": {
+              "switched": true,
+              "current": "A"
+            },
+            "mark": "quota",
+            "outcome": "quota-before-output-switched",
+            "yielded": 0
+          },
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": {
+              "switched": false,
+              "current": "A",
+              "reason": "pool-exhausted"
+            },
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ]
+      ],
+      "currentAfter": "A",
+      "dsh": {
+        "agentRequests": 6,
+        "llmRetry": [
+          {
+            "retry": 1,
+            "delayMs": 483.7353219761338,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 2,
+            "delayMs": 1053.577802918943,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 3,
+            "delayMs": 1891.5042440187037,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 4,
+            "delayMs": 3825.8163160423724,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 5,
+            "delayMs": 8227.260463735704,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          }
+        ],
+        "requestErrors": [
+          {
+            "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+            "code": "RATE_LIMIT"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 5,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 6
+      }
+    },
+    "off-q429-5h": {
+      "route": "forge-kimi",
+      "autoSwitch": false,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "A:http-429",
+        "A:http-429(+548ms)",
+        "A:http-429(+1048ms)",
+        "A:http-429(+1999ms)",
+        "A:http-429(+4250ms)",
+        "A:http-429(+7285ms)"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": null,
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": null,
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": null,
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": null,
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": null,
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ],
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": null,
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ]
+      ],
+      "currentAfter": "A",
+      "dsh": {
+        "agentRequests": 6,
+        "llmRetry": [
+          {
+            "retry": 1,
+            "delayMs": 542.7020364184564,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 2,
+            "delayMs": 1033.0046379359221,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 3,
+            "delayMs": 1981.702064295558,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 4,
+            "delayMs": 4232.189659839626,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 5,
+            "delayMs": 7264.032271893395,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          }
+        ],
+        "requestErrors": [
+          {
+            "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+            "code": "RATE_LIMIT"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 5,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 6
+      }
+    },
+    "off-q403-weekly": {
+      "route": "forge-kimi",
+      "autoSwitch": false,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "403: {\"message\":\"You've reached your weekly (7-day) usage limit\",\"type\":\"permission_error\"}",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [
+        "A:http-403"
+      ],
+      "wrapperCalls": [
+        [
+          {
+            "key": "A",
+            "decision": "quota",
+            "switch": null,
+            "mark": "quota",
+            "outcome": "finish-error-before-output",
+            "yielded": 2
+          }
+        ]
+      ],
+      "currentAfter": "A",
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [
+          {
+            "message": "403: {\"message\":\"You've reached your weekly (7-day) usage limit\",\"type\":\"permission_error\"}",
+            "code": "AUTH"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 1
+      }
+    },
+    "builtin-q429-5h": {
+      "route": "kimi-coding",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "BUILTIN:http-429",
+        "BUILTIN:http-429(+554ms)",
+        "BUILTIN:http-429(+966ms)",
+        "BUILTIN:http-429(+2094ms)",
+        "BUILTIN:http-429(+3948ms)",
+        "BUILTIN:http-429(+8323ms)"
+      ],
+      "wrapperCalls": null,
+      "currentAfter": null,
+      "dsh": {
+        "agentRequests": 6,
+        "llmRetry": [
+          {
+            "retry": 1,
+            "delayMs": 541.6797902398347,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 2,
+            "delayMs": 957.949143901698,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 3,
+            "delayMs": 2075.0426219262763,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 4,
+            "delayMs": 3930.7522683401894,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 5,
+            "delayMs": 8304.714764871182,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          }
+        ],
+        "requestErrors": [
+          {
+            "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+            "code": "RATE_LIMIT"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 5,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 6
+      }
+    },
+    "builtin-n429-concurrency": {
+      "route": "kimi-coding",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "BUILTIN:http-429",
+        "BUILTIN:http-429(+479ms)",
+        "BUILTIN:http-429(+940ms)",
+        "BUILTIN:http-429(+1987ms)",
+        "BUILTIN:http-429(+3799ms)",
+        "BUILTIN:http-429(+8134ms)"
+      ],
+      "wrapperCalls": null,
+      "currentAfter": null,
+      "dsh": {
+        "agentRequests": 6,
+        "llmRetry": [
+          {
+            "retry": 1,
+            "delayMs": 469.9392504835599,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 2,
+            "delayMs": 935.905379103825,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 3,
+            "delayMs": 1971.9136902095893,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 4,
+            "delayMs": 3788.2470812948404,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 5,
+            "delayMs": 8116.620040396749,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          }
+        ],
+        "requestErrors": [
+          {
+            "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+            "code": "RATE_LIMIT"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 5,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 6
+      }
+    },
+    "builtin-n429-overloaded": {
+      "route": "kimi-coding",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "BUILTIN:http-429",
+        "BUILTIN:http-429(+505ms)",
+        "BUILTIN:http-429(+1076ms)",
+        "BUILTIN:http-429(+1925ms)",
+        "BUILTIN:http-429(+4328ms)",
+        "BUILTIN:http-429(+7251ms)"
+      ],
+      "wrapperCalls": null,
+      "currentAfter": null,
+      "dsh": {
+        "agentRequests": 6,
+        "llmRetry": [
+          {
+            "retry": 1,
+            "delayMs": 489.03842459273443,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 2,
+            "delayMs": 1060.2456747326164,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 3,
+            "delayMs": 1909.3362044311045,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 4,
+            "delayMs": 4314.807374791875,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          },
+          {
+            "retry": 5,
+            "delayMs": 7236.867870814705,
+            "code": "RATE_LIMIT",
+            "providerRetryAfterMs": null
+          }
+        ],
+        "requestErrors": [
+          {
+            "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+            "code": "RATE_LIMIT"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 5,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 6
+      }
+    },
+    "builtin-n401": {
+      "route": "kimi-coding",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [
+        "BUILTIN:http-401"
+      ],
+      "wrapperCalls": null,
+      "currentAfter": null,
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [
+          {
+            "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+            "code": "AUTH"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 1
+      }
+    },
+    "builtin-n403-terminated": {
+      "route": "kimi-coding",
+      "autoSwitch": true,
+      "turnEnd": {
+        "kind": "error",
+        "error": {
+          "message": "403: {\"message\":\"Kimi For Coding is currently only available for Coding Agents\",\"type\":\"access_terminated_error\"}",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [
+        "BUILTIN:http-403"
+      ],
+      "wrapperCalls": null,
+      "currentAfter": null,
+      "dsh": {
+        "agentRequests": 1,
+        "llmRetry": [],
+        "requestErrors": [
+          {
+            "message": "403: {\"message\":\"Kimi For Coding is currently only available for Coding Agents\",\"type\":\"access_terminated_error\"}",
+            "code": "AUTH"
+          }
+        ],
+        "requestHeaders": 1,
+        "assistantMessages": []
+      },
+      "persisted": {
+        "llmRetry": 0,
+        "requestHeaders": 1,
+        "assistantMessages": 0,
+        "assistantAttempts": 1
+      }
+    }
+  },
+  "poolFileMarksCount": 27,
+  "poolFileSwitches": [
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch q429-5h: start on A",
+      "at": "2026-12-05T06:04:19.756Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "why": "quota",
+      "at": "2026-12-05T06:04:19.878Z",
+      "by": "main"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "why": "kd-switch q403-weekly: start on A",
+      "at": "2026-12-05T06:04:19.891Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "why": "quota",
+      "at": "2026-12-05T06:04:19.916Z",
+      "by": "main"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "why": "kd-switch q429-credit: start on A",
+      "at": "2026-12-05T06:04:19.923Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "why": "quota",
+      "at": "2026-12-05T06:04:19.945Z",
+      "by": "main"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "why": "kd-switch q403-monthly: start on A",
+      "at": "2026-12-05T06:04:19.951Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "why": "quota",
+      "at": "2026-12-05T06:04:19.976Z",
+      "by": "main"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "why": "kd-switch x1-sse-quota: start on A",
+      "at": "2026-12-05T06:04:19.981Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "why": "quota",
+      "at": "2026-12-05T06:04:20.023Z",
+      "by": "main"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "why": "kd-switch x2-429-no-envelope: start on A",
+      "at": "2026-12-05T06:04:20.030Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "why": "quota",
+      "at": "2026-12-05T06:04:20.057Z",
+      "by": "main"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "why": "kd-switch x3-429-plain-text: start on A",
+      "at": "2026-12-05T06:04:20.062Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "why": "quota",
+      "at": "2026-12-05T06:04:20.086Z",
+      "by": "main"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "why": "kd-switch n429-concurrency: start on A",
+      "at": "2026-12-05T06:04:20.091Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch n429-overloaded: start on A",
+      "at": "2026-12-05T06:04:36.308Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch n401-invalid-key: start on A",
+      "at": "2026-12-05T06:04:52.001Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch n403-terminated: start on A",
+      "at": "2026-12-05T06:04:52.036Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch both-exhausted: start on A",
+      "at": "2026-12-05T06:04:52.059Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "why": "quota",
+      "at": "2026-12-05T06:04:52.085Z",
+      "by": "main"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "why": "quota",
+      "at": "2026-12-05T06:04:52.579Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "why": "quota",
+      "at": "2026-12-05T06:04:53.642Z",
+      "by": "main"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "why": "quota",
+      "at": "2026-12-05T06:04:55.551Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "why": "quota",
+      "at": "2026-12-05T06:04:59.400Z",
+      "by": "main"
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "why": "quota",
+      "at": "2026-12-05T06:05:07.648Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch off-q429-5h: start on A",
+      "at": "2026-12-05T06:05:07.660Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch off-q403-weekly: start on A",
+      "at": "2026-12-05T06:05:22.822Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch builtin-q429-5h: start on A",
+      "at": "2026-12-05T06:05:22.856Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch builtin-n429-concurrency: start on A",
+      "at": "2026-12-05T06:05:38.777Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch builtin-n429-overloaded: start on A",
+      "at": "2026-12-05T06:05:54.157Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch builtin-n401: start on A",
+      "at": "2026-12-05T06:06:09.278Z",
+      "by": "main"
+    },
+    {
+      "from": "A",
+      "to": "A",
+      "why": "kd-switch builtin-n403-terminated: start on A",
+      "at": "2026-12-05T06:06:09.302Z",
+      "by": "main"
+    }
+  ]
+}

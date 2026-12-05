@@ -1,0 +1,291 @@
+{
+  "C1-kimi-coding": {
+    "label": "C1-kimi-coding",
+    "route": "kimi-coding",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 1,
+        "key": "BUILTIN",
+        "outcome": "stalled-before-headers+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 9
+      }
+    ],
+    "target": {
+      "key": "BUILTIN",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 9
+    },
+    "adapter": null,
+    "currentAfter": null
+  },
+  "C2-kimi-coding": {
+    "label": "C2-kimi-coding",
+    "route": "kimi-coding",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 2,
+        "key": "BUILTIN",
+        "outcome": "stalled-after-first+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 9
+      }
+    ],
+    "target": {
+      "key": "BUILTIN",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 9
+    },
+    "adapter": null,
+    "currentAfter": null
+  },
+  "C1-forge-kimi": {
+    "label": "C1-forge-kimi",
+    "route": "forge-kimi",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 3,
+        "key": "A",
+        "outcome": "stalled-before-headers+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 7
+      }
+    ],
+    "target": {
+      "key": "A",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 7
+    },
+    "adapter": [
+      {
+        "outcome": "finish-aborted-before-output",
+        "attempts": [
+          {
+            "key": "A",
+            "outcome": "finish-aborted-before-output",
+            "received": [
+              {
+                "type": "finish",
+                "reason": {
+                  "kind": "aborted",
+                  "failure": {
+                    "message": "Request aborted",
+                    "code": "ABORTED"
+                  }
+                },
+                "failureFields": [
+                  "message",
+                  "code"
+                ],
+                "hasReplayState": false
+              }
+            ],
+            "thrown": null,
+            "switch": null
+          }
+        ]
+      }
+    ],
+    "currentAfter": "A"
+  },
+  "C2-forge-kimi": {
+    "label": "C2-forge-kimi",
+    "route": "forge-kimi",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 4,
+        "key": "A",
+        "outcome": "stalled-after-first+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 8
+      }
+    ],
+    "target": {
+      "key": "A",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 8
+    },
+    "adapter": [
+      {
+        "outcome": null,
+        "attempts": [
+          {
+            "key": "A",
+            "outcome": null,
+            "received": [],
+            "thrown": null,
+            "switch": null
+          }
+        ]
+      }
+    ],
+    "currentAfter": "A"
+  },
+  "C3-forge-before-switch": {
+    "label": "C3-forge-before-switch",
+    "route": "forge-kimi",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 5,
+        "key": "A",
+        "outcome": "pending+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 6
+      }
+    ],
+    "target": {
+      "key": "A",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 6
+    },
+    "adapter": [
+      {
+        "outcome": "finish-aborted-before-output",
+        "attempts": [
+          {
+            "key": "A",
+            "outcome": "finish-aborted-before-output",
+            "received": [
+              {
+                "type": "finish",
+                "reason": {
+                  "kind": "aborted",
+                  "failure": {
+                    "message": "Request aborted",
+                    "code": "ABORTED"
+                  }
+                },
+                "failureFields": [
+                  "message",
+                  "code"
+                ],
+                "hasReplayState": false
+              }
+            ],
+            "thrown": null,
+            "switch": null
+          }
+        ]
+      }
+    ],
+    "currentAfter": "A"
+  },
+  "C4-forge-after-switch": {
+    "label": "C4-forge-after-switch",
+    "route": "forge-kimi",
+    "turnEnd": {
+      "kind": "aborted",
+      "reason": {
+        "kind": "user"
+      }
+    },
+    "upstream": [
+      {
+        "n": 6,
+        "key": "A",
+        "outcome": "http-429",
+        "clientClosedEarly": false,
+        "closedAfterCancelMs": -305
+      },
+      {
+        "n": 7,
+        "key": "B",
+        "outcome": "stalled-before-headers+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 2
+      }
+    ],
+    "target": {
+      "key": "B",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 2
+    },
+    "adapter": [
+      {
+        "outcome": "finish-aborted-before-output",
+        "attempts": [
+          {
+            "key": "A",
+            "outcome": "quota-before-output-switched",
+            "received": [
+              {
+                "type": "finish",
+                "reason": {
+                  "kind": "error",
+                  "failure": {
+                    "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+                    "code": "RATE_LIMIT"
+                  }
+                },
+                "failureFields": [
+                  "message",
+                  "code"
+                ],
+                "hasReplayState": false
+              }
+            ],
+            "thrown": null,
+            "switch": {
+              "switched": true,
+              "current": "B"
+            }
+          },
+          {
+            "key": "B",
+            "outcome": "finish-aborted-before-output",
+            "received": [
+              {
+                "type": "finish",
+                "reason": {
+                  "kind": "aborted",
+                  "failure": {
+                    "message": "Request aborted",
+                    "code": "ABORTED"
+                  }
+                },
+                "failureFields": [
+                  "message",
+                  "code"
+                ],
+                "hasReplayState": false
+              }
+            ],
+            "thrown": null,
+            "switch": null
+          }
+        ]
+      }
+    ],
+    "currentAfter": "B"
+  }
+}
