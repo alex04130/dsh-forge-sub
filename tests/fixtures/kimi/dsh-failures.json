@@ -1,0 +1,585 @@
+{
+  "about": [
+    "forge-kimi 的内层（DSH 自带的 pi 适配器）在失败时交来什么：11 种出内容前的失败、2 种出内容后的失败。",
+    "DSH 0.2.3-alpha.2（@deepseek-ai/dsh-llm-pi-ai 0.2.3-alpha.2，@earendil-works/pi-ai 1.6.0），2026-12-05 在回环上的假上游上看到的；样本是照笔记拼的，不是 Kimi 的真实回答。",
+    "upstream：假上游回的（状态码、content-type、retry-after、正文；流式的写成 SSE 事件，每个事件一行 data: <JSON>，end 是之后正常结束还是断开连接）。抄自订阅模块 poc/kimi-pi/dsh/ 的 kd-switch.mjs 样本表、kd-pass.mjs 出内容后的两段，与 kd-lib.mjs 怎样写到线上。",
+    "observed：只旁观的 fetch 看到的状态码与 retry-after。chunks：DSH 的适配器交来的块（原样，探针摘要里另记的两项去掉）。probeVerdict：探针当时的归类（quota、key-rejected、other）。",
+    "出内容前的抄自 poc/kimi-pi/dsh/evidence/d-failure-surface.json（key A 的第一次尝试）；出内容后的 usage 与 finish 抄自 evidence/d-after-output.json，前面的内容块取自 kd-pass 运行 -060718-1310125 的会话事件 assistant/attempt（两条路由逐字段相同）。"
+  ],
+  "dsh": {
+    "dshPi": "0.2.3-alpha.2",
+    "piAi": "1.6.0"
+  },
+  "beforeOutput": {
+    "q429-5h": {
+      "upstream": {
+        "status": 429,
+        "contentType": "application/json",
+        "retryAfter": "30",
+        "body": "{\"error\":{\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}}",
+        "events": null,
+        "end": "close"
+      },
+      "observed": {
+        "status": 429,
+        "retryAfter": "30"
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+              "code": "RATE_LIMIT"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "quota"
+    },
+    "q403-weekly": {
+      "upstream": {
+        "status": 403,
+        "contentType": "application/json",
+        "retryAfter": null,
+        "body": "{\"error\":{\"message\":\"You've reached your weekly (7-day) usage limit\",\"type\":\"permission_error\"}}",
+        "events": null,
+        "end": "close"
+      },
+      "observed": {
+        "status": 403,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "403: {\"message\":\"You've reached your weekly (7-day) usage limit\",\"type\":\"permission_error\"}",
+              "code": "AUTH"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "quota"
+    },
+    "q429-credit": {
+      "upstream": {
+        "status": 429,
+        "contentType": "application/json",
+        "retryAfter": null,
+        "body": "{\"error\":{\"message\":\"Your credit balance is insufficient\",\"type\":\"exceeded_current_quota_error\"}}",
+        "events": null,
+        "end": "close"
+      },
+      "observed": {
+        "status": 429,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"message\":\"Your credit balance is insufficient\",\"type\":\"exceeded_current_quota_error\"}",
+              "code": "RATE_LIMIT"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "quota"
+    },
+    "q403-monthly": {
+      "upstream": {
+        "status": 403,
+        "contentType": "application/json",
+        "retryAfter": null,
+        "body": "{\"error\":{\"message\":\"You've reached your monthly usage limit\",\"type\":\"permission_error\"}}",
+        "events": null,
+        "end": "close"
+      },
+      "observed": {
+        "status": 403,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "403: {\"message\":\"You've reached your monthly usage limit\",\"type\":\"permission_error\"}",
+              "code": "AUTH"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "quota"
+    },
+    "x1-sse-quota": {
+      "upstream": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "retryAfter": null,
+        "body": null,
+        "events": [
+          {
+            "id": "chatcmpl-kpi-1",
+            "object": "chat.completion.chunk",
+            "created": 1764900000,
+            "model": "kimi-for-coding",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": ""
+                },
+                "finish_reason": null
+              }
+            ]
+          },
+          {
+            "error": {
+              "message": "You've reached your 5-hour usage limit",
+              "type": "exceeded_current_quota_error"
+            }
+          }
+        ],
+        "end": "close"
+      },
+      "observed": {
+        "status": 200,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "You've reached your 5-hour usage limit",
+              "code": "PI_AI_ERROR"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "quota"
+    },
+    "x2-429-no-envelope": {
+      "upstream": {
+        "status": 429,
+        "contentType": "application/json",
+        "retryAfter": null,
+        "body": "{\"code\":\"exceeded_current_quota_error\",\"message\":\"You've reached your 5-hour usage limit\"}",
+        "events": null,
+        "end": "close"
+      },
+      "observed": {
+        "status": 429,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"code\":\"exceeded_current_quota_error\",\"message\":\"You've reached your 5-hour usage limit\"}",
+              "code": "RATE_LIMIT"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "quota"
+    },
+    "x3-429-plain-text": {
+      "upstream": {
+        "status": 429,
+        "contentType": "text/plain",
+        "retryAfter": null,
+        "body": "You've reached your 5-hour usage limit",
+        "events": null,
+        "end": "close"
+      },
+      "observed": {
+        "status": 429,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429 You've reached your 5-hour usage limit",
+              "code": "RATE_LIMIT"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "quota"
+    },
+    "n429-concurrency": {
+      "upstream": {
+        "status": 429,
+        "contentType": "application/json",
+        "retryAfter": "1",
+        "body": "{\"error\":{\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}}",
+        "events": null,
+        "end": "close"
+      },
+      "observed": {
+        "status": 429,
+        "retryAfter": "1"
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+              "code": "RATE_LIMIT"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "other"
+    },
+    "n429-overloaded": {
+      "upstream": {
+        "status": 429,
+        "contentType": "application/json",
+        "retryAfter": null,
+        "body": "{\"error\":{\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}}",
+        "events": null,
+        "end": "close"
+      },
+      "observed": {
+        "status": 429,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+              "code": "RATE_LIMIT"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "other"
+    },
+    "n401-invalid-key": {
+      "upstream": {
+        "status": 401,
+        "contentType": "application/json",
+        "retryAfter": null,
+        "body": "{\"error\":{\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}}",
+        "events": null,
+        "end": "close"
+      },
+      "observed": {
+        "status": 401,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+              "code": "AUTH"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "key-rejected"
+    },
+    "n403-terminated": {
+      "upstream": {
+        "status": 403,
+        "contentType": "application/json",
+        "retryAfter": null,
+        "body": "{\"error\":{\"message\":\"Kimi For Coding is currently only available for Coding Agents\",\"type\":\"access_terminated_error\"}}",
+        "events": null,
+        "end": "close"
+      },
+      "observed": {
+        "status": 403,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "403: {\"message\":\"Kimi For Coding is currently only available for Coding Agents\",\"type\":\"access_terminated_error\"}",
+              "code": "AUTH"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "other"
+    }
+  },
+  "afterOutput": {
+    "destroy": {
+      "upstream": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "retryAfter": null,
+        "body": null,
+        "events": [
+          {
+            "id": "chatcmpl-kpi-1",
+            "object": "chat.completion.chunk",
+            "created": 1764900000,
+            "model": "kimi-for-coding",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": ""
+                },
+                "finish_reason": null
+              }
+            ]
+          },
+          {
+            "id": "chatcmpl-kpi-1",
+            "object": "chat.completion.chunk",
+            "created": 1764900000,
+            "model": "kimi-for-coding",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "content": "Partial answer t"
+                },
+                "finish_reason": null
+              }
+            ]
+          }
+        ],
+        "end": "destroy"
+      },
+      "observed": {
+        "status": 200,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "block-start",
+          "index": 0,
+          "blockType": "text"
+        },
+        {
+          "type": "text-delta",
+          "index": 0,
+          "text": "Partial answer t"
+        },
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "terminated: other side closed (UND_ERR_SOCKET)",
+              "code": "TRANSPORT"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "other"
+    },
+    "sse-quota": {
+      "upstream": {
+        "status": 200,
+        "contentType": "text/event-stream",
+        "retryAfter": null,
+        "body": null,
+        "events": [
+          {
+            "id": "chatcmpl-kpi-1",
+            "object": "chat.completion.chunk",
+            "created": 1764900000,
+            "model": "kimi-for-coding",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "role": "assistant",
+                  "content": ""
+                },
+                "finish_reason": null
+              }
+            ]
+          },
+          {
+            "id": "chatcmpl-kpi-1",
+            "object": "chat.completion.chunk",
+            "created": 1764900000,
+            "model": "kimi-for-coding",
+            "choices": [
+              {
+                "index": 0,
+                "delta": {
+                  "content": "Partial answe"
+                },
+                "finish_reason": null
+              }
+            ]
+          },
+          {
+            "error": {
+              "message": "You've reached your 5-hour usage limit",
+              "type": "exceeded_current_quota_error"
+            }
+          }
+        ],
+        "end": "close"
+      },
+      "observed": {
+        "status": 200,
+        "retryAfter": null
+      },
+      "chunks": [
+        {
+          "type": "block-start",
+          "index": 0,
+          "blockType": "text"
+        },
+        {
+          "type": "text-delta",
+          "index": 0,
+          "text": "Partial answe"
+        },
+        {
+          "type": "usage",
+          "usage": {
+            "inputTokens": 0,
+            "outputTokens": 0,
+            "totalTokens": 0
+          }
+        },
+        {
+          "type": "finish",
+          "reason": {
+            "kind": "error",
+            "failure": {
+              "message": "You've reached your 5-hour usage limit",
+              "code": "PI_AI_ERROR"
+            }
+          }
+        }
+      ],
+      "probeVerdict": "quota"
+    }
+  }
+}

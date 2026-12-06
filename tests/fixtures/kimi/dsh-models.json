@@ -1,0 +1,37 @@
+{
+  "about": [
+    "forge-kimi 的模型目录：DSH 装着的 pi-ai 的 kimiCodingProvider().getModels()，provider 改成 forge-kimi；与 DSH 自带 kimi-coding 逐项相同（d-models）。",
+    "DSH 0.2.3-alpha.2（pi-ai 1.6.0）。id 与名字抄自订阅模块 poc/kimi-pi/dsh/evidence/d-models.json 的 forgeList；这一轮只收文字（kimi-key-route-plan 3.7），所以 inputModalities 只有 text。"
+  ],
+  "dsh": {
+    "dshPi": "0.2.3-alpha.2",
+    "piAi": "1.6.0"
+  },
+  "provider": "forge-kimi",
+  "models": [
+    {
+      "id": "k3",
+      "name": "Kimi K3"
+    },
+    {
+      "id": "k3-256k",
+      "name": "Kimi K3-256K"
+    },
+    {
+      "id": "k3.1-pro",
+      "name": "Kimi K3.1 Pro"
+    },
+    {
+      "id": "k3.1-pro-highspeed",
+      "name": "Kimi K3.1 Pro Highspeed"
+    },
+    {
+      "id": "kimi-for-coding",
+      "name": "kimi-for-coding"
+    },
+    {
+      "id": "kimi-for-coding-highspeed",
+      "name": "Kimi For Coding HighSpeed"
+    }
+  ]
+}
