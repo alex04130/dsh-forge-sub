@@ -11,25 +11,25 @@
   "sessions": [
     {
       "tag": "F0",
-      "used": "frame-of:D40",
+      "used": "frame-of:D54",
       "end": "completed",
       "text": "answer tag=F0 key=A"
     },
     {
       "tag": "F1",
-      "used": "frame-of:A26",
+      "used": "frame-of:A50",
       "end": "completed",
       "text": "answer tag=F1 key=A"
     },
     {
       "tag": "F2",
-      "used": "frame-of:E16",
+      "used": "frame-of:A42",
       "end": "completed",
       "text": "answer tag=F2 key=A"
     },
     {
       "tag": "F3",
-      "used": "emit-in:frame-of:D41",
+      "used": "emit-in:frame-of:A58",
       "end": "completed",
       "text": "answer tag=F3 key=A"
     },
@@ -47,25 +47,25 @@
     },
     {
       "tag": "F6",
-      "used": "frame-of:A54",
+      "used": "frame-of:A12",
       "end": "completed",
       "text": "answer tag=F6 key=A"
     },
     {
       "tag": "F7",
-      "used": "frame-of:B52",
+      "used": "frame-of:A11",
       "end": "completed",
       "text": "answer tag=F7 key=A"
     },
     {
       "tag": "F8",
-      "used": "frame-of:A25",
+      "used": "frame-of:D19",
       "end": "completed",
       "text": "answer tag=F8 key=A"
     },
     {
       "tag": "F9",
-      "used": "emit-in:frame-of:A8",
+      "used": "emit-in:frame-of:B1",
       "end": "completed",
       "text": "answer tag=F9 key=A"
     },
@@ -84,15 +84,15 @@
   ],
   "sessionUpstream": [
     {
+      "tag": "F1",
+      "key": "A"
+    },
+    {
       "tag": "F0",
       "key": "A"
     },
     {
       "tag": "F2",
-      "key": "A"
-    },
-    {
-      "tag": "F1",
       "key": "A"
     },
     {

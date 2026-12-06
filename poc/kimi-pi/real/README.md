@@ -75,3 +75,13 @@ node extract-evidence.mjs evidence <各次运行目录…> --standalone $S/stand
 ## 2026-12-06 那一组运行
 
 运行目录在会话临时目录 `kimi-build3/seams/` 下，临时盘，可能被清掉；留底的是 `evidence/`。各次的结论、每条 check、残留进程见 `evidence/runs.json`。
+
+**2026-12-06 晚，评审修完之后重跑了一遍，`evidence/` 换成了那一组。** 评审的修正（0308871…3d5a282）改到了这 20 项都经过的代码（`providers/kimi/adapter.js`、`providers/kimi/dsh-pi.js`、`host/key-pool.js`、`core/selection.js`、`plugin.js`），所以对 3d5a282 的副本把 20 项与 standalone 全部重跑，用本目录的 `extract-evidence.mjs` 取证据（运行目录跑完已删）。
+
+- 和 d8ee253 那一组一样：113 个文件、文件名一一对应；20 项都是 holds，每项的 check 数相同；残留进程都是无。
+- 不同的只有这几类：
+  - 额度用尽交给 DSH 的消息改用面板上的叫法（79b6abb），例如关着时是「「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」」，旧的一组是「自动切换关着……或打开自动切换」；
+  - 运行名、副本的提交、时刻、会话 id、毫秒数；
+  - 乱序、竞态那几项每次跑都不一样的次序与计数（例如 kd-reuse-chaos 的非空验 715 → 699 次，kd-reuse-gap 的切号 2 → 1 条：那一次两个 `setCurrent` 落地的先后不同）；
+  - 命令里副本的路径（仍是 `<scratch>` 占位，下面多一层目录）。
+- d8ee253 那一组在 48a8f55 的历史里。

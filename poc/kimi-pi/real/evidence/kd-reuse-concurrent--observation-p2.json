@@ -4,7 +4,7 @@
   "refusedDelta": {},
   "sample": [
     {
-      "tag": "P0-concurrency",
+      "tag": "P0-quota",
       "observed": [
         {
           "status": 429,
@@ -14,37 +14,37 @@
       "own": "9000"
     },
     {
-      "tag": "P1-ok",
+      "tag": "P1-quota",
       "observed": [
         {
-          "status": 200,
+          "status": 429,
           "retryAfter": "9001"
         }
       ],
       "own": "9001"
     },
     {
-      "tag": "P2-concurrency",
+      "tag": "P2-ok",
       "observed": [
         {
-          "status": 429,
+          "status": 200,
           "retryAfter": "9002"
         }
       ],
       "own": "9002"
     },
     {
-      "tag": "P3-concurrency",
+      "tag": "P3-ok",
       "observed": [
         {
-          "status": 429,
+          "status": 200,
           "retryAfter": "9003"
         }
       ],
       "own": "9003"
     },
     {
-      "tag": "P4-concurrency",
+      "tag": "P4-quota",
       "observed": [
         {
           "status": 429,

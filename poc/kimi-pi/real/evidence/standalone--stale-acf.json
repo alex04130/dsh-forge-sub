@@ -11,7 +11,7 @@
       {
         "key": "A",
         "outcome": "ok",
-        "port": 39452
+        "port": 50636
       }
     ],
     "observed": [
@@ -53,35 +53,35 @@
       "n": 1,
       "tag": "X",
       "key": "A",
-      "port": 39452,
+      "port": 50636,
       "outcome": "ok"
     },
     {
       "n": 2,
       "tag": "Y1",
       "key": "B",
-      "port": 39452,
+      "port": 50636,
       "outcome": "ok"
     },
     {
       "n": 3,
       "tag": "Y2",
       "key": "B",
-      "port": 39468,
+      "port": 50648,
       "outcome": "ok"
     },
     {
       "n": 4,
       "tag": "Y3",
       "key": "B",
-      "port": 39452,
+      "port": 50636,
       "outcome": "ok"
     },
     {
       "n": 5,
       "tag": "Y4",
       "key": "B",
-      "port": 39468,
+      "port": 50648,
       "outcome": "ok"
     }
   ],
@@ -190,8 +190,8 @@
     "contextsWithKey": 0,
     "contextsOpen": 1,
     "closedNames": {
-      "true": 1,
-      "false": 1
+      "false": 1,
+      "true": 1
     }
   },
   "summary": {
@@ -200,8 +200,8 @@
       "contextsWithKey": 0,
       "contextsOpen": 1,
       "closedNames": {
-        "true": 1,
-        "false": 1
+        "false": 1,
+        "true": 1
       }
     },
     "yEventsInXsFrame": 4,

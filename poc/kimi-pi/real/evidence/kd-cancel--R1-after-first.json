@@ -18,18 +18,18 @@
       "closedAfterCancelMs": null
     },
     {
+      "tag": "R1-after-first-1",
+      "key": "B",
+      "outcome": "holding-after-first+client-closed",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 4
+    },
+    {
       "tag": "R1-after-first-3",
       "key": "B",
       "outcome": "holding-after-first",
       "clientClosedEarly": null,
       "closedAfterCancelMs": null
-    },
-    {
-      "tag": "R1-after-first-1",
-      "key": "B",
-      "outcome": "holding-after-first+client-closed",
-      "clientClosedEarly": true,
-      "closedAfterCancelMs": 7
     }
   ],
   "results": [
@@ -64,28 +64,28 @@
       "key": "A",
       "outcome": "ok-after-release",
       "clientClosedEarly": false,
-      "closedAfterCancelMs": 503
+      "closedAfterCancelMs": 502
     },
     {
       "tag": "R1-after-first-2",
       "key": "A",
       "outcome": "ok-after-release",
       "clientClosedEarly": false,
-      "closedAfterCancelMs": 503
-    },
-    {
-      "tag": "R1-after-first-3",
-      "key": "B",
-      "outcome": "ok-after-release",
-      "clientClosedEarly": false,
-      "closedAfterCancelMs": 503
+      "closedAfterCancelMs": 502
     },
     {
       "tag": "R1-after-first-1",
       "key": "B",
       "outcome": "holding-after-first+client-closed",
       "clientClosedEarly": true,
-      "closedAfterCancelMs": 7
+      "closedAfterCancelMs": 4
+    },
+    {
+      "tag": "R1-after-first-3",
+      "key": "B",
+      "outcome": "ok-after-release",
+      "clientClosedEarly": false,
+      "closedAfterCancelMs": 502
     }
   ]
 }

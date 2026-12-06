@@ -88,7 +88,7 @@
       "end": {
         "kind": "error",
         "error": {
-          "message": "forge-kimi 当前 key 额度用完（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+          "message": "forge-kimi 当前 key 额度用完（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
           "code": "ACCOUNT_QUOTA"
         }
       },
@@ -103,7 +103,7 @@
       "end": {
         "kind": "error",
         "error": {
-          "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+          "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
           "code": "ACCOUNT_QUOTA"
         }
       },
@@ -344,7 +344,7 @@
       "end": {
         "kind": "error",
         "error": {
-          "message": "forge-kimi 当前 key 的额度用完了；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+          "message": "forge-kimi 当前 key 的额度用完了；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
           "code": "ACCOUNT_QUOTA"
         }
       },
@@ -375,8 +375,8 @@
     }
   },
   "retryAfter30": {
-    "gapMs": 30005,
-    "totalMs": 30040,
+    "gapMs": 30008,
+    "totalMs": 30055,
     "llmRetry": [
       {
         "retry": 1,
@@ -388,7 +388,7 @@
   },
   "switchesFile": [
     {
-      "at": 1796543781700,
+      "at": 1796590241452,
       "by": "leader",
       "provider": "kimi",
       "pool": "key",
@@ -396,7 +396,7 @@
       "to": "A"
     },
     {
-      "at": 1796543781785,
+      "at": 1796590241593,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -405,7 +405,7 @@
       "reason": "quota-exhausted"
     },
     {
-      "at": 1796543781795,
+      "at": 1796590241618,
       "by": "leader",
       "provider": "kimi",
       "pool": "key",
@@ -413,7 +413,7 @@
       "to": "A"
     },
     {
-      "at": 1796543781829,
+      "at": 1796590241670,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -422,7 +422,7 @@
       "reason": "quota-exhausted"
     },
     {
-      "at": 1796543781839,
+      "at": 1796590241682,
       "by": "leader",
       "provider": "kimi",
       "pool": "key",
@@ -430,7 +430,7 @@
       "to": "A"
     },
     {
-      "at": 1796543781877,
+      "at": 1796590241738,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -439,7 +439,7 @@
       "reason": "quota-exhausted"
     },
     {
-      "at": 1796543781887,
+      "at": 1796590241748,
       "by": "leader",
       "provider": "kimi",
       "pool": "key",
@@ -447,7 +447,7 @@
       "to": "A"
     },
     {
-      "at": 1796543781924,
+      "at": 1796590241779,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -456,7 +456,7 @@
       "reason": "quota-exhausted"
     },
     {
-      "at": 1796543781934,
+      "at": 1796590241793,
       "by": "leader",
       "provider": "kimi",
       "pool": "key",
@@ -464,7 +464,7 @@
       "to": "A"
     },
     {
-      "at": 1796543781991,
+      "at": 1796590241858,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -473,7 +473,7 @@
       "reason": "quota-exhausted"
     },
     {
-      "at": 1796543782003,
+      "at": 1796590241868,
       "by": "leader",
       "provider": "kimi",
       "pool": "key",
@@ -481,7 +481,7 @@
       "to": "A"
     },
     {
-      "at": 1796543782038,
+      "at": 1796590241904,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -490,7 +490,7 @@
       "reason": "quota-exhausted"
     },
     {
-      "at": 1796543782044,
+      "at": 1796590241909,
       "by": "leader",
       "provider": "kimi",
       "pool": "key",
@@ -498,7 +498,7 @@
       "to": "A"
     },
     {
-      "at": 1796543782065,
+      "at": 1796590241937,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -507,7 +507,7 @@
       "reason": "quota-exhausted"
     },
     {
-      "at": 1796543782070,
+      "at": 1796590241945,
       "by": "leader",
       "provider": "kimi",
       "pool": "key",
@@ -515,7 +515,7 @@
       "to": "A"
     },
     {
-      "at": 1796543782171,
+      "at": 1796590242065,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -524,7 +524,7 @@
       "reason": "quota-exhausted"
     },
     {
-      "at": 1796543782176,
+      "at": 1796590242077,
       "by": "leader",
       "provider": "kimi",
       "pool": "key",
@@ -532,7 +532,7 @@
       "to": "A"
     },
     {
-      "at": 1796543782204,
+      "at": 1796590242113,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -541,7 +541,7 @@
       "reason": "quota-exhausted"
     },
     {
-      "at": 1796543812216,
+      "at": 1796590272131,
       "by": "leader",
       "provider": "kimi",
       "pool": "key",

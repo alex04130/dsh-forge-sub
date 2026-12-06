@@ -8,12 +8,12 @@
     },
     {
       "file": "providers/kimi/dsh-pi.js",
-      "line": 240,
+      "line": 248,
       "text": "// 只传这四样：不传 prepareHeaders、headers、identity、resolveAttachments、resolveImageAccess。"
     },
     {
       "file": "providers/kimi/dsh-pi.js",
-      "line": 522,
+      "line": 530,
       "text": "calls.push({ tag, bearer: request.get('authorization'), agent: request.get('user-agent'), context, keySlotEmpty: context?.apiKey === undefined })"
     }
   ],
@@ -89,26 +89,26 @@
       ],
       [
         "content-length",
-        "42023"
+        "41885"
       ]
     ]
   },
   "forge": {
     "turns": [
       {
-        "sessionId": "session-225d860c-5227-40db-88fa-ff42c4568e6c",
+        "sessionId": "session-fb308507-07fa-4ed1-86ea-659293d006f9",
         "endReason": {
           "kind": "completed"
         }
       },
       {
-        "sessionId": "session-dc4da8c2-b57b-4dbf-810f-f46a0a0a159b",
+        "sessionId": "session-d484eb8a-c11d-4089-ba49-0f50e574cc9a",
         "endReason": {
           "kind": "completed"
         }
       },
       {
-        "sessionId": "session-dc4da8c2-b57b-4dbf-810f-f46a0a0a159b",
+        "sessionId": "session-d484eb8a-c11d-4089-ba49-0f50e574cc9a",
         "endReason": {
           "kind": "completed"
         }
@@ -185,7 +185,7 @@
           ],
           [
             "content-length",
-            "42023"
+            "41885"
           ]
         ]
       },
@@ -259,7 +259,7 @@
           ],
           [
             "content-length",
-            "42023"
+            "41885"
           ]
         ]
       },
@@ -333,7 +333,7 @@
           ],
           [
             "content-length",
-            "42172"
+            "42034"
           ]
         ]
       }
@@ -444,8 +444,8 @@
           },
           {
             "header": "content-length",
-            "a": "42023",
-            "b": "42172"
+            "a": "41885",
+            "b": "42034"
           }
         ],
         "sameOrder": true,
@@ -517,7 +517,7 @@
       {
         "key": "A",
         "reason": "MISSING_CREDENTIAL",
-        "untilInMs": 3599971,
+        "untilInMs": 3599962,
         "scope": "account",
         "model": null
       }
@@ -768,15 +768,15 @@
   },
   "peer": {
     "id": "kd-identity-peer",
-    "file": "<scratch>/copy-kd-identity/real/kd-identity-peer.mjs",
+    "file": "<scratch>/kimi-apply/seams-run/copies/copy-kd-identity/real/kd-identity-peer.mjs",
     "process": "without-module",
-    "startedAt": "2026-12-06T07:58:17.265Z",
+    "startedAt": "2026-12-06T20:56:00.788Z",
     "title": "没装本模块的进程里 kimi-coding 的目录与一轮",
     "item": "kd-builtin-untouched",
     "verdict": "holds",
     "reason": "1 条 check 全部通过",
-    "finishedAt": "2026-12-06T07:58:17.454Z",
-    "durationMs": 189,
+    "finishedAt": "2026-12-06T20:56:01.017Z",
+    "durationMs": 229,
     "checks": [
       {
         "name": "没装本模块：kimi-coding 一轮正常结束",
@@ -1861,7 +1861,7 @@
       ],
       [
         "content-length",
-        "42023"
+        "41885"
       ]
     ],
     "unexpectedHeaderDiffs": []

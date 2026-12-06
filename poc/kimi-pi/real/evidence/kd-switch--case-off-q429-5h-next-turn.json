@@ -2,11 +2,11 @@
   "label": "off-q429-5h-next-turn",
   "route": "forge-kimi",
   "autoSwitch": false,
-  "sessionId": "session-2ce35cc5-6085-41f1-945c-d7dde8d3a8ec",
+  "sessionId": "session-3db0b9a0-15cd-4112-9476-18306a74628f",
   "turnEnd": {
     "kind": "error",
     "error": {
-      "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+      "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
       "code": "ACCOUNT_QUOTA"
     }
   },
@@ -17,7 +17,7 @@
     {
       "key": "A",
       "reason": "QUOTA_EXCEEDED",
-      "untilInMs": 29962,
+      "untilInMs": 29959,
       "scope": "account",
       "model": null
     }
@@ -28,11 +28,11 @@
       "needsLogin": false,
       "enabled": true,
       "pinned": true,
-      "cooldownUntil": "2026-12-06T07:56:52.098Z",
+      "cooldownUntil": "2026-12-06T20:51:11.987Z",
       "cooldowns": [
         {
           "model": null,
-          "until": "2026-12-06T07:56:52.098Z",
+          "until": "2026-12-06T20:51:11.987Z",
           "reason": "QUOTA_EXCEEDED"
         }
       ],
@@ -53,14 +53,14 @@
     "agentRequests": 1,
     "requestErrors": [
       {
-        "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+        "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
         "code": "ACCOUNT_QUOTA"
       }
     ],
     "end": {
       "kind": "error",
       "error": {
-        "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+        "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
         "code": "ACCOUNT_QUOTA"
       }
     },
@@ -136,7 +136,7 @@
       "reason": {
         "kind": "error",
         "error": {
-          "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+          "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
           "code": "ACCOUNT_QUOTA"
         }
       }

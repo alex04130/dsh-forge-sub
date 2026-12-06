@@ -8,16 +8,16 @@
   "result": {
     "mode": "pool",
     "n": 3000,
-    "totalMs": 31749,
+    "totalMs": 29067,
     "wrongAnswers": 0,
     "thrown": 0,
     "perRequestInners": 0,
     "points": [
       {
         "label": "after-warmup-100",
-        "heapUsedMB": 19.77,
+        "heapUsedMB": 19.79,
         "externalMB": 4.27,
-        "rssMB": 109.9,
+        "rssMB": 109.2,
         "livePiAiAdapter": 1,
         "liveDshPiInner": 1,
         "upstream": {
@@ -28,12 +28,12 @@
       },
       {
         "label": "after-3000-sequential",
-        "heapUsedMB": 19.62,
+        "heapUsedMB": 19.63,
         "externalMB": 4.27,
-        "rssMB": 234.9,
+        "rssMB": 235.5,
         "livePiAiAdapter": 1,
         "liveDshPiInner": 1,
-        "ms": 17958,
+        "ms": 15383,
         "upstream": {
           "requests": 3000,
           "keyMismatch": 0,
@@ -42,12 +42,12 @@
       },
       {
         "label": "after-3000-overlapping",
-        "heapUsedMB": 46.08,
+        "heapUsedMB": 46.15,
         "externalMB": 4.46,
-        "rssMB": 527.4,
+        "rssMB": 535.5,
         "livePiAiAdapter": 1,
         "liveDshPiInner": 1,
-        "ms": 3871,
+        "ms": 3805,
         "upstream": {
           "requests": 3000,
           "keyMismatch": 0,
@@ -56,9 +56,9 @@
       },
       {
         "label": "after-6s-idle",
-        "heapUsedMB": 22.16,
+        "heapUsedMB": 22.17,
         "externalMB": 4.46,
-        "rssMB": 210,
+        "rssMB": 212.6,
         "livePiAiAdapter": 1,
         "liveDshPiInner": 1
       }

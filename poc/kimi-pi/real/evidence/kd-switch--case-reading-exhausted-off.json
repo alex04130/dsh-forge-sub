@@ -2,11 +2,11 @@
   "label": "reading-exhausted-off",
   "route": "forge-kimi",
   "autoSwitch": false,
-  "sessionId": "session-6e171767-841d-4c62-a3f4-606d3f69ba53",
+  "sessionId": "session-86acd6a1-2f3a-48d9-9fd0-0fdbb440777c",
   "turnEnd": {
     "kind": "error",
     "error": {
-      "message": "forge-kimi 当前 key 的额度用完了；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+      "message": "forge-kimi 当前 key 的额度用完了；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
       "code": "ACCOUNT_QUOTA"
     }
   },
@@ -38,14 +38,14 @@
     "agentRequests": 1,
     "requestErrors": [
       {
-        "message": "forge-kimi 当前 key 的额度用完了；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+        "message": "forge-kimi 当前 key 的额度用完了；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
         "code": "ACCOUNT_QUOTA"
       }
     ],
     "end": {
       "kind": "error",
       "error": {
-        "message": "forge-kimi 当前 key 的额度用完了；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+        "message": "forge-kimi 当前 key 的额度用完了；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
         "code": "ACCOUNT_QUOTA"
       }
     },
@@ -121,7 +121,7 @@
       "reason": {
         "kind": "error",
         "error": {
-          "message": "forge-kimi 当前 key 的额度用完了；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+          "message": "forge-kimi 当前 key 的额度用完了；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」",
           "code": "ACCOUNT_QUOTA"
         }
       }

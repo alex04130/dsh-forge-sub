@@ -1,23 +1,23 @@
 {
-  "run": "kd-cancel-20261206-075812-1869318",
+  "run": "kd-cancel-20261206-205649-2183080",
   "verdict": "holds",
   "reason": "12 条 check 全部通过",
   "checks": [
     {
       "ok": true,
-      "name": "C1 kimi-coding：上游一直不回时按停止 → 这一轮 aborted，上游看到客户端断开（停止后 4 ms），上游一个请求"
+      "name": "C1 kimi-coding：上游一直不回时按停止 → 这一轮 aborted，上游看到客户端断开（停止后 5 ms），上游一个请求"
     },
     {
       "ok": true,
-      "name": "C2 kimi-coding：出了第一块内容后停住时按停止 → aborted，上游看到客户端断开（停止后 8 ms），上游一个请求"
+      "name": "C2 kimi-coding：出了第一块内容后停住时按停止 → aborted，上游看到客户端断开（停止后 5 ms），上游一个请求"
     },
     {
       "ok": true,
-      "name": "C1 forge-kimi：上游一直不回时按停止 → 这一轮 aborted，上游看到客户端断开（停止后 7 ms），上游一个请求"
+      "name": "C1 forge-kimi：上游一直不回时按停止 → 这一轮 aborted，上游看到客户端断开（停止后 2 ms），上游一个请求"
     },
     {
       "ok": true,
-      "name": "C2 forge-kimi：出了第一块内容后停住时按停止 → aborted，上游看到客户端断开（停止后 9 ms），上游一个请求"
+      "name": "C2 forge-kimi：出了第一块内容后停住时按停止 → aborted，上游看到客户端断开（停止后 4 ms），上游一个请求"
     },
     {
       "ok": true,
@@ -29,7 +29,7 @@
     },
     {
       "ok": true,
-      "name": "R1-after-first（after-first）四个同时在飞（上游 key 依次是各自开始时的当前 key），停第 2 个：500 ms 内只有它的上游连接被客户端断开（停止后 7 ms），另外三个那时都还开着"
+      "name": "R1-after-first（after-first）四个同时在飞（上游 key 依次是各自开始时的当前 key），停第 2 个：500 ms 内只有它的上游连接被客户端断开（停止后 4 ms），另外三个那时都还开着"
     },
     {
       "ok": true,
@@ -37,7 +37,7 @@
     },
     {
       "ok": true,
-      "name": "R2-before-headers（before-headers）四个同时在飞（上游 key 依次是各自开始时的当前 key），停第 3 个：500 ms 内只有它的上游连接被客户端断开（停止后 6 ms），另外三个那时都还开着"
+      "name": "R2-before-headers（before-headers）四个同时在飞（上游 key 依次是各自开始时的当前 key），停第 3 个：500 ms 内只有它的上游连接被客户端断开（停止后 2 ms），另外三个那时都还开着"
     },
     {
       "ok": true,
@@ -45,7 +45,7 @@
     },
     {
       "ok": true,
-      "name": "R3 llm 服务八个同时（四个 A、四个 B）、出第一块后停住，中止第 4 个：只有它的上游连接断开（2 ms），它以 aborted 结束（或抛 ABORTED）；另外七个完成、各拿自己的回答"
+      "name": "R3 llm 服务八个同时（四个 A、四个 B）、出第一块后停住，中止第 4 个：只有它的上游连接断开（1 ms），它以 aborted 结束（或抛 ABORTED）；另外七个完成、各拿自己的回答"
     },
     {
       "ok": true,

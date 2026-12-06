@@ -13,20 +13,20 @@
       "key": "A",
       "outcome": "http-429",
       "clientClosedEarly": false,
-      "closedAfterCancelMs": -304
+      "closedAfterCancelMs": -306
     },
     {
       "n": 7,
       "key": "B",
       "outcome": "stalled-before-headers+client-closed",
       "clientClosedEarly": true,
-      "closedAfterCancelMs": 8
+      "closedAfterCancelMs": 3
     }
   ],
   "target": {
     "key": "B",
     "clientClosedEarly": true,
-    "closedAfterCancelMs": 8
+    "closedAfterCancelMs": 3
   },
   "currentAfter": "B"
 }

@@ -134,8 +134,8 @@
       "tag": "E13",
       "pool": "forge-kimi",
       "fault": "body-error",
-      "finish": "stop",
-      "code": null
+      "finish": "error",
+      "code": "PI_AI_ERROR"
     },
     {
       "tag": "E14",
@@ -162,8 +162,8 @@
       "tag": "E17",
       "pool": "p2",
       "fault": "body-error",
-      "finish": "error",
-      "code": "PI_AI_ERROR"
+      "finish": "stop",
+      "code": null
     },
     {
       "tag": "E18",

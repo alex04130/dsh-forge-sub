@@ -13,13 +13,13 @@
       "key": "A",
       "outcome": "stalled-before-headers+client-closed",
       "clientClosedEarly": true,
-      "closedAfterCancelMs": 7
+      "closedAfterCancelMs": 2
     }
   ],
   "target": {
     "key": "A",
     "clientClosedEarly": true,
-    "closedAfterCancelMs": 7
+    "closedAfterCancelMs": 2
   },
   "currentAfter": "A"
 }

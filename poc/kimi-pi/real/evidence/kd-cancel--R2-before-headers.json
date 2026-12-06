@@ -15,17 +15,17 @@
       "key": "A",
       "outcome": "pending+client-closed",
       "clientClosedEarly": true,
-      "closedAfterCancelMs": 6
+      "closedAfterCancelMs": 2
     },
     {
-      "tag": "R2-before-headers-1",
+      "tag": "R2-before-headers-3",
       "key": "B",
       "outcome": "pending",
       "clientClosedEarly": null,
       "closedAfterCancelMs": null
     },
     {
-      "tag": "R2-before-headers-3",
+      "tag": "R2-before-headers-1",
       "key": "B",
       "outcome": "pending",
       "clientClosedEarly": null,
@@ -64,28 +64,28 @@
       "key": "A",
       "outcome": "ok",
       "clientClosedEarly": false,
-      "closedAfterCancelMs": 504
+      "closedAfterCancelMs": 501
     },
     {
       "tag": "R2-before-headers-2",
       "key": "A",
       "outcome": "client-gone-before-answer",
       "clientClosedEarly": true,
-      "closedAfterCancelMs": 6
-    },
-    {
-      "tag": "R2-before-headers-1",
-      "key": "B",
-      "outcome": "ok",
-      "clientClosedEarly": false,
-      "closedAfterCancelMs": 504
+      "closedAfterCancelMs": 2
     },
     {
       "tag": "R2-before-headers-3",
       "key": "B",
       "outcome": "ok",
       "clientClosedEarly": false,
-      "closedAfterCancelMs": 504
+      "closedAfterCancelMs": 501
+    },
+    {
+      "tag": "R2-before-headers-1",
+      "key": "B",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "closedAfterCancelMs": 501
     }
   ]
 }

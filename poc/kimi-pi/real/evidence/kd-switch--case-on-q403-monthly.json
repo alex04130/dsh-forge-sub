@@ -2,7 +2,7 @@
   "label": "on-q403-monthly",
   "route": "forge-kimi",
   "autoSwitch": true,
-  "sessionId": "session-f74e7d1b-c19c-49ee-b0ac-8f8902d65802",
+  "sessionId": "session-cf384068-2e12-4266-b3ed-2f5eeda5ff8d",
   "turnEnd": {
     "kind": "completed"
   },
@@ -25,7 +25,7 @@
   "currentAfter": "B",
   "autoSwitchRecords": [
     {
-      "at": 1796543781924,
+      "at": 1796590241779,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -38,7 +38,7 @@
     {
       "key": "A",
       "reason": "QUOTA_EXCEEDED",
-      "untilInMs": 299993,
+      "untilInMs": 299989,
       "scope": "account",
       "model": null
     }
@@ -49,11 +49,11 @@
       "needsLogin": false,
       "enabled": true,
       "pinned": false,
-      "cooldownUntil": "2026-12-06T08:01:21.924Z",
+      "cooldownUntil": "2026-12-06T20:55:41.779Z",
       "cooldowns": [
         {
           "model": null,
-          "until": "2026-12-06T08:01:21.924Z",
+          "until": "2026-12-06T20:55:41.779Z",
           "reason": "QUOTA_EXCEEDED"
         }
       ],
