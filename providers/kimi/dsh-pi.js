@@ -419,11 +419,18 @@ export class DshPiInner {
 
 /**
  * 内层的拒绝计数合成的一句（kimiStatus 用，4.5）：哪一种拒绝过几次；一次都没有回 null。
+ * FOREIGN_FETCH 不算本插件的缺陷（types/kimi-route.d.ts 的 KimiRefusalCode）：说的是 DSH 变了（在交给提供方的请求选项里放了自己的 fetch），
+ * 另写一句。今天到不了：DSH 一交 fetch，载入自查 S1 就不过，正式内层不建。
  * @param {KimiInnerStats} stats @returns {string | null}
  */
 export function describeRefusals(stats) {
-  const parts = Object.entries(stats.refused).filter(([, count]) => (count ?? 0) > 0).map(([code, count]) => code + ' ' + count + ' 次')
-  return parts.length === 0 ? null : 'forge-kimi 的内层拒绝过请求：' + parts.join('、') + '（本插件的缺陷，请报告）'
+  const counted = Object.entries(stats.refused).filter(([, count]) => (count ?? 0) > 0)
+  const defects = counted.filter(([code]) => code !== 'FOREIGN_FETCH').map(([code, count]) => code + ' ' + count + ' 次')
+  const foreign = counted.find(([code]) => code === 'FOREIGN_FETCH')?.[1] ?? 0
+  const parts = []
+  if (defects.length > 0) parts.push('forge-kimi 的内层拒绝过请求：' + defects.join('、') + '（本插件的缺陷，请报告）')
+  if (foreign > 0) parts.push('forge-kimi 的内层拒绝过 DSH 自己交来上游请求函数的请求：FOREIGN_FETCH ' + foreign + ' 次（DSH 变了，本插件不替换、也不转交它）')
+  return parts.length === 0 ? null : parts.join('；')
 }
 
 /**

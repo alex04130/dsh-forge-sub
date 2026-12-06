@@ -144,7 +144,7 @@ export function apply(ctx, rawConfig) {
       config,
       version: packageVersion(),
       onAccountsChanged,
-      // 面板「模型」页的 Kimi 目录由 forge-kimi 的内层给（不可用时写原因）；describe() 的告警带上 forge-kimi 的状态（载入中、不可用、自查告警、内层的拒绝计数）。
+      // models()（GET /models）里 Kimi 一栏的目录由 forge-kimi 的内层给（不可用时写原因）；describe() 的告警带上 forge-kimi 的状态（载入中、不可用、自查告警、内层的拒绝计数）。
       kimiCatalog: async () => kimiCatalog(await kimiInner),
       kimiStatus: () => kimiStatus(kimiState),
       // 盘点里 kimi 一家的 routeStatus：面板在 Kimi 页写「forge-kimi 不可用：<原因>」（载入中不算出错）。

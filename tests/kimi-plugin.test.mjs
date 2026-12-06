@@ -79,7 +79,7 @@ test('插件入口：登记 forge-kimi（选择器里叫 forge-kimi）；测试�
   assert.ok(described.warnings.includes(sentence), JSON.stringify(described.warnings))
   assert.ok(logged.includes('forge-subscription: ' + sentence), JSON.stringify(logged))
   assert.equal(logged.filter((line) => line.includes('forge-kimi')).length, 1, '只记一行')
-  // 面板「模型」页的 Kimi 一栏：查不到，原因同一句
+  // models()（GET /models）里 Kimi 一栏：查不到，原因同一句（面板不读它，人看到的是盘点的 routeStatus）
   const models = await services.forgeSubscription.models()
   const kimi = models.providers.find((provider) => provider.id === 'kimi')
   assert.deepEqual([kimi.state, kimi.reason], ['unknown', sentence])

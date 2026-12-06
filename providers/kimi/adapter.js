@@ -91,8 +91,9 @@ export function kimiRouteStatus(state) {
 }
 
 /**
- * 面板「模型」页的 Kimi 目录（3.7）：内层可用时就是内层的目录（不按号池过滤：停用的模型也列着，好启用回来）；不可用时写原因，面板写成
- * 「查不到（forge-kimi 不可用：…）」。
+ * 宿主 GET /models（服务的 models()）里 Kimi 一栏的目录（3.7）：内层可用时就是内层的目录（不按号池过滤：停用的模型也列着，好启用回来）；
+ * 不可用时是 { error: 「forge-kimi 不可用：…」}，那一栏是查不到（state 'unknown'，reason 就是这一句）。面板不读它（面板没有「模型」页）：
+ * 人看到的是 Kimi 页账号卡上面那一行「forge-kimi 不可用：<原因>」，由盘点里 kimi 一家的 routeStatus 给（kimiRouteStatus）。
  * @param {KimiInnerState} state
  * @returns {Promise<{ models: Array<{ id: string, label: string }> } | { error: string }>}
  */

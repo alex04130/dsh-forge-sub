@@ -76,7 +76,8 @@ const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
  *           spawnTerminal：宿主提供的伪终端（只有 Claude 的长期 token 登录要用）；没有就不提供那种登录方式。
  *           onAccountsChanged：某家的账号（登录、移除、启停、置顶）或模型设置（启停、allowlist）变了之后调用
  *           （插件入口据此通知 DSH 重新列原生路由的模型：那份目录取决于启用了哪些账号、哪些模型）。
- *           kimiCatalog：面板「模型」页的 Kimi 目录，由 forge-kimi 的内层给（不可用时是 { error }）；不给就照旧看 DSH 里归到 kimi 的路由。
+ *           kimiCatalog：models()（GET /models）里 Kimi 一栏的目录，由 forge-kimi 的内层给（不可用时是 { error }）；不给就照旧看 DSH 里归到
+ *           kimi 的路由。面板不读它：forge-kimi 不可用时人看到的那一行来自 kimiRoute（盘点的 routeStatus）。
  *           kimiStatus：forge-kimi 此刻的状态（载入中、不可用的原因、载入自查的告警、内层的拒绝计数），进 describe() 的告警；没什么可说是 null。
  *           kimiRoute：forge-kimi 能不能用（{ route, state: loading | available | unavailable, reason? }），进盘点里 kimi 一家的 routeStatus（契约 §1）。
  *           ownRoutes：插件入口登记给 DSH 的本模块路由（forge-grok、forge-chatgpt-codex、forge-kimi），启停在它们上面照办；models() 每家的
@@ -672,7 +673,7 @@ export function createService(deps) {
   }
 
   /**
-   * 面板「模型」页用的一家的目录。有账号池的供应商：各个池（按 POOLS 的顺序）读到的目录合在一起（同一个 id 只留先读到的）；
+   * models()（GET /models）里一家的目录。有账号池的供应商：各个池（按 POOLS 的顺序）读到的目录合在一起（同一个 id 只留先读到的）；
    * 没有一个池有能用的账号就是「还没有登录的账号」。没有池的供应商照旧。
    * @param {string} provider
    */

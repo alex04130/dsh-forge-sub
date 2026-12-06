@@ -946,7 +946,7 @@ test('路由：号池的调用失败——决定怎样走的（出内容前额�
   assert.ok(c.warnings.some((line) => line.includes('号池放掉选号时出错（放不掉）')))
 })
 
-test('kimiStatus 与 kimiCatalog（插件入口给 describe() 与面板「模型」页的）：载入中、不可用写原因、可用时告警与拒绝计数合成一句、都没有是 null；目录不可用写「forge-kimi 不可用：…」', async () => {
+test('kimiStatus 与 kimiCatalog（插件入口给 describe() 与 models() 里 Kimi 一栏的）：载入中、不可用写原因、可用时告警与拒绝计数合成一句、都没有是 null；目录不可用写「forge-kimi 不可用：…」', async () => {
   const scripted = new ScriptedKimiInner({ answers: () => undefined })
   assert.equal(kimiStatus(null), 'forge-kimi 载入中')
   assert.equal(kimiStatus({ ok: false, reason: '载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND）' }), 'forge-kimi 不可用：载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND）')

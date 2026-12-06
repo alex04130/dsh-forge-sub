@@ -1,7 +1,7 @@
 // kd-load（第 12 步，4.7 表第一行，连带 kd-fetch-ua 与「载入自查在 DSH 里的结论」）：本模块从提交来、link 进测试 profile，不装任何东西。
 //   - 本模块的 package.json：两个可选 peer、确切版本；副本里没有 node_modules。
 //   - 插件自己的载入（plugin.js 加载时 loadDshPi）：describe() 的告警里没有 forge-kimi 那一句（载入中、不可用、自查告警、拒绝计数都没有），
-//     日志里没有 forge-kimi 的告警行。载入自查（第 5、6 条与 S2–S6）在插件里过了才会这样；不过时 describe() 写「forge-kimi 不可用：…」。
+//     日志里没有 forge-kimi 的告警行。载入自查（第 5、6 条与 S2–S7）在插件里过了才会这样；不过时 describe() 写「forge-kimi 不可用：…」。
 //   - 实验在同一个 DSH 进程里再调一次副本里的 loadDshPi（同一个文件、同一个模块实例）：ok、两个版本、没有告警、计数全 0、实例还没建。
 //   - 位置：插件自己的判定（checkLoaded 第 3a、3b 条）就是三个说明符的真实路径不在插件目录下、在从 process.argv[1] 找到的安装根的
 //     node_modules 下；另看平常的 Node 解析从插件目录找不找得到这两个包（找不到才说明只有 DSH 的 peer 拦截给了它们）。
@@ -119,6 +119,8 @@ export async function run(h) {
     install.root !== null && dshPiResolved.startsWith(join(install.root, 'node_modules') + '/') && !dshPiResolved.startsWith(MODULE_DIR + '/'), { plainResolution: data.plainResolution, installRoot: install.root })
   h.check('插件自己的载入：describe() 的告警里没有 forge-kimi 那一句（没有「载入中」「不可用」、自查告警、拒绝计数）；日志里没有 forge-kimi 的告警行',
     data.describeWarnings.length === 0 && !data.logLines.some((l) => /forge-kimi/.test(l.line)), { describeWarnings: data.describeWarnings, logLines: data.logLines })
+  // check 名里的「S2–S6」是 e605f0a 加 S7 之前起的名字：载入自查现在是 S2–S7（dsh-pi.js 的 selfCheck），这条照样连 S7 一起查（ownLoad.ok 要整段自查都过）。
+  // 名字不改：evidence/ 里 kd-load 的 check 名就是这一句，改了就和已提交的证据对不上。
   h.check('同一个 DSH 进程里再调一次副本里的 loadDshPi：ok，版本是 DSH 装着的两个，没有告警（位置判定 3a、3b 与版本核对都过），载入自查（第 5、6 条与 S2–S6）过，计数全 0、实例还没建',
     data.ownLoad.ok === true && data.ownLoad.versions.dshPi === installedVersions.dshPi && data.ownLoad.versions.piAi === installedVersions.piAi && data.ownLoad.warnings.length === 0
       && data.ownLoad.stats.constructions === 0 && data.ownLoad.stats.openStreamContexts === 0 && Object.keys(data.ownLoad.stats.refused).length === 0 && logged.length === 0, { ownLoad: data.ownLoad, logged })

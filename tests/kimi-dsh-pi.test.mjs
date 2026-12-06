@@ -817,6 +817,11 @@ test('P12 拒绝都计数、都上报：九种码各引出一次——refused[�
   assert.equal(describeRefusals(quiet.inner.stats()), null)
   const sentence = describeRefusals({ constructions: 1, openStreamContexts: 0, refused: { DUPLICATE_FETCH: 2, KEY_MISMATCH: 1 }, replayDegraded: 0, replayDegradeNoContext: 0 })
   assert.ok(sentence !== null && sentence.includes('DUPLICATE_FETCH 2 次') && sentence.includes('KEY_MISMATCH 1 次'), String(sentence))
+  // FOREIGN_FETCH 不说成本插件的缺陷（types/kimi-route.d.ts）：另写一句 DSH 变了；和缺陷一起时两句都写
+  const stats = (/** @type {Partial<Record<KimiRefusalCode, number>>} */ refused) => ({ constructions: 1, openStreamContexts: 0, refused, replayDegraded: 0, replayDegradeNoContext: 0 })
+  assert.equal(describeRefusals(stats({ FOREIGN_FETCH: 2 })), 'forge-kimi 的内层拒绝过 DSH 自己交来上游请求函数的请求：FOREIGN_FETCH 2 次（DSH 变了，本插件不替换、也不转交它）')
+  assert.equal(describeRefusals(stats({ KEY_MISMATCH: 1, FOREIGN_FETCH: 1 })), 'forge-kimi 的内层拒绝过请求：KEY_MISMATCH 1 次（本插件的缺陷，请报告）；forge-kimi 的内层拒绝过 DSH 自己交来上游请求函数的请求：FOREIGN_FETCH 1 次（DSH 变了，本插件不替换、也不转交它）')
+  assert.equal(describeRefusals(stats({ FOREIGN_FETCH: 0 })), null)
   // onReplayDegrade
   const replay = setup()
   const result = await drain(replay.inner.attempt(keyOf('A'), () => {}).stream(request('replay', { fakeReplayDegrade: 'replay state from another build' })))
