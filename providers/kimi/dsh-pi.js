@@ -25,7 +25,7 @@
 // 只在第一次 next() 进上下文的那种写错，在这一版 DSH 上没有任何失败信号：所以 #streamIn 是唯一的入口，评审看这一处。
 //
 // loadDshPi()：插件加载时载入一次（四个 import(常量)，三个说明符的真实路径），交给 checkLoaded() 判定形状、位置、版本，再在一个临时的
-// 池内层上用罐头 fetch 跑两遍干跑与按池复用的五段自查（3.8；不联网，合起来 5 秒为限）。不过就照实回 { ok: false, reason }，不抛。
+// 池内层上用罐头 fetch 跑两遍干跑与按池复用的六段自查（3.8；不联网，合起来 5 秒为限）。不过就照实回 { ok: false, reason }，不抛。
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { readFile, realpath } from 'node:fs/promises'
 import { dirname, join, sep } from 'node:path'
@@ -499,7 +499,7 @@ function checkShape(modules) {
 }
 
 /**
- * 载入自查第 5、6 条与 S2–S6：在一个临时的池内层上，用罐头 fetch（不联网）。过了回 null，不过回一句写明是哪一段的原因。
+ * 载入自查第 5、6 条与 S2–S7：在一个临时的池内层上，用罐头 fetch（不联网）。过了回 null，不过回一句写明是哪一段的原因。
  * 整个过程只建一个实例；各段的拒绝计数要恰好等于这一段故意引出的。临时池的计数不并进正式内层。
  * @param {DshPiParts} parts @param {string} route
  * @returns {Promise<string | null>}
@@ -655,6 +655,24 @@ async function selfCheck(parts, route) {
       if (!outcome.keySlotEmpty) return '放行之后上下文里还有 key'
       return null
     }),
+    // 规矩 9 的后一半：关 = 清掉 key 与 observe。放行时清 key 由 S6 看；这一段看一个还没放行、没交 key 就关了的上下文
+    // （请求里的模型不存在：DSH 在这次尝试自己的步里、要 key 之前读模型就失败，adapter.ts:419-433）。上下文比请求活得久（R13）。
+    () => segment('S7（放行之前就关）', {}, async () => {
+      const before = calls.length
+      /** @type {KimiContext | undefined} */
+      let seen
+      const absent = { provider: route, get model() { seen = view.current(); return SELF_CHECK_MODEL + '-absent' }, messages: [] }
+      try {
+        for await (const _chunk of inner.attempt('sk-kimi-FAKE-self-check-7', () => {}).stream(absent)) { /* 取完 */ }
+      } catch {
+        // 失败的样子不管：DSH 抛也好、交 finish{error} 也好
+      }
+      if (seen?.kind !== 'stream') return '读模型时不在这次尝试的上下文里'
+      if (calls.length !== before) return '罐头 fetch 被调了'
+      if (!seen.closed) return '取完之后上下文没关'
+      if (seen.keyHandedOut || seen.apiKey !== undefined || seen.observe !== undefined) return '放行之前关的上下文里还有 key 或 observe'
+      return null
+    }),
   ]
   for (const next of segments) {
     const fault = await next()
@@ -667,7 +685,7 @@ async function selfCheck(parts, route) {
 }
 
 /**
- * 判定载到的东西（3.8 第 2–6 条与 S2–S6）。载入与判定分开：测试给假的模块对象、路径与安装根，走到每一条判定。
+ * 判定载到的东西（3.8 第 2–6 条与 S2–S7）。载入与判定分开：测试给假的模块对象、路径与安装根，走到每一条判定。
  * 过了才建正式的内层（实例此刻还不建，第一次用到时才建）。
  * @param {DshPiLoaded & {
  *   pluginRoot: string, installRoot: string | null,
