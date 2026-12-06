@@ -266,7 +266,9 @@ export class DshPiInner {
     this.#contextSeq += 1
     if (kind === 'stream') this.#stats.openStreamContexts += 1
     return {
-      id: this.#pool + '#' + this.#contextSeq, kind, pool: this.#pool, route: this.#route,
+      // 序号前带 c（kimi/key#c401）：拒绝的消息进 DSH 交来的失败原文，DSH 按文字分类（L/llm-pi-ai/src/stream.ts 的 classifyPiAiError），
+      // 单独的三位数会被当成 HTTP 状态码——第 401 个上下文的拒绝成了 AUTH、第 429 个成了 RATE_LIMIT、第 5xx 个成了 SERVER。
+      id: this.#pool + '#c' + this.#contextSeq, kind, pool: this.#pool, route: this.#route,
       apiKey: kind === 'stream' ? apiKey : undefined, observe: kind === 'stream' ? observe : undefined,
       closed: false, keyHandedOut: false, inStep: 0, fetchAdmitted: false,
     }

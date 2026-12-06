@@ -67,6 +67,7 @@ function classify(message) {
   const status = /^[45]\d\d\b/.exec(message)?.[0] ?? message
   if (/\b(?:401|403)\b/.test(status)) return 'AUTH'
   if (/\b429\b/.test(status) || /rate.?limit/i.test(message)) return 'RATE_LIMIT'
+  if (/\b(?:400|413)\b/.test(status) || /invalid.?request/i.test(message)) return 'INVALID_REQUEST'
   if (/\b5\d\d\b/.test(status)) return 'SERVER'
   if (/stream ended (?:before|without)\b/i.test(message)) return 'TRANSPORT'
   if (/\b(?:network|connection|socket|fetch)\b|\bterminated\b/i.test(message)) return 'TRANSPORT'

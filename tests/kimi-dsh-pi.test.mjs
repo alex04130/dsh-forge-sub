@@ -829,6 +829,43 @@ test('P12 拒绝都计数、都上报：九种码各引出一次——refused[�
   assert.deepEqual(replay.inner.stats().refused, {})
 })
 
+test('P12b 拒绝交给 DSH 的码不随上下文序号变：DSH 把失败原文里单独的三位数当 HTTP 状态码（stream.ts 的 classifyPiAiError：401、403 是 AUTH，429 是 RATE_LIMIT，400、413 是 INVALID_REQUEST，5xx 是 SERVER）——在第 1、400、401、403、413、429、500、503 个上下文里各引出一次旁观 fetch 的 KEY_MISMATCH 与建流时的 FOREIGN_FETCH：DSH 给的码每次都一样（TRANSPORT、PI_AI_ERROR），拒绝的消息里没有单独的三位数', async () => {
+  const targets = [1, 400, 401, 403, 413, 429, 500, 503]
+  /** @type {Array<[KimiRefusalCode, FakeDshPiOptions, string]>} */
+  const cases = [
+    // 旁观 fetch 的拒绝经 SDK 包成「Connection error.: <拒绝的消息>」
+    ['KEY_MISMATCH', { swapAuthorization: keyOf('other') }, 'TRANSPORT'],
+    // 建流时的拒绝变成 pi-ai 的 error 事件，原文就是拒绝的消息
+    ['FOREIGN_FETCH', { passFetch: async () => { throw new Error('DSH 自己的 fetch 不该被调') } }, 'PI_AI_ERROR'],
+  ]
+  for (const [code, variant, expected] of cases) {
+    const s = setup({ variant })
+    let opened = 0
+    /** @type {Array<[number, unknown]>} */
+    const codes = []
+    for (const n of targets) {
+      // 目录调用每次开一个上下文：推到第 n - 1 个，下一次尝试就是第 n 个
+      while (opened < n - 1) {
+        await s.inner.resolveModel(ROUTE, MODEL)
+        opened += 1
+      }
+      const result = await drain(s.inner.attempt(keyOf('A'), () => {}).stream(request('n' + n)))
+      opened += 1
+      const failure = result.chunks.at(-1)?.reason?.failure
+      assert.match(String(failure?.message), new RegExp(code), code + ' #' + n)
+      const line = String(s.warnings.at(-1))
+      assert.match(line, new RegExp('#c?' + n + '）'), code + '：拒绝的是第 ' + n + ' 个上下文：' + line)
+      assert.doesNotMatch(line, /\b\d{3}\b/, code + ' #' + n + '：拒绝的消息里有单独的三位数：' + line)
+      assert.doesNotMatch(String(failure?.message), /\b\d{3}\b/, code + ' #' + n + '：交给 DSH 的原文里有单独的三位数')
+      codes.push([n, failure?.code])
+    }
+    assert.deepEqual(codes, targets.map((n) => [n, expected]), code)
+    assert.deepEqual(s.inner.stats().refused, { [code]: targets.length }, code)
+    assert.equal(s.inner.stats().openStreamContexts, 0)
+    assert.deepEqual(s.seen, [], code + '：罐头 fetch 一次没调')
+  }
+})
+
 test('P13 外来帧的混乱：三个池、60 次尝试，每一次 next / return / throw 从外来帧发起（别人的活帧、诱饵的帧、定时器、微任务、setImmediate、分离的 .then），有的停一会儿再恢复、有的同一刻调两次 next()，随机取消，罐头 fetch 随机同步抛、异步拒、回 500、正文读到一半出错', async (t) => {
   if (IN_ALS_CHILD) assert.ok(process.execArgv.includes('--no-async-context-frame'), '子进程里用的是 async_hooks 那一套')
   const seed = 6120
