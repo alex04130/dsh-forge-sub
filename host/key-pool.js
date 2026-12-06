@@ -27,7 +27,7 @@ export const CREDENTIAL_FAILURES = Object.freeze([FAILURE.AUTH, FAILURE.INVALID_
 
 /**
  * 一次失败归到哪一类：quota（明确的额度用尽）、credential（key 被拒、取不到）、other（别的，不换也不记）。
- * 分类照选号引擎的 classifyFailure（码的别名、认不得的码再看 message），key 池和全局切号用同一份。
+ * 分类照选号引擎的 classifyFailure（码的别名；给了码就只看码，一个码也没给才看 message），key 池和全局切号用同一份。
  * @param {KeyFailure} failure @param {string} provider
  * @returns {{ kind: 'quota' | 'credential' | 'other', reason: string }}
  */

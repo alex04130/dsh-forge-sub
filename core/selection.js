@@ -73,7 +73,9 @@ const CODE_ALIASES = Object.freeze({
 })
 
 /**
- * 把各家的错误码归一。先查别名表；码不认识时才看 message 文本；都不中就原样返回。
+ * 把各家的错误码归一。先查别名表；给了码而不认识（HTTP_400、HTTP_403 之类）就原样返回——不再看 message：适配器交来的 message 带上游原话，
+ * 请求本身的毛病（工具 schema、参数）里常有「Invalid … token / key」，403 的策略拒绝里会有 quota，照文案猜会把它们当成登录失效或额度用尽，
+ * 冷却、换号（主人 2026-12-05「换号一直都是明确额度错误」）。只有一个码也没给时才看 message 文本；都不中就原样返回。
  * @param {unknown} code
  * @param {unknown} [message]
  */
@@ -82,6 +84,7 @@ export function normalizeFailureCode(code, message) {
   if (Object.prototype.hasOwnProperty.call(FAILURE, raw)) return raw
   const alias = CODE_ALIASES[raw]
   if (alias !== undefined) return alias
+  if (raw !== '') return raw
   const text = typeof message === 'string' ? message : ''
   if (/usage limit|quota|exceeded your current/i.test(text)) return FAILURE.QUOTA_EXCEEDED
   if (/rate.?limit|too many requests|slow down/i.test(text)) return FAILURE.RATE_LIMIT

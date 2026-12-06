@@ -9,7 +9,7 @@ import {
 const MIN = 60_000
 const acct = (accountId, usedPercent, extra = {}) => ({ accountId, windows: usedPercent === null ? [] : [{ kind: '5h', usedPercent }], ...extra })
 
-test('失败码归一：别名表优先，其次看文案，认不出原样返回', () => {
+test('失败码归一：别名表优先；没给码时才看文案；认不出原样返回', () => {
   assert.equal(normalizeFailureCode('QUOTA'), FAILURE.QUOTA_EXCEEDED)
   assert.equal(normalizeFailureCode('ACCOUNT_QUOTA'), FAILURE.QUOTA_EXCEEDED)
   assert.equal(normalizeFailureCode('RATE_LIMIT'), FAILURE.RATE_LIMIT)
@@ -398,4 +398,45 @@ test('跟上：prefer 不改别的规矩——rotation none 的绑定照旧 thro
   const binding = off.begin({ provider: 'kimi', model: 'm', candidates: [acct('a', 10), acct('b', 20)] })
   const r3 = off.onFailureBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA' }, { prefer: 'b' })
   assert.deepEqual([r3.action, 'accountId' in r3, r3.suppressed], ['throw', false, true])
+})
+
+test('失败码归一：适配器给了码（哪怕引擎不认识，如 HTTP_400、HTTP_403）就不再看上游原话——原话里有 token、key、quota 字样也不冷却、不换号', () => {
+  // 请求本身的毛病（工具 schema、参数），原话里恰好有 Invalid … token / key：以前被文案归成 AUTH，冷却一小时，之后的请求换到别的号
+  assert.equal(normalizeFailureCode('HTTP_400', "Grok 返回 HTTP 400：Invalid request: max_tokens must be at most 8192 tokens"), 'HTTP_400')
+  assert.equal(normalizeFailureCode('HTTP_400', "ChatGPT 返回 HTTP 400：Invalid schema for function 'shell': every key in properties must be listed"), 'HTTP_400')
+  // 403 是套餐门槛或策略拒绝：线上的话里有 quota 也不是明确的额度用尽
+  assert.equal(normalizeFailureCode('HTTP_403', 'Grok 拒绝了这次请求（HTTP 403）：team quota policy forbids this model'), 'HTTP_403')
+  assert.deepEqual(classifyFailure('HTTP_400', 'grok', undefined, 'Grok 返回 HTTP 400：Invalid request: max_tokens must be at most 8192 tokens'), { action: 'throw', reason: 'HTTP_400' })
+  assert.deepEqual(classifyFailure('HTTP_403', 'chatgpt', undefined, 'ChatGPT 拒绝了这次请求（HTTP 403）：quota policy'), { action: 'throw', reason: 'HTTP_403' })
+  // 没给码时照旧看文案（外面只交原话的观察者）
+  assert.equal(normalizeFailureCode(undefined, 'Invalid API key'), FAILURE.AUTH)
+  assert.equal(normalizeFailureCode('', 'You have hit your usage limit'), FAILURE.QUOTA_EXCEEDED)
+})
+
+test('Grok、ChatGPT 线上的 400、403（码是 HTTP_<状态>、消息带上游原文）：不记冷却、不换号，开关两种情形下一次请求都还从 A 起步', async () => {
+  const grokWire = await import('../providers/grok/wire.js')
+  const chatgptWire = await import('../providers/chatgpt/wire.js')
+  const body = (message) => JSON.stringify({ error: { message } })
+  const cases = [
+    ['grok 400 原话 Invalid … tokens', 'grok', grokWire.mapHttpError(400, {}, body('Invalid request: max_tokens must be at most 8192 tokens'))],
+    ['chatgpt 400 工具 schema 里的 key', 'chatgpt', chatgptWire.mapHttpError(400, {}, body("Invalid schema for function 'shell': In context=(), every key in properties must be listed in required"))],
+    ['chatgpt 400 max_output_tokens', 'chatgpt', chatgptWire.mapHttpError(400, {}, body("Invalid 'max_output_tokens': integer below minimum value"))],
+    ['grok 403 原话里有 quota', 'grok', grokWire.mapHttpError(403, {}, body('Your team quota policy does not allow this model'))],
+    ['chatgpt 403 原话里有 quota', 'chatgpt', chatgptWire.mapHttpError(403, {}, body('Workspace quota policy forbids Codex'))],
+  ]
+  for (const [name, provider, wire] of cases) {
+    assert.match(wire.code, /^HTTP_4\d\d$/, name)
+    for (const on of [false, true]) {
+      const at = 1_000_000
+      const selector = createSelector({ now: () => at, autoSwitch: () => on })
+      const candidates = [acct('A', 10, { pinned: true }), acct('B', 20)]
+      const first = selector.begin({ provider, model: 'm', candidates })
+      assert.equal(first.accountId, 'A', name)
+      const decision = selector.onFailureBeforeOutput(first.bindingId, { code: wire.code, message: wire.message })
+      assert.deepEqual([decision.action, decision.cooldown, 'accountId' in decision], ['throw', null, false], name + (on ? '（开着）' : '（关着）'))
+      selector.release(first.bindingId)
+      assert.deepEqual(selector.cooldowns(), [], name)
+      assert.equal(selector.begin({ provider, model: 'm', candidates }).accountId, 'A', name + '：下一次请求还从 A 起步')
+    }
+  }
 })
