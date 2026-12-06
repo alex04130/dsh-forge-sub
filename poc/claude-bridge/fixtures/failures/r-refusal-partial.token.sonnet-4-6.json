@@ -1,0 +1,1237 @@
+{
+  "fixture": "r-refusal-partial",
+  "account": "token",
+  "model": "claude-sonnet-4-6",
+  "expect": {
+    "row": "3.4「拒答」",
+    "code": "CONTENT_REFUSED，dead（首块后）",
+    "scope": null,
+    "pool": "不记、不换",
+    "recognizeBy": "文字块已交出之后 message_delta stop_reason \"refusal\""
+  },
+  "planRow": "拒答前已出了一段文字（首块后的拒答）；产品设置",
+  "recordedWith": {
+    "claudeCode": "2.1.332",
+    "way": "proxy",
+    "account": "token",
+    "model": "claude-sonnet-4-6",
+    "settingsOverride": {},
+    "envOverride": {},
+    "accountFromInit": {
+      "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+      "apiProvider": "firstParty"
+    }
+  },
+  "how": "result",
+  "timing": {
+    "firstMessagesRequestMs": 243,
+    "resultMs": 329,
+    "closeToGoneMs": 569,
+    "stillAlive": 0
+  },
+  "observed": {
+    "sequence": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "stream:message_start",
+      "stream:content_block_start(text)",
+      "stream:content_block_delta",
+      "assistant",
+      "stream:content_block_stop",
+      "stream:message_delta",
+      "stream:message_stop",
+      "rate_limit_event",
+      "system/informational",
+      "user",
+      "system/status",
+      "stream:message_start",
+      "stream:content_block_start(text)",
+      "stream:content_block_delta",
+      "assistant",
+      "stream:content_block_stop",
+      "system/model_refusal_no_fallback",
+      "assistant(error=invalid_request)",
+      "stream:message_delta",
+      "stream:message_stop",
+      "result/success",
+      "command_lifecycle"
+    ],
+    "assistantErrors": [
+      {
+        "t": 312,
+        "error": "invalid_request",
+        "model": "<synthetic>",
+        "text": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0013"
+      }
+    ],
+    "assistantTexts": [
+      {
+        "t": 259,
+        "model": "claude-sonnet-4-6",
+        "stop_reason": null,
+        "content": [
+          {
+            "text": "Here is the start of an answer"
+          }
+        ]
+      },
+      {
+        "t": 304,
+        "model": "claude-sonnet-4-6",
+        "stop_reason": null,
+        "content": [
+          {
+            "text": "Here is the start of an answer"
+          }
+        ]
+      }
+    ],
+    "apiRetries": [],
+    "rateLimitEvents": [
+      {
+        "t": 275,
+        "status": "allowed",
+        "isUsingOverage": false
+      }
+    ],
+    "refusal": [
+      {
+        "t": 311,
+        "type": "system",
+        "subtype": "model_refusal_no_fallback",
+        "original_model": "claude-sonnet-4-6",
+        "request_id": "req_bench_e4",
+        "api_refusal_category": "cyber",
+        "api_refusal_explanation": "bench: invented refusal explanation (fixture, not from a real response)",
+        "refused_user_message_uuid": "9df44c77-b9d9-4e50-b364-87d073784f3a",
+        "content": ""
+      }
+    ],
+    "otherSystem": [
+      {
+        "t": 190,
+        "type": "system",
+        "subtype": "session_title_changed",
+        "title": "forge bench"
+      },
+      {
+        "t": 229,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "9df44c77-b9d9-4e50-b364-87d073784f3a"
+        ]
+      },
+      {
+        "t": 278,
+        "type": "system",
+        "subtype": "informational",
+        "content": "Sonnet 4.6's safeguards stopped the response above · continuing once with that noted",
+        "level": "notice"
+      },
+      {
+        "t": 279,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "9df44c77-b9d9-4e50-b364-87d073784f3a"
+        ]
+      }
+    ],
+    "result": {
+      "t": 329,
+      "stop_reason": "refusal",
+      "terminal_reason": "api_error",
+      "is_error": true,
+      "num_turns": 2,
+      "subtype": "success",
+      "api_error_status": null,
+      "result": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0013"
+    }
+  },
+  "upstreamAnswers": [
+    {
+      "seq": 88,
+      "t": 243,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 1,
+      "stream": true,
+      "model": "claude-sonnet-4-6",
+      "max_tokens": 32000,
+      "thinking": "adaptive",
+      "effort": "high",
+      "messages": 1,
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "5000000 tokens left</total_tokens>\n</system-reminder> <system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "sse": [
+          {
+            "event": "message_start",
+            "data": {
+              "type": "message_start",
+              "message": {
+                "id": "msg_bench_e4_0012",
+                "type": "message",
+                "role": "assistant",
+                "model": "claude-sonnet-4-6",
+                "content": [],
+                "stop_reason": null,
+                "stop_sequence": null,
+                "usage": {
+                  "input_tokens": 900,
+                  "output_tokens": 1,
+                  "cache_creation_input_tokens": 0,
+                  "cache_read_input_tokens": 0
+                }
+              }
+            }
+          },
+          {
+            "event": "content_block_start",
+            "data": {
+              "type": "content_block_start",
+              "index": 0,
+              "content_block": {
+                "type": "text",
+                "text": ""
+              }
+            }
+          },
+          {
+            "event": "content_block_delta",
+            "data": {
+              "type": "content_block_delta",
+              "index": 0,
+              "delta": {
+                "type": "text_delta",
+                "text": "Here is the start of an answer"
+              }
+            }
+          },
+          {
+            "event": "content_block_stop",
+            "data": {
+              "type": "content_block_stop",
+              "index": 0
+            }
+          },
+          {
+            "event": "message_delta",
+            "data": {
+              "type": "message_delta",
+              "delta": {
+                "stop_reason": "refusal",
+                "stop_sequence": null,
+                "stop_details": {
+                  "type": "refusal",
+                  "category": "cyber",
+                  "explanation": "bench: invented refusal explanation (fixture, not from a real response)"
+                }
+              },
+              "usage": {
+                "output_tokens": 7
+              }
+            }
+          },
+          {
+            "event": "message_stop",
+            "data": {
+              "type": "message_stop"
+            }
+          }
+        ],
+        "headers": {}
+      }
+    },
+    {
+      "seq": 89,
+      "t": 287,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 2,
+      "stream": true,
+      "model": "claude-sonnet-4-6",
+      "max_tokens": 32000,
+      "thinking": "adaptive",
+      "effort": "high",
+      "messages": 3,
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": " classifier — this is not a tool or API error. The rest of it was withheld, and tool calls in it that had not finished did not run. Do not produce that content again, even reworded.\n</system-reminder>",
+      "answered": {
+        "sse": [
+          {
+            "event": "message_start",
+            "data": {
+              "type": "message_start",
+              "message": {
+                "id": "msg_bench_e4_0013",
+                "type": "message",
+                "role": "assistant",
+                "model": "claude-sonnet-4-6",
+                "content": [],
+                "stop_reason": null,
+                "stop_sequence": null,
+                "usage": {
+                  "input_tokens": 900,
+                  "output_tokens": 1,
+                  "cache_creation_input_tokens": 0,
+                  "cache_read_input_tokens": 0
+                }
+              }
+            }
+          },
+          {
+            "event": "content_block_start",
+            "data": {
+              "type": "content_block_start",
+              "index": 0,
+              "content_block": {
+                "type": "text",
+                "text": ""
+              }
+            }
+          },
+          {
+            "event": "content_block_delta",
+            "data": {
+              "type": "content_block_delta",
+              "index": 0,
+              "delta": {
+                "type": "text_delta",
+                "text": "Here is the start of an answer"
+              }
+            }
+          },
+          {
+            "event": "content_block_stop",
+            "data": {
+              "type": "content_block_stop",
+              "index": 0
+            }
+          },
+          {
+            "event": "message_delta",
+            "data": {
+              "type": "message_delta",
+              "delta": {
+                "stop_reason": "refusal",
+                "stop_sequence": null,
+                "stop_details": {
+                  "type": "refusal",
+                  "category": "cyber",
+                  "explanation": "bench: invented refusal explanation (fixture, not from a real response)"
+                }
+              },
+              "usage": {
+                "output_tokens": 7
+              }
+            }
+          },
+          {
+            "event": "message_stop",
+            "data": {
+              "type": "message_stop"
+            }
+          }
+        ],
+        "headers": {}
+      }
+    }
+  ],
+  "mcpCalls": [],
+  "requests": [
+    {
+      "seq": 79,
+      "t": 108,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 80,
+      "t": 108,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 81,
+      "t": 111,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/settings",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 82,
+      "t": 111,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/policy_limits",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 83,
+      "t": 140,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 84,
+      "t": 143,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 85,
+      "t": 189,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 86,
+      "t": 212,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 87,
+      "t": 240,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 88,
+      "t": 243,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": null,
+      "outcome": "answered:refusal",
+      "credential": "match",
+      "model": "claude-sonnet-4-6"
+    },
+    {
+      "seq": 89,
+      "t": 287,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": null,
+      "outcome": "answered:refusal",
+      "credential": "match",
+      "model": "claude-sonnet-4-6"
+    },
+    {
+      "seq": 90,
+      "t": 2360,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 91,
+      "t": 2364,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    }
+  ],
+  "messages": [
+    {
+      "t": 190,
+      "type": "system",
+      "subtype": "session_title_changed",
+      "title": "forge bench",
+      "uuid": "7b840a70-5b92-4f4c-a069-5ceeff234899",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086"
+    },
+    {
+      "t": 206,
+      "type": "command_lifecycle",
+      "command_uuid": "9df44c77-b9d9-4e50-b364-87d073784f3a",
+      "state": "queued",
+      "uuid": "708fcaa0-6e19-46e1-9da4-c73b106b6be2",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086"
+    },
+    {
+      "t": 208,
+      "type": "command_lifecycle",
+      "command_uuid": "9df44c77-b9d9-4e50-b364-87d073784f3a",
+      "state": "started",
+      "uuid": "30f7d1d4-f155-4846-879e-bd256d924fbf",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086"
+    },
+    {
+      "t": 226,
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<run>/runtime-cwd/7",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "mcp_servers": [
+        {
+          "name": "dsh",
+          "status": "connected",
+          "source": "sdk"
+        }
+      ],
+      "model": "claude-sonnet-4-6",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "goal",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "none",
+      "claude_code_version": "2.1.332",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "silent_resend_files_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "52f1b8de-76a5-4414-b062-78c40a5dbef9",
+      "sandbox_enabled": false,
+      "messaging_socket_path": "<tmp>/cc-socks-1001/206.sock",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": false,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "user_message_uuids": [
+        "9df44c77-b9d9-4e50-b364-87d073784f3a"
+      ]
+    },
+    {
+      "t": 229,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "uuid": "ed481ae0-c18b-4e55-aeae-a115bb988a76",
+      "user_message_uuids": [
+        "9df44c77-b9d9-4e50-b364-87d073784f3a"
+      ]
+    },
+    {
+      "t": 250,
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "id": "msg_bench_e4_0012",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-6",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 900,
+            "output_tokens": 1,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0
+          }
+        }
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "e519b7fd-755b-41f3-84f6-89006f4ea745",
+      "ttft_ms": 12,
+      "thinking_display": "summarized",
+      "api_message_id": "msg_bench_e4_0012",
+      "user_message_uuid": "9df44c77-b9d9-4e50-b364-87d073784f3a",
+      "user_message_uuids": [
+        "9df44c77-b9d9-4e50-b364-87d073784f3a"
+      ],
+      "owed_rows": []
+    },
+    {
+      "t": 250,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "198a6a24-1dcf-44d2-809b-3a1ea1de764b",
+      "api_message_id": "msg_bench_e4_0012"
+    },
+    {
+      "t": 253,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "Here is the start of an answer"
+        }
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "0029440f-ad83-4072-a1c6-81f2b05a04f6",
+      "api_message_id": "msg_bench_e4_0012"
+    },
+    {
+      "t": 259,
+      "type": "assistant",
+      "message": {
+        "id": "msg_bench_e4_0012",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-4-6",
+        "content": [
+          {
+            "type": "text",
+            "text": "Here is the start of an answer"
+          }
+        ],
+        "stop_reason": null,
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 900,
+          "output_tokens": 1,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "uuid": "3ae37737-4090-47eb-9efa-f1823073ae1e",
+      "timestamp": "2026-12-06T07:07:55.377Z",
+      "request_id": "req_bench_e4",
+      "user_message_uuid": "9df44c77-b9d9-4e50-b364-87d073784f3a",
+      "user_message_uuids": [
+        "9df44c77-b9d9-4e50-b364-87d073784f3a"
+      ]
+    },
+    {
+      "t": 259,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "eb29e166-e59e-4253-b966-f0afe0220fa2",
+      "api_message_id": "msg_bench_e4_0012"
+    },
+    {
+      "t": 265,
+      "type": "stream_event",
+      "event": {
+        "type": "message_delta",
+        "delta": {
+          "stop_reason": "refusal",
+          "stop_sequence": null,
+          "stop_details": {
+            "type": "refusal",
+            "category": "cyber",
+            "explanation": "bench: invented refusal explanation (fixture, not from a real response)"
+          }
+        },
+        "usage": {
+          "output_tokens": 7
+        }
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "23ae2b6d-78f9-4293-ad59-99e15a77dbcf",
+      "api_message_id": "msg_bench_e4_0012"
+    },
+    {
+      "t": 268,
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "e17fb920-f6ba-4fe9-a3ba-4d26ed645643",
+      "api_message_id": "msg_bench_e4_0012"
+    },
+    {
+      "t": 275,
+      "type": "rate_limit_event",
+      "rate_limit_info": {
+        "status": "allowed",
+        "isUsingOverage": false
+      },
+      "uuid": "5f062d68-3fc8-4601-937f-2d20e65fb105",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086"
+    },
+    {
+      "t": 278,
+      "type": "system",
+      "subtype": "informational",
+      "content": "Sonnet 4.6's safeguards stopped the response above · continuing once with that noted",
+      "level": "notice",
+      "uuid": "e95c4f97-a80e-4026-916f-2f62083ffa3e",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086"
+    },
+    {
+      "t": 278,
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Your response above was stopped by a safety classifier — this is not a tool or API error. The rest of it was withheld, and tool calls in it that had not finished did not run. Do not produce that content again, even reworded."
+          }
+        ]
+      },
+      "parent_tool_use_id": null,
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "uuid": "26c33d5d-fa39-4989-afc1-aa67c94ca67b",
+      "timestamp": "2026-12-06T07:07:55.396Z",
+      "isSynthetic": true,
+      "refused_message_id": "msg_bench_e4_0012",
+      "refusal_retry": true
+    },
+    {
+      "t": 279,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "uuid": "25d00037-f65a-4cc4-abdb-0c413129ae3a",
+      "user_message_uuids": [
+        "9df44c77-b9d9-4e50-b364-87d073784f3a"
+      ]
+    },
+    {
+      "t": 289,
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "id": "msg_bench_e4_0013",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-6",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 900,
+            "output_tokens": 1,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0
+          }
+        }
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "6f0ed9bb-f109-4e4b-b80e-60b0731f3c25",
+      "ttft_ms": 4,
+      "thinking_display": "summarized",
+      "api_message_id": "msg_bench_e4_0013"
+    },
+    {
+      "t": 293,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "9b987fe6-e3d5-48f2-8b99-ae8aa89fdd99",
+      "api_message_id": "msg_bench_e4_0013"
+    },
+    {
+      "t": 299,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "Here is the start of an answer"
+        }
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "a633beb7-5bfd-45d0-b2e7-1fd9648e1518",
+      "api_message_id": "msg_bench_e4_0013"
+    },
+    {
+      "t": 304,
+      "type": "assistant",
+      "message": {
+        "id": "msg_bench_e4_0013",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-4-6",
+        "content": [
+          {
+            "type": "text",
+            "text": "Here is the start of an answer"
+          }
+        ],
+        "stop_reason": null,
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 900,
+          "output_tokens": 1,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "uuid": "6112abc3-72a1-4fe9-826b-49758a0a5e25",
+      "timestamp": "2026-12-06T07:07:55.422Z",
+      "request_id": "req_bench_e4"
+    },
+    {
+      "t": 305,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "4c6e8035-ff11-493e-b8eb-25ffa75c7da9",
+      "api_message_id": "msg_bench_e4_0013"
+    },
+    {
+      "t": 311,
+      "type": "system",
+      "subtype": "model_refusal_no_fallback",
+      "uuid": "ad61417e-dd47-4d13-bf21-620f326a280f",
+      "original_model": "claude-sonnet-4-6",
+      "request_id": "req_bench_e4",
+      "api_refusal_category": "cyber",
+      "api_refusal_explanation": "bench: invented refusal explanation (fixture, not from a real response)",
+      "refused_user_message_uuid": "9df44c77-b9d9-4e50-b364-87d073784f3a",
+      "content": "",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086"
+    },
+    {
+      "t": 312,
+      "type": "assistant",
+      "message": {
+        "diagnostics": null,
+        "id": "d2b81d2b-944b-416e-9891-ebbe8e0f958e",
+        "container": null,
+        "model": "<synthetic>",
+        "role": "assistant",
+        "stop_details": {
+          "type": "refusal",
+          "category": "cyber",
+          "explanation": "bench: invented refusal explanation (fixture, not from a real response)"
+        },
+        "stop_reason": "refusal",
+        "stop_sequence": "",
+        "type": "message",
+        "usage": {
+          "output_tokens_details": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": null,
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": null,
+          "iterations": null,
+          "speed": null,
+          "fallback_credit": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0013"
+          }
+        ],
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "uuid": "085e345e-023c-4db7-ad5b-b9071e624c5c",
+      "timestamp": "2026-12-06T07:07:55.429Z",
+      "error": "invalid_request",
+      "request_id": "req_bench_e4",
+      "is_api_error_message": true,
+      "refused_message_id": "msg_bench_e4_0013"
+    },
+    {
+      "t": 312,
+      "type": "stream_event",
+      "event": {
+        "type": "message_delta",
+        "delta": {
+          "stop_reason": "refusal",
+          "stop_sequence": null,
+          "stop_details": {
+            "type": "refusal",
+            "category": "cyber",
+            "explanation": "bench: invented refusal explanation (fixture, not from a real response)"
+          }
+        },
+        "usage": {
+          "output_tokens": 7
+        }
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "fb561d1a-86fd-4a8a-b3db-7a4dbf24b537",
+      "api_message_id": "msg_bench_e4_0013"
+    },
+    {
+      "t": 315,
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "parent_tool_use_id": null,
+      "uuid": "68a007ec-e7e9-41d4-a341-38bea8d9ebab",
+      "api_message_id": "msg_bench_e4_0013"
+    },
+    {
+      "t": 329,
+      "duration_api_ms": 77,
+      "stop_reason": "refusal",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086",
+      "total_cost_usd": 0.00561,
+      "usage": {
+        "input_tokens": 1800,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 14,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "modelUsage": {
+        "claude-sonnet-4-6": {
+          "inputTokens": 1800,
+          "outputTokens": 14,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.00561,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-4-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "permission_denials": [],
+      "terminal_reason": "api_error",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "safety_stops": 2,
+      "is_error": true,
+      "num_turns": 2,
+      "subtype": "success",
+      "api_error_status": null,
+      "result": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0013",
+      "type": "result",
+      "duration_ms": 117,
+      "uuid": "163e8c1e-2c94-43e6-8a18-88dc987b0626",
+      "begun_message_ids": [
+        "msg_bench_e4_0012",
+        "msg_bench_e4_0013"
+      ],
+      "user_message_uuid": "9df44c77-b9d9-4e50-b364-87d073784f3a",
+      "user_message_uuids": [
+        "9df44c77-b9d9-4e50-b364-87d073784f3a"
+      ],
+      "queued_turn_count": 0,
+      "result_index": 0,
+      "model_usage_since_last_result": {
+        "claude-sonnet-4-6": {
+          "inputTokens": 1800,
+          "outputTokens": 14,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.00561,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-4-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    {
+      "t": 331,
+      "type": "command_lifecycle",
+      "command_uuid": "9df44c77-b9d9-4e50-b364-87d073784f3a",
+      "state": "cancelled",
+      "uuid": "497d98fc-3c05-461b-a6a9-20a1f2cff908",
+      "session_id": "9b36f75b-4e7f-41d0-87ca-587835bb2086"
+    }
+  ]
+}

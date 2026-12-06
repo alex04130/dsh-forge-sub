@@ -1,0 +1,241 @@
+{
+  "label": "e4-refusal-token-sonnet-5-5",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "r-refusal-product：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 465,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger safeguards as a result, which can sometimes flag non-cybersecurity work. We're improving these safeguards to reduce the amount of incorrectly flagged messages. Claude Code can't respond to your last message with Sonnet 5.5.\n\nTry rephrasing the request in a new session or change your model.\n\nLearn more: https://support.claude.com/en/articles/8106465\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0002"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 406,
+          "resultMs": 465,
+          "closeToGoneMs": 571,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-product-retry-ok：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 263,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: answer on the same-model retry from claude-sonnet-5-5"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 229,
+          "resultMs": 263,
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-unset：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 290,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: fallback answer from claude-sonnet-5"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 242,
+          "resultMs": 290,
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-unset-nocat：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 279,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 5.5's safeguards flagged this message (https://www.anthropic.com/legal/aup). This sometimes happens with safe, normal conversations. Claude Code can't respond to this message with Sonnet 5.5.\n\nTry rephrasing the request in a new session or change your model.\n\nLearn more: https://support.claude.com/en/articles/8106465\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0007"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 235,
+          "resultMs": 279,
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-switch-only：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 265,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger safeguards as a result, which can sometimes flag non-cybersecurity work. We're improving these safeguards to reduce the amount of incorrectly flagged messages. Claude Code can't respond to your last message with Sonnet 5.5.\n\nTry rephrasing the request in a new session or change your model.\n\nLearn more: https://support.claude.com/en/articles/8106465\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0009"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 223,
+          "resultMs": 265,
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-env-only：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 289,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger safeguards as a result, which can sometimes flag non-cybersecurity work. We're improving these safeguards to reduce the amount of incorrectly flagged messages. Claude Code can't respond to your last message with Sonnet 5.5.\n\nTry rephrasing the request in a new session or change your model.\n\nLearn more: https://support.claude.com/en/articles/8106465\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0011"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 244,
+          "resultMs": 289,
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-partial：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 360,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger safeguards as a result, which can sometimes flag non-cybersecurity work. We're improving these safeguards to reduce the amount of incorrectly flagged messages. Claude Code can't respond to your last message with Sonnet 5.5.\n\nTry rephrasing the request in a new session or change your model.\n\nLearn more: https://support.claude.com/en/articles/8106465\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0013"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 281,
+          "resultMs": 360,
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-after-tool-use：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 284,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 3,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger safeguards as a result, which can sometimes flag non-cybersecurity work. We're improving these safeguards to reduce the amount of incorrectly flagged messages. Claude Code can't respond to your last message with Sonnet 5.5.\n\nTry rephrasing the request in a new session or change your model.\n\nLearn more: https://support.claude.com/en/articles/8106465\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0015"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 224,
+          "resultMs": 284,
+          "closeToGoneMs": 523,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-product-noretry：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 245,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger safeguards as a result, which can sometimes flag non-cybersecurity work. We're improving these safeguards to reduce the amount of incorrectly flagged messages. Claude Code can't respond to your last message with Sonnet 5.5.\n\nTry rephrasing the request in a new session or change your model.\n\nLearn more: https://support.claude.com/en/articles/8106465\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0016"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 226,
+          "resultMs": 245,
+          "closeToGoneMs": 564,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-unset-noretry：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 248,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: fallback answer from claude-sonnet-5"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 222,
+          "resultMs": 248,
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 23831
+}

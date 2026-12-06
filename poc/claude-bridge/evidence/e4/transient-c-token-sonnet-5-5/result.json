@@ -1,0 +1,128 @@
+{
+  "label": "e4-transient-c-token-sonnet-5-5",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "t-cut-mid：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 937,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "api_error": "connection_failed",
+          "result": "API Error: Connection to the API was lost (ECONNRESET). This is usually temporary — try again."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 258,
+          "resultMs": 937,
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "t-cut-mid-json-ok：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 838,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: the value is 42 (non-streaming answer)."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 241,
+          "resultMs": 838,
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "t-cut-once：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 871,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: the value is 42."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 247,
+          "resultMs": 871,
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "t-sse-error：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 144158,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 529,
+          "api_error_type": "overloaded_error",
+          "result": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 252,
+          "resultMs": 144158,
+          "closeToGoneMs": 42,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "t-sse-error-json-ok：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 262,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: the value is 42 (non-streaming answer)."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 235,
+          "resultMs": 262,
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 157148
+}

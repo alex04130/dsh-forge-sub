@@ -1,0 +1,227 @@
+{
+  "label": "e4-auth-login-sonnet-5-5",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "a-401-expired：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 2101,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 401,
+          "api_error_type": "authentication_error",
+          "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 220,
+          "resultMs": 2101,
+          "closeToGoneMs": 42,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-401-invalid：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 1990,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 401,
+          "api_error_type": "authentication_error",
+          "result": "Failed to authenticate. API Error: 401 Invalid bearer token"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 239,
+          "resultMs": 1990,
+          "closeToGoneMs": 40,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-401-revoked：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 1981,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 401,
+          "api_error_type": "authentication_error",
+          "result": "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 233,
+          "resultMs": 1981,
+          "closeToGoneMs": 42,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-403-revoked：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 2002,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 403,
+          "api_error_type": "permission_error",
+          "result": "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 228,
+          "resultMs": 2002,
+          "closeToGoneMs": 41,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-403-org-not-allowed：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 238,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 403,
+          "api_error_type": "permission_error",
+          "result": "Claude Code can't use your Claude subscription, usually because a payment is past due · Pay or renew at https://claude.ai/settings/billing (if you just paid, try again shortly), or use an Anthropic API key instead"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 226,
+          "resultMs": 238,
+          "closeToGoneMs": 41,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-403-verification：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 246,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 403,
+          "api_error_code": "verification_required",
+          "api_error_type": "permission_error",
+          "result": "API Error: bench: verification is required before this account can continue https://example.invalid/verify"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 236,
+          "resultMs": 246,
+          "closeToGoneMs": 40,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-login-refresh-rejected：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 225,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "Failed to authenticate: OAuth session expired and could not be refreshed"
+        },
+        "timing": {
+          "firstMessagesRequestMs": null,
+          "resultMs": 225,
+          "closeToGoneMs": 44,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-400-org-disabled：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 229,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 400,
+          "api_error_type": "invalid_request_error",
+          "result": "API Error: 400 This organization has been disabled."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 220,
+          "resultMs": 229,
+          "closeToGoneMs": 41,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-400-credit-low：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 242,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 400,
+          "api_error_type": "invalid_request_error",
+          "result": "Credit balance is too low"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 230,
+          "resultMs": 242,
+          "closeToGoneMs": 42,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 23300
+}

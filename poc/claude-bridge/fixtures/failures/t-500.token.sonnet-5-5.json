@@ -1,0 +1,1637 @@
+{
+  "fixture": "t-500",
+  "account": "token",
+  "model": "claude-sonnet-5-5",
+  "expect": {
+    "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+    "code": "SERVER",
+    "scope": null,
+    "pool": "不记冷却、不换号；DSH 在同一个号上重试",
+    "recognizeBy": "assistant.error \"server_error\"、api_error_status 500，CLI 先重试 10 次"
+  },
+  "planRow": "5xx → SERVER，不记不换",
+  "recordedWith": {
+    "claudeCode": "2.1.332",
+    "way": "proxy",
+    "account": "token",
+    "model": "claude-sonnet-5-5",
+    "settingsOverride": {},
+    "envOverride": {},
+    "accountFromInit": {
+      "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+      "apiProvider": "firstParty"
+    }
+  },
+  "how": "result",
+  "timing": {
+    "firstMessagesRequestMs": 276,
+    "resultMs": 178230,
+    "closeToGoneMs": 44,
+    "stillAlive": 0
+  },
+  "observed": {
+    "sequence": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "assistant(error=server_error)",
+      "result/success",
+      "command_lifecycle"
+    ],
+    "assistantErrors": [
+      {
+        "t": 178224,
+        "error": "server_error",
+        "model": "<synthetic>",
+        "text": "API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+      }
+    ],
+    "assistantTexts": [],
+    "apiRetries": [
+      {
+        "t": 281,
+        "attempt": 1,
+        "max_retries": 10,
+        "retry_delay_ms": 593,
+        "error_status": 500,
+        "error": "server_error"
+      },
+      {
+        "t": 885,
+        "attempt": 2,
+        "max_retries": 10,
+        "retry_delay_ms": 1066,
+        "error_status": 500,
+        "error": "server_error"
+      },
+      {
+        "t": 1965,
+        "attempt": 3,
+        "max_retries": 10,
+        "retry_delay_ms": 2418,
+        "error_status": 500,
+        "error": "server_error"
+      },
+      {
+        "t": 4395,
+        "attempt": 4,
+        "max_retries": 10,
+        "retry_delay_ms": 4972,
+        "error_status": 500,
+        "error": "server_error"
+      },
+      {
+        "t": 9380,
+        "attempt": 5,
+        "max_retries": 10,
+        "retry_delay_ms": 9309,
+        "error_status": 500,
+        "error": "server_error"
+      },
+      {
+        "t": 18709,
+        "attempt": 6,
+        "max_retries": 10,
+        "retry_delay_ms": 19171,
+        "error_status": 500,
+        "error": "server_error"
+      },
+      {
+        "t": 37887,
+        "attempt": 7,
+        "max_retries": 10,
+        "retry_delay_ms": 33744,
+        "error_status": 500,
+        "error": "server_error"
+      },
+      {
+        "t": 71636,
+        "attempt": 8,
+        "max_retries": 10,
+        "retry_delay_ms": 36322,
+        "error_status": 500,
+        "error": "server_error"
+      },
+      {
+        "t": 107982,
+        "attempt": 9,
+        "max_retries": 10,
+        "retry_delay_ms": 38053,
+        "error_status": 500,
+        "error": "server_error"
+      },
+      {
+        "t": 146052,
+        "attempt": 10,
+        "max_retries": 10,
+        "retry_delay_ms": 32141,
+        "error_status": 500,
+        "error": "server_error"
+      }
+    ],
+    "rateLimitEvents": [],
+    "refusal": [],
+    "otherSystem": [
+      {
+        "t": 209,
+        "type": "system",
+        "subtype": "session_title_changed",
+        "title": "forge bench"
+      },
+      {
+        "t": 258,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "fc17f175-88af-41c0-bc2e-79829b6b3bf5"
+        ]
+      }
+    ],
+    "result": {
+      "t": 178230,
+      "stop_reason": "stop_sequence",
+      "terminal_reason": "api_error",
+      "is_error": true,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": 500,
+      "api_error_type": "api_error",
+      "result": "API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+    }
+  },
+  "upstreamAnswers": [
+    {
+      "seq": 10,
+      "t": 277,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 1,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    },
+    {
+      "seq": 11,
+      "t": 879,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 2,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    },
+    {
+      "seq": 12,
+      "t": 1960,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 3,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    },
+    {
+      "seq": 13,
+      "t": 4391,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 4,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    },
+    {
+      "seq": 14,
+      "t": 9378,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 5,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    },
+    {
+      "seq": 21,
+      "t": 18707,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 6,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    },
+    {
+      "seq": 28,
+      "t": 37885,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 7,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    },
+    {
+      "seq": 32,
+      "t": 71635,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 8,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    },
+    {
+      "seq": 41,
+      "t": 107975,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 9,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    },
+    {
+      "seq": 49,
+      "t": 146046,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 10,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    },
+    {
+      "seq": 51,
+      "t": 178208,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 11,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 500,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "api_error",
+            "message": "Internal server error"
+          }
+        }
+      }
+    }
+  ],
+  "mcpCalls": [],
+  "requests": [
+    {
+      "seq": 1,
+      "t": 103,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 2,
+      "t": 106,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 3,
+      "t": 109,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/settings",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 4,
+      "t": 112,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/policy_limits",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 5,
+      "t": 147,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 6,
+      "t": 150,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 7,
+      "t": 208,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 8,
+      "t": 236,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-5-5",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 9,
+      "t": 274,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 10,
+      "t": 276,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 11,
+      "t": 879,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 12,
+      "t": 1959,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 13,
+      "t": 4390,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 14,
+      "t": 9377,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 15,
+      "t": 10114,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 16,
+      "t": 10121,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 17,
+      "t": 10631,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 18,
+      "t": 12648,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 19,
+      "t": 17163,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 20,
+      "t": 18702,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 21,
+      "t": 18707,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 22,
+      "t": 25173,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 23,
+      "t": 25183,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 24,
+      "t": 28695,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 25,
+      "t": 37697,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 26,
+      "t": 37708,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 27,
+      "t": 37882,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 28,
+      "t": 37885,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 29,
+      "t": 47882,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 30,
+      "t": 47884,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 31,
+      "t": 71633,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 32,
+      "t": 71635,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 33,
+      "t": 81634,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 34,
+      "t": 81635,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 35,
+      "t": 82137,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 36,
+      "t": 84141,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 37,
+      "t": 88644,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 38,
+      "t": 96647,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 39,
+      "t": 96650,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 40,
+      "t": 107967,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 41,
+      "t": 107974,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 42,
+      "t": 109156,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 43,
+      "t": 109163,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 44,
+      "t": 117966,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 45,
+      "t": 117975,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 46,
+      "t": 127170,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 47,
+      "t": 127183,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 48,
+      "t": 146041,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 49,
+      "t": 146045,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 50,
+      "t": 178200,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 51,
+      "t": 178208,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 500,
+      "outcome": "answered:500-api_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 52,
+      "t": 179746,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 53,
+      "t": 179749,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    }
+  ],
+  "messages": [
+    {
+      "t": 209,
+      "type": "system",
+      "subtype": "session_title_changed",
+      "title": "forge bench",
+      "uuid": "15285a22-db7b-4376-88d0-82f059d83f97",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42"
+    },
+    {
+      "t": 230,
+      "type": "command_lifecycle",
+      "command_uuid": "fc17f175-88af-41c0-bc2e-79829b6b3bf5",
+      "state": "queued",
+      "uuid": "15103aa0-2f64-43e5-a7c1-44f36f942690",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42"
+    },
+    {
+      "t": 231,
+      "type": "command_lifecycle",
+      "command_uuid": "fc17f175-88af-41c0-bc2e-79829b6b3bf5",
+      "state": "started",
+      "uuid": "1021585b-ec5f-48ad-9fe4-04aaf7c5f509",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42"
+    },
+    {
+      "t": 255,
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<run>/runtime-cwd/1",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "mcp_servers": [
+        {
+          "name": "dsh",
+          "status": "connected",
+          "source": "sdk"
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "goal",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "none",
+      "claude_code_version": "2.1.332",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "silent_resend_files_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "e44e18bf-ce50-4bb9-a37e-dac076928d7d",
+      "sandbox_enabled": false,
+      "messaging_socket_path": "<tmp>/cc-socks-1001/15.sock",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "user_message_uuids": [
+        "fc17f175-88af-41c0-bc2e-79829b6b3bf5"
+      ]
+    },
+    {
+      "t": 258,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "9c7ddd91-f170-4c3c-a80a-90d068dedf19",
+      "user_message_uuids": [
+        "fc17f175-88af-41c0-bc2e-79829b6b3bf5"
+      ]
+    },
+    {
+      "t": 281,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 1,
+      "max_retries": 10,
+      "retry_delay_ms": 593,
+      "error_status": 500,
+      "error": "server_error",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "9e048cca-6258-4719-8a30-6982a9eb90ae"
+    },
+    {
+      "t": 885,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 2,
+      "max_retries": 10,
+      "retry_delay_ms": 1066,
+      "error_status": 500,
+      "error": "server_error",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "f20006f1-4afe-4ba3-a751-141bee9ed8d4"
+    },
+    {
+      "t": 1965,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 3,
+      "max_retries": 10,
+      "retry_delay_ms": 2418,
+      "error_status": 500,
+      "error": "server_error",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "b82f2061-5177-4ef6-8278-d3ce36bbf27b"
+    },
+    {
+      "t": 4395,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 4,
+      "max_retries": 10,
+      "retry_delay_ms": 4972,
+      "error_status": 500,
+      "error": "server_error",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "45c46e5c-07a2-44b3-a491-165d5f37b3df"
+    },
+    {
+      "t": 9380,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 5,
+      "max_retries": 10,
+      "retry_delay_ms": 9309,
+      "error_status": 500,
+      "error": "server_error",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "589aca00-d4df-427c-a6c9-f5329f14e701"
+    },
+    {
+      "t": 18709,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 6,
+      "max_retries": 10,
+      "retry_delay_ms": 19171,
+      "error_status": 500,
+      "error": "server_error",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "9a23e55d-3122-4a3f-91c9-340a70e01396"
+    },
+    {
+      "t": 37887,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 7,
+      "max_retries": 10,
+      "retry_delay_ms": 33744,
+      "error_status": 500,
+      "error": "server_error",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "641ee8b0-4eb5-4e2a-9749-ce48e25baade"
+    },
+    {
+      "t": 71636,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 8,
+      "max_retries": 10,
+      "retry_delay_ms": 36322,
+      "error_status": 500,
+      "error": "server_error",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "3dcc075d-2e5d-4d75-805b-77899847b0d7"
+    },
+    {
+      "t": 107982,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 9,
+      "max_retries": 10,
+      "retry_delay_ms": 38053,
+      "error_status": 500,
+      "error": "server_error",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "87afe6f8-2d4c-476f-a6f2-d8be9de4b892"
+    },
+    {
+      "t": 146052,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 10,
+      "max_retries": 10,
+      "retry_delay_ms": 32141,
+      "error_status": 500,
+      "error": "server_error",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "8511105c-11a4-4325-baac-0e138b63aaf2"
+    },
+    {
+      "t": 178224,
+      "type": "assistant",
+      "message": {
+        "diagnostics": null,
+        "id": "7b770a9a-dc39-4bf5-9129-acdfbdfe9fb1",
+        "container": null,
+        "model": "<synthetic>",
+        "role": "assistant",
+        "stop_details": null,
+        "stop_reason": "stop_sequence",
+        "stop_sequence": "",
+        "type": "message",
+        "usage": {
+          "output_tokens_details": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": null,
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": null,
+          "iterations": null,
+          "speed": null,
+          "fallback_credit": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+          }
+        ],
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "uuid": "ea2fc259-2170-44d5-9cec-690b6af4fa79",
+      "timestamp": "2026-12-06T07:09:21.454Z",
+      "error": "server_error",
+      "request_id": "req_bench_e0051",
+      "is_api_error_message": true,
+      "api_error_status": 500,
+      "api_error_type": "api_error",
+      "user_message_uuid": "fc17f175-88af-41c0-bc2e-79829b6b3bf5",
+      "user_message_uuids": [
+        "fc17f175-88af-41c0-bc2e-79829b6b3bf5"
+      ]
+    },
+    {
+      "t": 178230,
+      "duration_api_ms": 0,
+      "stop_reason": "stop_sequence",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42",
+      "total_cost_usd": 0,
+      "usage": {
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 0,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "modelUsage": {},
+      "permission_denials": [],
+      "terminal_reason": "api_error",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "safety_stops": 0,
+      "is_error": true,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": 500,
+      "api_error_type": "api_error",
+      "result": "API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+      "type": "result",
+      "duration_ms": 177994,
+      "uuid": "a066b686-1b94-4364-8ed7-1b240d31ce3e",
+      "begun_message_ids": [],
+      "user_message_uuid": "fc17f175-88af-41c0-bc2e-79829b6b3bf5",
+      "user_message_uuids": [
+        "fc17f175-88af-41c0-bc2e-79829b6b3bf5"
+      ],
+      "queued_turn_count": 0,
+      "result_index": 0,
+      "model_usage_since_last_result": {}
+    },
+    {
+      "t": 178233,
+      "type": "command_lifecycle",
+      "command_uuid": "fc17f175-88af-41c0-bc2e-79829b6b3bf5",
+      "state": "cancelled",
+      "uuid": "24c96414-5522-4370-a3f9-d32797abf55d",
+      "session_id": "d8baf50c-6cc2-4dbb-8f22-a634b32a5a42"
+    }
+  ]
+}

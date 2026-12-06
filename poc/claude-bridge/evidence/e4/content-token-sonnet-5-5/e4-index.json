@@ -1,0 +1,144 @@
+[
+  {
+    "id": "m-max-tokens",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 269
+    },
+    "assistantErrors": [
+      "max_output_tokens: API Error: Claude's response exceeded the 128000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 234,
+      "resultMs": 269,
+      "closeToGoneMs": 570,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "m-max-tokens-once",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 252
+    },
+    "assistantErrors": [],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 227,
+      "resultMs": 252,
+      "closeToGoneMs": 569,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "p-prompt-too-long",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "prompt_too_long",
+      "api_error_status": 400,
+      "t": 245
+    },
+    "assistantErrors": [
+      "invalid_request: Prompt is too long"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 233,
+      "resultMs": 245,
+      "closeToGoneMs": 570,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "p-prompt-too-long-autocompact",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "prompt_too_long",
+      "api_error_status": 400,
+      "t": 253
+    },
+    "assistantErrors": [
+      "invalid_request: Prompt is too long · the request is ~205123 tokens (limit 200000) but this conversation is only ~311 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange con"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 241,
+      "resultMs": 253,
+      "closeToGoneMs": 566,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "p-context-exceeded",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 298
+    },
+    "assistantErrors": [],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/63000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 275,
+      "resultMs": 298,
+      "closeToGoneMs": 571,
+      "stillAlive": 0
+    }
+  }
+]

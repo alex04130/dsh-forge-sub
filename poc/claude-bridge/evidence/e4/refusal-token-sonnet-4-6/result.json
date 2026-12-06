@@ -1,0 +1,241 @@
+{
+  "label": "e4-refusal-token-sonnet-4-6",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "r-refusal-product：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 270,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0002"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 227,
+          "resultMs": 270,
+          "closeToGoneMs": 527,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-product-retry-ok：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 293,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: answer on the same-model retry from claude-sonnet-4-6"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 263,
+          "resultMs": 293,
+          "closeToGoneMs": 564,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-unset：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 272,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0005"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 223,
+          "resultMs": 272,
+          "closeToGoneMs": 565,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-unset-nocat：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 292,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 4.6 can't help with this. Start a new session to continue.\n\nLearn more: https://www.anthropic.com/legal/aup\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0007"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 247,
+          "resultMs": 292,
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-switch-only：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 287,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0009"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 246,
+          "resultMs": 287,
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-env-only：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 267,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0011"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 227,
+          "resultMs": 267,
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-partial：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 329,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0013"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 243,
+          "resultMs": 329,
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-after-tool-use：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 298,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 3,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0015"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 240,
+          "resultMs": 298,
+          "closeToGoneMs": 571,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-product-noretry：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 258,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0016"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 240,
+          "resultMs": 258,
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "r-refusal-unset-noretry：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 282,
+          "stop_reason": "refusal",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn more: https://support.claude.com/en/articles/14604842-real-time-cyber-safeguards-on-claude\n\nDetails: `[cyber]`\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0017"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 263,
+          "resultMs": 282,
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 23697
+}

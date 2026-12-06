@@ -1,0 +1,206 @@
+{
+  "label": "e4-auth-token-sonnet-4-6",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "a-401-expired：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 1951,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 401,
+          "api_error_type": "authentication_error",
+          "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 229,
+          "resultMs": 1951,
+          "closeToGoneMs": 575,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-401-invalid：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 2085,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 401,
+          "api_error_type": "authentication_error",
+          "result": "Failed to authenticate. API Error: 401 Invalid bearer token"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 239,
+          "resultMs": 2085,
+          "closeToGoneMs": 570,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-401-revoked：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 1977,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 401,
+          "api_error_type": "authentication_error",
+          "result": "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 261,
+          "resultMs": 1977,
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-403-revoked：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 2143,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 403,
+          "api_error_type": "permission_error",
+          "result": "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 291,
+          "resultMs": 2143,
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-403-org-not-allowed：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 237,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 403,
+          "api_error_type": "permission_error",
+          "result": "Your organization has disabled Claude subscription access for Claude Code · Use an Anthropic API key instead, or ask your admin to enable access"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 226,
+          "resultMs": 237,
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-403-verification：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 263,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 403,
+          "api_error_code": "verification_required",
+          "api_error_type": "permission_error",
+          "result": "API Error: bench: verification is required before this account can continue https://example.invalid/verify"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 253,
+          "resultMs": 263,
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-400-org-disabled：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 245,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 400,
+          "api_error_type": "invalid_request_error",
+          "result": "API Error: 400 This organization has been disabled."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 233,
+          "resultMs": 245,
+          "closeToGoneMs": 570,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "a-400-credit-low：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 255,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 400,
+          "api_error_type": "invalid_request_error",
+          "result": "Credit balance is too low"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 248,
+          "resultMs": 255,
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [
+    "a-login-refresh-rejected：只对登录账号（--args acct:login），这次跳过"
+  ],
+  "ms": 25882
+}

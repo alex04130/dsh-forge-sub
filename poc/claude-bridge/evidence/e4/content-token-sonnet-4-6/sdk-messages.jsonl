@@ -1,0 +1,98 @@
+{"t":308,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":325,"type":"command_lifecycle","command_uuid":"3df8994c-55a3-4276-bc63-1748b794f308","state":"queued"}
+{"t":327,"type":"command_lifecycle","command_uuid":"3df8994c-55a3-4276-bc63-1748b794f308","state":"started"}
+{"t":348,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/1","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":351,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["3df8994c-55a3-4276-bc63-1748b794f308"]}
+{"t":367,"type":"stream_event","event":"message_start"}
+{"t":367,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":367,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":368,"type":"assistant","content":[{"text":"A long answer that runs out of output tokens"}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":368,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":369,"type":"stream_event","event":"message_delta","stop_reason":"max_tokens"}
+{"t":369,"type":"stream_event","event":"message_stop"}
+{"t":370,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":372,"type":"user","content":[{"type":"text"}]}
+{"t":372,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["3df8994c-55a3-4276-bc63-1748b794f308"]}
+{"t":379,"type":"stream_event","event":"message_start"}
+{"t":379,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":379,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":379,"type":"assistant","content":[{"text":"A long answer that runs out of output tokens"}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":379,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":380,"type":"stream_event","event":"message_delta","stop_reason":"max_tokens"}
+{"t":381,"type":"stream_event","event":"message_stop"}
+{"t":381,"type":"user","content":[{"type":"text"}]}
+{"t":381,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["3df8994c-55a3-4276-bc63-1748b794f308"]}
+{"t":389,"type":"stream_event","event":"message_start"}
+{"t":389,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":389,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":389,"type":"assistant","content":[{"text":"A long answer that runs out of output tokens"}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":390,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":390,"type":"stream_event","event":"message_delta","stop_reason":"max_tokens"}
+{"t":390,"type":"stream_event","event":"message_stop"}
+{"t":391,"type":"user","content":[{"type":"text"}]}
+{"t":391,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["3df8994c-55a3-4276-bc63-1748b794f308"]}
+{"t":395,"type":"stream_event","event":"message_start"}
+{"t":396,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":396,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":396,"type":"assistant","content":[{"text":"A long answer that runs out of output tokens"}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":396,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":396,"type":"stream_event","event":"message_delta","stop_reason":"max_tokens"}
+{"t":396,"type":"stream_event","event":"message_stop"}
+{"t":397,"type":"assistant","error":"max_output_tokens","content":[{"text":"API Error: Claude's response exceeded the 32000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."}],"model":"<synthetic>","stop_reason":"stop_sequence"}
+{"t":399,"type":"result","subtype":"success","is_error":true,"num_turns":4,"stop_reason":"stop_sequence","terminal_reason":"api_error","result":"API Error: Claude's response exceeded the 32000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable.","usage":{"input_tokens":3314,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":48,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":69,"duration_api_ms":30,"api_error_status":null}
+{"t":400,"type":"command_lifecycle","command_uuid":"3df8994c-55a3-4276-bc63-1748b794f308","state":"cancelled"}
+{"t":2644,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":2661,"type":"command_lifecycle","command_uuid":"caee2fe7-434c-4739-a571-b795b7017626","state":"queued"}
+{"t":2663,"type":"command_lifecycle","command_uuid":"caee2fe7-434c-4739-a571-b795b7017626","state":"started"}
+{"t":2682,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/2","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":2685,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["caee2fe7-434c-4739-a571-b795b7017626"]}
+{"t":2707,"type":"stream_event","event":"message_start"}
+{"t":2707,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":2707,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":2708,"type":"assistant","content":[{"text":"A long answer that runs out of output tokens"}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":2708,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":2709,"type":"stream_event","event":"message_delta","stop_reason":"max_tokens"}
+{"t":2709,"type":"stream_event","event":"message_stop"}
+{"t":2709,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":2711,"type":"user","content":[{"type":"text"}]}
+{"t":2711,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["caee2fe7-434c-4739-a571-b795b7017626"]}
+{"t":2717,"type":"stream_event","event":"message_start"}
+{"t":2717,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":2717,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":2718,"type":"assistant","content":[{"text":"bench: the value is 42."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":2718,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":2718,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":2718,"type":"stream_event","event":"message_stop"}
+{"t":2721,"type":"result","subtype":"success","is_error":false,"num_turns":2,"stop_reason":"end_turn","terminal_reason":"completed","result":"bench: the value is 42.","usage":{"input_tokens":1471,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":24,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":56,"duration_api_ms":22,"api_error_status":null}
+{"t":2722,"type":"command_lifecycle","command_uuid":"caee2fe7-434c-4739-a571-b795b7017626","state":"completed"}
+{"t":4970,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":4987,"type":"command_lifecycle","command_uuid":"de6b87a5-a4fa-46a3-a397-e93bbc701c7d","state":"queued"}
+{"t":4989,"type":"command_lifecycle","command_uuid":"de6b87a5-a4fa-46a3-a397-e93bbc701c7d","state":"started"}
+{"t":5009,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/3","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":5012,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["de6b87a5-a4fa-46a3-a397-e93bbc701c7d"]}
+{"t":5034,"type":"assistant","error":"invalid_request","content":[{"text":"Prompt is too long"}],"model":"<synthetic>","stop_reason":"stop_sequence"}
+{"t":5037,"type":"result","subtype":"success","is_error":true,"num_turns":1,"stop_reason":"stop_sequence","terminal_reason":"prompt_too_long","result":"Prompt is too long","usage":{"output_tokens_details":{"thinking_tokens":0},"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":0,"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":44,"duration_api_ms":0,"api_error_status":400}
+{"t":5038,"type":"command_lifecycle","command_uuid":"de6b87a5-a4fa-46a3-a397-e93bbc701c7d","state":"cancelled"}
+{"t":7293,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":7309,"type":"command_lifecycle","command_uuid":"eafcda51-27d8-4c23-9600-5518c5f41f1c","state":"queued"}
+{"t":7311,"type":"command_lifecycle","command_uuid":"eafcda51-27d8-4c23-9600-5518c5f41f1c","state":"started"}
+{"t":7331,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/4","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":7333,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["eafcda51-27d8-4c23-9600-5518c5f41f1c"]}
+{"t":7356,"type":"assistant","error":"invalid_request","content":[{"text":"Prompt is too long · the request is ~205123 tokens (limit 200000) but this conversation is only ~334 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context."}],"model":"<synthetic>","stop_reason":"stop_sequence"}
+{"t":7368,"type":"result","subtype":"success","is_error":true,"num_turns":1,"stop_reason":"stop_sequence","terminal_reason":"prompt_too_long","result":"Prompt is too long · the request is ~205123 tokens (limit 200000) but this conversation is only ~334 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context.","usage":{"output_tokens_details":{"thinking_tokens":0},"input_tokens":0,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":0,"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":45,"duration_api_ms":0,"api_error_status":400}
+{"t":7370,"type":"command_lifecycle","command_uuid":"eafcda51-27d8-4c23-9600-5518c5f41f1c","state":"cancelled"}
+{"t":9647,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":9664,"type":"command_lifecycle","command_uuid":"dd76dde1-c8f9-4b81-acbc-9cc6ce6863ba","state":"queued"}
+{"t":9666,"type":"command_lifecycle","command_uuid":"dd76dde1-c8f9-4b81-acbc-9cc6ce6863ba","state":"started"}
+{"t":9695,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/5","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":9699,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["dd76dde1-c8f9-4b81-acbc-9cc6ce6863ba"]}
+{"t":9733,"type":"stream_event","event":"message_start"}
+{"t":9733,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":9734,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":9735,"type":"assistant","content":[{"text":"bench: the value is 42."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":9735,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":9736,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":9736,"type":"stream_event","event":"message_stop"}
+{"t":9737,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":9746,"type":"result","subtype":"success","is_error":false,"num_turns":1,"stop_reason":"end_turn","terminal_reason":"completed","result":"bench: the value is 42.","usage":{"input_tokens":683,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":12,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":74,"duration_api_ms":26,"api_error_status":null}
+{"t":9746,"type":"command_lifecycle","command_uuid":"dd76dde1-c8f9-4b81-acbc-9cc6ce6863ba","state":"completed"}

@@ -1,0 +1,247 @@
+[
+  {
+    "id": "a-401-expired",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 401,
+      "t": 2101
+    },
+    "assistantErrors": [
+      "authentication_failed: Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+    ],
+    "apiRetries": 2,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 220,
+      "resultMs": 2101,
+      "closeToGoneMs": 42,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-401-invalid",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 401,
+      "t": 1990
+    },
+    "assistantErrors": [
+      "authentication_failed: Failed to authenticate. API Error: 401 Invalid bearer token"
+    ],
+    "apiRetries": 2,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 239,
+      "resultMs": 1990,
+      "closeToGoneMs": 40,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-401-revoked",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 401,
+      "t": 1981
+    },
+    "assistantErrors": [
+      "authentication_failed: Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+    ],
+    "apiRetries": 2,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 233,
+      "resultMs": 1981,
+      "closeToGoneMs": 42,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-403-revoked",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 403,
+      "t": 2002
+    },
+    "assistantErrors": [
+      "authentication_failed: Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+    ],
+    "apiRetries": 2,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 228,
+      "resultMs": 2002,
+      "closeToGoneMs": 41,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-403-org-not-allowed",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 403,
+      "t": 238
+    },
+    "assistantErrors": [
+      "oauth_org_not_allowed: Claude Code can't use your Claude subscription, usually because a payment is past due · Pay or renew at https://claude.ai/settings/billing (if you just paid, try again shortly), or use an Anthropic AP"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 226,
+      "resultMs": 238,
+      "closeToGoneMs": 41,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-403-verification",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 403,
+      "t": 246
+    },
+    "assistantErrors": [
+      "verification_required: API Error: bench: verification is required before this account can continue https://example.invalid/verify"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 236,
+      "resultMs": 246,
+      "closeToGoneMs": 40,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-login-refresh-rejected",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 225
+    },
+    "assistantErrors": [
+      "authentication_failed: Failed to authenticate: OAuth session expired and could not be refreshed"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": null,
+      "resultMs": 225,
+      "closeToGoneMs": 44,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-400-org-disabled",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 400,
+      "t": 229
+    },
+    "assistantErrors": [
+      "unknown: API Error: 400 This organization has been disabled."
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 220,
+      "resultMs": 229,
+      "closeToGoneMs": 41,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-400-credit-low",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 400,
+      "t": 242
+    },
+    "assistantErrors": [
+      "billing_error: Credit balance is too low"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 230,
+      "resultMs": 242,
+      "closeToGoneMs": 42,
+      "stillAlive": 0
+    }
+  }
+]

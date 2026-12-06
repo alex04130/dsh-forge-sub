@@ -1,0 +1,57 @@
+{
+  "label": "e4-ok-login-sonnet-5-5",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "ok-warning：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 233,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: the value is 42."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 220,
+          "resultMs": 233,
+          "closeToGoneMs": 44,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "ok-overage-in-use：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 251,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: the value is 42."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 241,
+          "resultMs": 251,
+          "closeToGoneMs": 41,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 3707
+}

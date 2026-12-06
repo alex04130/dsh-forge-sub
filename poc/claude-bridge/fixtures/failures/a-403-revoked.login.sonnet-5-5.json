@@ -1,0 +1,861 @@
+{
+  "fixture": "a-403-revoked",
+  "account": "login",
+  "model": "claude-sonnet-5-5",
+  "expect": {
+    "row": "3.4「登录失效」",
+    "code": "ACCOUNT_SIGN_IN_REQUIRED",
+    "scope": "account",
+    "pool": "reportAuthLost，不冷却、不换号",
+    "recognizeBy": "assistant.error ∈ {authentication_failed, oauth_org_not_allowed, verification_required}；result.is_error，subtype 仍是 \"success\""
+  },
+  "planRow": "登录失效 → ACCOUNT_SIGN_IN_REQUIRED",
+  "recordedWith": {
+    "claudeCode": "2.1.332",
+    "way": "proxy",
+    "account": "login",
+    "model": "claude-sonnet-5-5",
+    "settingsOverride": {},
+    "envOverride": {},
+    "accountFromInit": {
+      "subscriptionType": "Claude Max",
+      "apiProvider": "firstParty"
+    }
+  },
+  "how": "result",
+  "timing": {
+    "firstMessagesRequestMs": 228,
+    "resultMs": 2002,
+    "closeToGoneMs": 41,
+    "stillAlive": 0
+  },
+  "observed": {
+    "sequence": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "system/api_retry",
+      "system/api_retry",
+      "assistant(error=authentication_failed)",
+      "result/success",
+      "command_lifecycle"
+    ],
+    "assistantErrors": [
+      {
+        "t": 1999,
+        "error": "authentication_failed",
+        "model": "<synthetic>",
+        "text": "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+      }
+    ],
+    "assistantTexts": [],
+    "apiRetries": [
+      {
+        "t": 232,
+        "attempt": 1,
+        "max_retries": 10,
+        "retry_delay_ms": 590,
+        "error_status": 403,
+        "error": "authentication_failed"
+      },
+      {
+        "t": 858,
+        "attempt": 2,
+        "max_retries": 10,
+        "retry_delay_ms": 1123,
+        "error_status": 403,
+        "error": "authentication_failed"
+      }
+    ],
+    "rateLimitEvents": [],
+    "refusal": [],
+    "otherSystem": [
+      {
+        "t": 171,
+        "type": "system",
+        "subtype": "session_title_changed",
+        "title": "forge bench"
+      },
+      {
+        "t": 213,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "f034f2bb-ff94-4973-a430-e7393583e936"
+        ]
+      }
+    ],
+    "result": {
+      "t": 2002,
+      "stop_reason": "stop_sequence",
+      "terminal_reason": "api_error",
+      "is_error": true,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": 403,
+      "api_error_type": "permission_error",
+      "result": "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+    }
+  },
+  "upstreamAnswers": [
+    {
+      "seq": 80,
+      "t": 228,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 1,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "'s message. It describes the user's own account and workspace, so they don't need it reported back.\n</system-reminder>\n Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 403,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "permission_error",
+            "message": "OAuth token has been revoked."
+          }
+        }
+      }
+    },
+    {
+      "seq": 83,
+      "t": 853,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 2,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "'s message. It describes the user's own account and workspace, so they don't need it reported back.\n</system-reminder>\n Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 403,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "permission_error",
+            "message": "OAuth token has been revoked."
+          }
+        }
+      }
+    }
+  ],
+  "mcpCalls": [],
+  "loginCredentials": {
+    "before": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": 28799999
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    },
+    "after": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": 28796455
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    }
+  },
+  "requests": [
+    {
+      "seq": 67,
+      "t": 99,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 68,
+      "t": 99,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 69,
+      "t": 102,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 70,
+      "t": 102,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/oauth/profile",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 71,
+      "t": 170,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 72,
+      "t": 170,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 73,
+      "t": 170,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 74,
+      "t": 173,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 75,
+      "t": 195,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-5-5",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 76,
+      "t": 195,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code_penguin_mode",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 77,
+      "t": 195,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code_grove",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 78,
+      "t": 196,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/oauth/organizations/00000000-e1e1-4e1e-8e1e-000000000002/referral/eligibility?campaign=claude_code_guest_pass",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 79,
+      "t": 225,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 80,
+      "t": 228,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 403,
+      "outcome": "answered:403-permission_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 81,
+      "t": 841,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "platform.claude.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 82,
+      "t": 845,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "platform.claude.com",
+      "path": "/v1/oauth/token",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 83,
+      "t": 853,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 403,
+      "outcome": "answered:403-permission_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 84,
+      "t": 1987,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "platform.claude.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 85,
+      "t": 1992,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "platform.claude.com",
+      "path": "/v1/oauth/token",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 86,
+      "t": 3517,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 87,
+      "t": 3522,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 88,
+      "t": 3525,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    }
+  ],
+  "messages": [
+    {
+      "t": 171,
+      "type": "system",
+      "subtype": "session_title_changed",
+      "title": "forge bench",
+      "uuid": "4086da6f-b920-4f56-90ee-3b53d5b23c2f",
+      "session_id": "86dd49d1-f0d5-4d8c-83e0-18f54d7418e8"
+    },
+    {
+      "t": 187,
+      "type": "command_lifecycle",
+      "command_uuid": "f034f2bb-ff94-4973-a430-e7393583e936",
+      "state": "queued",
+      "uuid": "0fce7898-861b-45e8-ab63-0cc2e07fdfc7",
+      "session_id": "86dd49d1-f0d5-4d8c-83e0-18f54d7418e8"
+    },
+    {
+      "t": 189,
+      "type": "command_lifecycle",
+      "command_uuid": "f034f2bb-ff94-4973-a430-e7393583e936",
+      "state": "started",
+      "uuid": "a4d0c036-4c42-4edb-bc6a-32da98b9e29d",
+      "session_id": "86dd49d1-f0d5-4d8c-83e0-18f54d7418e8"
+    },
+    {
+      "t": 211,
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<run>/runtime-cwd/4",
+      "session_id": "86dd49d1-f0d5-4d8c-83e0-18f54d7418e8",
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "mcp_servers": [
+        {
+          "name": "dsh",
+          "status": "connected",
+          "source": "sdk"
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "goal",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "none",
+      "claude_code_version": "2.1.332",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "silent_resend_files_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "8a9d48b6-c7ff-4ecd-bf69-5f414345c7e2",
+      "sandbox_enabled": false,
+      "original_cwd": "<run>/runtime-cwd/4",
+      "additional_directories": [],
+      "messaging_socket_path": "<tmp>/cc-socks-1001/111.sock",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "user_message_uuids": [
+        "f034f2bb-ff94-4973-a430-e7393583e936"
+      ]
+    },
+    {
+      "t": 213,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "86dd49d1-f0d5-4d8c-83e0-18f54d7418e8",
+      "uuid": "ff662ca6-9fef-453e-af2b-bcccaff0da1f",
+      "user_message_uuids": [
+        "f034f2bb-ff94-4973-a430-e7393583e936"
+      ]
+    },
+    {
+      "t": 232,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 1,
+      "max_retries": 10,
+      "retry_delay_ms": 590,
+      "error_status": 403,
+      "error": "authentication_failed",
+      "session_id": "86dd49d1-f0d5-4d8c-83e0-18f54d7418e8",
+      "uuid": "9de73df0-faf9-4c9e-b947-29d767ec4707"
+    },
+    {
+      "t": 858,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 2,
+      "max_retries": 10,
+      "retry_delay_ms": 1123,
+      "error_status": 403,
+      "error": "authentication_failed",
+      "session_id": "86dd49d1-f0d5-4d8c-83e0-18f54d7418e8",
+      "uuid": "af52fab3-0d79-4b91-9a15-122c2507fb4f"
+    },
+    {
+      "t": 1999,
+      "type": "assistant",
+      "message": {
+        "diagnostics": null,
+        "id": "61dfd349-ad57-4463-a64f-d201211036fd",
+        "container": null,
+        "model": "<synthetic>",
+        "role": "assistant",
+        "stop_details": null,
+        "stop_reason": "stop_sequence",
+        "stop_sequence": "",
+        "type": "message",
+        "usage": {
+          "output_tokens_details": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": null,
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": null,
+          "iterations": null,
+          "speed": null,
+          "fallback_credit": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+          }
+        ],
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "86dd49d1-f0d5-4d8c-83e0-18f54d7418e8",
+      "uuid": "ed923578-a1ca-4c68-ab28-ec42602f2227",
+      "timestamp": "2026-12-06T07:07:14.453Z",
+      "error": "authentication_failed",
+      "request_id": "req_bench_e0083",
+      "is_api_error_message": true,
+      "api_error_status": 403,
+      "api_error_type": "permission_error",
+      "user_message_uuid": "f034f2bb-ff94-4973-a430-e7393583e936",
+      "user_message_uuids": [
+        "f034f2bb-ff94-4973-a430-e7393583e936"
+      ]
+    },
+    {
+      "t": 2002,
+      "duration_api_ms": 0,
+      "stop_reason": "stop_sequence",
+      "session_id": "86dd49d1-f0d5-4d8c-83e0-18f54d7418e8",
+      "total_cost_usd": 0,
+      "usage": {
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 0,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "modelUsage": {},
+      "permission_denials": [],
+      "terminal_reason": "api_error",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "safety_stops": 0,
+      "is_error": true,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": 403,
+      "api_error_type": "permission_error",
+      "result": "Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator.",
+      "type": "result",
+      "duration_ms": 1811,
+      "uuid": "bc3d041f-0ccf-4bfc-83c9-c5b89d39c5e1",
+      "begun_message_ids": [],
+      "user_message_uuid": "f034f2bb-ff94-4973-a430-e7393583e936",
+      "user_message_uuids": [
+        "f034f2bb-ff94-4973-a430-e7393583e936"
+      ],
+      "queued_turn_count": 0,
+      "result_index": 0,
+      "model_usage_since_last_result": {}
+    },
+    {
+      "t": 2004,
+      "type": "command_lifecycle",
+      "command_uuid": "f034f2bb-ff94-4973-a430-e7393583e936",
+      "state": "cancelled",
+      "uuid": "4cf5cc2e-e2c8-4d8c-aa19-4e2472f51478",
+      "session_id": "86dd49d1-f0d5-4d8c-83e0-18f54d7418e8"
+    }
+  ]
+}

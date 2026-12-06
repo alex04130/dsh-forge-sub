@@ -1,0 +1,27 @@
+[
+  {
+    "id": "p-blocking-limit",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "blocking_limit",
+      "api_error_status": null,
+      "t": 275
+    },
+    "assistantErrors": [
+      "invalid_request: Prompt is too long"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": null,
+      "resultMs": 275,
+      "closeToGoneMs": 567,
+      "stillAlive": 0
+    }
+  }
+]

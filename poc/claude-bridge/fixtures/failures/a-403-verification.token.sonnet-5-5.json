@@ -1,0 +1,619 @@
+{
+  "fixture": "a-403-verification",
+  "account": "token",
+  "model": "claude-sonnet-5-5",
+  "expect": {
+    "row": "3.4「登录失效」",
+    "code": "ACCOUNT_SIGN_IN_REQUIRED",
+    "scope": "account",
+    "pool": "reportAuthLost，不冷却、不换号",
+    "recognizeBy": "assistant.error ∈ {authentication_failed, oauth_org_not_allowed, verification_required}；result.is_error，subtype 仍是 \"success\"；另有 api_error_code \"verification_required\""
+  },
+  "planRow": "登录失效（verification_required）→ ACCOUNT_SIGN_IN_REQUIRED",
+  "recordedWith": {
+    "claudeCode": "2.1.332",
+    "way": "proxy",
+    "account": "token",
+    "model": "claude-sonnet-5-5",
+    "settingsOverride": {},
+    "envOverride": {},
+    "accountFromInit": {
+      "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+      "apiProvider": "firstParty"
+    }
+  },
+  "how": "result",
+  "timing": {
+    "firstMessagesRequestMs": 238,
+    "resultMs": 249,
+    "closeToGoneMs": 566,
+    "stillAlive": 0
+  },
+  "observed": {
+    "sequence": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "assistant(error=verification_required)",
+      "result/success",
+      "command_lifecycle"
+    ],
+    "assistantErrors": [
+      {
+        "t": 242,
+        "error": "verification_required",
+        "model": "<synthetic>",
+        "text": "API Error: bench: verification is required before this account can continue https://example.invalid/verify"
+      }
+    ],
+    "assistantTexts": [],
+    "apiRetries": [],
+    "rateLimitEvents": [],
+    "refusal": [],
+    "otherSystem": [
+      {
+        "t": 185,
+        "type": "system",
+        "subtype": "session_title_changed",
+        "title": "forge bench"
+      },
+      {
+        "t": 224,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "2b8d3508-e511-4f1a-bb93-f0fdff80f5e8"
+        ]
+      }
+    ],
+    "result": {
+      "t": 249,
+      "stop_reason": "stop_sequence",
+      "terminal_reason": "api_error",
+      "is_error": true,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": 403,
+      "api_error_code": "verification_required",
+      "api_error_type": "permission_error",
+      "result": "API Error: bench: verification is required before this account can continue https://example.invalid/verify"
+    }
+  },
+  "upstreamAnswers": [
+    {
+      "seq": 74,
+      "t": 238,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 1,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 403,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "permission_error",
+            "message": "bench: verification is required before this account can continue https://example.invalid/verify",
+            "details": {
+              "error_code": "verification_required",
+              "admin_required": false,
+              "remediation_url": "https://example.invalid/verify"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "mcpCalls": [],
+  "requests": [
+    {
+      "seq": 65,
+      "t": 106,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 66,
+      "t": 106,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 67,
+      "t": 108,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/settings",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 68,
+      "t": 109,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/policy_limits",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 69,
+      "t": 135,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 70,
+      "t": 138,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 71,
+      "t": 184,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 72,
+      "t": 207,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-5-5",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 73,
+      "t": 236,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 74,
+      "t": 238,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 403,
+      "outcome": "answered:403-permission_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 75,
+      "t": 2280,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 76,
+      "t": 2281,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    }
+  ],
+  "messages": [
+    {
+      "t": 185,
+      "type": "system",
+      "subtype": "session_title_changed",
+      "title": "forge bench",
+      "uuid": "810496d5-f82b-40dc-96f9-4ed07fcd951b",
+      "session_id": "810305dc-9547-400e-9f17-46fa7085443b"
+    },
+    {
+      "t": 201,
+      "type": "command_lifecycle",
+      "command_uuid": "2b8d3508-e511-4f1a-bb93-f0fdff80f5e8",
+      "state": "queued",
+      "uuid": "c0102c88-44b9-4a24-a06f-965ba1574db0",
+      "session_id": "810305dc-9547-400e-9f17-46fa7085443b"
+    },
+    {
+      "t": 203,
+      "type": "command_lifecycle",
+      "command_uuid": "2b8d3508-e511-4f1a-bb93-f0fdff80f5e8",
+      "state": "started",
+      "uuid": "e29790f2-6376-4c94-812b-1fe91e60fa7e",
+      "session_id": "810305dc-9547-400e-9f17-46fa7085443b"
+    },
+    {
+      "t": 221,
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<run>/runtime-cwd/6",
+      "session_id": "810305dc-9547-400e-9f17-46fa7085443b",
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "mcp_servers": [
+        {
+          "name": "dsh",
+          "status": "connected",
+          "source": "sdk"
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "goal",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "none",
+      "claude_code_version": "2.1.332",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "silent_resend_files_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "a3c30e3e-1aab-4b2d-b1ad-803b97f92c72",
+      "sandbox_enabled": false,
+      "messaging_socket_path": "<tmp>/cc-socks-1001/173.sock",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "user_message_uuids": [
+        "2b8d3508-e511-4f1a-bb93-f0fdff80f5e8"
+      ]
+    },
+    {
+      "t": 224,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "810305dc-9547-400e-9f17-46fa7085443b",
+      "uuid": "843b6698-9381-4622-a999-8eba5bd1dc15",
+      "user_message_uuids": [
+        "2b8d3508-e511-4f1a-bb93-f0fdff80f5e8"
+      ]
+    },
+    {
+      "t": 242,
+      "type": "assistant",
+      "message": {
+        "diagnostics": null,
+        "id": "ddc01f0b-2929-45ea-9214-de26b2348872",
+        "container": null,
+        "model": "<synthetic>",
+        "role": "assistant",
+        "stop_details": null,
+        "stop_reason": "stop_sequence",
+        "stop_sequence": "",
+        "type": "message",
+        "usage": {
+          "output_tokens_details": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": null,
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": null,
+          "iterations": null,
+          "speed": null,
+          "fallback_credit": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "API Error: bench: verification is required before this account can continue https://example.invalid/verify"
+          }
+        ],
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "810305dc-9547-400e-9f17-46fa7085443b",
+      "uuid": "c7fd659b-366c-47f7-917f-6253884ce71c",
+      "timestamp": "2026-12-06T07:06:41.808Z",
+      "error": "verification_required",
+      "request_id": "req_bench_e0074",
+      "is_api_error_message": true,
+      "api_error_status": 403,
+      "api_error_params": {
+        "hold_admin_required": false
+      },
+      "api_error_code": "verification_required",
+      "api_error_type": "permission_error",
+      "user_message_uuid": "2b8d3508-e511-4f1a-bb93-f0fdff80f5e8",
+      "user_message_uuids": [
+        "2b8d3508-e511-4f1a-bb93-f0fdff80f5e8"
+      ]
+    },
+    {
+      "t": 249,
+      "duration_api_ms": 0,
+      "stop_reason": "stop_sequence",
+      "session_id": "810305dc-9547-400e-9f17-46fa7085443b",
+      "total_cost_usd": 0,
+      "usage": {
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 0,
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "modelUsage": {},
+      "permission_denials": [],
+      "terminal_reason": "api_error",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "safety_stops": 0,
+      "is_error": true,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": 403,
+      "api_error_code": "verification_required",
+      "api_error_type": "permission_error",
+      "result": "API Error: bench: verification is required before this account can continue https://example.invalid/verify",
+      "type": "result",
+      "duration_ms": 38,
+      "uuid": "49c311ed-8e4f-4381-9938-9a1e2801dc7e",
+      "begun_message_ids": [],
+      "user_message_uuid": "2b8d3508-e511-4f1a-bb93-f0fdff80f5e8",
+      "user_message_uuids": [
+        "2b8d3508-e511-4f1a-bb93-f0fdff80f5e8"
+      ],
+      "queued_turn_count": 0,
+      "result_index": 0,
+      "model_usage_since_last_result": {}
+    },
+    {
+      "t": 250,
+      "type": "command_lifecycle",
+      "command_uuid": "2b8d3508-e511-4f1a-bb93-f0fdff80f5e8",
+      "state": "cancelled",
+      "uuid": "41c16ea6-a6cb-416e-9bf6-ec2760b44498",
+      "session_id": "810305dc-9547-400e-9f17-46fa7085443b"
+    }
+  ]
+}

@@ -1,0 +1,316 @@
+[
+  {
+    "id": "r-refusal-product",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 270
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn mo"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 227,
+      "resultMs": 270,
+      "closeToGoneMs": 527,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-product-retry-ok",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 293
+    },
+    "assistantErrors": [],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 263,
+      "resultMs": 293,
+      "closeToGoneMs": 564,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-unset",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 272
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn mo"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 223,
+      "resultMs": 272,
+      "closeToGoneMs": 565,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-unset-nocat",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 292
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 4.6 can't help with this. Start a new session to continue.\n\nLearn more: https://www.anthropic.com/legal/aup\n\nRequest ID: req_bench_e4\n\nMessage ID: msg_bench_e4_0007"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 247,
+      "resultMs": 292,
+      "closeToGoneMs": 567,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-switch-only",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 287
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn mo"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 246,
+      "resultMs": 287,
+      "closeToGoneMs": 567,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-env-only",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 267
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn mo"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 227,
+      "resultMs": 267,
+      "closeToGoneMs": 566,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-partial",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 329
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn mo"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 243,
+      "resultMs": 329,
+      "closeToGoneMs": 569,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-after-tool-use",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 298
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn mo"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 240,
+      "resultMs": 298,
+      "closeToGoneMs": 571,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-product-noretry",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 258
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn mo"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 240,
+      "resultMs": 258,
+      "closeToGoneMs": 569,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-unset-noretry",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 282
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 4.6's safeguards flagged this message. Our intentionally broad safeguards allow us to deliver more capabilities faster, but can sometimes flag legitimate cybersecurity work. Learn mo"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 263,
+      "resultMs": 282,
+      "closeToGoneMs": 569,
+      "stillAlive": 0
+    }
+  }
+]

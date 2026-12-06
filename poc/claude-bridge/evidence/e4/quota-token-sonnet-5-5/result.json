@@ -1,0 +1,283 @@
+{
+  "label": "e4-quota-token-sonnet-5-5",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "q-five-hour：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 442,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "api_error": "usage_limit_reached",
+          "result": "You've hit your 5-hour limit · resets 9:06am (UTC)"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 427,
+          "resultMs": 442,
+          "closeToGoneMs": 570,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "q-five-hour-minimal：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 257,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "api_error": "usage_limit_reached",
+          "result": "You've hit your 5-hour limit · resets 9:06am (UTC)"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 247,
+          "resultMs": 257,
+          "closeToGoneMs": 564,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "q-seven-day：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 267,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "api_error": "usage_limit_reached",
+          "result": "You've hit your weekly limit · resets Dec 9, 7:06am (UTC)"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 254,
+          "resultMs": 267,
+          "closeToGoneMs": 570,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "q-seven-day-opus：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 252,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "api_error": "usage_limit_reached",
+          "result": "You've hit your Opus limit · resets Dec 8, 7:06am (UTC)"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 239,
+          "resultMs": 252,
+          "closeToGoneMs": 565,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "q-seven-day-sonnet：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 269,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "api_error": "usage_limit_reached",
+          "result": "You've hit your Sonnet limit · resets Dec 8, 7:06am (UTC)"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 255,
+          "resultMs": 269,
+          "closeToGoneMs": 570,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "q-seven-day-overage-included：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 261,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "api_error": "usage_limit_reached",
+          "result": "You've hit your Fable limit · resets Dec 8, 7:06am (UTC). Switch to another model to continue."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 242,
+          "resultMs": 261,
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "q-overage：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 265,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "api_error": "usage_limit_reached",
+          "result": "You're out of usage credits · resets Dec 26, 7:06am (UTC)"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 252,
+          "resultMs": 265,
+          "closeToGoneMs": 565,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "q-seat-tier：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 241,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "api_error": "usage_limit_reached",
+          "result": "Your seat type doesn't include usage credits"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 228,
+          "resultMs": 241,
+          "closeToGoneMs": 565,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "q-org-policy：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 251,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "result": "This service is disabled for your org"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 238,
+          "resultMs": 251,
+          "closeToGoneMs": 563,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "q-status-only：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 784,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: the value is 42."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 225,
+          "resultMs": 784,
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "q-five-hour-after-tool：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 307,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "api_error": "usage_limit_reached",
+          "result": "You've hit your 5-hour limit · resets 9:06am (UTC)"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 264,
+          "resultMs": 307,
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 26530
+}

@@ -1,0 +1,35 @@
+{
+  "label": "e4-transient-d-token-sonnet-5-5",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "t-429-plain-ra90：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 242,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "result": "API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 230,
+          "resultMs": 242,
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 2446
+}

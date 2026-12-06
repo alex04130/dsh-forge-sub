@@ -31,6 +31,10 @@
 | `cases/e2-cresume20.mjs` | E2（N6、P-C1(b)）：C-resume 首个请求带不带 DSH 工具，两组各 20 次，加对照、并发与 `initialize` 帧 |
 | `e2/run-capture.mjs`、`e2/capture-dsh-request.mjs` | 在接缝小样的沙箱里起 DSH（假路由，不起 claude）录 DSH 第一次主请求，写成本机夹具 `fixtures/e2-local/dsh-request.json`（目录自带 `.gitignore`，DSH 的提示与工具说明不进仓库；进仓库的只有大小与摘要） |
 | `evidence/e2/` | E2 的证据（见下面「E2 的结论」）；raw 日志大于 250 KB 的压成 `.gz`（`zcat` 看），`upstream-records.json` 与 `requests.jsonl` 行数相同时删掉了前者 |
+| `cases/e4-failures.mjs` | E4：失败信号逐种发（带额度头的 429、限流、过载、5xx、断流、登录类、拒答、`max_tokens`、上下文超长、`autoContinueAtUsageLimit`），每种一个新进程，记 CLI 交出的全部 SDK 消息与假上游答了什么，写成 `fixture-<信号>.json` |
+| `e4/make-fixtures.mjs` | 把 `evidence/e4/*/fixture-*.json` 搬进 `fixtures/failures/<信号>.<账号>.<模型>.json`，加上 `expect`（落到方案 3.4 的哪一行、凭什么认），写 `index.json`，再搜一遍开发机路径与令牌 |
+| `fixtures/failures/` | E4 的失败夹具（B6 再搬进 `tests/fixtures/claude/`，B8 的表驱动测试用）；`index.json` 是一览 |
+| `evidence/e4/` | E4 的证据（见下面「E4 的结论」）：每次运行的 `summary.json`、`preflight.json`、`e4-index.json`、`requests.jsonl` 等；`fixture-*.json` 已搬进 `fixtures/failures/`，`upstream-records.json` 与 `requests.jsonl` 行数相同就删掉了前者 |
 
 只用 Node 自带的模块。SDK、`@modelcontextprotocol/sdk` 与二进制用的是已经装好的那份，在沙箱里只读可见，不复制、不安装。
 
@@ -108,7 +112,7 @@ export async function run(b) {
 | `b.dshServer({ name='dsh', tools, onCall, timeout })` | DSH 式的进程内 MCP 服务器：`@modelcontextprotocol/sdk` 的低层 `Server`，工具参数是 JSON Schema（G15），每个工具带 `readOnlyHint`、`anthropic/alwaysLoad`、`anthropic/maxResultSizeChars: 500000` |
 | `b.input()` / `b.user(content, extra)` | 长驻输入队列（`push`、`end`）与一条 `SDKUserMessage` |
 | `b.drain(q, { untilResult=true, timeoutMs, onMessage })` | 读 query 直到 `result`、迭代器结束或超时，回 `{ how, messages }`。**用显式迭代器读**：跳出 `for await` 会调 `return()`，SDK 当场把 CLI 关掉（E0 里踩过）。同一个 query 可以多次 drain |
-| `b.upstream` | `script(fn)`、`records`（按到达顺序，见下）、`waitFor(pred, ms)`、`credentialMismatches` |
+| `b.upstream` | `script(fn)`、`other(fn)`（非 Messages 路径，见下）、`records`（按到达顺序，见下）、`waitFor(pred, ms)`、`credentialMismatches` |
 | `b.queue(pred, steps, { after, other })` / `b.hasTool(name)` | 常用编排：满足 `pred` 的请求依次取 `steps`，别的请求答 `other`（缺省一句 `ok`）。主循环请求才带 DSH 的工具，`hasTool` 用来认它 |
 | `b.newConfigDir()` / `b.newCwd()` | 运行目录里新的空 `CLAUDE_CONFIG_DIR` / 工作目录 |
 | `b.check(name, ok, details)`、`b.note`、`b.evidence(name, data)`、`b.verdict(v, why)` | 结论与证据（写进 `results/`，写之前去布局）。不给 `verdict` 就按 check 算 |
@@ -131,11 +135,13 @@ export async function run(b) {
 | `handler(request, res)` | 自己写回答 |
 | `label` | 记进结局 `answered:<label>` |
 
+非 Messages 的路径（OAuth 刷新、`/api/*`）缺省一律拒（固定 404）。case 用 `b.upstream.other(fn)` 给一个处理函数时，`fn({ seq, method, host, path, body })` 回 `{ status, json, headers?, label? }` 就照答（记成 `answered-other:<label>`），回 `undefined` 照旧拒；`other(null)` 撤掉。`body` 是解析过的 JSON 正文，只交给 `fn`，不记（刷新请求里有刷新 token）。E4 用它让刷新拿到 `invalid_grant`。
+
 ### 记录（`requests.jsonl`、`b.upstream.records`）
 
 每个请求一行，`seq` 是到达顺序：`via`（`direct` / `connect` / `tunnel` / `proxy-http`）、`method`、`host`、`path`（带查询串）、`reqClass`、`status`、`outcome`、`credential`（`match` / `mismatch` / `absent`，不记值）、`headers`（凭据类只记长度）、`bodyBytes`、Messages 请求另有 `bodyFile`、`model`、`toolNames`、`messageId`、`toolUseIds`。
 
-`outcome`：`answered:<label>`；`refused:hello`（`HEAD /api/hello`）、`refused:count_tokens`、`refused:not-messages`（别的路径，含代理隧道里 Anthropic 自家的接口）、`refused:connect-host`（代理路上 CONNECT 到 Anthropic 一族以外的主机，403）、`refused:plain-proxy-request`；`tunnel-opened`；`credential-mismatch`（Messages 请求的凭据不等于夹具值：回 401、不往下答）；`tls-error`。拒的都是固定的 404（CONNECT 是 403）。
+`outcome`：`answered:<label>`；`answered-other:<label>`（`other(fn)` 答的非 Messages 请求）；`refused:hello`（`HEAD /api/hello`）、`refused:count_tokens`、`refused:not-messages`（别的路径，含代理隧道里 Anthropic 自家的接口）、`refused:connect-host`（代理路上 CONNECT 到 Anthropic 一族以外的主机，403）、`refused:plain-proxy-request`；`tunnel-opened`；`credential-mismatch`（Messages 请求的凭据不等于夹具值：回 401、不往下答）；`tls-error`。拒的都是固定的 404（CONNECT 是 403）。
 
 ## E0 的结论（2026-12-06）
 
@@ -290,6 +296,65 @@ node run.mjs cases/e2-cresume20.mjs --way proxy --model claude-sonnet-5-5 --time
 **各模型的请求参数**（不给 effort 时；给了就原样进 `output_config.effort`，5.x 收 `xhigh`）：5.x 一族 `max_tokens` 128000、adaptive thinking、effort `medium`、14 个 beta（多 `per-turn-control`、`mid-conversation-tool-changes`、`mid-conversation-system-clear-at`）；`claude-sonnet-4-6` 32000、adaptive、`high`；`claude-opus-4-6` 64000、`high`；`claude-haiku-4-5` 32000、`thinking: {type:'enabled', budget_tokens: 31999}`、没有 effort；认不出的 id 32000、`high`、带占位工具。
 
 **没跑的。** 真模型怎样对待续跑话、NRR、包过的插话与种入的结果；真账号上 `tengu_sdk_mcp_manifests` 与工具搜索相关开关的取值；真分词下的 token 数（`count_tokens` 被假上游拒，上面只有字节）；base-url 路上的 C-resume 20 次（产品接线是代理路）。
+
+## E4 的结论（2026-12-06）
+
+同一个台子、SDK 与二进制，全部走代理路（产品接线）。每种信号起一个新的 query（新进程；token 账号是新的空配置目录，登录账号是新写的夹具账号目录），推一条 user，读到 `result`。每次运行起二进制之前都做了隔离证明（各目录的 `preflight.json`；`evidence/e4/preflight-proxy/` 是只做证明的那一次），收尾没有残留进程（`summary.json` 的 `leftoverProcesses` 全空，每种信号 `close()` 后至多约 0.6 s 进程就不在了）。假上游的额度头、错误正文、拒答说明都是照二进制里读这些字段的代码（`Ye`、`Ti`、`Fpl`、`irs`、`wi` 等）造的、编的，不是真服务端的原文；真原文第一次自然撞到时再比（03 V5 的另一半）。
+
+怎么跑（位置变量同上）：
+
+```sh
+node run.mjs cases/e4-failures.mjs --way proxy --model claude-sonnet-5-5 --args '{"group":"quota"}'                 # 组见 case 文件头
+node run.mjs cases/e4-failures.mjs --way proxy --model claude-sonnet-5-5 --args '{"group":"auth","acct":"login"}'   # 登录账号
+node run.mjs cases/e4-failures.mjs --way proxy --model claude-sonnet-5-5 --args '{"only":["q-five-hour"]}' --save evidence/e4/x
+node e4/make-fixtures.mjs        # 把 evidence/e4/*/fixture-*.json 搬进 fixtures/failures/，加 expect，写 index.json，再搜路径与令牌
+```
+
+transient-a、-b、-c 各要 6–8 分钟（CLI 自己重试 10 次，退避到约 35 s），`--timeout 1300`；别的组一两分钟以内。
+
+| 运行 | 结论 | 证据 |
+|---|---|---|
+| sonnet-5-5，token 账号：quota、ok、auth、refusal、content、content2、autocontinue、transient-a/b/c/d | holds（每种信号都交出了结局，收尾无残留） | `evidence/e4/<组>-token-sonnet-5-5/` |
+| sonnet-5-5，登录账号：quota、ok、auth、autocontinue | holds | `evidence/e4/<组>-login-sonnet-5-5/` |
+| sonnet-4-6，token 账号：quota、ok、auth、refusal、content、content2、transient-c | holds | `evidence/e4/<组>-token-sonnet-4-6/` |
+
+夹具：`fixtures/failures/<信号>.<账号>.<模型>.json`，每份有 `expect`（这种信号照 E4 看到的该落到方案 3.4 的哪一行、码、范围、凭什么认）、`planRow`（跑之前照方案写的预期）、`observed`（摘要）、`upstreamAnswers`（假上游逐个请求答了什么：状态、头、正文或 SSE 事件，CLI 发的模型、`max_tokens`、是否流式）、`requests`（假上游看到的全部请求，含 Anthropic 自家接口）、`mcpCalls`、`messages`（CLI 交出的全部 SDK 消息原样，带相对 `query()` 的毫秒）。`fixtures/failures/index.json` 是一览。
+
+**额度（G6、G7）。** 带额度头的 429 一律**立刻交出、不重试**（`api_retry` 0 次，`query()` 之后约 0.25 s 有 `result`），三样一起来、相隔 1–2 ms：`rate_limit_event`（`status: 'rejected'`、`rateLimitType` = `representative-claim`、`resetsAt`、`unifiedWindows`）→ `assistant`（`error: 'rate_limit'`，模型 `<synthetic>`，正文是 CLI 自己按头造的「You've hit your 5-hour limit · resets …」一类）→ `result`（`subtype: 'success'`、`is_error: true`、`terminal_reason: 'api_error'`、`api_error_status: 429`）。另外 `assistant` 与 `result` 都带**类型外**字段 `api_error: 'usage_limit_reached'`、`api_error_type: 'rate_limit_error'`，`assistant` 还带 `api_error_params.rate_limit_info`（`status`、`resetsAt`、`rateLimitType`、`overageStatus`、`overageDisabledReason`、`isUsingOverage`）。各 claim 的正文：`five_hour`「5-hour limit」、`seven_day`「weekly limit」、`seven_day_opus`「Opus limit」、`seven_day_sonnet`「Sonnet limit」、`seven_day_overage_included`「**Fable limit** … Switch to another model … to continue」、`overage`「You're out of usage credits」；没有 claim、`overage-disabled-reason` 是 `seat_tier_level_disabled` 时「Your seat type doesn't include usage credits」（也带 `usage_limit_reached`，但没有 `rateLimitType`）。登录账号与 token 账号一样，只是正文的提示语有差别。只给 `status`、`reset`、`representative-claim` 三个头也一样认得出。
+- **G6 第三条（「紧挨着的 `rate_limit_event` 是 `rejected`」）照写会误判，两处看到：** (1) 无额度头的 429，CLI 重试完交错误之前也发一条 `rate_limit_event {status:'rejected'}`（没有 `rateLimitType`）；(2) 请求成功、只是在用超额（`ok-overage-in-use`）：`rate_limit_event` 是 `status:'rejected'`、`isUsingOverage: true`，后面没有任何错误。能把额度与限流分开的是 `api_error: 'usage_limit_reached'`（只在额度上有）与正文前缀（`USAGE_LIMIT_ERROR_PREFIXES`）。
+- **组织策略**：`overage-disabled-reason: org_service_level_disabled` 时 `assistant.error` 仍是 `'rate_limit'`，正文「This service is disabled for your org」，**没有** `api_error`。只看 `assistant.error` 会把它当限流。
+- **G7**：`seven_day_overage_included` 在 CLI 里叫「Fable limit」，正文还让人换模型（二进制里 `drs()` 只在 5h、7d 都没被拒时加这句），是 Fable 的分模型窗口，不是整号。`rateLimitType` 缺失（seat tier 那种）时 G7 照写会当分模型。
+- 只有 `unified-status: rejected`、没有 claim 也没有 `overage-status`：CLI 不当额度，当限流重试（一次之后假上游答成功，回合照常）。
+- 工具回合之后的下一个主请求撞额度（`q-five-hour-after-tool`）：工具调用与结果先照常交出，额度三样出现在第二个请求上（对桥是下一步的首块前）。
+
+**额度拒绝时 CLI 立刻交出还是等着（`autoContinueAtUsageLimit`）。** reset 在 20 s 后，`false`、不设、`true` 三种、token 与登录两种账号，错误都在 0.25–0.6 s 内交出，没有第二个请求。二进制里等待的那段（`_r` 类的 `#m()`）要求交互式会话（`kl()` 即 `launchOptions.isInteractive()`）或 `desktopWorkflowLimitWait`【推断：SDK 会话两样都不满足，所以从不等】。E4 行「设了 false 仍等着不交出」没有发生；3.3 照写 `false` 无害。
+
+**登录类。** 401（过期、`Invalid bearer token`、`access token has been revoked`）与 403「OAuth token has been revoked」：CLI 先重试 2 次（`api_retry` 401/403，约 2 s），再交 `assistant.error: 'authentication_failed'`；登录账号每次 401 都先去刷新一次（代理路上 `POST platform.claude.com/v1/oauth/token`，假上游 404），账号目录的凭据不变。403「OAuth authentication is currently not allowed for this organization」→ `oauth_org_not_allowed`（不重试；登录账号的正文是「Claude Code can't use your Claude subscription, usually because a payment is past due …」）。403 带 `details.error_code: verification_required` → `verification_required`（`api_error_code` 同名）。**刷新被明确拒绝**（登录账号已过期，刷新拿到 `400 invalid_grant`，用新加的 `other()` 造的）：CLI 只试一次，一个 Messages 请求都不发，交 `authentication_failed`「Failed to authenticate: OAuth session expired and could not be refreshed」，并**自己改写了账号目录里的 `.credentials.json`**（访问与刷新 token 都不再是夹具值，`expiresAt` 约为 0；只比了形状，见夹具的 `loginCredentials`）。400「This organization has been disabled.」→ `'unknown'`。400「credit balance is too low」→ `'billing_error'`「Credit balance is too low」，没有 `rate_limit_info`，也没有 `resetsAt`。
+
+**暂时的失败。** 无额度头的 429（`retry-after: 1`）、529、500：CLI 自己重试 10 次，退避约 0.5–1.2、1–1.2、2–2.4、4–5、8–9.4、17–20 s，之后每次 32–39 s，合计约 3 分钟。之后：429 →`'rate_limit'`「API Error: Server is temporarily limiting requests (not your usage limit) · …」（没有 `api_error`），529 → `'server_error'`（`api_retry` 里是 `'overloaded'`），500 → `'server_error'`。`retry-after: 90` 的 429 一次都不重试，立刻交。只失败一次的都被 CLI 自己救回来，桥只看得到一条 `api_retry`。
+- **断流与流中途的 `error` 事件**：流里没有 `message_delta` 就断了时，CLI **自己补发** `content_block_stop` 与 `message_stop` 的 `stream_event`，再 `api_retry`（`error_status: null`）重发；第二次再断，或者流中途来了 `error` 事件（这时不发 `api_retry`），CLI 改发一次 **`stream: false`** 的请求，`max_tokens` 封顶 64000（5.5：128000 → 64000；4.6 仍是 32000）。非流式请求重试的长等待（超过 30 s 的）里，等到第 30 s 时 CLI 交一个 `stream_event` `ping`；流式重试的等待里（t-500、t-429-plain）没有。非流式也断：`'server_error'`「Connection to the API was lost (ECONNRESET)」；非流式回 529：再重试 9 次后 `'server_error'` 529。**非流式那次成功时，回答以一条完整的 `assistant` 到达，前面没有它的 `stream_event`**——桥若已把半截流的文字交给 DSH，就是出块后失败；若照 `stream_event` 出块，这次的正文只在 `assistant` 里。
+- 第一轮台子的假上游对非流式请求也回 SSE，CLI 报「the non-streaming request was answered with a stream」：那是台子的假象，已改（case 里非流式请求回 JSON），证据是改后重跑的。
+
+**拒答（G21）。** `stop_reason: 'refusal'` 之后，CLI **不管 3.3 的两个开关，先用同一个模型再采样一次**：交 `system/informational`「Sonnet 5.5's safeguards stopped the response above · continuing once with that noted」、一条 `isSynthetic` 的 user（「Your response above was stopped by a safety classifier — this is not a tool or API error …」），再发第二个请求。这一次成功，回合照常结束（`result` success、`completed`），除了这两条消息与第一段流里 `message_delta` 的 `stop_reason: 'refusal'`，看不出拒答过。再被拒才看开关：
+- 产品设置（两个都关）、只关 `switchModelsOnFlag`、只设 `CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK=1`：都是 `system/model_refusal_no_fallback`（带 `api_refusal_category`、`api_refusal_explanation`）+ `assistant.error: 'invalid_request'`（正文「… safeguards flagged this session …」）+ `result.stop_reason: 'refusal'`、`terminal_reason: 'api_error'`，共 2 个请求。
+- 两个都不设、sonnet-5-5：`system/model_refusal_fallback`（`fallback_model: 'claude-sonnet-5'`），第三个请求换成 `claude-sonnet-5`、`max_tokens` 64000，答完，`result` 是那个模型的回答。3.3 的开关管得住换模型，**两个设一个就够**。sonnet-4-6 上不设也不换（沙箱里没有它的后备模型）；不带 `stop_details`（没有类别）时 5.5 也不换。
+- 拒答之前已有一个完整的 `tool_use`：CLI 照样把调用交给进程内 MCP（`mcpCalls` 有一条）、结果进历史，然后同模型重试。
+- 对照：二进制里还有 `CLAUDE_CODE_DISABLE_REFUSAL_RETRY`（函数 `Hmi`，本地文档副本里没有）。设了它，第一次拒答就交 `model_refusal_no_fallback`（或开关不设时直接换模型），只有 1 个请求。只作对照，不作建议。
+
+**`max_tokens`。** 只有文字就 `max_tokens`：CLI 自己续写 3 次（每次加「Output token limit hit …」），第 4 次仍 `max_tokens` 才交 `assistant.error: 'max_output_tokens'`「API Error: Claude's response exceeded the 128000 output token maximum …」（4.6 是 32000）；续写一次就成功的，回合照常结束。
+
+**上下文超长（G27）。** 400「prompt is too long: … > 200000 maximum」：只发 1 个请求，**不降 `max_tokens`、不压缩**（`autoCompactEnabled` 不设也一样），立刻交 `assistant.error: 'invalid_request'`「Prompt is too long」、`result.terminal_reason: 'prompt_too_long'`、`api_error_status: 400`。400「input length and `max_tokens` exceed context limit: a + b > c」：CLI 自己把 `max_tokens` 降成 c − a − 1000 再发（5.5：128000 → 63000；4.6：32000 → 15000），成功，桥看不出。CLI 自己估的 token 数超过窗口（约 5 MB 的 prompt）：**一个请求都不发**，`terminal_reason: 'blocking_limit'`、`'invalid_request'`「Prompt is too long」——G6 提到的 `blocking_limit` 是这个，与额度无关。
+
+**交给方案的（照 E4 行「不成立时」：信号与 G6、G7 写的不一样就照看到的改）。**
+- G6：额度用尽 = `assistant.error 'rate_limit'` 且（`api_error === 'usage_limit_reached'` 或正文以 `USAGE_LIMIT_ERROR_PREFIXES` 开头）；在所有额度夹具里两者同时成立，在限流、组织策略、在用超额的夹具里两者都不成立。第三条「紧挨着的 `rejected` 事件」删掉（上面两处误判）。`billing_error` 这一条留着与否由方案定：它是 400、没有窗口也没有 `resetsAt`。`terminal_reason 'blocking_limit'` 是上下文超长，不是额度。
+- G7：窗口取同一条错误的 `api_error_params.rate_limit_info.rateLimitType`（与前一条 `rate_limit_event` 相同）；`seven_day_overage_included` 改归分模型（Fable）；没有 `rateLimitType` 的（seat tier）怎样冷却由方案定。
+- G21：3.3 的两个开关成立（关掉就不换模型，设一个就够；不设时 5.5 会换到 `claude-sonnet-5`）。但拒答后的「同模型再采样一次」两个开关都管不住，只能靠 MB §5.1 那句：第一个 `message_delta.stop_reason === 'refusal'` 就判 `dead`、不转发之后的东西；这一次多出来的采样照样花额度（文档里没有的 `CLAUDE_CODE_DISABLE_REFUSAL_RETRY` 能关，用不用由方案定）。
+- G27：`prompt is too long` CLI 不自己救，立刻以 `prompt_too_long` 交出（K 类）；`input length and max_tokens exceed` CLI 自己降 `max_tokens` 救回来；`blocking_limit` 不发请求就交出（也是 K 类）。
+- `autoContinueAtUsageLimit`：SDK 会话里不等，3.3 写 `false` 照留、无害；G6 不必加「停滞计时到点时按额度交」那条。
+
+**台子的改动。** `lib/upstream.mjs` 加了 `other(fn)`（非 Messages 路径的处理口子，缺省不设、行为不变）；case 自己对非流式请求回 JSON、自己写拒答与流中途 `error` 的 SSE。
+
+**没跑的。** 真服务端的额度头、错误正文、拒答的真实样子（03 V5 另一半，等第一次自然撞到）；`account_on_hold`（只从 wif 换 token 的错误来，Messages 上造不出）；刷新被 `invalid_grant` 拒了之后新进程会不会改用 `user_oauth` profile（E1 交来的另一半，归 G22，`other()` 口子已经有了）；刷新成功后写回账号目录；opus、haiku 上的拒答后备；base-url 路。
 
 ## 已经知道的坑
 

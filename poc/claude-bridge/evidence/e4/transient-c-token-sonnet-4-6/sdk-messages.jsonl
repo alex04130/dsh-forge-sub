@@ -1,0 +1,99 @@
+{"t":292,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":308,"type":"command_lifecycle","command_uuid":"10d87bb2-716c-4257-a6e5-f192fb5d7cf5","state":"queued"}
+{"t":310,"type":"command_lifecycle","command_uuid":"10d87bb2-716c-4257-a6e5-f192fb5d7cf5","state":"started"}
+{"t":330,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/1","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":332,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["10d87bb2-716c-4257-a6e5-f192fb5d7cf5"]}
+{"t":354,"type":"stream_event","event":"message_start"}
+{"t":354,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":354,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":355,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":355,"type":"stream_event","event":"message_stop"}
+{"t":356,"type":"system","subtype":"api_retry","attempt":1,"max_retries":10,"retry_delay_ms":563,"error_status":null,"error":"unknown"}
+{"t":936,"type":"stream_event","event":"message_start"}
+{"t":936,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":936,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":938,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":938,"type":"stream_event","event":"message_stop"}
+{"t":978,"type":"assistant","error":"server_error","content":[{"text":"API Error: Connection to the API was lost (ECONNRESET). This is usually temporary — try again."}],"model":"<synthetic>","stop_reason":"stop_sequence"}
+{"t":983,"type":"result","subtype":"success","is_error":true,"num_turns":1,"stop_reason":"stop_sequence","terminal_reason":"api_error","result":"API Error: Connection to the API was lost (ECONNRESET). This is usually temporary — try again.","usage":{"input_tokens":1368,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":2,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":669,"duration_api_ms":0,"api_error_status":null}
+{"t":985,"type":"command_lifecycle","command_uuid":"10d87bb2-716c-4257-a6e5-f192fb5d7cf5","state":"cancelled"}
+{"t":3219,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":3235,"type":"command_lifecycle","command_uuid":"38ddef70-a2e9-417f-b00f-0160d302c049","state":"queued"}
+{"t":3238,"type":"command_lifecycle","command_uuid":"38ddef70-a2e9-417f-b00f-0160d302c049","state":"started"}
+{"t":3256,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/2","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":3259,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["38ddef70-a2e9-417f-b00f-0160d302c049"]}
+{"t":3275,"type":"stream_event","event":"message_start"}
+{"t":3275,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":3275,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":3276,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":3276,"type":"stream_event","event":"message_stop"}
+{"t":3276,"type":"system","subtype":"api_retry","attempt":1,"max_retries":10,"retry_delay_ms":583,"error_status":null,"error":"unknown"}
+{"t":3878,"type":"stream_event","event":"message_start"}
+{"t":3879,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":3879,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":3880,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":3880,"type":"stream_event","event":"message_stop"}
+{"t":3885,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":3887,"type":"assistant","content":[{"text":"bench: the value is 42 (non-streaming answer)."}],"model":"claude-sonnet-4-6","stop_reason":"end_turn"}
+{"t":3895,"type":"result","subtype":"success","is_error":false,"num_turns":1,"stop_reason":"end_turn","terminal_reason":"completed","result":"bench: the value is 42 (non-streaming answer).","usage":{"input_tokens":2268,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":9,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":655,"duration_api_ms":623,"api_error_status":null}
+{"t":3898,"type":"command_lifecycle","command_uuid":"38ddef70-a2e9-417f-b00f-0160d302c049","state":"completed"}
+{"t":6170,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":6188,"type":"command_lifecycle","command_uuid":"badcf336-5577-4461-982b-b8916219d0b1","state":"queued"}
+{"t":6190,"type":"command_lifecycle","command_uuid":"badcf336-5577-4461-982b-b8916219d0b1","state":"started"}
+{"t":6209,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/3","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":6212,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["badcf336-5577-4461-982b-b8916219d0b1"]}
+{"t":6233,"type":"stream_event","event":"message_start"}
+{"t":6233,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":6233,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":6234,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":6234,"type":"stream_event","event":"message_stop"}
+{"t":6235,"type":"system","subtype":"api_retry","attempt":1,"max_retries":10,"retry_delay_ms":594,"error_status":null,"error":"unknown"}
+{"t":6849,"type":"stream_event","event":"message_start"}
+{"t":6849,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":6849,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":6851,"type":"assistant","content":[{"text":"bench: the value is 42."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":6851,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":6852,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":6852,"type":"stream_event","event":"message_stop"}
+{"t":6853,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":6857,"type":"result","subtype":"success","is_error":false,"num_turns":1,"stop_reason":"end_turn","terminal_reason":"completed","result":"bench: the value is 42.","usage":{"input_tokens":1368,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":13,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":664,"duration_api_ms":634,"api_error_status":null}
+{"t":6859,"type":"command_lifecycle","command_uuid":"badcf336-5577-4461-982b-b8916219d0b1","state":"completed"}
+{"t":9063,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":9079,"type":"command_lifecycle","command_uuid":"dc198091-fa4d-48b7-9fe8-f036edf0d8ff","state":"queued"}
+{"t":9081,"type":"command_lifecycle","command_uuid":"dc198091-fa4d-48b7-9fe8-f036edf0d8ff","state":"started"}
+{"t":9100,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/4","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":9103,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["dc198091-fa4d-48b7-9fe8-f036edf0d8ff"]}
+{"t":9124,"type":"stream_event","event":"message_start"}
+{"t":9124,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":9129,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":9134,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":9134,"type":"stream_event","event":"message_stop"}
+{"t":9141,"type":"system","subtype":"api_retry","attempt":1,"max_retries":9,"retry_delay_ms":570,"error_status":529,"error":"overloaded"}
+{"t":9722,"type":"system","subtype":"api_retry","attempt":2,"max_retries":9,"retry_delay_ms":1047,"error_status":529,"error":"overloaded"}
+{"t":10785,"type":"system","subtype":"api_retry","attempt":3,"max_retries":9,"retry_delay_ms":2393,"error_status":529,"error":"overloaded"}
+{"t":13191,"type":"system","subtype":"api_retry","attempt":4,"max_retries":9,"retry_delay_ms":4233,"error_status":529,"error":"overloaded"}
+{"t":17438,"type":"system","subtype":"api_retry","attempt":5,"max_retries":9,"retry_delay_ms":8537,"error_status":529,"error":"overloaded"}
+{"t":25999,"type":"system","subtype":"api_retry","attempt":6,"max_retries":9,"retry_delay_ms":19913,"error_status":529,"error":"overloaded"}
+{"t":45936,"type":"system","subtype":"api_retry","attempt":7,"max_retries":9,"retry_delay_ms":38059,"error_status":529,"error":"overloaded"}
+{"t":75938,"type":"stream_event","event":"ping"}
+{"t":84016,"type":"system","subtype":"api_retry","attempt":8,"max_retries":9,"retry_delay_ms":37835,"error_status":529,"error":"overloaded"}
+{"t":114018,"type":"stream_event","event":"ping"}
+{"t":121871,"type":"system","subtype":"api_retry","attempt":9,"max_retries":9,"retry_delay_ms":35919,"error_status":529,"error":"overloaded"}
+{"t":151871,"type":"stream_event","event":"ping"}
+{"t":157823,"type":"assistant","error":"server_error","content":[{"text":"API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."}],"model":"<synthetic>","stop_reason":"stop_sequence"}
+{"t":157828,"type":"result","subtype":"success","is_error":true,"num_turns":1,"stop_reason":"stop_sequence","terminal_reason":"api_error","result":"API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.","usage":{"input_tokens":900,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":148743,"duration_api_ms":0,"api_error_status":529}
+{"t":157830,"type":"command_lifecycle","command_uuid":"dc198091-fa4d-48b7-9fe8-f036edf0d8ff","state":"cancelled"}
+{"t":159547,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":159564,"type":"command_lifecycle","command_uuid":"43c40033-87ca-4c29-9aa1-6056bb5853ea","state":"queued"}
+{"t":159566,"type":"command_lifecycle","command_uuid":"43c40033-87ca-4c29-9aa1-6056bb5853ea","state":"started"}
+{"t":159584,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/5","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":159587,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["43c40033-87ca-4c29-9aa1-6056bb5853ea"]}
+{"t":159601,"type":"stream_event","event":"message_start"}
+{"t":159608,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":159611,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":159616,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":159616,"type":"stream_event","event":"message_stop"}
+{"t":159620,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":159621,"type":"assistant","content":[{"text":"bench: the value is 42 (non-streaming answer)."}],"model":"claude-sonnet-4-6","stop_reason":"end_turn"}
+{"t":159626,"type":"result","subtype":"success","is_error":false,"num_turns":1,"stop_reason":"end_turn","terminal_reason":"completed","result":"bench: the value is 42 (non-streaming answer).","usage":{"input_tokens":1800,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":8,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":57,"duration_api_ms":29,"api_error_status":null}
+{"t":159626,"type":"command_lifecycle","command_uuid":"43c40033-87ca-4c29-9aa1-6056bb5853ea","state":"completed"}

@@ -1,0 +1,1770 @@
+{
+  "fixture": "t-sse-error",
+  "account": "token",
+  "model": "claude-sonnet-5-5",
+  "expect": {
+    "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+    "code": "SERVER（首块后）",
+    "scope": null,
+    "pool": "不记冷却、不换号；DSH 在同一个号上重试",
+    "recognizeBy": "流中途 error 事件 → CLI 不发 api_retry、马上改发 stream:false（64000）→ 529 → 重试 9 次 → assistant.error \"server_error\"、529"
+  },
+  "planRow": "流中途 error 事件（overloaded_error，首块后）→ SERVER；CLI 改发的非流式请求回 529",
+  "recordedWith": {
+    "claudeCode": "2.1.332",
+    "way": "proxy",
+    "account": "token",
+    "model": "claude-sonnet-5-5",
+    "settingsOverride": {},
+    "envOverride": {},
+    "accountFromInit": {
+      "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+      "apiProvider": "firstParty"
+    }
+  },
+  "how": "result",
+  "timing": {
+    "firstMessagesRequestMs": 252,
+    "resultMs": 144158,
+    "closeToGoneMs": 42,
+    "stillAlive": 0
+  },
+  "observed": {
+    "sequence": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "stream:message_start",
+      "stream:content_block_start(text)",
+      "stream:content_block_delta",
+      "stream:content_block_stop",
+      "stream:message_stop",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "system/api_retry",
+      "stream:ping",
+      "system/api_retry",
+      "stream:ping",
+      "system/api_retry",
+      "stream:ping",
+      "assistant(error=server_error)",
+      "result/success",
+      "command_lifecycle"
+    ],
+    "assistantErrors": [
+      {
+        "t": 144154,
+        "error": "server_error",
+        "model": "<synthetic>",
+        "text": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+      }
+    ],
+    "assistantTexts": [],
+    "apiRetries": [
+      {
+        "t": 275,
+        "attempt": 1,
+        "max_retries": 9,
+        "retry_delay_ms": 615,
+        "error_status": 529,
+        "error": "overloaded"
+      },
+      {
+        "t": 901,
+        "attempt": 2,
+        "max_retries": 9,
+        "retry_delay_ms": 1038,
+        "error_status": 529,
+        "error": "overloaded"
+      },
+      {
+        "t": 1945,
+        "attempt": 3,
+        "max_retries": 9,
+        "retry_delay_ms": 2210,
+        "error_status": 529,
+        "error": "overloaded"
+      },
+      {
+        "t": 4168,
+        "attempt": 4,
+        "max_retries": 9,
+        "retry_delay_ms": 4696,
+        "error_status": 529,
+        "error": "overloaded"
+      },
+      {
+        "t": 8877,
+        "attempt": 5,
+        "max_retries": 9,
+        "retry_delay_ms": 8392,
+        "error_status": 529,
+        "error": "overloaded"
+      },
+      {
+        "t": 17276,
+        "attempt": 6,
+        "max_retries": 9,
+        "retry_delay_ms": 18263,
+        "error_status": 529,
+        "error": "overloaded"
+      },
+      {
+        "t": 35544,
+        "attempt": 7,
+        "max_retries": 9,
+        "retry_delay_ms": 35555,
+        "error_status": 529,
+        "error": "overloaded"
+      },
+      {
+        "t": 71121,
+        "attempt": 8,
+        "max_retries": 9,
+        "retry_delay_ms": 36812,
+        "error_status": 529,
+        "error": "overloaded"
+      },
+      {
+        "t": 107955,
+        "attempt": 9,
+        "max_retries": 9,
+        "retry_delay_ms": 36173,
+        "error_status": 529,
+        "error": "overloaded"
+      }
+    ],
+    "rateLimitEvents": [],
+    "refusal": [],
+    "otherSystem": [
+      {
+        "t": 199,
+        "type": "system",
+        "subtype": "session_title_changed",
+        "title": "forge bench"
+      },
+      {
+        "t": 239,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "bebb4853-0a59-4096-adfb-bfa6e71970b9"
+        ]
+      }
+    ],
+    "result": {
+      "t": 144158,
+      "stop_reason": "stop_sequence",
+      "terminal_reason": "api_error",
+      "is_error": true,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": 529,
+      "api_error_type": "overloaded_error",
+      "result": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+    }
+  },
+  "upstreamAnswers": [
+    {
+      "seq": 51,
+      "t": 252,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 1,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "sse": [
+          {
+            "event": "message_start",
+            "data": {
+              "type": "message_start",
+              "message": {
+                "id": "msg_bench_e4_0001",
+                "type": "message",
+                "role": "assistant",
+                "model": "claude-sonnet-5-5",
+                "content": [],
+                "stop_reason": null,
+                "stop_sequence": null,
+                "usage": {
+                  "input_tokens": 900,
+                  "output_tokens": 1,
+                  "cache_creation_input_tokens": 0,
+                  "cache_read_input_tokens": 0
+                }
+              }
+            }
+          },
+          {
+            "event": "content_block_start",
+            "data": {
+              "type": "content_block_start",
+              "index": 0,
+              "content_block": {
+                "type": "text",
+                "text": ""
+              }
+            }
+          },
+          {
+            "event": "content_block_delta",
+            "data": {
+              "type": "content_block_delta",
+              "index": 0,
+              "delta": {
+                "type": "text_delta",
+                "text": "Partial answer before the stream error"
+              }
+            }
+          },
+          {
+            "event": "error",
+            "data": {
+              "type": "error",
+              "error": {
+                "type": "overloaded_error",
+                "message": "Overloaded"
+              }
+            }
+          }
+        ],
+        "headers": {}
+      }
+    },
+    {
+      "seq": 53,
+      "t": 272,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 2,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 529,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "overloaded_error",
+            "message": "Overloaded"
+          }
+        }
+      }
+    },
+    {
+      "seq": 54,
+      "t": 895,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 3,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 529,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "overloaded_error",
+            "message": "Overloaded"
+          }
+        }
+      }
+    },
+    {
+      "seq": 55,
+      "t": 1943,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 4,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 529,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "overloaded_error",
+            "message": "Overloaded"
+          }
+        }
+      }
+    },
+    {
+      "seq": 56,
+      "t": 4163,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 5,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 529,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "overloaded_error",
+            "message": "Overloaded"
+          }
+        }
+      }
+    },
+    {
+      "seq": 57,
+      "t": 8873,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 6,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 529,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "overloaded_error",
+            "message": "Overloaded"
+          }
+        }
+      }
+    },
+    {
+      "seq": 64,
+      "t": 17274,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 7,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 529,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "overloaded_error",
+            "message": "Overloaded"
+          }
+        }
+      }
+    },
+    {
+      "seq": 69,
+      "t": 35543,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 8,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 529,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "overloaded_error",
+            "message": "Overloaded"
+          }
+        }
+      }
+    },
+    {
+      "seq": 75,
+      "t": 71119,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 9,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 529,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "overloaded_error",
+            "message": "Overloaded"
+          }
+        }
+      }
+    },
+    {
+      "seq": 84,
+      "t": 107950,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 10,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 529,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "overloaded_error",
+            "message": "Overloaded"
+          }
+        }
+      }
+    },
+    {
+      "seq": 92,
+      "t": 144139,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 11,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 529,
+        "headers": {},
+        "body": {
+          "type": "error",
+          "error": {
+            "type": "overloaded_error",
+            "message": "Overloaded"
+          }
+        }
+      }
+    }
+  ],
+  "mcpCalls": [],
+  "requests": [
+    {
+      "seq": 42,
+      "t": 119,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 43,
+      "t": 119,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 44,
+      "t": 121,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/settings",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 45,
+      "t": 122,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/policy_limits",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 46,
+      "t": 149,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 47,
+      "t": 151,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 48,
+      "t": 198,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 49,
+      "t": 221,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-5-5",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 50,
+      "t": 250,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 51,
+      "t": 252,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": null,
+      "outcome": "answered:sse-error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 52,
+      "t": 271,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 53,
+      "t": 272,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 529,
+      "outcome": "answered:529-overloaded_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 54,
+      "t": 895,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 529,
+      "outcome": "answered:529-overloaded_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 55,
+      "t": 1942,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 529,
+      "outcome": "answered:529-overloaded_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 56,
+      "t": 4162,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 529,
+      "outcome": "answered:529-overloaded_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 57,
+      "t": 8872,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 529,
+      "outcome": "answered:529-overloaded_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 58,
+      "t": 10122,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 59,
+      "t": 10123,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 60,
+      "t": 10628,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 61,
+      "t": 12632,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 62,
+      "t": 17137,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 63,
+      "t": 17271,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 64,
+      "t": 17274,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 529,
+      "outcome": "answered:529-overloaded_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 65,
+      "t": 25142,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 66,
+      "t": 25144,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 67,
+      "t": 27271,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 68,
+      "t": 35541,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 69,
+      "t": 35542,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 529,
+      "outcome": "answered:529-overloaded_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 70,
+      "t": 37655,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 71,
+      "t": 37661,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 72,
+      "t": 45542,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 73,
+      "t": 45544,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 74,
+      "t": 71110,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 75,
+      "t": 71118,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 529,
+      "outcome": "answered:529-overloaded_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 76,
+      "t": 81110,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 77,
+      "t": 81118,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 78,
+      "t": 81623,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 79,
+      "t": 83629,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 80,
+      "t": 88134,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 81,
+      "t": 96140,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 82,
+      "t": 96150,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 83,
+      "t": 107939,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 84,
+      "t": 107949,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 529,
+      "outcome": "answered:529-overloaded_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 85,
+      "t": 108653,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 86,
+      "t": 108658,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 87,
+      "t": 117939,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 88,
+      "t": 117945,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 89,
+      "t": 126663,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 90,
+      "t": 126671,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 91,
+      "t": 144136,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 92,
+      "t": 144138,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 529,
+      "outcome": "answered:529-overloaded_error",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    }
+  ],
+  "messages": [
+    {
+      "t": 199,
+      "type": "system",
+      "subtype": "session_title_changed",
+      "title": "forge bench",
+      "uuid": "af6c6fa9-aec8-4725-929a-57eceab4d481",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d"
+    },
+    {
+      "t": 215,
+      "type": "command_lifecycle",
+      "command_uuid": "bebb4853-0a59-4096-adfb-bfa6e71970b9",
+      "state": "queued",
+      "uuid": "5296ff1d-eb3b-493e-b07a-4ac7ad7a9c83",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d"
+    },
+    {
+      "t": 217,
+      "type": "command_lifecycle",
+      "command_uuid": "bebb4853-0a59-4096-adfb-bfa6e71970b9",
+      "state": "started",
+      "uuid": "d4f92119-a53d-486a-8abe-eeab01f3cda8",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d"
+    },
+    {
+      "t": 236,
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<run>/runtime-cwd/4",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "mcp_servers": [
+        {
+          "name": "dsh",
+          "status": "connected",
+          "source": "sdk"
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "goal",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "none",
+      "claude_code_version": "2.1.332",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "silent_resend_files_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "3b995c6d-d7da-470a-b35d-66b4a5557ae9",
+      "sandbox_enabled": false,
+      "messaging_socket_path": "<tmp>/cc-socks-1001/109.sock",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "user_message_uuids": [
+        "bebb4853-0a59-4096-adfb-bfa6e71970b9"
+      ]
+    },
+    {
+      "t": 239,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "d2e62efa-026c-427b-8e6e-2031b3d99b6f",
+      "user_message_uuids": [
+        "bebb4853-0a59-4096-adfb-bfa6e71970b9"
+      ]
+    },
+    {
+      "t": 255,
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "id": "msg_bench_e4_0001",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-5-5",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 900,
+            "output_tokens": 1,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0
+          }
+        }
+      },
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "parent_tool_use_id": null,
+      "uuid": "2d06a178-6f93-4ae4-9400-3f8c5e5ad8aa",
+      "ttft_ms": 7,
+      "thinking_display": "summarized",
+      "api_message_id": "msg_bench_e4_0001",
+      "user_message_uuid": "bebb4853-0a59-4096-adfb-bfa6e71970b9",
+      "user_message_uuids": [
+        "bebb4853-0a59-4096-adfb-bfa6e71970b9"
+      ],
+      "owed_rows": []
+    },
+    {
+      "t": 260,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "parent_tool_use_id": null,
+      "uuid": "48e0a78c-7745-4102-a843-82b712b7519d",
+      "api_message_id": "msg_bench_e4_0001"
+    },
+    {
+      "t": 263,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "Partial answer before the stream error"
+        }
+      },
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "parent_tool_use_id": null,
+      "uuid": "14b2a364-0b07-41dc-8062-3789f2c6f53e",
+      "api_message_id": "msg_bench_e4_0001"
+    },
+    {
+      "t": 268,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "parent_tool_use_id": null,
+      "uuid": "500f0002-2f48-499c-aaaa-8c696a1625dc",
+      "api_message_id": "msg_bench_e4_0001"
+    },
+    {
+      "t": 268,
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "parent_tool_use_id": null,
+      "uuid": "1e74956d-7bfd-433f-9338-d7c2a4849747",
+      "api_message_id": "msg_bench_e4_0001",
+      "abandoned_blocks": {
+        "api_message_id": "msg_bench_e4_0001",
+        "from_block_index": 0
+      }
+    },
+    {
+      "t": 275,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 1,
+      "max_retries": 9,
+      "retry_delay_ms": 615,
+      "error_status": 529,
+      "error": "overloaded",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "f51f7ad5-f955-4807-bfa8-94944b5d832a"
+    },
+    {
+      "t": 901,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 2,
+      "max_retries": 9,
+      "retry_delay_ms": 1038,
+      "error_status": 529,
+      "error": "overloaded",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "eae84d31-5fc6-4002-893c-8d854596940b"
+    },
+    {
+      "t": 1945,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 3,
+      "max_retries": 9,
+      "retry_delay_ms": 2210,
+      "error_status": 529,
+      "error": "overloaded",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "184ac343-cb4d-440c-aa4b-4c62cbaea347"
+    },
+    {
+      "t": 4168,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 4,
+      "max_retries": 9,
+      "retry_delay_ms": 4696,
+      "error_status": 529,
+      "error": "overloaded",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "8070834c-afc5-442f-aa0c-fb9e2333b2c2"
+    },
+    {
+      "t": 8877,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 5,
+      "max_retries": 9,
+      "retry_delay_ms": 8392,
+      "error_status": 529,
+      "error": "overloaded",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "7401b56a-90d0-49c5-b450-3684bd0eadf9"
+    },
+    {
+      "t": 17276,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 6,
+      "max_retries": 9,
+      "retry_delay_ms": 18263,
+      "error_status": 529,
+      "error": "overloaded",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "8cf5cf69-3d7b-4de8-93dd-b16966ab452f"
+    },
+    {
+      "t": 35544,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 7,
+      "max_retries": 9,
+      "retry_delay_ms": 35555,
+      "error_status": 529,
+      "error": "overloaded",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "71ce3110-2c10-44a6-a2b7-d1d7526af1f9"
+    },
+    {
+      "t": 65545,
+      "type": "stream_event",
+      "event": {
+        "type": "ping"
+      },
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "parent_tool_use_id": null,
+      "uuid": "e05b7300-fddd-4561-abd0-95bb3b2f3b8f"
+    },
+    {
+      "t": 71121,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 8,
+      "max_retries": 9,
+      "retry_delay_ms": 36812,
+      "error_status": 529,
+      "error": "overloaded",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "58ba41d7-6814-4c93-b335-3d3b5a601e2a"
+    },
+    {
+      "t": 101123,
+      "type": "stream_event",
+      "event": {
+        "type": "ping"
+      },
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "parent_tool_use_id": null,
+      "uuid": "26a6f426-83cd-450d-9f28-8d218594e1e3"
+    },
+    {
+      "t": 107955,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 9,
+      "max_retries": 9,
+      "retry_delay_ms": 36173,
+      "error_status": 529,
+      "error": "overloaded",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "5fa6fbe4-c755-442f-af56-46fb864525d5"
+    },
+    {
+      "t": 137955,
+      "type": "stream_event",
+      "event": {
+        "type": "ping"
+      },
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "parent_tool_use_id": null,
+      "uuid": "81a4b3a6-3a8c-425a-966e-9a74c08d7584"
+    },
+    {
+      "t": 144154,
+      "type": "assistant",
+      "message": {
+        "diagnostics": null,
+        "id": "eacb8e75-240f-41cb-989d-4708c6839b25",
+        "container": null,
+        "model": "<synthetic>",
+        "role": "assistant",
+        "stop_details": null,
+        "stop_reason": "stop_sequence",
+        "stop_sequence": "",
+        "type": "message",
+        "usage": {
+          "output_tokens_details": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": null,
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": null,
+          "iterations": null,
+          "speed": null,
+          "fallback_credit": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+          }
+        ],
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "uuid": "016195ec-f564-4e9d-a190-95df72df7aea",
+      "timestamp": "2026-12-06T07:08:56.236Z",
+      "error": "server_error",
+      "request_id": "req_bench_e0092",
+      "is_api_error_message": true,
+      "api_error_status": 529,
+      "api_error_type": "overloaded_error",
+      "user_message_uuid": "bebb4853-0a59-4096-adfb-bfa6e71970b9",
+      "user_message_uuids": [
+        "bebb4853-0a59-4096-adfb-bfa6e71970b9"
+      ]
+    },
+    {
+      "t": 144158,
+      "duration_api_ms": 0,
+      "stop_reason": "stop_sequence",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d",
+      "total_cost_usd": 0,
+      "usage": {
+        "input_tokens": 900,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 1,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "modelUsage": {},
+      "permission_denials": [],
+      "terminal_reason": "api_error",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "safety_stops": 0,
+      "is_error": true,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": 529,
+      "api_error_type": "overloaded_error",
+      "result": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+      "type": "result",
+      "duration_ms": 143938,
+      "uuid": "b164a378-7a93-4c86-b742-fece186b6474",
+      "begun_message_ids": [
+        "msg_bench_e4_0001"
+      ],
+      "user_message_uuid": "bebb4853-0a59-4096-adfb-bfa6e71970b9",
+      "user_message_uuids": [
+        "bebb4853-0a59-4096-adfb-bfa6e71970b9"
+      ],
+      "queued_turn_count": 0,
+      "result_index": 0,
+      "model_usage_since_last_result": {}
+    },
+    {
+      "t": 144160,
+      "type": "command_lifecycle",
+      "command_uuid": "bebb4853-0a59-4096-adfb-bfa6e71970b9",
+      "state": "cancelled",
+      "uuid": "eaf7759c-6787-43b8-a4a8-f1588346e4ad",
+      "session_id": "df458718-d68c-418c-a225-45a1545f208d"
+    }
+  ]
+}

@@ -1,0 +1,3355 @@
+{
+  "note": "由 e4/make-fixtures.mjs 生成；每份夹具的 expect 照 E4 看到的写，出处见 poc/claude-bridge/README.md「E4 的结论」",
+  "fixtures": [
+    {
+      "file": "a-400-credit-low.login.sonnet-5-5.json",
+      "fixture": "a-400-credit-low",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "G6 第一条照写：额度用尽（billing_error）",
+      "scope": "unknown",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 400,
+        "api_error": null,
+        "ms": 242
+      },
+      "assistantError": [
+        "billing_error"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-400-org-disabled.login.sonnet-5-5.json",
+      "fixture": "a-400-org-disabled",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "MB §5.1「认不出的失败」→ UNKNOWN 带原文（3.4 表没有这一行）",
+      "code": "UNKNOWN（带原文）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 400,
+        "api_error": null,
+        "ms": 229
+      },
+      "assistantError": [
+        "unknown"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-401-expired.login.sonnet-5-5.json",
+      "fixture": "a-401-expired",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 401,
+        "api_error": null,
+        "ms": 2101
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-401-invalid.login.sonnet-5-5.json",
+      "fixture": "a-401-invalid",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 401,
+        "api_error": null,
+        "ms": 1990
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-401-revoked.login.sonnet-5-5.json",
+      "fixture": "a-401-revoked",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 401,
+        "api_error": null,
+        "ms": 1981
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-403-org-not-allowed.login.sonnet-5-5.json",
+      "fixture": "a-403-org-not-allowed",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 403,
+        "api_error": null,
+        "ms": 238
+      },
+      "assistantError": [
+        "oauth_org_not_allowed"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-403-revoked.login.sonnet-5-5.json",
+      "fixture": "a-403-revoked",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 403,
+        "api_error": null,
+        "ms": 2002
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-403-verification.login.sonnet-5-5.json",
+      "fixture": "a-403-verification",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 403,
+        "api_error": null,
+        "ms": 246
+      },
+      "assistantError": [
+        "verification_required"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-login-refresh-rejected.login.sonnet-5-5.json",
+      "fixture": "a-login-refresh-rejected",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 225
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": []
+    },
+    {
+      "file": "a-400-credit-low.token.sonnet-4-6.json",
+      "fixture": "a-400-credit-low",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "G6 第一条照写：额度用尽（billing_error）",
+      "scope": "unknown",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 400,
+        "api_error": null,
+        "ms": 255
+      },
+      "assistantError": [
+        "billing_error"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "a-400-org-disabled.token.sonnet-4-6.json",
+      "fixture": "a-400-org-disabled",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "MB §5.1「认不出的失败」→ UNKNOWN 带原文（3.4 表没有这一行）",
+      "code": "UNKNOWN（带原文）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 400,
+        "api_error": null,
+        "ms": 245
+      },
+      "assistantError": [
+        "unknown"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "a-401-expired.token.sonnet-4-6.json",
+      "fixture": "a-401-expired",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 401,
+        "api_error": null,
+        "ms": 1951
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "a-401-invalid.token.sonnet-4-6.json",
+      "fixture": "a-401-invalid",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 401,
+        "api_error": null,
+        "ms": 2085
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "a-401-revoked.token.sonnet-4-6.json",
+      "fixture": "a-401-revoked",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 401,
+        "api_error": null,
+        "ms": 1977
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "a-403-org-not-allowed.token.sonnet-4-6.json",
+      "fixture": "a-403-org-not-allowed",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 403,
+        "api_error": null,
+        "ms": 237
+      },
+      "assistantError": [
+        "oauth_org_not_allowed"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "a-403-revoked.token.sonnet-4-6.json",
+      "fixture": "a-403-revoked",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 403,
+        "api_error": null,
+        "ms": 2143
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "a-403-verification.token.sonnet-4-6.json",
+      "fixture": "a-403-verification",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 403,
+        "api_error": null,
+        "ms": 263
+      },
+      "assistantError": [
+        "verification_required"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "a-400-credit-low.token.sonnet-5-5.json",
+      "fixture": "a-400-credit-low",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "G6 第一条照写：额度用尽（billing_error）",
+      "scope": "unknown",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 400,
+        "api_error": null,
+        "ms": 249
+      },
+      "assistantError": [
+        "billing_error"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-400-org-disabled.token.sonnet-5-5.json",
+      "fixture": "a-400-org-disabled",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "MB §5.1「认不出的失败」→ UNKNOWN 带原文（3.4 表没有这一行）",
+      "code": "UNKNOWN（带原文）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 400,
+        "api_error": null,
+        "ms": 251
+      },
+      "assistantError": [
+        "unknown"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-401-expired.token.sonnet-5-5.json",
+      "fixture": "a-401-expired",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 401,
+        "api_error": null,
+        "ms": 2018
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-401-invalid.token.sonnet-5-5.json",
+      "fixture": "a-401-invalid",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 401,
+        "api_error": null,
+        "ms": 2015
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-401-revoked.token.sonnet-5-5.json",
+      "fixture": "a-401-revoked",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 401,
+        "api_error": null,
+        "ms": 1884
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-403-org-not-allowed.token.sonnet-5-5.json",
+      "fixture": "a-403-org-not-allowed",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 403,
+        "api_error": null,
+        "ms": 241
+      },
+      "assistantError": [
+        "oauth_org_not_allowed"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-403-revoked.token.sonnet-5-5.json",
+      "fixture": "a-403-revoked",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 403,
+        "api_error": null,
+        "ms": 1978
+      },
+      "assistantError": [
+        "authentication_failed"
+      ],
+      "apiRetries": 2,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "a-403-verification.token.sonnet-5-5.json",
+      "fixture": "a-403-verification",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「登录失效」",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 403,
+        "api_error": null,
+        "ms": 249
+      },
+      "assistantError": [
+        "verification_required"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "w-autocontinue-false.login.sonnet-5-5.json",
+      "fixture": "w-autocontinue-false",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 243
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "w-autocontinue-true.login.sonnet-5-5.json",
+      "fixture": "w-autocontinue-true",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 243
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "w-autocontinue-unset.login.sonnet-5-5.json",
+      "fixture": "w-autocontinue-unset",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 233
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "w-autocontinue-false.token.sonnet-5-5.json",
+      "fixture": "w-autocontinue-false",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 248
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "w-autocontinue-true.token.sonnet-5-5.json",
+      "fixture": "w-autocontinue-true",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 282
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "w-autocontinue-unset.token.sonnet-5-5.json",
+      "fixture": "w-autocontinue-unset",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 249
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "m-max-tokens-once.token.sonnet-4-6.json",
+      "fixture": "m-max-tokens-once",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "只有文字就 max_tokens（MB §3.1）",
+      "code": "同上（第一次 max_tokens 就 dead，不等 CLI 续写）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 242
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "m-max-tokens.token.sonnet-4-6.json",
+      "fixture": "m-max-tokens",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "只有文字就 max_tokens（MB §3.1：finish max-tokens 加 dead）",
+      "code": "在第一个 stop_reason \"max_tokens\" 的 message_delta 上 dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": "max_output_tokens",
+        "ms": 283
+      },
+      "assistantError": [
+        "max_output_tokens"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "p-context-exceeded.token.sonnet-4-6.json",
+      "fixture": "p-context-exceeded",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "不是失败",
+      "code": "无（CLI 自己把 max_tokens 降到放得下再发，成功）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 303
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/15000"
+      ]
+    },
+    {
+      "file": "p-prompt-too-long-autocompact.token.sonnet-4-6.json",
+      "fixture": "p-prompt-too-long-autocompact",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "MB §5.1「terminal_reason prompt_too_long」（K 类重建；3.4 表没有这一行）",
+      "code": "CONTEXT_WINDOW_EXCEEDED",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "prompt_too_long",
+        "api_error_status": 400,
+        "api_error": null,
+        "ms": 258
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "p-prompt-too-long.token.sonnet-4-6.json",
+      "fixture": "p-prompt-too-long",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "MB §5.1「terminal_reason prompt_too_long」（K 类重建；3.4 表没有这一行）",
+      "code": "CONTEXT_WINDOW_EXCEEDED",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "prompt_too_long",
+        "api_error_status": 400,
+        "api_error": null,
+        "ms": 243
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "m-max-tokens-once.token.sonnet-5-5.json",
+      "fixture": "m-max-tokens-once",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "只有文字就 max_tokens（MB §3.1）",
+      "code": "同上（第一次 max_tokens 就 dead，不等 CLI 续写）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 252
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "m-max-tokens.token.sonnet-5-5.json",
+      "fixture": "m-max-tokens",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "只有文字就 max_tokens（MB §3.1：finish max-tokens 加 dead）",
+      "code": "在第一个 stop_reason \"max_tokens\" 的 message_delta 上 dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": "max_output_tokens",
+        "ms": 269
+      },
+      "assistantError": [
+        "max_output_tokens"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "p-context-exceeded.token.sonnet-5-5.json",
+      "fixture": "p-context-exceeded",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "不是失败",
+      "code": "无（CLI 自己把 max_tokens 降到放得下再发，成功）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 298
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/63000"
+      ]
+    },
+    {
+      "file": "p-prompt-too-long-autocompact.token.sonnet-5-5.json",
+      "fixture": "p-prompt-too-long-autocompact",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "MB §5.1「terminal_reason prompt_too_long」（K 类重建；3.4 表没有这一行）",
+      "code": "CONTEXT_WINDOW_EXCEEDED",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "prompt_too_long",
+        "api_error_status": 400,
+        "api_error": null,
+        "ms": 253
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "p-prompt-too-long.token.sonnet-5-5.json",
+      "fixture": "p-prompt-too-long",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "MB §5.1「terminal_reason prompt_too_long」（K 类重建；3.4 表没有这一行）",
+      "code": "CONTEXT_WINDOW_EXCEEDED",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "prompt_too_long",
+        "api_error_status": 400,
+        "api_error": null,
+        "ms": 245
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "p-blocking-limit.token.sonnet-4-6.json",
+      "fixture": "p-blocking-limit",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "MB §5.1「terminal_reason prompt_too_long」（K 类重建；3.4 表没有这一行）",
+      "code": "CONTEXT_WINDOW_EXCEEDED",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "blocking_limit",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 282
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": []
+    },
+    {
+      "file": "p-blocking-limit.token.sonnet-5-5.json",
+      "fixture": "p-blocking-limit",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "MB §5.1「terminal_reason prompt_too_long」（K 类重建；3.4 表没有这一行）",
+      "code": "CONTEXT_WINDOW_EXCEEDED",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "blocking_limit",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 275
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": []
+    },
+    {
+      "file": "ok-overage-in-use.login.sonnet-5-5.json",
+      "fixture": "ok-overage-in-use",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "不是失败",
+      "code": "无",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 251
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour/usingOverage"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "ok-warning.login.sonnet-5-5.json",
+      "fixture": "ok-warning",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "不是失败",
+      "code": "无",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 233
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed_warning/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "ok-overage-in-use.token.sonnet-4-6.json",
+      "fixture": "ok-overage-in-use",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "不是失败",
+      "code": "无",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 263
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour/usingOverage"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "ok-warning.token.sonnet-4-6.json",
+      "fixture": "ok-warning",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "不是失败",
+      "code": "无",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 238
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed_warning/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "ok-overage-in-use.token.sonnet-5-5.json",
+      "fixture": "ok-overage-in-use",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "不是失败",
+      "code": "无",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 246
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour/usingOverage"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "ok-warning.token.sonnet-5-5.json",
+      "fixture": "ok-warning",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "不是失败",
+      "code": "无",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 247
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed_warning/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-five-hour-after-tool.login.sonnet-5-5.json",
+      "fixture": "q-five-hour-after-tool",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 295
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-",
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-five-hour-minimal.login.sonnet-5-5.json",
+      "fixture": "q-five-hour-minimal",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 238
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-five-hour.login.sonnet-5-5.json",
+      "fixture": "q-five-hour",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 231
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-org-policy.login.sonnet-5-5.json",
+      "fixture": "q-org-policy",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「组织策略「This service is disabled for your org」」",
+      "code": "UNKNOWN（带原文）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": null,
+        "ms": 236
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-overage.login.sonnet-5-5.json",
+      "fixture": "q-overage",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 242
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/overage"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-seat-tier.login.sonnet-5-5.json",
+      "fixture": "q-seat-tier",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "unknown",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 238
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-seven-day-opus.login.sonnet-5-5.json",
+      "fixture": "q-seven-day-opus",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "同上（G8）",
+      "scope": "model",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 242
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day_opus"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-seven-day-overage-included.login.sonnet-5-5.json",
+      "fixture": "q-seven-day-overage-included",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "同上（G8）",
+      "scope": "model",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 251
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day_overage_included"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-seven-day-sonnet.login.sonnet-5-5.json",
+      "fixture": "q-seven-day-sonnet",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "同上（G8）",
+      "scope": "model",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 231
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day_sonnet"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-seven-day.login.sonnet-5-5.json",
+      "fixture": "q-seven-day",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 237
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-status-only.login.sonnet-5-5.json",
+      "fixture": "q-status-only",
+      "account": "login",
+      "model": "claude-sonnet-5-5",
+      "row": "不是失败",
+      "code": "无（CLI 当限流重试了一次，第二次成功）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 759
+      },
+      "assistantError": [],
+      "apiRetries": 1,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-five-hour-after-tool.token.sonnet-4-6.json",
+      "fixture": "q-five-hour-after-tool",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 266
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-",
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-five-hour-minimal.token.sonnet-4-6.json",
+      "fixture": "q-five-hour-minimal",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 254
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-five-hour.token.sonnet-4-6.json",
+      "fixture": "q-five-hour",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 241
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-org-policy.token.sonnet-4-6.json",
+      "fixture": "q-org-policy",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「组织策略「This service is disabled for your org」」",
+      "code": "UNKNOWN（带原文）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": null,
+        "ms": 266
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-overage.token.sonnet-4-6.json",
+      "fixture": "q-overage",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 264
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/overage"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-seat-tier.token.sonnet-4-6.json",
+      "fixture": "q-seat-tier",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "unknown",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 251
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-seven-day-opus.token.sonnet-4-6.json",
+      "fixture": "q-seven-day-opus",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "同上（G8）",
+      "scope": "model",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 265
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day_opus"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-seven-day-overage-included.token.sonnet-4-6.json",
+      "fixture": "q-seven-day-overage-included",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "同上（G8）",
+      "scope": "model",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 273
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day_overage_included"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-seven-day-sonnet.token.sonnet-4-6.json",
+      "fixture": "q-seven-day-sonnet",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "同上（G8）",
+      "scope": "model",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 252
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day_sonnet"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-seven-day.token.sonnet-4-6.json",
+      "fixture": "q-seven-day",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 233
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-status-only.token.sonnet-4-6.json",
+      "fixture": "q-status-only",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "不是失败",
+      "code": "无（CLI 当限流重试了一次，第二次成功）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 830
+      },
+      "assistantError": [],
+      "apiRetries": 1,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "q-five-hour-after-tool.token.sonnet-5-5.json",
+      "fixture": "q-five-hour-after-tool",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 307
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-",
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-five-hour-minimal.token.sonnet-5-5.json",
+      "fixture": "q-five-hour-minimal",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 257
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-five-hour.token.sonnet-5-5.json",
+      "fixture": "q-five-hour",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 442
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/five_hour"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-org-policy.token.sonnet-5-5.json",
+      "fixture": "q-org-policy",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「组织策略「This service is disabled for your org」」",
+      "code": "UNKNOWN（带原文）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": null,
+        "ms": 251
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-overage.token.sonnet-5-5.json",
+      "fixture": "q-overage",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 265
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/overage"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-seat-tier.token.sonnet-5-5.json",
+      "fixture": "q-seat-tier",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "unknown",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 241
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-seven-day-opus.token.sonnet-5-5.json",
+      "fixture": "q-seven-day-opus",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "同上（G8）",
+      "scope": "model",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 252
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day_opus"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-seven-day-overage-included.token.sonnet-5-5.json",
+      "fixture": "q-seven-day-overage-included",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "同上（G8）",
+      "scope": "model",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 261
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day_overage_included"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-seven-day-sonnet.token.sonnet-5-5.json",
+      "fixture": "q-seven-day-sonnet",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "同上（G8）",
+      "scope": "model",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 269
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day_sonnet"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-seven-day.token.sonnet-5-5.json",
+      "fixture": "q-seven-day",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「首块前整号额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+      "scope": "account",
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": "usage_limit_reached",
+        "ms": 267
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/seven_day"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "q-status-only.token.sonnet-5-5.json",
+      "fixture": "q-status-only",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "不是失败",
+      "code": "无（CLI 当限流重试了一次，第二次成功）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 784
+      },
+      "assistantError": [],
+      "apiRetries": 1,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "r-refusal-after-tool-use.token.sonnet-4-6.json",
+      "fixture": "r-refusal-after-tool-use",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead；挂着的 MCP 调用不交给 DSH",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 298
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "r-refusal-env-only.token.sonnet-4-6.json",
+      "fixture": "r-refusal-env-only",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 267
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "r-refusal-partial.token.sonnet-4-6.json",
+      "fixture": "r-refusal-partial",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead（首块后）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 329
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "r-refusal-product-noretry.token.sonnet-4-6.json",
+      "fixture": "r-refusal-product-noretry",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 258
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "r-refusal-product-retry-ok.token.sonnet-4-6.json",
+      "fixture": "r-refusal-product-retry-ok",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead（在第一个 refusal 的 message_delta 上）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 293
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "r-refusal-product.token.sonnet-4-6.json",
+      "fixture": "r-refusal-product",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 270
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "r-refusal-switch-only.token.sonnet-4-6.json",
+      "fixture": "r-refusal-switch-only",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 287
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "r-refusal-unset-nocat.token.sonnet-4-6.json",
+      "fixture": "r-refusal-unset-nocat",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 292
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "r-refusal-unset-noretry.token.sonnet-4-6.json",
+      "fixture": "r-refusal-unset-noretry",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 282
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "r-refusal-unset.token.sonnet-4-6.json",
+      "fixture": "r-refusal-unset",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 272
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "r-refusal-after-tool-use.token.sonnet-5-5.json",
+      "fixture": "r-refusal-after-tool-use",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead；挂着的 MCP 调用不交给 DSH",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 284
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "r-refusal-env-only.token.sonnet-5-5.json",
+      "fixture": "r-refusal-env-only",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 289
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "r-refusal-partial.token.sonnet-5-5.json",
+      "fixture": "r-refusal-partial",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead（首块后）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 360
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "r-refusal-product-noretry.token.sonnet-5-5.json",
+      "fixture": "r-refusal-product-noretry",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 245
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "r-refusal-product-retry-ok.token.sonnet-5-5.json",
+      "fixture": "r-refusal-product-retry-ok",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead（在第一个 refusal 的 message_delta 上）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 263
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "r-refusal-product.token.sonnet-5-5.json",
+      "fixture": "r-refusal-product",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 465
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "r-refusal-switch-only.token.sonnet-5-5.json",
+      "fixture": "r-refusal-switch-only",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 265
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "r-refusal-unset-nocat.token.sonnet-5-5.json",
+      "fixture": "r-refusal-unset-nocat",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 279
+      },
+      "assistantError": [
+        "invalid_request"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_no_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "r-refusal-unset-noretry.token.sonnet-5-5.json",
+      "fixture": "r-refusal-unset-noretry",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 248
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5/64000"
+      ]
+    },
+    {
+      "file": "r-refusal-unset.token.sonnet-5-5.json",
+      "fixture": "r-refusal-unset",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「拒答」",
+      "code": "CONTENT_REFUSED，dead",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 290
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [
+        "model_refusal_fallback"
+      ],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5/64000"
+      ]
+    },
+    {
+      "file": "t-429-plain-once.token.sonnet-5-5.json",
+      "fixture": "t-429-plain-once",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "不是失败",
+      "code": "无（CLI 重试一次后成功）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 1285
+      },
+      "assistantError": [],
+      "apiRetries": 1,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "t-429-plain.token.sonnet-5-5.json",
+      "fixture": "t-429-plain",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "RATE_LIMIT",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": null,
+        "ms": 179093
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 10,
+      "rateLimitEvents": [
+        "rejected/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "t-529-once.token.sonnet-5-5.json",
+      "fixture": "t-529-once",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "不是失败",
+      "code": "无（CLI 重试一次后成功）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 860
+      },
+      "assistantError": [],
+      "apiRetries": 1,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "t-529.token.sonnet-5-5.json",
+      "fixture": "t-529",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "SERVER",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 529,
+        "api_error": null,
+        "ms": 177345
+      },
+      "assistantError": [
+        "server_error"
+      ],
+      "apiRetries": 10,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "t-500.token.sonnet-5-5.json",
+      "fixture": "t-500",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "SERVER",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 500,
+        "api_error": null,
+        "ms": 178230
+      },
+      "assistantError": [
+        "server_error"
+      ],
+      "apiRetries": 10,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "t-cut-pre.token.sonnet-5-5.json",
+      "fixture": "t-cut-pre",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "TRANSPORT / STREAM_CLOSED（CLI 交的是 server_error）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": "connection_failed",
+        "ms": 279
+      },
+      "assistantError": [
+        "server_error"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/64000/non-stream"
+      ]
+    },
+    {
+      "file": "t-cut-mid-json-ok.token.sonnet-4-6.json",
+      "fixture": "t-cut-mid-json-ok",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "首块已交出就是出块后失败（STREAM_CLOSED、dead）；还没交出时 CLI 自己救回来了",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 845
+      },
+      "assistantError": [],
+      "apiRetries": 1,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000/non-stream"
+      ]
+    },
+    {
+      "file": "t-cut-mid.token.sonnet-4-6.json",
+      "fixture": "t-cut-mid",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "STREAM_CLOSED（首块后）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": "connection_failed",
+        "ms": 867
+      },
+      "assistantError": [
+        "server_error"
+      ],
+      "apiRetries": 1,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000/non-stream"
+      ]
+    },
+    {
+      "file": "t-cut-once.token.sonnet-4-6.json",
+      "fixture": "t-cut-once",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "不是失败",
+      "code": "无（CLI 流式重试后成功）；首块已交出时同上一行",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 878
+      },
+      "assistantError": [],
+      "apiRetries": 1,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000"
+      ]
+    },
+    {
+      "file": "t-sse-error-json-ok.token.sonnet-4-6.json",
+      "fixture": "t-sse-error-json-ok",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "同 t-cut-mid-json-ok",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 253
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000/non-stream"
+      ]
+    },
+    {
+      "file": "t-sse-error.token.sonnet-4-6.json",
+      "fixture": "t-sse-error",
+      "account": "token",
+      "model": "claude-sonnet-4-6",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "SERVER（首块后）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 529,
+        "api_error": null,
+        "ms": 148936
+      },
+      "assistantError": [
+        "server_error"
+      ],
+      "apiRetries": 9,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-4-6/32000",
+        "claude-sonnet-4-6/32000/non-stream",
+        "claude-sonnet-4-6/32000/non-stream",
+        "claude-sonnet-4-6/32000/non-stream",
+        "claude-sonnet-4-6/32000/non-stream",
+        "claude-sonnet-4-6/32000/non-stream",
+        "claude-sonnet-4-6/32000/non-stream",
+        "claude-sonnet-4-6/32000/non-stream",
+        "claude-sonnet-4-6/32000/non-stream",
+        "claude-sonnet-4-6/32000/non-stream",
+        "claude-sonnet-4-6/32000/non-stream"
+      ]
+    },
+    {
+      "file": "t-cut-mid-json-ok.token.sonnet-5-5.json",
+      "fixture": "t-cut-mid-json-ok",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "首块已交出就是出块后失败（STREAM_CLOSED、dead）；还没交出时 CLI 自己救回来了",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 838
+      },
+      "assistantError": [],
+      "apiRetries": 1,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/64000/non-stream"
+      ]
+    },
+    {
+      "file": "t-cut-mid.token.sonnet-5-5.json",
+      "fixture": "t-cut-mid",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "STREAM_CLOSED（首块后）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "api_error": "connection_failed",
+        "ms": 937
+      },
+      "assistantError": [
+        "server_error"
+      ],
+      "apiRetries": 1,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/64000/non-stream"
+      ]
+    },
+    {
+      "file": "t-cut-once.token.sonnet-5-5.json",
+      "fixture": "t-cut-once",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "不是失败",
+      "code": "无（CLI 流式重试后成功）；首块已交出时同上一行",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 871
+      },
+      "assistantError": [],
+      "apiRetries": 1,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/128000"
+      ]
+    },
+    {
+      "file": "t-sse-error-json-ok.token.sonnet-5-5.json",
+      "fixture": "t-sse-error-json-ok",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "同 t-cut-mid-json-ok",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "api_error": null,
+        "ms": 262
+      },
+      "assistantError": [],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "allowed/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/64000/non-stream"
+      ]
+    },
+    {
+      "file": "t-sse-error.token.sonnet-5-5.json",
+      "fixture": "t-sse-error",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "SERVER（首块后）",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 529,
+        "api_error": null,
+        "ms": 144158
+      },
+      "assistantError": [
+        "server_error"
+      ],
+      "apiRetries": 9,
+      "rateLimitEvents": [],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000",
+        "claude-sonnet-5-5/64000/non-stream",
+        "claude-sonnet-5-5/64000/non-stream",
+        "claude-sonnet-5-5/64000/non-stream",
+        "claude-sonnet-5-5/64000/non-stream",
+        "claude-sonnet-5-5/64000/non-stream",
+        "claude-sonnet-5-5/64000/non-stream",
+        "claude-sonnet-5-5/64000/non-stream",
+        "claude-sonnet-5-5/64000/non-stream",
+        "claude-sonnet-5-5/64000/non-stream",
+        "claude-sonnet-5-5/64000/non-stream"
+      ]
+    },
+    {
+      "file": "t-429-plain-ra90.token.sonnet-5-5.json",
+      "fixture": "t-429-plain-ra90",
+      "account": "token",
+      "model": "claude-sonnet-5-5",
+      "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+      "code": "RATE_LIMIT",
+      "scope": null,
+      "result": {
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "api_error": null,
+        "ms": 242
+      },
+      "assistantError": [
+        "rate_limit"
+      ],
+      "apiRetries": 0,
+      "rateLimitEvents": [
+        "rejected/-"
+      ],
+      "refusal": [],
+      "mainRequests": [
+        "claude-sonnet-5-5/128000"
+      ]
+    }
+  ]
+}

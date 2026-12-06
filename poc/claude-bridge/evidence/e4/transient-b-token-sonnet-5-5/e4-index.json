@@ -1,0 +1,67 @@
+[
+  {
+    "id": "t-500",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 500,
+      "t": 178230
+    },
+    "assistantErrors": [
+      "server_error: API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+    ],
+    "apiRetries": 10,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 276,
+      "resultMs": 178230,
+      "closeToGoneMs": 44,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "t-cut-pre",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 279
+    },
+    "assistantErrors": [
+      "server_error: API Error: Connection to the API was lost (ECONNRESET). This is usually temporary — try again."
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/64000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 240,
+      "resultMs": 279,
+      "closeToGoneMs": 566,
+      "stillAlive": 0
+    }
+  }
+]

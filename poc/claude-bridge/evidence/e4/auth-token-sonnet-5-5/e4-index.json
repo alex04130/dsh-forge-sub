@@ -1,0 +1,222 @@
+[
+  {
+    "id": "a-401-expired",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 401,
+      "t": 2018
+    },
+    "assistantErrors": [
+      "authentication_failed: Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+    ],
+    "apiRetries": 2,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 288,
+      "resultMs": 2018,
+      "closeToGoneMs": 570,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-401-invalid",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 401,
+      "t": 2015
+    },
+    "assistantErrors": [
+      "authentication_failed: Failed to authenticate. API Error: 401 Invalid bearer token"
+    ],
+    "apiRetries": 2,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 238,
+      "resultMs": 2015,
+      "closeToGoneMs": 568,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-401-revoked",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 401,
+      "t": 1884
+    },
+    "assistantErrors": [
+      "authentication_failed: Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+    ],
+    "apiRetries": 2,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 240,
+      "resultMs": 1884,
+      "closeToGoneMs": 568,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-403-revoked",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 403,
+      "t": 1978
+    },
+    "assistantErrors": [
+      "authentication_failed: Failed to authenticate: OAuth token revoked. Please log in again or contact your administrator."
+    ],
+    "apiRetries": 2,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 273,
+      "resultMs": 1978,
+      "closeToGoneMs": 525,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-403-org-not-allowed",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 403,
+      "t": 241
+    },
+    "assistantErrors": [
+      "oauth_org_not_allowed: Your organization has disabled Claude subscription access for Claude Code · Use an Anthropic API key instead, or ask your admin to enable access"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 234,
+      "resultMs": 241,
+      "closeToGoneMs": 567,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-403-verification",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 403,
+      "t": 249
+    },
+    "assistantErrors": [
+      "verification_required: API Error: bench: verification is required before this account can continue https://example.invalid/verify"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 238,
+      "resultMs": 249,
+      "closeToGoneMs": 566,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-400-org-disabled",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 400,
+      "t": 251
+    },
+    "assistantErrors": [
+      "unknown: API Error: 400 This organization has been disabled."
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 238,
+      "resultMs": 251,
+      "closeToGoneMs": 567,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "a-400-credit-low",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 400,
+      "t": 249
+    },
+    "assistantErrors": [
+      "billing_error: Credit balance is too low"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 238,
+      "resultMs": 249,
+      "closeToGoneMs": 564,
+      "stillAlive": 0
+    }
+  }
+]

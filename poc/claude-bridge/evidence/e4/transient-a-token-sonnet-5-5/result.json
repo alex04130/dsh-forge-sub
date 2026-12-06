@@ -1,0 +1,105 @@
+{
+  "label": "e4-transient-a-token-sonnet-5-5",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "t-429-plain：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 179093,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 429,
+          "api_error_type": "rate_limit_error",
+          "result": "API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 335,
+          "resultMs": 179093,
+          "closeToGoneMs": 43,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "t-429-plain-once：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 1285,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: the value is 42."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 250,
+          "resultMs": 1285,
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "t-529：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 177345,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 529,
+          "api_error_type": "overloaded_error",
+          "result": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 235,
+          "resultMs": 177345,
+          "closeToGoneMs": 41,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "t-529-once：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 860,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: the value is 42."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 233,
+          "resultMs": 860,
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 366018
+}

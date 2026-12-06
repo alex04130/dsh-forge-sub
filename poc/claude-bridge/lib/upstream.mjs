@@ -39,6 +39,7 @@ export function createUpstream(o) {
   let msgSeq = 0
   let toolSeq = 0
   let script = null
+  let otherScript = null
   let credentialMismatches = 0
 
   function credentialOf(headers) {
@@ -90,7 +91,23 @@ export function createUpstream(o) {
     if (url.pathname === '/api/hello') return refuse(res, entry, 'refused:hello')
     if (url.pathname === '/v1/messages/count_tokens') return refuse(res, entry, 'refused:count_tokens')
     const isMessagesHost = o.way === 'base-url' || String(host).toLowerCase().split(':')[0] === 'api.anthropic.com'
-    if (!(req.method === 'POST' && url.pathname === '/v1/messages' && isMessagesHost)) return refuse(res, entry, 'refused:not-messages')
+    if (!(req.method === 'POST' && url.pathname === '/v1/messages' && isMessagesHost)) {
+      // 非 Messages 的路径缺省一律拒；case 用 other(fn) 给了处理函数、它回了一步 { status, json, headers?, label? } 时才照答（E4 起）。
+      // 请求体不记（刷新请求里有刷新 token）；交给 fn 的只有方法、主机、路径与解析过的 JSON 正文。
+      if (otherScript) {
+        let parsed = null
+        try { parsed = JSON.parse(raw.toString('utf8')) } catch { /* 表单或空 */ }
+        let step
+        try { step = await otherScript({ seq: entry.seq, method: req.method, host, path: entry.path, body: parsed }) } catch { step = undefined }
+        if (step) {
+          const payload = JSON.stringify(step.json ?? {})
+          record({ ...entry, status: step.status ?? 200, outcome: `answered-other:${step.label ?? 'other'}` })
+          res.writeHead(step.status ?? 200, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload), ...(step.headers ?? {}) })
+          return res.end(payload)
+        }
+      }
+      return refuse(res, entry, 'refused:not-messages')
+    }
     let body = null
     try { body = JSON.parse(raw.toString('utf8')) } catch { /* 记下，照答 */ }
     const bodyFile = `bodies/${String(entry.seq).padStart(3, '0')}.json`
@@ -196,6 +213,8 @@ export function createUpstream(o) {
     get credentialMismatches() { return credentialMismatches },
     /** fn(request) → 一步（见 README）；不给或回 undefined 时答一句 'ok'。 */
     script(fn) { script = fn },
+    /** 非 Messages 路径的处理：fn({ seq, method, host, path, body }) → { status, json, headers?, label? } 或 undefined（照旧拒）。缺省不设，一律拒。 */
+    other(fn) { otherScript = fn },
     waitFor(pred, timeoutMs = 60_000) {
       const hit = records.find(pred)
       if (hit) return Promise.resolve(hit)

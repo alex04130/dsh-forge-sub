@@ -1,0 +1,34 @@
+{
+  "label": "e4-auth-token-sonnet-5-5",
+  "case": "e4-failures.mjs",
+  "way": "proxy",
+  "cred": "oauth",
+  "model": "claude-sonnet-5-5",
+  "port": 3254,
+  "verdict": "holds",
+  "why": null,
+  "exitCode": 0,
+  "ms": 26115,
+  "sdk": {
+    "version": "0.3.332",
+    "claudeCodeVersion": "2.1.332"
+  },
+  "mcpSdk": "1.32.2",
+  "binary": {
+    "path": "@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+    "bytes": 402325736,
+    "sha256": "a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026"
+  },
+  "covers": [
+    "~/.claude (dir)",
+    "~/.codex (dir)",
+    "~/.gemini (dir)",
+    "~/.claude.json (file)",
+    "/run/user/<uid> (dir)"
+  ],
+  "coversSkipped": [
+    "~/.config/anthropic（不存在，跳过）"
+  ],
+  "leftoverProcesses": [],
+  "runDir": "<run>"
+}

@@ -1,0 +1,134 @@
+[
+  {
+    "id": "t-429-plain",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 179093
+    },
+    "assistantErrors": [
+      "rate_limit: API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later."
+    ],
+    "apiRetries": 10,
+    "rateLimitEvents": [
+      "rejected/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 335,
+      "resultMs": 179093,
+      "closeToGoneMs": 43,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "t-429-plain-once",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 1285
+    },
+    "assistantErrors": [],
+    "apiRetries": 1,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 250,
+      "resultMs": 1285,
+      "closeToGoneMs": 569,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "t-529",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 529,
+      "t": 177345
+    },
+    "assistantErrors": [
+      "server_error: API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+    ],
+    "apiRetries": 10,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 235,
+      "resultMs": 177345,
+      "closeToGoneMs": 41,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "t-529-once",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 860
+    },
+    "assistantErrors": [],
+    "apiRetries": 1,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 233,
+      "resultMs": 860,
+      "closeToGoneMs": 568,
+      "stillAlive": 0
+    }
+  }
+]

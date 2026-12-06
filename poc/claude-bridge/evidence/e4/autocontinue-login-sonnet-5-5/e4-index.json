@@ -1,0 +1,89 @@
+[
+  {
+    "id": "w-autocontinue-false",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 243
+    },
+    "assistantErrors": [
+      "rate_limit: You've hit your 5-hour limit · resets 7:07am (UTC)"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/five_hour"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 233,
+      "resultMs": 243,
+      "closeToGoneMs": 40,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "w-autocontinue-unset",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 233
+    },
+    "assistantErrors": [
+      "rate_limit: You've hit your 5-hour limit · resets 7:07am (UTC)"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/five_hour"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 223,
+      "resultMs": 233,
+      "closeToGoneMs": 40,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "w-autocontinue-true",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 243
+    },
+    "assistantErrors": [
+      "rate_limit: You've hit your 5-hour limit · resets 7:07am (UTC)"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/five_hour"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 234,
+      "resultMs": 243,
+      "closeToGoneMs": 40,
+      "stillAlive": 0
+    }
+  }
+]

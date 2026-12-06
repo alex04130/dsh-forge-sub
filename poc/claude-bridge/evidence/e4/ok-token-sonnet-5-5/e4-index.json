@@ -1,0 +1,56 @@
+[
+  {
+    "id": "ok-warning",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 247
+    },
+    "assistantErrors": [],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed_warning/five_hour"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 234,
+      "resultMs": 247,
+      "closeToGoneMs": 566,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "ok-overage-in-use",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 246
+    },
+    "assistantErrors": [],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/five_hour/usingOverage"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 233,
+      "resultMs": 246,
+      "closeToGoneMs": 566,
+      "stillAlive": 0
+    }
+  }
+]

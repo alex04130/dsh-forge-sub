@@ -1,0 +1,951 @@
+{
+  "fixture": "t-cut-mid",
+  "account": "token",
+  "model": "claude-sonnet-5-5",
+  "expect": {
+    "row": "3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」",
+    "code": "STREAM_CLOSED（首块后）",
+    "scope": null,
+    "pool": "不记冷却、不换号；DSH 在同一个号上重试",
+    "recognizeBy": "同 t-cut-pre，但半截的文字块已经以 stream_event 交出（content_block_start/delta/stop，CLI 自己补了 content_block_stop 与 message_stop，没有 message_delta）"
+  },
+  "planRow": "断流（首块后：文字块一半）→ STREAM_CLOSED；CLI 改发的非流式请求也断",
+  "recordedWith": {
+    "claudeCode": "2.1.332",
+    "way": "proxy",
+    "account": "token",
+    "model": "claude-sonnet-5-5",
+    "settingsOverride": {},
+    "envOverride": {},
+    "accountFromInit": {
+      "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+      "apiProvider": "firstParty"
+    }
+  },
+  "how": "result",
+  "timing": {
+    "firstMessagesRequestMs": 258,
+    "resultMs": 937,
+    "closeToGoneMs": 568,
+    "stillAlive": 0
+  },
+  "observed": {
+    "sequence": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "stream:message_start",
+      "stream:content_block_start(text)",
+      "stream:content_block_delta",
+      "stream:content_block_stop",
+      "stream:message_stop",
+      "system/api_retry",
+      "stream:message_start",
+      "stream:content_block_start(text)",
+      "stream:content_block_delta",
+      "stream:content_block_stop",
+      "stream:message_stop",
+      "assistant(error=server_error)",
+      "result/success",
+      "command_lifecycle"
+    ],
+    "assistantErrors": [
+      {
+        "t": 934,
+        "error": "server_error",
+        "model": "<synthetic>",
+        "text": "API Error: Connection to the API was lost (ECONNRESET). This is usually temporary — try again."
+      }
+    ],
+    "assistantTexts": [],
+    "apiRetries": [
+      {
+        "t": 268,
+        "attempt": 1,
+        "max_retries": 10,
+        "retry_delay_ms": 607,
+        "error_status": null,
+        "error": "unknown"
+      }
+    ],
+    "rateLimitEvents": [],
+    "refusal": [],
+    "otherSystem": [
+      {
+        "t": 184,
+        "type": "system",
+        "subtype": "session_title_changed",
+        "title": "forge bench"
+      },
+      {
+        "t": 241,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "9f883110-5dad-4680-b1ea-6fc7e4977f1d"
+        ]
+      }
+    ],
+    "result": {
+      "t": 937,
+      "stop_reason": "stop_sequence",
+      "terminal_reason": "api_error",
+      "is_error": true,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": null,
+      "api_error": "connection_failed",
+      "result": "API Error: Connection to the API was lost (ECONNRESET). This is usually temporary — try again."
+    }
+  },
+  "upstreamAnswers": [
+    {
+      "seq": 10,
+      "t": 259,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 1,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 200,
+        "sse": {
+          "text": "Partial answer that is cut",
+          "toolUse": null,
+          "stop_reason": null,
+          "cutAfter": 3
+        },
+        "headers": {}
+      }
+    },
+    {
+      "seq": 11,
+      "t": 898,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 2,
+      "stream": true,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 128000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 200,
+        "sse": {
+          "text": "Partial answer that is cut",
+          "toolUse": null,
+          "stop_reason": null,
+          "cutAfter": 3
+        },
+        "headers": {}
+      }
+    },
+    {
+      "seq": 12,
+      "t": 908,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 3,
+      "stream": false,
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 64000,
+      "thinking": "adaptive",
+      "effort": "medium",
+      "messages": 2,
+      "tools": [
+        "DeferredToolPlaceholder",
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 200,
+        "json": {
+          "id": "msg_bench_e4_json_0001",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-5-5",
+          "content": [
+            {
+              "type": "text",
+              "text": "Partial answer that is cut"
+            }
+          ],
+          "stop_reason": "end_turn",
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 900,
+            "output_tokens": 7,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0
+          }
+        },
+        "cut": "half the body, then the connection is destroyed"
+      }
+    }
+  ],
+  "mcpCalls": [],
+  "requests": [
+    {
+      "seq": 1,
+      "t": 95,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 2,
+      "t": 96,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 3,
+      "t": 99,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/settings",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 4,
+      "t": 102,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/policy_limits",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 5,
+      "t": 131,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 6,
+      "t": 134,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 7,
+      "t": 182,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 8,
+      "t": 217,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-5-5",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 9,
+      "t": 255,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 10,
+      "t": 258,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 200,
+      "outcome": "answered:cut-mid",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 11,
+      "t": 897,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 200,
+      "outcome": "answered:cut-mid",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 12,
+      "t": 907,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": null,
+      "outcome": "answered:json-cut",
+      "credential": "match",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "seq": 13,
+      "t": 2963,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 14,
+      "t": 2972,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    }
+  ],
+  "messages": [
+    {
+      "t": 184,
+      "type": "system",
+      "subtype": "session_title_changed",
+      "title": "forge bench",
+      "uuid": "db9bcaf4-8646-4169-9ceb-fbb75da01e37",
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7"
+    },
+    {
+      "t": 210,
+      "type": "command_lifecycle",
+      "command_uuid": "9f883110-5dad-4680-b1ea-6fc7e4977f1d",
+      "state": "queued",
+      "uuid": "72e7a7ce-762c-4ee5-86cf-e14c5c9b8167",
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7"
+    },
+    {
+      "t": 212,
+      "type": "command_lifecycle",
+      "command_uuid": "9f883110-5dad-4680-b1ea-6fc7e4977f1d",
+      "state": "started",
+      "uuid": "2f783bef-a08f-4380-9c5f-9d54c257467b",
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7"
+    },
+    {
+      "t": 238,
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<run>/runtime-cwd/1",
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "mcp_servers": [
+        {
+          "name": "dsh",
+          "status": "connected",
+          "source": "sdk"
+        }
+      ],
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "goal",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "none",
+      "claude_code_version": "2.1.332",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "silent_resend_files_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "eef5a717-83e2-41e5-914b-a4b012025427",
+      "sandbox_enabled": false,
+      "messaging_socket_path": "<tmp>/cc-socks-1001/15.sock",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "user_message_uuids": [
+        "9f883110-5dad-4680-b1ea-6fc7e4977f1d"
+      ]
+    },
+    {
+      "t": 241,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "uuid": "d5280c11-8ce6-4fe2-b4be-7b3543eb6347",
+      "user_message_uuids": [
+        "9f883110-5dad-4680-b1ea-6fc7e4977f1d"
+      ]
+    },
+    {
+      "t": 266,
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "id": "msg_bench_0001",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-5-5",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 677,
+            "output_tokens": 1,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0
+          }
+        }
+      },
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "parent_tool_use_id": null,
+      "uuid": "26d08101-1993-4771-a0d2-cead794063d7",
+      "ttft_ms": 13,
+      "thinking_display": "summarized",
+      "api_message_id": "msg_bench_0001",
+      "user_message_uuid": "9f883110-5dad-4680-b1ea-6fc7e4977f1d",
+      "user_message_uuids": [
+        "9f883110-5dad-4680-b1ea-6fc7e4977f1d"
+      ],
+      "owed_rows": []
+    },
+    {
+      "t": 266,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "parent_tool_use_id": null,
+      "uuid": "794da058-7f87-47bd-a8b9-73f46af974ae",
+      "api_message_id": "msg_bench_0001"
+    },
+    {
+      "t": 266,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "Partial answer that is cut"
+        }
+      },
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "parent_tool_use_id": null,
+      "uuid": "f1484b9c-cb73-4b63-85bd-d6f57fd592a8",
+      "api_message_id": "msg_bench_0001"
+    },
+    {
+      "t": 268,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "parent_tool_use_id": null,
+      "uuid": "4a290486-ab74-4442-b2e9-b2c775e57b4d",
+      "api_message_id": "msg_bench_0001"
+    },
+    {
+      "t": 268,
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "parent_tool_use_id": null,
+      "uuid": "4ea44736-50c8-4280-89e4-965a0b980e51",
+      "api_message_id": "msg_bench_0001",
+      "abandoned_blocks": {
+        "api_message_id": "msg_bench_0001",
+        "from_block_index": 0
+      }
+    },
+    {
+      "t": 268,
+      "type": "system",
+      "subtype": "api_retry",
+      "attempt": 1,
+      "max_retries": 10,
+      "retry_delay_ms": 607,
+      "error_status": null,
+      "error": "unknown",
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "uuid": "95e7e30a-2d3d-4c50-b29f-ea4a29c68858"
+    },
+    {
+      "t": 903,
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "id": "msg_bench_0002",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-5-5",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 677,
+            "output_tokens": 1,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0
+          }
+        }
+      },
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "parent_tool_use_id": null,
+      "uuid": "e5aa63b4-27e4-48d2-8ec6-b71b7738072c",
+      "ttft_ms": 16,
+      "thinking_display": "summarized",
+      "api_message_id": "msg_bench_0002"
+    },
+    {
+      "t": 903,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "parent_tool_use_id": null,
+      "uuid": "ac053a79-97d7-4500-90c1-0f50af79bfa4",
+      "api_message_id": "msg_bench_0002"
+    },
+    {
+      "t": 903,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "Partial answer that is cut"
+        }
+      },
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "parent_tool_use_id": null,
+      "uuid": "fd410f5a-b52a-4e93-8822-c0e1d2d187e0",
+      "api_message_id": "msg_bench_0002"
+    },
+    {
+      "t": 904,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "parent_tool_use_id": null,
+      "uuid": "f47b7fe9-a87f-410c-810a-2dbccb4d6719",
+      "api_message_id": "msg_bench_0002"
+    },
+    {
+      "t": 904,
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "parent_tool_use_id": null,
+      "uuid": "51f9fc58-d893-4beb-90a3-d7be12b9f6e7",
+      "api_message_id": "msg_bench_0002",
+      "abandoned_blocks": {
+        "api_message_id": "msg_bench_0002",
+        "from_block_index": 0
+      }
+    },
+    {
+      "t": 934,
+      "type": "assistant",
+      "message": {
+        "diagnostics": null,
+        "id": "6ad3df0f-1ccf-4b28-88d8-e14f962dcddd",
+        "container": null,
+        "model": "<synthetic>",
+        "role": "assistant",
+        "stop_details": null,
+        "stop_reason": "stop_sequence",
+        "stop_sequence": "",
+        "type": "message",
+        "usage": {
+          "output_tokens_details": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": null,
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": null,
+          "iterations": null,
+          "speed": null,
+          "fallback_credit": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "API Error: Connection to the API was lost (ECONNRESET). This is usually temporary — try again."
+          }
+        ],
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "uuid": "f63e0fb3-a350-4633-8270-6b15731fff4c",
+      "timestamp": "2026-12-06T07:06:24.136Z",
+      "error": "server_error",
+      "is_api_error_message": true,
+      "api_error": "connection_failed",
+      "user_message_uuid": "9f883110-5dad-4680-b1ea-6fc7e4977f1d",
+      "user_message_uuids": [
+        "9f883110-5dad-4680-b1ea-6fc7e4977f1d"
+      ]
+    },
+    {
+      "t": 937,
+      "duration_api_ms": 0,
+      "stop_reason": "stop_sequence",
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7",
+      "total_cost_usd": 0.002888,
+      "usage": {
+        "input_tokens": 1354,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 2,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "modelUsage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 1354,
+          "outputTokens": 18,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.002888,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "permission_denials": [],
+      "terminal_reason": "api_error",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "safety_stops": 0,
+      "is_error": true,
+      "num_turns": 1,
+      "subtype": "success",
+      "api_error_status": null,
+      "api_error": "connection_failed",
+      "result": "API Error: Connection to the API was lost (ECONNRESET). This is usually temporary — try again.",
+      "type": "result",
+      "duration_ms": 722,
+      "uuid": "9be095b4-546d-4b44-9bce-811881438122",
+      "begun_message_ids": [
+        "msg_bench_0001",
+        "msg_bench_0002"
+      ],
+      "user_message_uuid": "9f883110-5dad-4680-b1ea-6fc7e4977f1d",
+      "user_message_uuids": [
+        "9f883110-5dad-4680-b1ea-6fc7e4977f1d"
+      ],
+      "queued_turn_count": 0,
+      "result_index": 0,
+      "model_usage_since_last_result": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 1354,
+          "outputTokens": 18,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.002888,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    {
+      "t": 939,
+      "type": "command_lifecycle",
+      "command_uuid": "9f883110-5dad-4680-b1ea-6fc7e4977f1d",
+      "state": "cancelled",
+      "uuid": "8b189f67-d851-48cc-b0bf-16bf220abf9e",
+      "session_id": "e88cdb54-2b18-47fd-b8a3-ef2c02ee04a7"
+    }
+  ]
+}

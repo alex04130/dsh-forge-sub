@@ -1,0 +1,1504 @@
+{
+  "fixture": "m-max-tokens",
+  "account": "token",
+  "model": "claude-sonnet-4-6",
+  "expect": {
+    "row": "只有文字就 max_tokens（MB §3.1：finish max-tokens 加 dead）",
+    "code": "在第一个 stop_reason \"max_tokens\" 的 message_delta 上 dead",
+    "scope": null,
+    "pool": "不记、不换",
+    "recognizeBy": "CLI 自己续写 3 次（每次加「Output token limit hit…」）后才交 assistant.error \"max_output_tokens\"、result is_error、terminal_reason api_error"
+  },
+  "planRow": "只有文字就 max_tokens（MB：finish max-tokens 加 dead）；每次都 max_tokens",
+  "recordedWith": {
+    "claudeCode": "2.1.332",
+    "way": "proxy",
+    "account": "token",
+    "model": "claude-sonnet-4-6",
+    "settingsOverride": {},
+    "envOverride": {},
+    "accountFromInit": {
+      "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+      "apiProvider": "firstParty"
+    }
+  },
+  "how": "result",
+  "timing": {
+    "firstMessagesRequestMs": 249,
+    "resultMs": 283,
+    "closeToGoneMs": 572,
+    "stillAlive": 0
+  },
+  "observed": {
+    "sequence": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "stream:message_start",
+      "stream:content_block_start(text)",
+      "stream:content_block_delta",
+      "assistant",
+      "stream:content_block_stop",
+      "stream:message_delta",
+      "stream:message_stop",
+      "rate_limit_event",
+      "user",
+      "system/status",
+      "stream:message_start",
+      "stream:content_block_start(text)",
+      "stream:content_block_delta",
+      "assistant",
+      "stream:content_block_stop",
+      "stream:message_delta",
+      "stream:message_stop",
+      "user",
+      "system/status",
+      "stream:message_start",
+      "stream:content_block_start(text)",
+      "stream:content_block_delta",
+      "assistant",
+      "stream:content_block_stop",
+      "stream:message_delta",
+      "stream:message_stop",
+      "user",
+      "system/status",
+      "stream:message_start",
+      "stream:content_block_start(text)",
+      "stream:content_block_delta",
+      "assistant",
+      "stream:content_block_stop",
+      "stream:message_delta",
+      "stream:message_stop",
+      "assistant(error=max_output_tokens)",
+      "result/success",
+      "command_lifecycle"
+    ],
+    "assistantErrors": [
+      {
+        "t": 281,
+        "error": "max_output_tokens",
+        "model": "<synthetic>",
+        "text": "API Error: Claude's response exceeded the 32000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+      }
+    ],
+    "assistantTexts": [
+      {
+        "t": 252,
+        "model": "claude-sonnet-4-6",
+        "stop_reason": null,
+        "content": [
+          {
+            "text": "A long answer that runs out of output tokens"
+          }
+        ]
+      },
+      {
+        "t": 263,
+        "model": "claude-sonnet-4-6",
+        "stop_reason": null,
+        "content": [
+          {
+            "text": "A long answer that runs out of output tokens"
+          }
+        ]
+      },
+      {
+        "t": 274,
+        "model": "claude-sonnet-4-6",
+        "stop_reason": null,
+        "content": [
+          {
+            "text": "A long answer that runs out of output tokens"
+          }
+        ]
+      },
+      {
+        "t": 280,
+        "model": "claude-sonnet-4-6",
+        "stop_reason": null,
+        "content": [
+          {
+            "text": "A long answer that runs out of output tokens"
+          }
+        ]
+      }
+    ],
+    "apiRetries": [],
+    "rateLimitEvents": [
+      {
+        "t": 254,
+        "status": "allowed",
+        "isUsingOverage": false
+      }
+    ],
+    "refusal": [],
+    "otherSystem": [
+      {
+        "t": 192,
+        "type": "system",
+        "subtype": "session_title_changed",
+        "title": "forge bench"
+      },
+      {
+        "t": 235,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "3df8994c-55a3-4276-bc63-1748b794f308"
+        ]
+      },
+      {
+        "t": 256,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "3df8994c-55a3-4276-bc63-1748b794f308"
+        ]
+      },
+      {
+        "t": 265,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "3df8994c-55a3-4276-bc63-1748b794f308"
+        ]
+      },
+      {
+        "t": 275,
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "user_message_uuids": [
+          "3df8994c-55a3-4276-bc63-1748b794f308"
+        ]
+      }
+    ],
+    "result": {
+      "t": 283,
+      "stop_reason": "stop_sequence",
+      "terminal_reason": "api_error",
+      "is_error": true,
+      "num_turns": 4,
+      "subtype": "success",
+      "api_error_status": null,
+      "api_error": "max_output_tokens",
+      "result": "API Error: Claude's response exceeded the 32000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+    }
+  },
+  "upstreamAnswers": [
+    {
+      "seq": 10,
+      "t": 249,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 1,
+      "stream": true,
+      "model": "claude-sonnet-4-6",
+      "max_tokens": 32000,
+      "thinking": "adaptive",
+      "effort": "high",
+      "messages": 1,
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "5000000 tokens left</total_tokens>\n</system-reminder> <system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "answered": {
+        "status": 200,
+        "sse": {
+          "text": "A long answer that runs out of output tokens",
+          "toolUse": null,
+          "stop_reason": "max_tokens",
+          "cutAfter": null
+        },
+        "headers": {}
+      }
+    },
+    {
+      "seq": 11,
+      "t": 261,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 2,
+      "stream": true,
+      "model": "claude-sonnet-4-6",
+      "max_tokens": 32000,
+      "thinking": "adaptive",
+      "effort": "high",
+      "messages": 3,
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "tput token limit hit. Resume directly — no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces.\n</system-reminder>",
+      "answered": {
+        "status": 200,
+        "sse": {
+          "text": "A long answer that runs out of output tokens",
+          "toolUse": null,
+          "stop_reason": "max_tokens",
+          "cutAfter": null
+        },
+        "headers": {}
+      }
+    },
+    {
+      "seq": 12,
+      "t": 272,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 3,
+      "stream": true,
+      "model": "claude-sonnet-4-6",
+      "max_tokens": 32000,
+      "thinking": "adaptive",
+      "effort": "high",
+      "messages": 5,
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "tput token limit hit. Resume directly — no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces.\n</system-reminder>",
+      "answered": {
+        "status": 200,
+        "sse": {
+          "text": "A long answer that runs out of output tokens",
+          "toolUse": null,
+          "stop_reason": "max_tokens",
+          "cutAfter": null
+        },
+        "headers": {}
+      }
+    },
+    {
+      "seq": 13,
+      "t": 279,
+      "reqClass": "main",
+      "isMain": true,
+      "mainN": 4,
+      "stream": true,
+      "model": "claude-sonnet-4-6",
+      "max_tokens": 32000,
+      "thinking": "adaptive",
+      "effort": "high",
+      "messages": 7,
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
+      "lastUserHead": "tput token limit hit. Resume directly — no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces.\n</system-reminder>",
+      "answered": {
+        "status": 200,
+        "sse": {
+          "text": "A long answer that runs out of output tokens",
+          "toolUse": null,
+          "stop_reason": "max_tokens",
+          "cutAfter": null
+        },
+        "headers": {}
+      }
+    }
+  ],
+  "mcpCalls": [],
+  "requests": [
+    {
+      "seq": 1,
+      "t": 102,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 2,
+      "t": 103,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 3,
+      "t": 105,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/settings",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 4,
+      "t": 107,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/policy_limits",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 5,
+      "t": 141,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 6,
+      "t": 144,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 7,
+      "t": 191,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 8,
+      "t": 216,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 9,
+      "t": 247,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 10,
+      "t": 249,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 200,
+      "outcome": "answered:max_tokens",
+      "credential": "match",
+      "model": "claude-sonnet-4-6"
+    },
+    {
+      "seq": 11,
+      "t": 261,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 200,
+      "outcome": "answered:max_tokens",
+      "credential": "match",
+      "model": "claude-sonnet-4-6"
+    },
+    {
+      "seq": 12,
+      "t": 272,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 200,
+      "outcome": "answered:max_tokens",
+      "credential": "match",
+      "model": "claude-sonnet-4-6"
+    },
+    {
+      "seq": 13,
+      "t": 278,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 200,
+      "outcome": "answered:max_tokens",
+      "credential": "match",
+      "model": "claude-sonnet-4-6"
+    },
+    {
+      "seq": 14,
+      "t": 2314,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 15,
+      "t": 2317,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "model": null
+    }
+  ],
+  "messages": [
+    {
+      "t": 192,
+      "type": "system",
+      "subtype": "session_title_changed",
+      "title": "forge bench",
+      "uuid": "172229d9-fc65-46ae-8e93-1bc4a8a7e50d",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5"
+    },
+    {
+      "t": 209,
+      "type": "command_lifecycle",
+      "command_uuid": "3df8994c-55a3-4276-bc63-1748b794f308",
+      "state": "queued",
+      "uuid": "f572ba89-faaa-4f9f-9b85-fbd5362dd43e",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5"
+    },
+    {
+      "t": 211,
+      "type": "command_lifecycle",
+      "command_uuid": "3df8994c-55a3-4276-bc63-1748b794f308",
+      "state": "started",
+      "uuid": "a4749477-195a-4bae-ae8c-06d2ff74db8d",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5"
+    },
+    {
+      "t": 232,
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<run>/runtime-cwd/1",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "tools": [
+        "mcp__dsh__lookup"
+      ],
+      "mcp_servers": [
+        {
+          "name": "dsh",
+          "status": "connected",
+          "source": "sdk"
+        }
+      ],
+      "model": "claude-sonnet-4-6",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "goal",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "none",
+      "claude_code_version": "2.1.332",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "schedule",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "silent_resend_files_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "522ff63d-08a8-4f54-b9bc-449e12db3417",
+      "sandbox_enabled": false,
+      "messaging_socket_path": "<tmp>/cc-socks-1001/15.sock",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": false,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "user_message_uuids": [
+        "3df8994c-55a3-4276-bc63-1748b794f308"
+      ]
+    },
+    {
+      "t": 235,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "d6182c9c-e48e-4991-bb61-50ded2cb3f1c",
+      "user_message_uuids": [
+        "3df8994c-55a3-4276-bc63-1748b794f308"
+      ]
+    },
+    {
+      "t": 251,
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "id": "msg_bench_0001",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-6",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 683,
+            "output_tokens": 1,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0
+          }
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "e2686e1b-e29d-464d-be83-00e8daddebc8",
+      "ttft_ms": 7,
+      "thinking_display": "summarized",
+      "api_message_id": "msg_bench_0001",
+      "user_message_uuid": "3df8994c-55a3-4276-bc63-1748b794f308",
+      "user_message_uuids": [
+        "3df8994c-55a3-4276-bc63-1748b794f308"
+      ],
+      "owed_rows": []
+    },
+    {
+      "t": 251,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "8ae5726b-6b21-44ac-b762-8134decbcd7e",
+      "api_message_id": "msg_bench_0001"
+    },
+    {
+      "t": 251,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "A long answer that runs out of output tokens"
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "effcbd19-0e53-4e48-81cb-4263bf6b3b29",
+      "api_message_id": "msg_bench_0001"
+    },
+    {
+      "t": 252,
+      "type": "assistant",
+      "message": {
+        "id": "msg_bench_0001",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-4-6",
+        "content": [
+          {
+            "type": "text",
+            "text": "A long answer that runs out of output tokens"
+          }
+        ],
+        "stop_reason": null,
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 683,
+          "output_tokens": 1,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "dea663ee-ad6d-4a73-ac69-62f0663ba7a1",
+      "timestamp": "2026-12-06T07:08:40.658Z",
+      "request_id": "req_bench_0001",
+      "user_message_uuid": "3df8994c-55a3-4276-bc63-1748b794f308",
+      "user_message_uuids": [
+        "3df8994c-55a3-4276-bc63-1748b794f308"
+      ]
+    },
+    {
+      "t": 252,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "d8b3819c-33fd-420a-850e-c14d05b100d8",
+      "api_message_id": "msg_bench_0001"
+    },
+    {
+      "t": 253,
+      "type": "stream_event",
+      "event": {
+        "type": "message_delta",
+        "delta": {
+          "stop_reason": "max_tokens",
+          "stop_sequence": null
+        },
+        "usage": {
+          "output_tokens": 12
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "1750e17f-4f79-4935-b48d-f356b9dcfe2e",
+      "api_message_id": "msg_bench_0001"
+    },
+    {
+      "t": 253,
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "af799eb0-f358-4ed2-8846-951b313a46ca",
+      "api_message_id": "msg_bench_0001"
+    },
+    {
+      "t": 254,
+      "type": "rate_limit_event",
+      "rate_limit_info": {
+        "status": "allowed",
+        "isUsingOverage": false
+      },
+      "uuid": "ecb1f8fc-dfa9-4a39-9d57-2bd908077a0c",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5"
+    },
+    {
+      "t": 256,
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Output token limit hit. Resume directly — no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces."
+          }
+        ]
+      },
+      "parent_tool_use_id": null,
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "09214869-e8e9-4ad2-ab99-c3010637e222",
+      "timestamp": "2026-12-06T07:08:40.662Z",
+      "isSynthetic": true
+    },
+    {
+      "t": 256,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "c0f57888-a591-4db9-bfd0-0542908f60e3",
+      "user_message_uuids": [
+        "3df8994c-55a3-4276-bc63-1748b794f308"
+      ]
+    },
+    {
+      "t": 263,
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "id": "msg_bench_0002",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-6",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 788,
+            "output_tokens": 1,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0
+          }
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "4efe227d-1417-41d6-8a5e-d945ffe77f3b",
+      "ttft_ms": 4,
+      "thinking_display": "summarized",
+      "api_message_id": "msg_bench_0002"
+    },
+    {
+      "t": 263,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "dc2426b3-d101-4082-a6b3-27354ae44980",
+      "api_message_id": "msg_bench_0002"
+    },
+    {
+      "t": 263,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "A long answer that runs out of output tokens"
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "8640be8b-d0e8-449b-bc7a-270470af1471",
+      "api_message_id": "msg_bench_0002"
+    },
+    {
+      "t": 263,
+      "type": "assistant",
+      "message": {
+        "id": "msg_bench_0002",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-4-6",
+        "content": [
+          {
+            "type": "text",
+            "text": "A long answer that runs out of output tokens"
+          }
+        ],
+        "stop_reason": null,
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 788,
+          "output_tokens": 1,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "70801ba7-f744-4a1c-99ac-841648ff3965",
+      "timestamp": "2026-12-06T07:08:40.670Z",
+      "request_id": "req_bench_0002"
+    },
+    {
+      "t": 263,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "1b90dd59-a5c4-4299-8423-9cc2d7777a2a",
+      "api_message_id": "msg_bench_0002"
+    },
+    {
+      "t": 264,
+      "type": "stream_event",
+      "event": {
+        "type": "message_delta",
+        "delta": {
+          "stop_reason": "max_tokens",
+          "stop_sequence": null
+        },
+        "usage": {
+          "output_tokens": 12
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "e93b86d9-40c3-4ca5-a195-68fe569881ad",
+      "api_message_id": "msg_bench_0002"
+    },
+    {
+      "t": 265,
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "7b7ca3c3-750e-4804-9591-d7c1190c25bf",
+      "api_message_id": "msg_bench_0002"
+    },
+    {
+      "t": 265,
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Output token limit hit. Resume directly — no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces."
+          }
+        ]
+      },
+      "parent_tool_use_id": null,
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "e3facc81-c61d-4678-8822-66ebbfab2c7a",
+      "timestamp": "2026-12-06T07:08:40.671Z",
+      "isSynthetic": true
+    },
+    {
+      "t": 265,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "05511878-52ab-49e9-b93d-db968fe39244",
+      "user_message_uuids": [
+        "3df8994c-55a3-4276-bc63-1748b794f308"
+      ]
+    },
+    {
+      "t": 273,
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "id": "msg_bench_0003",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-6",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 877,
+            "output_tokens": 1,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0
+          }
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "3d711734-e821-4b3d-8a8b-1304d784dc14",
+      "ttft_ms": 6,
+      "thinking_display": "summarized",
+      "api_message_id": "msg_bench_0003"
+    },
+    {
+      "t": 273,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "7fc534d7-1981-4683-a260-81076a4967b6",
+      "api_message_id": "msg_bench_0003"
+    },
+    {
+      "t": 273,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "A long answer that runs out of output tokens"
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "d3c0a363-83ae-487e-ab50-1de0fb0546f6",
+      "api_message_id": "msg_bench_0003"
+    },
+    {
+      "t": 274,
+      "type": "assistant",
+      "message": {
+        "id": "msg_bench_0003",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-4-6",
+        "content": [
+          {
+            "type": "text",
+            "text": "A long answer that runs out of output tokens"
+          }
+        ],
+        "stop_reason": null,
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 877,
+          "output_tokens": 1,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "9befd3d7-f0e5-4346-96a0-48935a2c2927",
+      "timestamp": "2026-12-06T07:08:40.680Z",
+      "request_id": "req_bench_0003"
+    },
+    {
+      "t": 274,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "aa2fd83d-b4b7-49d4-9a1f-590aa87f055a",
+      "api_message_id": "msg_bench_0003"
+    },
+    {
+      "t": 274,
+      "type": "stream_event",
+      "event": {
+        "type": "message_delta",
+        "delta": {
+          "stop_reason": "max_tokens",
+          "stop_sequence": null
+        },
+        "usage": {
+          "output_tokens": 12
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "64d1ac52-130d-456c-af19-b7fa9540ce21",
+      "api_message_id": "msg_bench_0003"
+    },
+    {
+      "t": 274,
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "ac8309ae-bfbf-4ce0-8a15-f86c700fab47",
+      "api_message_id": "msg_bench_0003"
+    },
+    {
+      "t": 275,
+      "type": "user",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Output token limit hit. Resume directly — no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces."
+          }
+        ]
+      },
+      "parent_tool_use_id": null,
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "df697a7b-12cc-4aa9-b8f8-cb094111c738",
+      "timestamp": "2026-12-06T07:08:40.682Z",
+      "isSynthetic": true
+    },
+    {
+      "t": 275,
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "8554b0b6-5980-4580-bff7-6dab1cd00569",
+      "user_message_uuids": [
+        "3df8994c-55a3-4276-bc63-1748b794f308"
+      ]
+    },
+    {
+      "t": 279,
+      "type": "stream_event",
+      "event": {
+        "type": "message_start",
+        "message": {
+          "id": "msg_bench_0004",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-4-6",
+          "content": [],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 966,
+            "output_tokens": 1,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0
+          }
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "b7ec3a74-f323-4307-baa0-821000ad0219",
+      "ttft_ms": 2,
+      "thinking_display": "summarized",
+      "api_message_id": "msg_bench_0004"
+    },
+    {
+      "t": 280,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_start",
+        "index": 0,
+        "content_block": {
+          "type": "text",
+          "text": ""
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "f8af3479-311c-4aec-93b7-be4fc055ebbb",
+      "api_message_id": "msg_bench_0004"
+    },
+    {
+      "t": 280,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {
+          "type": "text_delta",
+          "text": "A long answer that runs out of output tokens"
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "80a34ac9-b231-4a19-9d66-1fa9c6578e65",
+      "api_message_id": "msg_bench_0004"
+    },
+    {
+      "t": 280,
+      "type": "assistant",
+      "message": {
+        "id": "msg_bench_0004",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-4-6",
+        "content": [
+          {
+            "type": "text",
+            "text": "A long answer that runs out of output tokens"
+          }
+        ],
+        "stop_reason": null,
+        "stop_sequence": null,
+        "usage": {
+          "input_tokens": 966,
+          "output_tokens": 1,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "5591578d-904b-40bd-a251-578fa6a89ad3",
+      "timestamp": "2026-12-06T07:08:40.687Z",
+      "request_id": "req_bench_0004"
+    },
+    {
+      "t": 280,
+      "type": "stream_event",
+      "event": {
+        "type": "content_block_stop",
+        "index": 0
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "1a449f67-3885-4023-87d9-dd28bef354d4",
+      "api_message_id": "msg_bench_0004"
+    },
+    {
+      "t": 280,
+      "type": "stream_event",
+      "event": {
+        "type": "message_delta",
+        "delta": {
+          "stop_reason": "max_tokens",
+          "stop_sequence": null
+        },
+        "usage": {
+          "output_tokens": 12
+        }
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "1f173948-d111-4db9-a068-b3e761896011",
+      "api_message_id": "msg_bench_0004"
+    },
+    {
+      "t": 280,
+      "type": "stream_event",
+      "event": {
+        "type": "message_stop"
+      },
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "parent_tool_use_id": null,
+      "uuid": "b8fbe891-cb1c-432a-a3ac-acfbe8323f78",
+      "api_message_id": "msg_bench_0004"
+    },
+    {
+      "t": 281,
+      "type": "assistant",
+      "message": {
+        "diagnostics": null,
+        "id": "babbc115-19de-40e2-8fff-1a9fec6d23b5",
+        "container": null,
+        "model": "<synthetic>",
+        "role": "assistant",
+        "stop_details": null,
+        "stop_reason": "stop_sequence",
+        "stop_sequence": "",
+        "type": "message",
+        "usage": {
+          "output_tokens_details": null,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": null,
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": null,
+          "iterations": null,
+          "speed": null,
+          "fallback_credit": null
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "API Error: Claude's response exceeded the 32000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+          }
+        ],
+        "context_management": null
+      },
+      "parent_tool_use_id": null,
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "uuid": "7b846f90-82eb-413c-8cb2-e36c472fb169",
+      "timestamp": "2026-12-06T07:08:40.687Z",
+      "error": "max_output_tokens",
+      "is_api_error_message": true,
+      "api_error": "max_output_tokens",
+      "api_error_params": {
+        "cut": "output_limit"
+      }
+    },
+    {
+      "t": 283,
+      "duration_api_ms": 30,
+      "stop_reason": "stop_sequence",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5",
+      "total_cost_usd": 0.010661999999999998,
+      "usage": {
+        "input_tokens": 3314,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 48,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "",
+        "iterations": [],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "modelUsage": {
+        "claude-sonnet-4-6": {
+          "inputTokens": 3314,
+          "outputTokens": 48,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.010661999999999998,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-4-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "permission_denials": [],
+      "terminal_reason": "api_error",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "subagent_stats": {
+        "spawned": 0,
+        "requested": {
+          "background": 0,
+          "foreground": 0,
+          "unset": 0
+        },
+        "started_in_background": 0,
+        "max_depth": 0,
+        "spawned_by_subagents": 0,
+        "completed": 0,
+        "failed": 0,
+        "killed": {
+          "parent": 0,
+          "user": 0,
+          "system": 0
+        },
+        "refused": {
+          "depth_limit": 0,
+          "concurrency_limit": 0,
+          "budget": 0
+        },
+        "by_type": {}
+      },
+      "safety_stops": 0,
+      "is_error": true,
+      "num_turns": 4,
+      "subtype": "success",
+      "api_error_status": null,
+      "api_error": "max_output_tokens",
+      "result": "API Error: Claude's response exceeded the 32000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable.",
+      "type": "result",
+      "duration_ms": 69,
+      "uuid": "272fb422-c931-4ca8-a95c-dd3921b92b46",
+      "begun_message_ids": [
+        "msg_bench_0001",
+        "msg_bench_0002",
+        "msg_bench_0003",
+        "msg_bench_0004"
+      ],
+      "user_message_uuid": "3df8994c-55a3-4276-bc63-1748b794f308",
+      "user_message_uuids": [
+        "3df8994c-55a3-4276-bc63-1748b794f308"
+      ],
+      "queued_turn_count": 0,
+      "result_index": 0,
+      "model_usage_since_last_result": {
+        "claude-sonnet-4-6": {
+          "inputTokens": 3314,
+          "outputTokens": 48,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0,
+          "webSearchRequests": 0,
+          "costUSD": 0.010661999999999998,
+          "contextWindow": 200000,
+          "maxOutputTokens": 32000,
+          "thinkingTokens": 0,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 0,
+          "canonicalModel": "claude-sonnet-4-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    {
+      "t": 284,
+      "type": "command_lifecycle",
+      "command_uuid": "3df8994c-55a3-4276-bc63-1748b794f308",
+      "state": "cancelled",
+      "uuid": "17169e33-a0d1-431f-b5b0-cb5eea55731f",
+      "session_id": "80abbf56-f2a0-4fea-8fdd-4d5cc9fb75a5"
+    }
+  ]
+}

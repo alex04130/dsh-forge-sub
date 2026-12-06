@@ -1,0 +1,314 @@
+[
+  {
+    "id": "r-refusal-product",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 465
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger "
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 406,
+      "resultMs": 465,
+      "closeToGoneMs": 571,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-product-retry-ok",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 263
+    },
+    "assistantErrors": [],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 229,
+      "resultMs": 263,
+      "closeToGoneMs": 568,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-unset",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 290
+    },
+    "assistantErrors": [],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5/64000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 242,
+      "resultMs": 290,
+      "closeToGoneMs": 569,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-unset-nocat",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 279
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 5.5's safeguards flagged this message (https://www.anthropic.com/legal/aup). This sometimes happens with safe, normal conversations. Claude Code can't respond to this message with So"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 235,
+      "resultMs": 279,
+      "closeToGoneMs": 566,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-switch-only",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 265
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger "
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 223,
+      "resultMs": 265,
+      "closeToGoneMs": 568,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-env-only",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 289
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger "
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 244,
+      "resultMs": 289,
+      "closeToGoneMs": 567,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-partial",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 360
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger "
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 281,
+      "resultMs": 360,
+      "closeToGoneMs": 568,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-after-tool-use",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 284
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger "
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 224,
+      "resultMs": 284,
+      "closeToGoneMs": 523,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-product-noretry",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 245
+    },
+    "assistantErrors": [
+      "invalid_request: API Error: Sonnet 5.5's safeguards flagged this session (https://www.anthropic.com/legal/aup). You may be seeing this for the first time on a Sonnet model: Sonnet 5.5 is more capable and has stronger "
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_no_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 226,
+      "resultMs": 245,
+      "closeToGoneMs": 564,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "r-refusal-unset-noretry",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 248
+    },
+    "assistantErrors": [],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [
+      "model_refusal_fallback"
+    ],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5/64000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 222,
+      "resultMs": 248,
+      "closeToGoneMs": 566,
+      "stillAlive": 0
+    }
+  }
+]

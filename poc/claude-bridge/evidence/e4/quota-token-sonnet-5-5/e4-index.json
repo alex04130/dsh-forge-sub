@@ -1,0 +1,322 @@
+[
+  {
+    "id": "q-five-hour",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 442
+    },
+    "assistantErrors": [
+      "rate_limit: You've hit your 5-hour limit · resets 9:06am (UTC)"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/five_hour"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 427,
+      "resultMs": 442,
+      "closeToGoneMs": 570,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "q-five-hour-minimal",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 257
+    },
+    "assistantErrors": [
+      "rate_limit: You've hit your 5-hour limit · resets 9:06am (UTC)"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/five_hour"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 247,
+      "resultMs": 257,
+      "closeToGoneMs": 564,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "q-seven-day",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 267
+    },
+    "assistantErrors": [
+      "rate_limit: You've hit your weekly limit · resets Dec 9, 7:06am (UTC)"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/seven_day"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 254,
+      "resultMs": 267,
+      "closeToGoneMs": 570,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "q-seven-day-opus",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 252
+    },
+    "assistantErrors": [
+      "rate_limit: You've hit your Opus limit · resets Dec 8, 7:06am (UTC)"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/seven_day_opus"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 239,
+      "resultMs": 252,
+      "closeToGoneMs": 565,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "q-seven-day-sonnet",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 269
+    },
+    "assistantErrors": [
+      "rate_limit: You've hit your Sonnet limit · resets Dec 8, 7:06am (UTC)"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/seven_day_sonnet"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 255,
+      "resultMs": 269,
+      "closeToGoneMs": 570,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "q-seven-day-overage-included",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 261
+    },
+    "assistantErrors": [
+      "rate_limit: You've hit your Fable limit · resets Dec 8, 7:06am (UTC). Switch to another model to continue."
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/seven_day_overage_included"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 242,
+      "resultMs": 261,
+      "closeToGoneMs": 568,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "q-overage",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 265
+    },
+    "assistantErrors": [
+      "rate_limit: You're out of usage credits · resets Dec 26, 7:06am (UTC)"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/overage"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 252,
+      "resultMs": 265,
+      "closeToGoneMs": 565,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "q-seat-tier",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 241
+    },
+    "assistantErrors": [
+      "rate_limit: Your seat type doesn't include usage credits"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 228,
+      "resultMs": 241,
+      "closeToGoneMs": 565,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "q-org-policy",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 251
+    },
+    "assistantErrors": [
+      "rate_limit: This service is disabled for your org"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 238,
+      "resultMs": 251,
+      "closeToGoneMs": 563,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "q-status-only",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 784
+    },
+    "assistantErrors": [],
+    "apiRetries": 1,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 225,
+      "resultMs": 784,
+      "closeToGoneMs": 567,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "q-five-hour-after-tool",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 307
+    },
+    "assistantErrors": [
+      "rate_limit: You've hit your 5-hour limit · resets 9:06am (UTC)"
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-",
+      "rejected/five_hour"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000",
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 264,
+      "resultMs": 307,
+      "closeToGoneMs": 566,
+      "stillAlive": 0
+    }
+  }
+]

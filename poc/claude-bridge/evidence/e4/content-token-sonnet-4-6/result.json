@@ -1,0 +1,129 @@
+{
+  "label": "e4-content-token-sonnet-4-6",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "m-max-tokens：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 283,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "api_error",
+          "is_error": true,
+          "num_turns": 4,
+          "subtype": "success",
+          "api_error_status": null,
+          "api_error": "max_output_tokens",
+          "result": "API Error: Claude's response exceeded the 32000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 249,
+          "resultMs": 283,
+          "closeToGoneMs": 572,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "m-max-tokens-once：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 242,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 2,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: the value is 42."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 221,
+          "resultMs": 242,
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "p-prompt-too-long：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 243,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "prompt_too_long",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 400,
+          "api_error_type": "invalid_request_error",
+          "result": "Prompt is too long"
+        },
+        "timing": {
+          "firstMessagesRequestMs": 232,
+          "resultMs": 243,
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "p-prompt-too-long-autocompact：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 258,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "prompt_too_long",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": 400,
+          "api_error_type": "invalid_request_error",
+          "result": "Prompt is too long · the request is ~205123 tokens (limit 200000) but this conversation is only ~334 tokens — the rest is system prompt, tool definitions, and attachment content. A single-exchange conversation cannot be compacted; reduce attached files/tools or start with less context."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 238,
+          "resultMs": 258,
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        }
+      }
+    },
+    {
+      "name": "p-context-exceeded：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 303,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "is_error": false,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "bench: the value is 42."
+        },
+        "timing": {
+          "firstMessagesRequestMs": 278,
+          "resultMs": 303,
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 11823
+}

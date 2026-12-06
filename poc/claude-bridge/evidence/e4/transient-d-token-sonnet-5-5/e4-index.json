@@ -1,0 +1,31 @@
+[
+  {
+    "id": "t-429-plain-ra90",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 429,
+      "t": 242
+    },
+    "assistantErrors": [
+      "rate_limit: API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later."
+    ],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "rejected/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-5-5/128000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 230,
+      "resultMs": 242,
+      "closeToGoneMs": 567,
+      "stillAlive": 0
+    }
+  }
+]

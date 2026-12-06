@@ -1,0 +1,153 @@
+[
+  {
+    "id": "t-cut-mid",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": null,
+      "t": 867
+    },
+    "assistantErrors": [
+      "server_error: API Error: Connection to the API was lost (ECONNRESET). This is usually temporary — try again."
+    ],
+    "apiRetries": 1,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 231,
+      "resultMs": 867,
+      "closeToGoneMs": 563,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "t-cut-mid-json-ok",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 845
+    },
+    "assistantErrors": [],
+    "apiRetries": 1,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 223,
+      "resultMs": 845,
+      "closeToGoneMs": 572,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "t-cut-once",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 878
+    },
+    "assistantErrors": [],
+    "apiRetries": 1,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 247,
+      "resultMs": 878,
+      "closeToGoneMs": 531,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "t-sse-error",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "terminal_reason": "api_error",
+      "api_error_status": 529,
+      "t": 148936
+    },
+    "assistantErrors": [
+      "server_error: API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+    ],
+    "apiRetries": 9,
+    "rateLimitEvents": [],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 226,
+      "resultMs": 148936,
+      "closeToGoneMs": 40,
+      "stillAlive": 0
+    }
+  },
+  {
+    "id": "t-sse-error-json-ok",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "api_error_status": null,
+      "t": 253
+    },
+    "assistantErrors": [],
+    "apiRetries": 0,
+    "rateLimitEvents": [
+      "allowed/-"
+    ],
+    "refusal": [],
+    "mainRequests": [
+      "claude-sonnet-4-6/32000",
+      "claude-sonnet-4-6/32000"
+    ],
+    "otherRequests": [],
+    "timing": {
+      "firstMessagesRequestMs": 227,
+      "resultMs": 253,
+      "closeToGoneMs": 568,
+      "stillAlive": 0
+    }
+  }
+]

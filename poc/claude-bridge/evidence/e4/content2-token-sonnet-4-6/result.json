@@ -1,0 +1,34 @@
+{
+  "label": "e4-content2-token-sonnet-4-6",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "p-blocking-limit：CLI 交出了结局（result），收尾无残留",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "t": 282,
+          "stop_reason": "stop_sequence",
+          "terminal_reason": "blocking_limit",
+          "is_error": true,
+          "num_turns": 1,
+          "subtype": "success",
+          "api_error_status": null,
+          "result": "Prompt is too long"
+        },
+        "timing": {
+          "firstMessagesRequestMs": null,
+          "resultMs": 282,
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 2480
+}
