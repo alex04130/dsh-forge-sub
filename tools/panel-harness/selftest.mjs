@@ -744,6 +744,10 @@ const MUTATIONS = [
     from: "chatgpt: 'rotation.note.pool' }", to: "chatgpt: 'rotation.note.request' }",
   },
   {
+    name: "rotation-note-any-failure", rule: "Grok 的那句话照实说只为额度用尽换号（主人 2026-12-05「换号一直都是明确额度错误」）", expect: "旁边那句话应为",
+    from: "'rotation.note.request': '额度用尽时，这一次请求换这家的另一个账号重发；别的失败都不换。',", to: "'rotation.note.request': '请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换这家的另一个账号重发；当前账号不变。',",
+  },
+  {
     name: "rotation-inverted", rule: "开关照盘点的 autoSwitch（没设过是关）", expect: "「主动换号」开关是",
     from: "const checked = pending !== null ? pending : provider.autoSwitch === true", to: "const checked = pending !== null ? pending : provider.autoSwitch !== true",
   },

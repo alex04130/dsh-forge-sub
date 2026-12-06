@@ -56,14 +56,14 @@ const signed = (amount, unit) => (amount < 0 ? '-' : '') + (unit === 'USD' ? '$'
 const MASCOTS = ['whale', 'kimi', 'gpt', 'xiaoke', 'gemini', 'fox', 'grok']
 /**
  * 「主动换号」开关（契约 §2 POST /providers/auto-switch）：只画在这个设置此刻真改变插件行为的几家，旁边一句话说它做什么（中文、英文）。
- * kimi 是 key 池的全局切号（host/auto-switch.js：只在明确的额度用尽时换池的当前 key）；grok、chatgpt 是选号引擎的老路
- * （core/selection.js：出内容之前失败，在别的账号上重发这一次，当前号不动；grok 没有池，chatgpt 只在同一个池里换）。
+ * kimi 是 key 池的全局切号（host/auto-switch.js：只在明确的额度用尽时换池的当前 key）；grok、chatgpt 是选号引擎
+ * （core/selection.js：出内容之前遇到明确的额度用尽，在别的账号上重发这一次，当前号不动，别的失败都不换；grok 没有池，chatgpt 只在同一个池里换）。
  * 别家的这个设置插件自己的路由都不看：不许画。账号全在不自动换号的池（rotation none）里时这个设置也不起作用：不许画。
  */
 const ROTATION_LABEL = ['主动换号', 'Auto-switch']
 const ROTATION_KEY_NOTE = ['额度用尽时，把当前 key 换成下一把；别的失败都不换。', 'When the quota runs out, make the next key current. Nothing else switches keys.']
-const ROTATION_REQUEST_NOTE = ['请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换这家的另一个账号重发；当前账号不变。', 'When a request fails before any output (quota, rate limit, sign-in, server or connection error), that request is retried on another account of this provider. The current account stays.']
-const ROTATION_POOL_NOTE = ['请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换同一个池里的另一个账号重发；当前账号不变。', 'When a request fails before any output (quota, rate limit, sign-in, server or connection error), that request is retried on another account in the same pool. The current account stays.']
+const ROTATION_REQUEST_NOTE = ['额度用尽时，这一次请求换这家的另一个账号重发；别的失败都不换。', 'When the quota runs out, that request is resent on another account of this provider. Nothing else switches accounts.']
+const ROTATION_POOL_NOTE = ['额度用尽时，这一次请求换同一个池里的另一个账号重发；别的失败都不换。', 'When the quota runs out, that request is resent on another account in the same pool. Nothing else switches accounts.']
 const ROTATION_NOTES = { kimi: ROTATION_KEY_NOTE, grok: ROTATION_REQUEST_NOTE, chatgpt: ROTATION_POOL_NOTE }
 const UNKNOWN_TEXT = ['查不到', 'Unknown']
 /**

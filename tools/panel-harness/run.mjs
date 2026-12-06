@@ -3059,8 +3059,8 @@ const rotationOf = (app, providerId) => {
   return [section.querySelector('.fsub-rotation-label').textContent, control === null ? null : control.getAttribute('aria-checked'), section.querySelector('.fsub-rotation-note').textContent]
 }
 const KIMI_NOTE = '额度用尽时，把当前 key 换成下一把；别的失败都不换。'
-const REQUEST_NOTE = '请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换这家的另一个账号重发；当前账号不变。'
-const POOL_NOTE = '请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换同一个池里的另一个账号重发；当前账号不变。'
+const REQUEST_NOTE = '额度用尽时，这一次请求换这家的另一个账号重发；别的失败都不换。'
+const POOL_NOTE = '额度用尽时，这一次请求换同一个池里的另一个账号重发；别的失败都不换。'
 
 await scenario('29-kimi-pool', { inventory: fixtures.kimiPool(), switches: fixtures.kimiSwitches(), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
   const { app, host } = s
@@ -3197,7 +3197,7 @@ await scenario('30-rotation-unknown', { inventory: (() => { const inventory = fi
 await scenario('30-rotation-where', { inventory: fixtures.full(), switches: [{ at: fixtures.BASE - 60 * 60_000, by: 'panel', provider: 'chatgpt', pool: 'codex', from: null, to: 'gpt-personal' }] }, async (s) => {
   const { app } = s
   await app.mount()
-  // 有开关的三家：Kimi 一句；Grok、ChatGPT 是选号引擎老路的那一句（Grok 没有池，换这家别的账号；ChatGPT 只在同一个池里换）。
+  // 有开关的三家：Kimi 一句；Grok、ChatGPT 是选号引擎的那一句，只为额度用尽换号（Grok 没有池，换这家别的账号；ChatGPT 只在同一个池里换）。
   for (const [series, provider, note] of [['kimi', 'kimi', KIMI_NOTE], ['grok', 'grok', REQUEST_NOTE], ['gpt', 'chatgpt', POOL_NOTE]]) {
     await s.openDetail(series)
     s.equal(rotationOf(app, provider), ['主动换号', 'false', note], provider + '：有「主动换号」')

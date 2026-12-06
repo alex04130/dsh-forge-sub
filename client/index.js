@@ -198,8 +198,8 @@ window.__ModuleLoader__.load({
         'rotation.label': '主动换号',
         'rotation.switch': '{name} 主动换号',
         'rotation.note.key': '额度用尽时，把当前 key 换成下一把；别的失败都不换。',
-        'rotation.note.request': '请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换这家的另一个账号重发；当前账号不变。',
-        'rotation.note.pool': '请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换同一个池里的另一个账号重发；当前账号不变。',
+        'rotation.note.request': '额度用尽时，这一次请求换这家的另一个账号重发；别的失败都不换。',
+        'rotation.note.pool': '额度用尽时，这一次请求换同一个池里的另一个账号重发；别的失败都不换。',
         'switches.title': '最近切号',
         'switches.none': '无',
         'switches.removed': '已移除',
@@ -333,8 +333,8 @@ window.__ModuleLoader__.load({
         'rotation.label': 'Auto-switch',
         'rotation.switch': 'Auto-switch for {name}',
         'rotation.note.key': 'When the quota runs out, make the next key current. Nothing else switches keys.',
-        'rotation.note.request': 'When a request fails before any output (quota, rate limit, sign-in, server or connection error), that request is retried on another account of this provider. The current account stays.',
-        'rotation.note.pool': 'When a request fails before any output (quota, rate limit, sign-in, server or connection error), that request is retried on another account in the same pool. The current account stays.',
+        'rotation.note.request': 'When the quota runs out, that request is resent on another account of this provider. Nothing else switches accounts.',
+        'rotation.note.pool': 'When the quota runs out, that request is resent on another account in the same pool. Nothing else switches accounts.',
         'switches.title': 'Recent switches',
         'switches.none': 'None',
         'switches.removed': 'Removed',
@@ -1360,7 +1360,7 @@ window.__ModuleLoader__.load({
     /**
      * 「主动换号」开关只画在这几家：宿主的这个设置（POST /providers/auto-switch，盘点里每家的 autoSwitch）此刻真的改变插件的行为。
      * 值是开关旁边那句话：kimi 是 key 池的全局切号（只在明确的额度用尽时把池的当前 key 换成下一把，host/auto-switch.js）；
-     * grok、chatgpt 是选号引擎的老路（一次请求出内容之前失败，在别的账号上重发这一次，当前账号不动，core/selection.js）：
+     * grok、chatgpt 是选号引擎（一次请求出内容之前遇到明确的额度用尽，在别的账号上重发这一次，当前账号不动；别的失败都不换，core/selection.js）：
      * grok 没有池，换的是这家别的账号；chatgpt 只在同一个池里换，不自动换号的池（rotation none）不看这个设置。
      * 别家的这个设置眼下只影响 ctx.forgeSubscription 的 acquire，插件自己没有一条路由用它：不画，免得有一个按了什么也不变的开关。
      * 同样的道理，这家没有一个照它换号的账号时也不画（rotatable）。
