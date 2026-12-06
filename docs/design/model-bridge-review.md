@@ -289,7 +289,7 @@ Scenario: an agy native turn with 6 samplings of about 40k tokens each reports a
 
 The Claude part mostly holds up, and several of its central claims now have direct evidence. The ChatGPT part, as written, cannot finish a single tool step. The agy part labels its most important safety claim as observed when it was never exercised. Sections 5–6 miss three leak and stall paths that the Grok postmortem warns about.
 
-I re-ran cheap probes. Scripts and logs are in /tmp/claude-1001/-home-alex/a190be06-49b7-49ff-9558-1b7e9c59f2f3/scratchpad/bridge-challenge-evidence/ (out/*.json and *.log). They used haiku/low and gpt-6-luna/low, about 7 samplings each, with fake tools only and empty working directories under bridge-probe/verify/.
+I re-ran cheap probes. Scripts and logs are in <scratch>/bridge-challenge-evidence/ (out/*.json and *.log), where <scratch> is that review session's scratch directory on the temporary disk (not in this repository). They used haiku/low and gpt-6-luna/low, about 7 samplings each, with fake tools only and empty working directories under bridge-probe/verify/.
 
 **Confirmed (supports the proposal):**
 - Claude and Codex direct mode each held a pending external call for 420 s, and the same native turn then continued.
@@ -331,7 +331,7 @@ My re-run (bridge-challenge-evidence/codex-verify.log, direct mode, 420 s hold):
 
 - **problem**：The model does not see DSH's tool result when the result is large. The Claude CLI replaces any MCP result over MAX_MCP_OUTPUT_TOKENS (default 25000 tokens, overridable server-side by the feature flag tengu_velvet_ibis.mcp_tool) with its own text. That text includes the absolute path of a file under ~/.claude/projects/<cwd>/<session>/tool-results/ and instructions to read the file with offset/limit or jq. With tools:[] the model cannot do that, so it answers from the CLI's instructions while DSH logs the full result. Codex truncates tool output to 10,000 tokens for luna, and agy probably truncates too. This breaks the proposal's core claim that the model sees DSH's tool results (model-visible ⟺ logged), and neither D7 nor any V-item mentions it.
 
-- **evidence**：Re-run T2 (bridge-challenge-evidence/out/claude-verify-inner.json, with MAX_MCP_OUTPUT_TOKENS=400 to trigger it cheaply): a 9,620-char DSH result reached the model as "Error: result (9,620 characters across 301 lines) exceeds maximum allowed tokens. Output has been saved to /home/alex/.claude/projects/-tmp-…/087d1579-…/tool-results/mcp-dsh-big_doc-….txt. Format: Plain text Use offset and limit parameters … You MUST read the content from the file …". The model's final answer was a line of the CLI's instructions: "- If after a few attempts you cannot read the file (… no shell access), STOP retrying…".
+- **evidence**：Re-run T2 (bridge-challenge-evidence/out/claude-verify-inner.json, with MAX_MCP_OUTPUT_TOKENS=400 to trigger it cheaply): a 9,620-char DSH result reached the model as "Error: result (9,620 characters across 301 lines) exceeds maximum allowed tokens. Output has been saved to ~/.claude/projects/-tmp-…/087d1579-…/tool-results/mcp-dsh-big_doc-….txt. Format: Plain text Use offset and limit parameters … You MUST read the content from the file …". The model's final answer was a line of the CLI's instructions: "- If after a few attempts you cannot read the file (… no shell access), STOP retrying…".
 
 Other evidence:
 - CLI binary: `var …E=25000;function d(){let e=s.MAX_MCP_OUTPUT_TOKENS;…w("tengu_velvet_ibis",{})?.mcp_tool…return E}`.
@@ -346,7 +346,7 @@ Other evidence:
 
 - **problem**：Two guarantees hold only if the DSH host's environment has none of the CLI's own knobs set: unbounded holds ('挂起不设时限，时限由桥的回收计时管') and an un-truncated result. claudeChildEnv strips only /^(CLAUDE|ANTHROPIC)/, so MCP_TOOL_TIMEOUT, MCP_TIMEOUT, MAX_MCP_OUTPUT_TOKENS, BASH_* and similar pass through to the bridge's CLI. A user who set MCP_TOOL_TIMEOUT for their own Claude Code gets a hard wall-clock limit on every DSH tool, including approval waits; per the typings, progress notifications do not extend it. Conversely, CLAUDE_STREAM_IDLE_TIMEOUT_MS / CLAUDE_ENABLE_STREAM_WATCHDOG are always stripped, so the bridge cannot opt into the CLI's stream watchdog either.
 
-- **evidence**：- /home/alex/.dsh/forge-subscription/providers/runtime/claude-sdk.js:27-39, the filter `/^(CLAUDE|ANTHROPIC)/i`.
+- **evidence**：- providers/runtime/claude-sdk.js:27-39, the filter `/^(CLAUDE|ANTHROPIC)/i`.
 - The CLI binary's env-name set includes "MAX_MCP_OUTPUT_TOKENS","MCP_CONNECT_TIMEOUT_MS","MCP_TIMEOUT","MCP_TOOL_TIMEOUT" and CLAUDE_STREAM_IDLE_TIMEOUT_MS, CLAUDE_ENABLE_STREAM_WATCHDOG.
 - sdk.d.ts:694-696: "Hard wall-clock limit per call; progress notifications do not extend it".
 - My 420 s hold (claude-verify.log: tool-call-arrived at 1056 ms, answered at 421057 ms) succeeded only because the script also stripped MCP_* (claude-verify.mjs).
@@ -359,7 +359,7 @@ Other evidence:
 
 - **problem**：The one-shot path for auxiliary requests opens Claude with persistSession:false and then seeds history through the sessionStore. The SDK typings forbid that combination, so compaction, title generation, timeline reports and auto-review on the Claude route have no working design. Separately, each one-shot call spawns a ~210 MB CLI process. These processes are not covered by the soft 8 / hard 16 cap (6.1 counts 活进程 of BridgeSessions), and DSH stamps purpose:'session-title' for every session, including each sub-agent. A burst of sub-agents plus their titles and compactions therefore spawns an unbounded number of 210 MB processes concurrently.
 
-- **evidence**：- /home/alex/node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts:1963-1974 on sessionStore: "When set, the subprocess still writes to CLAUDE_CONFIG_DIR … Cannot be used with persistSession: false -- local writes are required for the mirror to function".
+- **evidence**：- ~/node_modules/@anthropic-ai/claude-agent-sdk/sdk.d.ts:1963-1974 on sessionStore: "When set, the subprocess still writes to CLAUDE_CONFIG_DIR … Cannot be used with persistSession: false -- local writes are required for the mirror to function".
 - bridge-claude.md:149: "sessionStore is @alpha and needs persistSession left on".
 - The probe's seed run used persistSession:true (bridge-claude.mjs:514).
 - RSS 205–225 MB per CLI: bridge-claude.md:25, 132.
@@ -497,7 +497,7 @@ Label the 2.5 thinking claim 〔推断〕 until then.
 - **problem**：After every reply, the ledger's last entry is a placeholder that can be claimed only through the replayState nonce. If DSH does not hand replayState to the re-registered adapter after a restart or scope reload, every session takes the repair/rebuild path after any restart. The seam doc says replayState goes to the same adapter instance. Scope reloads also close every native process, so every session suspended on an approval becomes A′, which needs C-resume (unverified) and otherwise fails with RESYNC. V7, the check that settles this, is not in step 0.
 
 - **evidence**：- dsh-llm-seam.md:145-147: 'handed back only to the same adapter instance that owns the route (index.ts:1009-1023)'.
-- /home/alex/.dsh/forge-subscription/plugin.js:97-101: the adapter is created inside ctx.inject(['llm']) and disposed with that scope.
+- plugin.js:97-101: the adapter is created inside ctx.inject(['llm']) and disposed with that scope.
 - Proposal 2.5 rule 2 requires nonce, call ids and text hash to all match.
 
 - **suggestion**：Move the V7 'replayState after restart and scope reload' check into step 0. Add a fallback that claims the placeholder by tool-call ids plus text hash when replayState is absent. State in 4.3 how often A′ is expected, given scope reloads, not just host restarts.
