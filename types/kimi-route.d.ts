@@ -35,10 +35,11 @@ export type KimiFailureVerdict =
 
 /**
  * providers/kimi/dsh-pi.js 的内层拒绝一次请求时带的码（kimi-key-route-plan 4.3「拒绝码」）。每一种都让这次请求失败，并计数、记日志：
- * 正常流量里任何一种出现都是本插件的缺陷。
+ * 正常流量里任何一种出现都是本插件的缺陷。FOREIGN_FETCH 例外：它说的是 DSH 变了（在交给提供方的请求选项里放了自己的 fetch），
+ * 本插件不悄悄换掉也不转交，带码拒掉。
  */
 export type KimiRefusalCode = 'NO_REQUEST_CONTEXT' | 'CONTEXT_MISMATCH' | 'CONTEXT_CLOSED' | 'NOT_IN_OWN_STEP'
-  | 'KEY_ALREADY_ISSUED' | 'MISSING_CREDENTIAL' | 'NOT_A_STREAM_CONTEXT' | 'DUPLICATE_FETCH' | 'KEY_MISMATCH'
+  | 'KEY_ALREADY_ISSUED' | 'MISSING_CREDENTIAL' | 'NOT_A_STREAM_CONTEXT' | 'DUPLICATE_FETCH' | 'KEY_MISMATCH' | 'FOREIGN_FETCH'
 
 /**
  * 正式内层的计数，都是看得见的事实。constructions：建过几个 DSH 的 PiAiAdapter（正常是 0 = 还没用过，或 1）；
@@ -63,7 +64,7 @@ export type KimiInnerState =
 
 /** pi-ai 的一个模型（kimiCodingProvider().getModels() 的一项）；别的字段原样留着。 */
 export type PiModel = { id: string, name: string, provider: string, baseUrl: string, input: string[], [key: string]: unknown }
-/** 交给 pi-ai 提供方的请求选项。fetch 是本模块挂上的只旁观的 fetch，别的键都是 DSH 的适配器给的。 */
+/** 交给 pi-ai 提供方的请求选项。fetch 是本模块挂上的只旁观的 fetch（DSH 自己交来 fetch 的请求被拒为 FOREIGN_FETCH），别的键都是 DSH 的适配器给的。 */
 export type PiStreamOptions = { fetch?: (url: string | URL | Request, init?: RequestInit) => Promise<Response>, [key: string]: unknown }
 export type PiStreamFn = (model: PiModel, context: unknown, options: PiStreamOptions) => unknown
 /** pi-ai 的提供方（kimiCodingProvider() 回的，与 dsh-pi.js 手拼的那一个）。 */

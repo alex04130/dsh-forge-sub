@@ -4,7 +4,8 @@
 // 请求由 DSH 自己的 pi 适配器发出：DSH 安装里那份 @deepseek-ai/dsh-llm-pi-ai 的 PiAiAdapter（插件以可选的 peerDependencies 声明，DSH 的
 // peer 拦截让它解析到 DSH 的安装里），提供方取 DSH 安装里那份 pi-ai 的 kimiCodingProvider()。请求体、请求头、流的翻译、空闲看门狗、回放
 // 全是 DSH 的代码；线上的 User-Agent 由 DSH 的适配器自己盖上。本文件不写、不传、不设任何请求头或客户端标识（主人 2026-12-05：
-// 「上报dsh自己的名字」）；只旁观的 fetch 原样转交收到的 url 与 init，只读。
+// 「上报dsh自己的名字」）；只旁观的 fetch 原样转交收到的 url 与 init，只读。DSH 0.2.3-alpha.2 交给提供方的请求选项里没有 fetch；
+// 哪天 DSH 交来了自己的（可能带着头、标识、代理），本文件不悄悄换掉它，也不转交给它：这次请求带码拒掉（FOREIGN_FETCH），载入自查 S1 也就不过。
 //
 // 一个 key 池一个内层（主人 2026-12-05：按 key 池建、复用）：一个 AsyncLocalStorage、一个第一次用到时才建的 PiAiAdapter，之后这个池的
 // 所有请求、所有 key 都用它。每次尝试的 key 与观察不放在实例上，放在这次尝试自己的上下文里，跟着请求的异步链走。规矩（4.3，评审逐条对）：
@@ -175,10 +176,17 @@ export class DshPiInner {
     /** @type {FetchFn} */
     const observer = (url, init) => this.#observe(url, init)
     this.#observer = observer
-    /** @param {PiStreamOptions} options @returns {PiStreamOptions} */
-    const withObserver = (options) => ({ ...options, fetch: observer })
+    /**
+     * 每次请求都查：DSH 交来了自己的 fetch 就带码拒掉（计数、记一行），不丢下、不转交。抛在 pi-ai 建流的那一步里，DSH 收到的是一个
+     * error 事件；消息里不写 DSH 当成连接出错去重试的那几个词。
+     * @param {PiStreamOptions} options @returns {PiStreamOptions}
+     */
+    const withObserver = (options) => {
+      if (options?.fetch !== undefined) throw this.#refuse('FOREIGN_FETCH', this.#als.getStore(), 'DSH 在交给提供方的请求选项里放了它自己的上游请求函数，本模块不替换、也不转交它')
+      return { ...options, fetch: observer }
+    }
     // 同 DSH 给不加 models 设置的 kimi-coding 拼的（L/llm-pi-ai/src/catalog.ts:942-960、provider.ts:145-160），只差三处：auth 只带 apiKey、
-    // 模型只收文字、请求选项里多一个旁观的 fetch。
+    // 模型只收文字、请求选项里多一个旁观的 fetch（DSH 自己交来 fetch 的请求被拒为 FOREIGN_FETCH，见上）。
     /** @type {PiProvider} */
     const piProvider = {
       id: route,

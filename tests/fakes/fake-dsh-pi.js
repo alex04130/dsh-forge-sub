@@ -30,6 +30,7 @@ import DSH_MODELS from '../fixtures/kimi/dsh-models.json' with { type: 'json' }
  *   swapAuthorization?: string,
  *   sharedPump?: 'global' | 'per-key',
  *   retryOnce?: boolean,
+ *   passFetch?: (url: string | URL | Request, init?: RequestInit) => Promise<Response>,
  *   hang?: number,
  *   hooks?: { resolveModel?: () => Promise<void> | void },
  * }} FakeDshPiOptions
@@ -37,7 +38,7 @@ import DSH_MODELS from '../fixtures/kimi/dsh-models.json' with { type: 'json' }
  *   throwInStream stream() 在 profiles() 之后同步抛错；listModelsNoKey listModels 不要 key；fetchInResolveModel resolveModel 里发请求；
  *   ignoreFetch 提供方不用 options.fetch（用 globalThis.fetch）；swapAuthorization 发请求时 authorization 换成这把 key；
  *   sharedPump 提供方共用一个泵（global：整个提供方一个；per-key：同一把 key 一个），第一个请求起一个长活的循环，之后的请求排队由它发；
- *   retryOnce 回非 2xx 时再发一次（像 SDK 重试）；hang 提供方的第一个请求先睡这么多毫秒再发（载入自查的时限用；之后的不睡）。
+ *   retryOnce 回非 2xx 时再发一次（像 SDK 重试）；passFetch DSH 在交给提供方的请求选项里放了它自己的这个 fetch；hang 提供方的第一个请求先睡这么多毫秒再发（载入自查的时限用；之后的不睡）。
  *   hooks.resolveModel：resolveModel 在目录上下文里、回结果之前调它并等它（测试在那一刻的环境里探东西）。
  * @typedef {{ op: 'stream' | 'listModels' | 'resolveModel', run: <R>(fn: () => R) => R }} FakeFrame
  * @typedef {{ stream: number, resolveApiKey: number, listModels: number, resolveModel: number }} FakeCalls
@@ -288,6 +289,21 @@ function makeKimiProvider(variant) {
 }
 
 /**
+ * pi-ai 的 lazyStream（dist/api/lazy.js）里与这里有关的一点：建流时抛的错误不往外抛，变成一个 error 事件（errorMessage 是它的 message）。
+ * @param {PiModel} model @param {() => AsyncIterable<PiEvent>} setup @returns {AsyncIterable<PiEvent>}
+ */
+function lazyEvents(model, setup) {
+  try {
+    return setup()
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return (async function* () {
+      yield { type: 'error', reason: 'error', error: { role: 'assistant', content: [], usage: { ...ZERO_USAGE }, stopReason: 'error', errorMessage: message, model: model.id } }
+    })()
+  }
+}
+
+/**
  * pi 的事件翻成 DSH 的块（L/llm-pi-ai/src/stream.ts 的 toStreamChunks 里文字与结束的几种）。
  * @param {AsyncIterable<PiEvent>} events @param {AbortSignal | undefined} callerSignal @param {string} model
  * @returns {AsyncGenerator<InnerChunk>}
@@ -416,9 +432,11 @@ export function createFakeDshPi(variant = {}) {
         if (typeof options.fakeReplayDegrade === 'string') {
           this.config.onReplayDegrade({ provider: options.provider, model: options.model, reason: options.fakeReplayDegrade })
         }
-        const events = /** @type {AsyncIterable<PiEvent>} */ (profile.piProvider.streamSimple(model, { messages: options.messages }, {
+        // 同 pi-ai 的 Models.streamSimple（lazyStream）：提供方在建流时抛的，变成一个 error 事件，不往外抛
+        const events = lazyEvents(model, () => /** @type {AsyncIterable<PiEvent>} */ (profile.piProvider.streamSimple(model, { messages: options.messages }, {
           apiKey, maxRetries: 0, headers: { 'user-agent': FAKE_UA }, signal: upstream,
-        }))
+          ...(variant.passFetch === undefined ? {} : { fetch: variant.passFetch }),
+        })))
         const iterator = toStreamChunks(events, callerSignal, model.id)[Symbol.asyncIterator]()
         let exhausted = false
         try {

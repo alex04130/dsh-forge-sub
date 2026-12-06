@@ -684,6 +684,33 @@ test('P10 上游只放行一次、放行就清：放行之后在它的帧里再�
   assert.equal(s.inner.stats().openStreamContexts, 0)
 })
 
+test('P10b DSH 交来自己的 fetch：请求选项里带 fetch 的请求被拒为 FOREIGN_FETCH（计数加一、记一行），这次尝试以 finish{error} 结束、消息带码；DSH 的 fetch 与罐头 fetch 都一次没调，key 没交给上游；开着的上下文回到 0；不带的照常', async () => {
+  let dshFetchCalls = 0
+  const s = setup({ variant: { passFetch: async () => { dshFetchCalls += 1; throw new Error('DSH 自己的 fetch 不该被调') } } })
+  /** @type {Observed[]} */
+  const observed = []
+  const result = await drain(s.inner.attempt(keyOf('A'), (o) => observed.push(o)).stream(request('foreign')))
+  assert.equal(result.thrown, null)
+  const finish = result.chunks.at(-1)
+  assert.equal(finish?.type, 'finish')
+  assert.equal(finish?.reason?.kind, 'error')
+  assert.match(String(finish?.reason?.failure?.message), /FOREIGN_FETCH/)
+  // 消息里没有 DSH 当成连接出错去重试的字样（fetch、network、connection、socket 这几个词）
+  assert.doesNotMatch(String(finish?.reason?.failure?.message), /\b(?:network|connection|socket|fetch)\b/i)
+  assert.equal(dshFetchCalls, 0)
+  assert.deepEqual(s.seen, [])
+  assert.deepEqual(observed, [])
+  assert.deepEqual(s.inner.stats().refused, { FOREIGN_FETCH: 1 })
+  assert.equal(s.inner.stats().openStreamContexts, 0)
+  assert.equal(s.warnings.filter((line) => line.includes('FOREIGN_FETCH')).length, 1)
+  assert.ok(!s.warnings.some((line) => line.includes(keyOf('A'))))
+  // 对照：同一个池、DSH 不交 fetch，照常走完
+  const plain = setup()
+  const ok = await drain(plain.inner.attempt(keyOf('A'), () => {}).stream(request('plain')))
+  assert.equal(textOf(ok.chunks), 'answer plain')
+  assert.deepEqual(plain.inner.stats().refused, {})
+})
+
 test('P11 目录：resolveModel 经一个目录上下文进同一个实例，罐头 fetch 0 次、拒绝 0 次、不多建；resolveModel 里发请求的变体被拒 NOT_A_STREAM_CONTEXT；端口的 listModels 不进实例，结果是假提供方模型表的映射；目录上下文里要 key 是 NOT_A_STREAM_CONTEXT', async () => {
   let probe = /** @type {null | (() => Promise<void>)} */ (null)
   const s = setup({ variant: { hooks: { resolveModel: () => probe?.() } } })
@@ -1084,6 +1111,7 @@ test('自查判定：DSH 或 pi-ai 变了的几种——各自 { ok: false }，�
     ['stream() 同步抛错', { throwInStream: true }, /S1（文字干跑）/],
     ['发请求时换了 authorization', { swapAuthorization: keyOf('other') }, /S1（文字干跑）.*KEY_MISMATCH/],
     ['回非 2xx 时再发一次（像 SDK 重试）', { retryOnce: true }, /第 6 条（额度干跑）/],
+    ['DSH 在请求选项里交了自己的 fetch', { passFetch: async () => { throw new Error('DSH 自己的 fetch 不该被调') } }, /S1（文字干跑）.*FOREIGN_FETCH/],
     ['同一把 key 共用泵', { sharedPump: 'per-key' }, /S5（两个上下文、同一把 key）/],
     ['整个提供方共用泵', { sharedPump: 'global' }, /载入自查不过/],
     ['resolveModel 里发请求', { fetchInResolveModel: true }, /S4（目录上下文）.*NOT_A_STREAM_CONTEXT/],
