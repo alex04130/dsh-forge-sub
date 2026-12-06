@@ -266,10 +266,14 @@ export function createKimiAdapter(options) {
         let apiKey
         try {
           apiKey = await pool.resolveKey(accountId)
-        } catch {
+        } catch (error) {
           // 号池的错误里没有 key，也没有引用名；这里也不带它的原话。
-          await note(() => pool.failBeforeOutput(bindingId, KEY_MISSING), '记取不到 key')
-          throw new KimiRouteError('forge-kimi：取不到当前 key（它可能刚被删掉）', 'MISSING_CREDENTIAL')
+          // 只有引用名没有值（MISSING_CREDENTIAL）才记进号池（冷却一小时）；DSH 的凭据服务一时读不到不是这把 key 的事，不记，下一次请求照常用它。
+          if (error instanceof Error && /** @type {{ code?: unknown }} */ (error).code === FAILURE.MISSING_CREDENTIAL) {
+            await note(() => pool.failBeforeOutput(bindingId, KEY_MISSING), '记取不到 key')
+            throw new KimiRouteError('forge-kimi：取不到当前 key（它可能刚被删掉）', 'MISSING_CREDENTIAL')
+          }
+          throw new KimiRouteError('forge-kimi：DSH 的凭据服务此刻读不到当前 key（不记冷却，下一次请求照常用它）', 'MISSING_CREDENTIAL')
         }
         /** 旁观的 fetch 看到的这一次尝试的回应。 @type {Observed | null} */
         let observed = null

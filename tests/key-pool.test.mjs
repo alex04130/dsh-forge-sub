@@ -193,7 +193,7 @@ test('CredentialKeyPool：allowlist 不放行当前 key 的模型 → 开关两�
   await assert.rejects(none.pool.acquire({ model: 'kimi-for-coding' }), (/** @type {any} */ error) => error.code === 'POOL_EXHAUSTED' && error.details?.reason === 'NO_CURRENT_ACCOUNT')
 })
 
-test('CredentialKeyPool：只认这一家、这个池的 key 账号；凭据服务不在或抛错时也是 MISSING_CREDENTIAL，不带原话', async (t) => {
+test('CredentialKeyPool：只认这一家、这个池的 key 账号；凭据服务不在或抛错时是 CREDENTIALS_UNAVAILABLE（不是这把 key 被删了），引用名没有值才是 MISSING_CREDENTIAL；都不带原话', async (t) => {
   const h = await credentialPool(t, { keys: 1, current: 0, autoSwitch: true })
   const broken = new CredentialKeyPool({
     provider: 'kimi', pool: 'key', selector: h.selector, autoSwitch: () => false,
@@ -203,9 +203,9 @@ test('CredentialKeyPool：只认这一家、这个池的 key 账号；凭据服�
     credentials: () => ({ resolve: async (ref) => { throw new Error('凭据库读 ' + ref + ' 失败') } }),
     allowlist: () => ({}), limits: () => ({}), isModelEnabled: () => true, reportAuthLost: async () => {},
   })
-  for (const accountId of [h.ids[0], 'dddddddddddd']) {
+  for (const [accountId, code] of [[h.ids[0], 'CREDENTIALS_UNAVAILABLE'], ['dddddddddddd', 'MISSING_CREDENTIAL']]) {
     const error = await broken.resolveKey(accountId).then(() => null, (/** @type {any} */ caught) => caught)
-    assert.equal(error?.code, 'MISSING_CREDENTIAL')
+    assert.equal(error?.code, code, accountId)
     assert.ok(!String(error?.message).includes(REFS[0]) && !String(error?.message).includes('DEEPSEEK'))
   }
   assert.deepEqual((await broken.accounts()).map((entry) => entry.accountId), [h.ids[0]])
@@ -213,8 +213,17 @@ test('CredentialKeyPool：只认这一家、这个池的 key 账号；凭据服�
     provider: 'kimi', pool: 'key', selector: h.selector, autoSwitch: () => false, accounts: () => [], candidates: () => [], credentials: () => undefined,
     allowlist: () => ({}), limits: () => ({}), isModelEnabled: () => true, reportAuthLost: async () => {},
   })
+  // 账号登记里没有这把：照旧 MISSING_CREDENTIAL（不是凭据服务的事）
   await assert.rejects(absent.resolveKey(h.ids[0]), { code: 'MISSING_CREDENTIAL' })
   assert.deepEqual(await absent.usableModels(['kimi-for-coding']), [])
+  const noService = new CredentialKeyPool({
+    provider: 'kimi', pool: 'key', selector: h.selector, autoSwitch: () => false, accounts: () => h.state.accounts.get().accounts, candidates: () => [], credentials: () => undefined,
+    allowlist: () => ({}), limits: () => ({}), isModelEnabled: () => true, reportAuthLost: async () => {},
+  })
+  await assert.rejects(noService.resolveKey(h.ids[0]), { code: 'CREDENTIALS_UNAVAILABLE' })
+  // 凭据服务在、引用名没有值：MISSING_CREDENTIAL
+  await h.setKey(h.ids[0], null)
+  await assert.rejects(h.pool.resolveKey(h.ids[0]), { code: 'MISSING_CREDENTIAL' })
 })
 
 // ── 全局切号：AutoSwitch 包在真的 key 池外面（kimi-key-route-plan 4.1 后半、4.6「全局切号」；照主人 2026-12-05 的改法） ──

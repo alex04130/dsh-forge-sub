@@ -26,7 +26,7 @@ export interface KeyPool {
    * 这一次只按当前 key 选的（没有当前 key、关着自动切换、当前 key 因被拒或取不到在冷却）另带 rotation: 'none'（路由据此认出「关着」）。
    */
   acquire: (req: { model: string, purpose?: string }) => Promise<{ bindingId: string, accountId: string }>
-  /** 每次请求一次，不缓存；取不到抛 MISSING_CREDENTIAL，错误里不带 key，也不带引用名。 */
+  /** 每次请求一次，不缓存；引用名没有值抛 MISSING_CREDENTIAL，DSH 的凭据服务此刻不在或读的时候抛了抛 CREDENTIALS_UNAVAILABLE（路由不为它记冷却）；错误里不带 key，也不带引用名。 */
   resolveKey: (accountId: string) => Promise<string>
   /**
    * 出内容之前失败。只有额度用尽、这家开着自动切换、池里还有下一把时给 switch（这一次换那一把重发）；别的一律 throw。

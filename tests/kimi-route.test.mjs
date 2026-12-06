@@ -750,6 +750,25 @@ test('路由：取不到 key——attempt 一次也不调；号池收到 MISSING
   assert.equal(codeOf((await collect(t2.adapter.stream(request('empty')))).thrown), 'MISSING_CREDENTIAL')
 })
 
+test('路由：DSH 的凭据服务一时读不到（resolve 抛了）——这一次照实失败、说是凭据服务，不记冷却、不标这把 key；服务回来以后下一次请求照常用 A（真的号池）', async (t) => {
+  let broken = 1
+  const h = await realPool(t, { keys: 2, current: 0, autoSwitch: true, onResolve: () => { if (broken > 0) { broken -= 1; throw new Error('凭据库读 KIMI_CODING_API_KEY 失败') } } })
+  const scripted = new ScriptedKimiInner({ answers: (apiKey) => (apiKey === h.keys[0] ? { text: 'from A' } : undefined) })
+  const adapter = createKimiAdapter({ pool: h.auto, inner: async () => readyState(scripted), now: () => NOW })
+  const first = await collect(adapter.stream(request('service-down')))
+  assert.equal(codeOf(first.thrown), 'MISSING_CREDENTIAL')
+  const said = String(/** @type {Error} */ (first.thrown).message)
+  assert.match(said, /凭据服务/)
+  assert.ok(!/删掉|KIMI_CODING_API_KEY|sk-kimi/.test(said), said)
+  assert.equal(scripted.attempts.length, 0)
+  assert.deepEqual(h.selector.cooldowns(), [], '不记冷却')
+  const second = await collect(adapter.stream(request('service-back')))
+  assert.equal(second.thrown, null)
+  assert.equal(textOf(second.chunks), 'from A')
+  assert.deepEqual(scripted.attempts.map((entry) => entry.apiKey), [h.keys[0]])
+  assert.equal(h.current(), h.ids[0])
+})
+
 test('路由：块是纯数据——每块 JSON 来回一趟与原来相等；外层没给任何块加属性', async () => {
   const h = memoryRoute({ keys: 1, current: 0 })
   h.answer(h.keys[0], { text: 'plain data' })

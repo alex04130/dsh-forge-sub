@@ -9,6 +9,7 @@
 //     落到的那一把因被拒、取不到在冷却：照实失败（details.reason NEXT_KEY_BLOCKED），不跳过它去再下一把——401 不让之后的请求落到别的 key 上。
 //   选不出时 POOL_EXHAUSTED 的 details 另带 cooling：池里冷却中的 key 与原因（excluded、earliestRecoveryMs 照选号引擎给的）。
 // key 每次请求从 DSH 凭据库现取一次（凭据服务的约定），这里不留任何值；错误里只有账号 id，没有 key，也没有引用名。
+// 取不到分两种：引用名没有值是 MISSING_CREDENTIAL（路由记冷却）；凭据服务此刻不在或抛了是 CREDENTIALS_UNAVAILABLE（不记）。
 // 失败怎么处置（主人 2026-12-05：「非额度429不换号，没必要。换号一直都是明确额度错误」）：
 //   - 额度用尽：交给选号引擎，照今天的规则记冷却；这家开着自动切换、池里还有下一把时，这一次换那一把重发（引擎的 switch），否则照实失败。
 //     池的当前 key 已经被别人从出错的这把换走时，下一把先看它（跟上：几个请求同时撞上一把用尽的 key，都在新的当前 key 上重发）。
@@ -22,6 +23,9 @@ import { poolOf } from '../core/ids.js'
 /** @import { KeyPool, KeyFailure } from '../types/state.js' */
 /** @import { AccountRecord } from '../store/state.js' */
 /** @import { Candidate, CooldownEntry } from '../core/selection.js' */
+
+/** resolveKey 的码：DSH 的凭据服务此刻不在、或读的时候抛了（不是这把 key 的事，不记冷却）。引用名没有值另是 MISSING_CREDENTIAL。 */
+export const CREDENTIALS_UNAVAILABLE = 'CREDENTIALS_UNAVAILABLE'
 
 /** 额度用尽之外，key 池照旧记冷却的失败：key 被拒、取不到。 @type {ReadonlyArray<string>} */
 export const CREDENTIAL_FAILURES = Object.freeze([FAILURE.AUTH, FAILURE.INVALID_CREDENTIAL, FAILURE.MISSING_CREDENTIAL])
@@ -129,9 +133,14 @@ export class CredentialKeyPool {
     return error
   }
 
-  /** @param {string} accountId */
+  /** 这把 key 的引用名没有值（或这把不在池里）：记冷却的那一种。 @param {string} accountId */
   #missing(accountId) {
-    return new ServiceError(FAILURE.MISSING_CREDENTIAL, '取不到这把 key（它可能刚被删掉，或 DSH 的凭据服务不可用）', { provider: this.#deps.provider, pool: this.#deps.pool, accountId })
+    return new ServiceError(FAILURE.MISSING_CREDENTIAL, '取不到这把 key（它可能刚被删掉）', { provider: this.#deps.provider, pool: this.#deps.pool, accountId })
+  }
+
+  /** DSH 的凭据服务此刻不在、或读的时候抛了：不是这把 key 的事，路由不记冷却。 @param {string} accountId */
+  #unavailable(accountId) {
+    return new ServiceError(CREDENTIALS_UNAVAILABLE, 'DSH 的凭据服务此刻读不到 key', { provider: this.#deps.provider, pool: this.#deps.pool, accountId })
   }
 
   /** @param {string} bindingId */
@@ -203,17 +212,23 @@ export class CredentialKeyPool {
     return { bindingId: begun.bindingId, accountId: begun.accountId }
   }
 
-  /** @param {string} accountId */
+  /**
+   * 引用名没有值（或这把不在池里）抛 MISSING_CREDENTIAL；DSH 的凭据服务此刻不在（插件重载、起来的先后）或读的时候抛了，抛 CREDENTIALS_UNAVAILABLE——
+   * 两者分开：后者不是这把 key 的事，路由不为它记冷却（不然服务一回来，当前 key 也还要被挡一小时）。
+   * @param {string} accountId
+   */
   resolveKey = async (accountId) => {
     const record = this.#members().find((account) => account.accountId === accountId)
     if (record === undefined || record.source.kind !== 'credential-ref') throw this.#missing(accountId)
+    const credentials = this.#deps.credentials()
+    if (typeof credentials?.resolve !== 'function') throw this.#unavailable(accountId)
     /** @type {unknown} */
     let value
     try {
-      value = (await this.#deps.credentials()?.resolve(record.source.ref))?.value
+      value = (await credentials.resolve(record.source.ref))?.value
     } catch {
       // 凭据服务的原话里可能有引用名：不带出去。
-      throw this.#missing(accountId)
+      throw this.#unavailable(accountId)
     }
     if (typeof value !== 'string' || value === '') throw this.#missing(accountId)
     return value
