@@ -571,6 +571,39 @@ test('路由：十个同时撞上（真的号池包 AutoSwitch，三把 key，�
   assert.equal(h.selector.stats().bindings, 0, '十个绑定都放掉了')
 })
 
+// 上面十个的快照都是 A、B、C，不跟上也落在 B：这一条让快照与池的当前 key 不一样，跟上（key-pool 交 prefer、引擎先看它）一缺就红。
+test('路由：跟上——A 的请求在途时人把当前 key 设成 C，A 额度用尽：这一次跟上到 C 重发（不是快照里的下一把 B）；当前 key 仍是 C，切号记录只有人设的那一条', async (t) => {
+  const h = await realPool(t, { keys: 3, current: 0, autoSwitch: true })
+  const [keyA, keyB, keyC] = h.keys
+  const scripted = new ScriptedKimiInner({ answers: (apiKey) => (apiKey === keyA ? { failure: 'q429-5h' } : apiKey === keyB ? { text: 'from B' } : apiKey === keyC ? { text: 'from C' } : undefined) })
+  let handSet = false
+  /** 选好 A、A 的请求发出之前，人在面板上把当前 key 设成 C。 @type {KimiInner} */
+  const inner = {
+    attempt: (apiKey, observe) => {
+      const attempt = scripted.attempt(apiKey, observe)
+      return {
+        stream: (options) => (async function* () {
+          if (apiKey === keyA && !handSet) {
+            handSet = true
+            await h.setCurrent(2)
+          }
+          yield* attempt.stream(options)
+        })(),
+      }
+    },
+    listModels: (provider) => scripted.listModels(provider),
+    resolveModel: (provider, model, signal) => scripted.resolveModel(provider, model, signal),
+  }
+  const adapter = createKimiAdapter({ pool: h.auto, inner: async () => readyState(inner), now: () => NOW })
+  const out = await collect(adapter.stream(request('follow')))
+  assert.equal(out.thrown, null)
+  assert.equal(textOf(out.chunks), 'from C')
+  assert.deepEqual(scripted.attempts.map((entry) => entry.apiKey), [keyA, keyC])
+  assert.equal(h.current(), h.ids[2])
+  assert.deepEqual(h.switches(), [{ by: 'panel', provider: 'kimi', pool: 'key', from: h.ids[0], to: h.ids[2] }])
+  assert.equal(h.selector.stats().bindings, 0)
+})
+
 test('路由：关着自动切换、额度用尽——attempt 只一次，抛 ACCOUNT_QUOTA，消息里带原文；当前 key 不动，不重发', async () => {
   const h = memoryRoute({ keys: 2, current: 0, autoSwitch: false })
   h.answer(h.keys[0], { failure: 'q429-5h' })
