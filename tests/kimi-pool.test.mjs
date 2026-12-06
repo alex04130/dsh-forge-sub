@@ -382,17 +382,28 @@ test('GET /switches：切号记录旧的在前，时刻是 ISO；名字取账号
   assert.deepEqual(h.leaked, [])
 })
 
-test('GET /switches：盘上形状不对的条目（不是对象、没有 to）不交出去；时刻、来源读不出来的照样交出、写成 null', async (t) => {
+test('GET /switches：盘上形状不对的条目（不是对象、没有 to）不交出去；时刻、来源读不出来的照样交出、写成 null；reason 只在 by 是 auto 时交出（契约 §4）', async (t) => {
   const record = kimiRecord('KIMI_CODING_API_KEY')
   const switches = [
     null,
     'x',
     { at: START, by: 'panel', provider: 'kimi', pool: 'key', from: null },
     { at: 'yesterday', by: 7, provider: 'kimi', pool: null, from: '', to: record.accountId },
+    // 盘上不是 auto 却带着 reason（本模块不这样写；手改过、或别的版本写的）：reason 不交出去
+    { at: START, by: 'panel', provider: 'kimi', pool: 'key', from: null, to: record.accountId, reason: 'quota-exhausted' },
+    { at: START, by: 7, provider: 'kimi', pool: 'key', from: null, to: record.accountId, reason: 'only-key' },
+    { at: START, by: 'auto', provider: 'kimi', pool: 'key', from: null, to: record.accountId, reason: 'only-key' },
   ]
   const h = await kimiService(t, { secrets: { KIMI_CODING_API_KEY: fakeKey('a') }, files: { accounts: { version: 1, accounts: [{ ...record, pinned: true }], removed: [], switches } } })
+  const to = { accountId: record.accountId, label: 'KIMI_CODING_API_KEY' }
+  const at = new Date(START).toISOString()
   assert.deepEqual(h.service.panel.switches(), {
-    switches: [{ at: null, by: null, provider: 'kimi', pool: null, from: null, to: { accountId: record.accountId, label: 'KIMI_CODING_API_KEY' } }],
+    switches: [
+      { at: null, by: null, provider: 'kimi', pool: null, from: null, to },
+      { at, by: 'panel', provider: 'kimi', pool: 'key', from: null, to },
+      { at, by: null, provider: 'kimi', pool: 'key', from: null, to },
+      { at, by: 'auto', provider: 'kimi', pool: 'key', from: null, to, reason: 'only-key' },
+    ],
   })
 })
 

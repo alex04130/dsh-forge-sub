@@ -1537,6 +1537,7 @@ export function createService(deps) {
    * 只经 HTTP 路由 GET /switches（见下面的 panel），不进 ctx.forgeSubscription：02 §2.1 的 switches 方法留到以后。
    * from / to 带上账号现在的名字（账号记录的 label，可能就是引用名，02:155 允许）；账号记录已经没有了（移除了）的 label 为 null，
    * 不拿引用名或别的什么去补。时刻写成 ISO；形状不对、画不出来的条目（不是对象、没有 provider 或 to）不交出去。
+   * reason 只在 by 是 auto 时交出（契约 §4）：本模块只给 auto 写原因，盘上别的条目带着的（手改过、别的版本写的）不交出去。
    */
   function switches() {
     const file = state.accounts.get()
@@ -1551,7 +1552,7 @@ export function createService(deps) {
         pool: typeof entry.pool === 'string' ? entry.pool : null,
         from: typeof entry.from === 'string' && entry.from !== '' ? named(entry.provider, entry.from) : null,
         to: named(entry.provider, entry.to),
-        ...(typeof entry.reason === 'string' ? { reason: entry.reason } : {}),
+        ...(entry.by === 'auto' && typeof entry.reason === 'string' ? { reason: entry.reason } : {}),
       }))
     return { switches: list }
   }
