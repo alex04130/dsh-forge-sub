@@ -21,18 +21,18 @@
     ],
     "perRequest": [
       {
-        "tag": "B0-concurrency",
-        "role": "concurrency",
-        "end": "error",
-        "code": "RATE_LIMIT",
-        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
-      },
-      {
         "tag": "B0-quota",
         "role": "quota",
         "end": "error",
         "code": "ACCOUNT_QUOTA",
         "message": "forge-kimi 当前 key 额度用完（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」"
+      },
+      {
+        "tag": "B0-concurrency",
+        "role": "concurrency",
+        "end": "error",
+        "code": "RATE_LIMIT",
+        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
       },
       {
         "tag": "B0-ok",
@@ -65,13 +65,6 @@
     ],
     "perRequest": [
       {
-        "tag": "B1-concurrency",
-        "role": "concurrency",
-        "end": "error",
-        "code": "RATE_LIMIT",
-        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
-      },
-      {
         "tag": "B1-quota",
         "role": "quota",
         "end": "error",
@@ -84,6 +77,13 @@
         "end": "completed",
         "code": null,
         "message": null
+      },
+      {
+        "tag": "B1-concurrency",
+        "role": "concurrency",
+        "end": "error",
+        "code": "RATE_LIMIT",
+        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
       }
     ]
   },
@@ -109,13 +109,6 @@
     ],
     "perRequest": [
       {
-        "tag": "B2-ok",
-        "role": "ok",
-        "end": "completed",
-        "code": null,
-        "message": null
-      },
-      {
         "tag": "B2-quota",
         "role": "quota",
         "end": "error",
@@ -128,6 +121,13 @@
         "end": "error",
         "code": "RATE_LIMIT",
         "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      },
+      {
+        "tag": "B2-ok",
+        "role": "ok",
+        "end": "completed",
+        "code": null,
+        "message": null
       }
     ]
   },
@@ -141,12 +141,12 @@
         "key": "A"
       },
       {
-        "tag": "B3-concurrency",
+        "tag": "B3-ok",
         "want": "B",
         "key": "B"
       },
       {
-        "tag": "B3-ok",
+        "tag": "B3-concurrency",
         "want": "B",
         "key": "B"
       }
@@ -160,18 +160,18 @@
         "message": null
       },
       {
-        "tag": "B3-concurrency",
-        "role": "concurrency",
-        "end": "error",
-        "code": "RATE_LIMIT",
-        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
-      },
-      {
         "tag": "B3-quota",
         "role": "quota",
         "end": "error",
         "code": "ACCOUNT_QUOTA",
         "message": "forge-kimi 当前 key 额度用完（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」"
+      },
+      {
+        "tag": "B3-concurrency",
+        "role": "concurrency",
+        "end": "error",
+        "code": "RATE_LIMIT",
+        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
       }
     ]
   },
@@ -185,12 +185,12 @@
         "key": "A"
       },
       {
-        "tag": "B4-ok",
+        "tag": "B4-concurrency",
         "want": "B",
         "key": "B"
       },
       {
-        "tag": "B4-concurrency",
+        "tag": "B4-ok",
         "want": "B",
         "key": "B"
       }
@@ -204,18 +204,18 @@
         "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
       },
       {
-        "tag": "B4-quota",
-        "role": "quota",
-        "end": "error",
-        "code": "ACCOUNT_QUOTA",
-        "message": "forge-kimi 当前 key 额度用完（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」"
-      },
-      {
         "tag": "B4-ok",
         "role": "ok",
         "end": "completed",
         "code": null,
         "message": null
+      },
+      {
+        "tag": "B4-quota",
+        "role": "quota",
+        "end": "error",
+        "code": "ACCOUNT_QUOTA",
+        "message": "forge-kimi 当前 key 额度用完（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」"
       }
     ]
   },
@@ -229,12 +229,12 @@
         "key": "A"
       },
       {
-        "tag": "B5-ok",
+        "tag": "B5-concurrency",
         "want": "B",
         "key": "B"
       },
       {
-        "tag": "B5-concurrency",
+        "tag": "B5-ok",
         "want": "B",
         "key": "B"
       }
@@ -273,30 +273,30 @@
         "key": "A"
       },
       {
-        "tag": "B6-concurrency",
+        "tag": "B6-ok",
         "want": "B",
         "key": "B"
       },
       {
-        "tag": "B6-ok",
+        "tag": "B6-concurrency",
         "want": "B",
         "key": "B"
       }
     ],
     "perRequest": [
       {
-        "tag": "B6-quota",
-        "role": "quota",
-        "end": "error",
-        "code": "ACCOUNT_QUOTA",
-        "message": "forge-kimi 当前 key 额度用完（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」"
-      },
-      {
         "tag": "B6-ok",
         "role": "ok",
         "end": "completed",
         "code": null,
         "message": null
+      },
+      {
+        "tag": "B6-quota",
+        "role": "quota",
+        "end": "error",
+        "code": "ACCOUNT_QUOTA",
+        "message": "forge-kimi 当前 key 额度用完（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」"
       },
       {
         "tag": "B6-concurrency",
@@ -336,18 +336,18 @@
         "message": "forge-kimi 当前 key 额度用完（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」"
       },
       {
-        "tag": "B7-concurrency",
-        "role": "concurrency",
-        "end": "error",
-        "code": "RATE_LIMIT",
-        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
-      },
-      {
         "tag": "B7-ok",
         "role": "ok",
         "end": "completed",
         "code": null,
         "message": null
+      },
+      {
+        "tag": "B7-concurrency",
+        "role": "concurrency",
+        "end": "error",
+        "code": "RATE_LIMIT",
+        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
       }
     ]
   },
@@ -373,13 +373,6 @@
     ],
     "perRequest": [
       {
-        "tag": "B8-concurrency",
-        "role": "concurrency",
-        "end": "error",
-        "code": "RATE_LIMIT",
-        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
-      },
-      {
         "tag": "B8-quota",
         "role": "quota",
         "end": "error",
@@ -392,6 +385,13 @@
         "end": "completed",
         "code": null,
         "message": null
+      },
+      {
+        "tag": "B8-concurrency",
+        "role": "concurrency",
+        "end": "error",
+        "code": "RATE_LIMIT",
+        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
       }
     ]
   },
@@ -417,6 +417,13 @@
     ],
     "perRequest": [
       {
+        "tag": "B9-ok",
+        "role": "ok",
+        "end": "completed",
+        "code": null,
+        "message": null
+      },
+      {
         "tag": "B9-quota",
         "role": "quota",
         "end": "error",
@@ -429,13 +436,6 @@
         "end": "error",
         "code": "RATE_LIMIT",
         "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
-      },
-      {
-        "tag": "B9-ok",
-        "role": "ok",
-        "end": "completed",
-        "code": null,
-        "message": null
       }
     ]
   }

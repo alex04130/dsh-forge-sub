@@ -8,7 +8,7 @@
   "result": {
     "mode": "per-request",
     "n": 3000,
-    "totalMs": 47513,
+    "totalMs": 43390,
     "wrongAnswers": 0,
     "thrown": 0,
     "perRequestInners": 6100,
@@ -28,12 +28,12 @@
       },
       {
         "label": "after-3000-sequential",
-        "heapUsedMB": 20.07,
+        "heapUsedMB": 20.14,
         "externalMB": 4.27,
-        "rssMB": 266.3,
+        "rssMB": 287.5,
         "livePiAiAdapter": 0,
         "liveDshPiInner": 1,
-        "ms": 18535,
+        "ms": 19370,
         "upstream": {
           "requests": 3000,
           "keyMismatch": 0,
@@ -42,12 +42,12 @@
       },
       {
         "label": "after-3000-overlapping",
-        "heapUsedMB": 36.08,
+        "heapUsedMB": 155.21,
         "externalMB": 4.46,
-        "rssMB": 817.4,
+        "rssMB": 921.5,
         "livePiAiAdapter": 0,
         "liveDshPiInner": 1,
-        "ms": 19285,
+        "ms": 13842,
         "upstream": {
           "requests": 3000,
           "keyMismatch": 0,
@@ -56,9 +56,9 @@
       },
       {
         "label": "after-6s-idle",
-        "heapUsedMB": 22.85,
+        "heapUsedMB": 22.87,
         "externalMB": 4.46,
-        "rssMB": 178.3,
+        "rssMB": 197.5,
         "livePiAiAdapter": 0,
         "liveDshPiInner": 1
       }

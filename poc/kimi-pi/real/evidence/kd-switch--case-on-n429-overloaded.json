@@ -2,7 +2,7 @@
   "label": "on-n429-overloaded",
   "route": "forge-kimi",
   "autoSwitch": true,
-  "sessionId": "session-8ddbdf6b-b624-4288-9754-462107896abc",
+  "sessionId": "session-c45935ab-097c-4c96-bfe2-860f9a9d7f63",
   "turnEnd": {
     "kind": "error",
     "error": {
@@ -22,35 +22,35 @@
       "n": 34,
       "key": "A",
       "outcome": "http-429",
-      "gapMs": 522,
+      "gapMs": 518,
       "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
     },
     {
       "n": 35,
       "key": "A",
       "outcome": "http-429",
-      "gapMs": 1071,
+      "gapMs": 942,
       "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
     },
     {
       "n": 36,
       "key": "A",
       "outcome": "http-429",
-      "gapMs": 2058,
+      "gapMs": 2206,
       "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
     },
     {
       "n": 37,
       "key": "A",
       "outcome": "http-429",
-      "gapMs": 4285,
+      "gapMs": 4069,
       "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
     },
     {
       "n": 38,
       "key": "A",
       "outcome": "http-429",
-      "gapMs": 8522,
+      "gapMs": 7877,
       "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
     }
   ],
@@ -95,31 +95,31 @@
     "llmRetry": [
       {
         "retry": 1,
-        "delayMs": 512.6617418265805,
+        "delayMs": 509.1065973349934,
         "code": "RATE_LIMIT",
         "providerRetryAfterMs": null
       },
       {
         "retry": 2,
-        "delayMs": 1066.8759503869212,
+        "delayMs": 935.5910606335202,
         "code": "RATE_LIMIT",
         "providerRetryAfterMs": null
       },
       {
         "retry": 3,
-        "delayMs": 2051.932815572449,
+        "delayMs": 2199.621276798706,
         "code": "RATE_LIMIT",
         "providerRetryAfterMs": null
       },
       {
         "retry": 4,
-        "delayMs": 4276.425898510557,
+        "delayMs": 4061.8098499001203,
         "code": "RATE_LIMIT",
         "providerRetryAfterMs": null
       },
       {
         "retry": 5,
-        "delayMs": 8514.079502152885,
+        "delayMs": 7867.900715129257,
         "code": "RATE_LIMIT",
         "providerRetryAfterMs": null
       }
@@ -192,7 +192,7 @@
         "provider": "forge-kimi",
         "retry": 1,
         "code": "RATE_LIMIT",
-        "delayMs": 512.6617418265805
+        "delayMs": 509.1065973349934
       }
     },
     {
@@ -210,7 +210,7 @@
         "provider": "forge-kimi",
         "retry": 2,
         "code": "RATE_LIMIT",
-        "delayMs": 1066.8759503869212
+        "delayMs": 935.5910606335202
       }
     },
     {
@@ -228,7 +228,7 @@
         "provider": "forge-kimi",
         "retry": 3,
         "code": "RATE_LIMIT",
-        "delayMs": 2051.932815572449
+        "delayMs": 2199.621276798706
       }
     },
     {
@@ -246,7 +246,7 @@
         "provider": "forge-kimi",
         "retry": 4,
         "code": "RATE_LIMIT",
-        "delayMs": 4276.425898510557
+        "delayMs": 4061.8098499001203
       }
     },
     {
@@ -264,7 +264,7 @@
         "provider": "forge-kimi",
         "retry": 5,
         "code": "RATE_LIMIT",
-        "delayMs": 8514.079502152885
+        "delayMs": 7867.900715129257
       }
     },
     {

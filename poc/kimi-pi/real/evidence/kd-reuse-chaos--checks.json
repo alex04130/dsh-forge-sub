@@ -1,5 +1,5 @@
 {
-  "run": "kd-reuse-chaos-20261206-205037-2179205",
+  "run": "kd-reuse-chaos-20261206-220508-2229725",
   "verdict": "holds",
   "reason": "10 条 check 全部通过",
   "checks": [
@@ -37,7 +37,7 @@
     },
     {
       "ok": true,
-      "name": "非空验：调 next()/return()/throw()（与 F 段发起会话）的那一刻，环境是别人开着的 stream 上下文（别人还在飞的请求的帧，或带另一把 key 的诱饵）共 699 次，不少于 100"
+      "name": "非空验：调 next()/return()/throw()（与 F 段发起会话）的那一刻，环境是别人开着的 stream 上下文（别人还在飞的请求的帧，或带另一把 key 的诱饵）共 692 次，不少于 100"
     },
     {
       "ok": true,

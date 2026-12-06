@@ -1,7 +1,7 @@
 {
-  "run": "kd-load-20261206-205543-2182154",
+  "run": "kd-load-20261206-221012-2232487",
   "verdict": "holds",
-  "reason": "7 条 check 全部通过",
+  "reason": "8 条 check 全部通过",
   "checks": [
     {
       "ok": true,
@@ -30,6 +30,10 @@
     {
       "ok": true,
       "name": "kd-fetch-ua：本模块读额度两把 key 各一次，线上 user-agent 是 node，没有 deepseek-harness、也没有本插件的名字"
+    },
+    {
+      "ok": true,
+      "name": "沙箱：主人的厂商 CLI 目录（~/.claude、~/.codex、~/.gemini、~/.local/bin、~/node_modules 等，meta.sandbox 盖的）在 DSH 进程里不是不存在就是空的 tmpfs；本模块盘点到的 claude、agy 账号都是 0 个"
     }
   ],
   "notes": [

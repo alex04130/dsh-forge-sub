@@ -4,13 +4,13 @@
     {
       "route": "kimi-coding",
       "stall": "after-headers",
-      "firstEndMs": 300210,
+      "firstEndMs": 300115,
       "retry": {
         "code": "TIMEOUT",
         "message": "pi-ai stream idle timeout after 300000ms",
         "retry": 1
       },
-      "retryDelayMs": 520.7895956939605,
+      "retryDelayMs": 526.3267724031149,
       "turnEnd": {
         "kind": "aborted",
         "reason": {
@@ -28,13 +28,13 @@
     {
       "route": "kimi-coding",
       "stall": "after-first",
-      "firstEndMs": 300226,
+      "firstEndMs": 300119,
       "retry": {
         "code": "TIMEOUT",
         "message": "pi-ai stream idle timeout after 300000ms",
         "retry": 1
       },
-      "retryDelayMs": 458.59004661644616,
+      "retryDelayMs": 481.7686996642769,
       "turnEnd": {
         "kind": "aborted",
         "reason": {
@@ -52,13 +52,13 @@
     {
       "route": "forge-kimi",
       "stall": "after-headers",
-      "firstEndMs": 300205,
+      "firstEndMs": 300110,
       "retry": {
         "code": "TIMEOUT",
         "message": "pi-ai stream idle timeout after 300000ms",
         "retry": 1
       },
-      "retryDelayMs": 546.3691831443996,
+      "retryDelayMs": 473.55790889096374,
       "turnEnd": {
         "kind": "aborted",
         "reason": {
@@ -76,13 +76,13 @@
     {
       "route": "forge-kimi",
       "stall": "after-first",
-      "firstEndMs": 300229,
+      "firstEndMs": 300124,
       "retry": {
         "code": "TIMEOUT",
         "message": "pi-ai stream idle timeout after 300000ms",
         "retry": 1
       },
-      "retryDelayMs": 505.87377770791164,
+      "retryDelayMs": 473.72288324643426,
       "turnEnd": {
         "kind": "aborted",
         "reason": {
@@ -112,7 +112,7 @@
           "clientClosedEarly": true
         }
       ],
-      "firstEndMs": 300210
+      "firstEndMs": 300115
     },
     "forge": {
       "retry": {
@@ -127,7 +127,7 @@
           "clientClosedEarly": true
         }
       ],
-      "firstEndMs": 300205
+      "firstEndMs": 300110
     },
     "eventDiff": []
   },
@@ -145,7 +145,7 @@
           "clientClosedEarly": true
         }
       ],
-      "firstEndMs": 300226
+      "firstEndMs": 300119
     },
     "forge": {
       "retry": {
@@ -160,7 +160,7 @@
           "clientClosedEarly": true
         }
       ],
-      "firstEndMs": 300229
+      "firstEndMs": 300124
     },
     "eventDiff": []
   },

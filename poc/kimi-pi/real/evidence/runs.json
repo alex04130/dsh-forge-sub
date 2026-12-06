@@ -1,13 +1,13 @@
 [
   {
-    "run": "kd-cancel-20261206-205649-2183080",
+    "run": "kd-cancel-20261206-220952-2232327",
     "id": "kd-cancel",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "12/12",
-    "durationMs": 20329,
+    "durationMs": 20137,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-cancel/real/kd-cancel.mjs --port 3238 --timeout 300\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-cancel/real/kd-cancel.mjs --port 3234 --timeout 300\"",
     "notes": [],
     "evidence": [
       "R1-after-first.json",
@@ -23,14 +23,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-contract-20261206-205602-2182461",
+    "run": "kd-contract-20261206-221030-2232745",
     "id": "kd-contract",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "6/6",
-    "durationMs": 3771,
+    "durationMs": 3195,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-contract/real/kd-contract.mjs --port 3235 --timeout 200\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-contract/real/kd-contract.mjs --port 3230 --timeout 200\"",
     "notes": [],
     "evidence": [
       "header-hook.json",
@@ -41,14 +41,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-identity-20261206-205556-2182307",
+    "run": "kd-identity-20261206-221024-2232640",
     "id": "kd-identity",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "12/12",
-    "durationMs": 6298,
+    "durationMs": 5803,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-identity/real/kd-identity.mjs --port 3235 --timeout 260\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-identity/real/kd-identity.mjs --port 3230 --timeout 260\"",
     "notes": [
       "forge-kimi 第一个请求体与自带路由的差别（取样时刻换成占位后）：[]"
     ],
@@ -60,14 +60,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-inner-contract-20261206-205606-2182541",
+    "run": "kd-inner-contract-20261206-221033-2232819",
     "id": "kd-inner-contract",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "21/21",
-    "durationMs": 7570,
+    "durationMs": 5969,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-inner-contract/real/kd-inner-contract.mjs --port 3235 --timeout 240\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-inner-contract/real/kd-inner-contract.mjs --port 3230 --timeout 240\"",
     "notes": [
       "契约 21 条，过 21 条；每条各载一次内层（21 次，都 ok：true）"
     ],
@@ -77,14 +77,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-load-20261206-205543-2182154",
+    "run": "kd-load-20261206-221012-2232487",
     "id": "kd-load",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
-    "checks": "7/7",
-    "durationMs": 12816,
+    "checks": "8/8",
+    "durationMs": 11817,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-load/real/kd-load.mjs --port 3235 --timeout 150\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-load/real/kd-load.mjs --port 3230 --timeout 150\"",
     "notes": [
       "活着的 PiAiAdapter：开始时 [2,1,1]，用之前 [1,1]，第一轮后 2，第二轮后 2；安装根 /usr/local/lib/node_modules/@deepseek-ai/dsh"
     ],
@@ -94,14 +94,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-multiprocess-20261206-205654-2183164",
+    "run": "kd-multiprocess-20261206-220539-2230210",
     "id": "kd-multiprocess",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "2/2",
-    "durationMs": 6617,
+    "durationMs": 6121,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-multiprocess/real/kd-multiprocess.mjs --port 3235 --timeout 240\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-multiprocess/real/kd-multiprocess.mjs --port 3233 --timeout 240\"",
     "notes": [
       "两个进程都写过之后 accounts.json 的切号记录：[\"leader:null→A\",\"auto:A→B\"]；主进程结束时当前 key B"
     ],
@@ -111,14 +111,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-new-20261206-205621-2182802",
+    "run": "kd-new-20261206-221046-2232963",
     "id": "kd-new",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "4/4",
-    "durationMs": 15240,
+    "durationMs": 14393,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-new/real/kd-new.mjs --port 3235 --timeout 200\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-new/real/kd-new.mjs --port 3230 --timeout 200\"",
     "notes": [
       "卸载前后：活着的 PiAiAdapter 2 → 2 → 再过 6 秒 2；到假上游的连接再过 6 秒 0；到假上游的连接 2 → 1；活动资源 {\"TCPServerWrap\":2,\"FSEventWrap\":8,\"TCPSocketWrap\":2,\"Timeout\":1} → {\"TCPServerWrap\":2,\"FSEventWrap\":8,\"TCPSocketWrap\":1,\"Timeout\":1}"
     ],
@@ -129,14 +129,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-pass-20261206-205610-2182643",
+    "run": "kd-pass-20261206-221013-2232533",
     "id": "kd-pass",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "13/13",
-    "durationMs": 38651,
+    "durationMs": 36915,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-pass/real/kd-pass.mjs --port 3238 --timeout 400\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-pass/real/kd-pass.mjs --port 3234 --timeout 400\"",
     "notes": [
       "R1 第 2 轮发给 B 的请求体与 P 里第 3 个（一直是 A）的差别：[]",
       "A-destroy：两条路由 DSH 各重试 5 / 5 次，上游 6 / 6 个；forge-kimi 结束时当前 key A"
@@ -169,14 +169,14 @@
     ]
   },
   {
-    "run": "kd-reuse-chaos-20261206-205037-2179205",
+    "run": "kd-reuse-chaos-20261206-220508-2229725",
     "id": "kd-reuse-chaos",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "10/10",
-    "durationMs": 332368,
+    "durationMs": 30671,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-reuse-chaos/real/kd-reuse-chaos.mjs --port 3238 --timeout 420\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-reuse-chaos/real/kd-reuse-chaos.mjs --port 3233 --timeout 420\"",
     "notes": [],
     "evidence": [
       "A-foreign-drive.json",
@@ -189,14 +189,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-reuse-concurrent-20261206-205234-2180608",
+    "run": "kd-reuse-concurrent-20261206-220508-2229727",
     "id": "kd-reuse-concurrent",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "12/12",
-    "durationMs": 173027,
+    "durationMs": 171808,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-reuse-concurrent/real/kd-reuse-concurrent.mjs --port 3237 --timeout 600\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-reuse-concurrent/real/kd-reuse-concurrent.mjs --port 3234 --timeout 600\"",
     "notes": [],
     "evidence": [
       "final.json",
@@ -214,16 +214,16 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-reuse-gap-20261206-205538-2182082",
+    "run": "kd-reuse-gap-20261206-221100-2233175",
     "id": "kd-reuse-gap",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "3/3",
-    "durationMs": 23547,
+    "durationMs": 23178,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-reuse-gap/real/kd-reuse-gap.mjs --port 3237 --timeout 200\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-reuse-gap/real/kd-reuse-gap.mjs --port 3234 --timeout 200\"",
     "notes": [
-      "空隙：gap-open (first resolve of B)，gap-abort，gap-abort，gap-abort，gap-return，gap-return，flip to A，flip back to B；次序分布 [[\"A:aborted\",12],[\"A→B:stop\",11],[\"A→B:aborted\",1],[\"A→B:?\",2],[\"B:stop\",16]]；自动切号 1 条；拍到别人家的帧 58 个"
+      "空隙：gap-open (first resolve of B)，gap-abort，gap-abort，gap-abort，gap-return，gap-return，flip to A，flip back to B；次序分布 [[\"A:aborted\",11],[\"A→B:?\",2],[\"A→B:aborted\",2],[\"A→B:stop\",11],[\"B:stop\",16]]；自动切号 1 条；拍到别人家的帧 59 个"
     ],
     "evidence": [
       "switch-gap.json"
@@ -231,14 +231,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-reuse-gen-20261206-205602-2182419",
+    "run": "kd-reuse-gen-20261206-220559-2230603",
     "id": "kd-reuse-gen",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "6/6",
-    "durationMs": 4390,
+    "durationMs": 3043,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-reuse-gen/real/kd-reuse-gen.mjs --port 3237 --timeout 180\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-reuse-gen/real/kd-reuse-gen.mjs --port 3233 --timeout 180\"",
     "notes": [],
     "evidence": [
       "kd-reuse-gen.json"
@@ -246,14 +246,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-reuse-one-20261206-205709-2183338",
+    "run": "kd-reuse-one-20261206-220545-2230312",
     "id": "kd-reuse-one",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "6/6",
-    "durationMs": 11938,
+    "durationMs": 11019,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-reuse-one/real/kd-reuse-one.mjs --port 3238 --timeout 240\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-reuse-one/real/kd-reuse-one.mjs --port 3233 --timeout 240\"",
     "notes": [],
     "evidence": [
       "kd-reuse-one.json"
@@ -261,14 +261,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-reuse-refusals-20261206-205721-2183482",
+    "run": "kd-reuse-refusals-20261206-220556-2230528",
     "id": "kd-reuse-refusals",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "14/14",
-    "durationMs": 3611,
+    "durationMs": 3025,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-reuse-refusals/real/kd-reuse-refusals.mjs --port 3238 --timeout 200\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-reuse-refusals/real/kd-reuse-refusals.mjs --port 3233 --timeout 200\"",
     "notes": [],
     "evidence": [
       "kd-reuse-refusals.json"
@@ -276,14 +276,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-reuse-switch-20261206-205527-2181932",
+    "run": "kd-reuse-switch-20261206-221050-2233052",
     "id": "kd-reuse-switch",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "6/6",
-    "durationMs": 10971,
+    "durationMs": 10341,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-reuse-switch/real/kd-reuse-switch.mjs --port 3237 --timeout 300\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-reuse-switch/real/kd-reuse-switch.mjs --port 3234 --timeout 300\"",
     "notes": [],
     "evidence": [
       "W1.json",
@@ -293,14 +293,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-reuse-wiring-20261206-205607-2182580",
+    "run": "kd-reuse-wiring-20261206-221124-2233397",
     "id": "kd-reuse-wiring",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "8/8",
-    "durationMs": 3637,
+    "durationMs": 3036,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-reuse-wiring/real/kd-reuse-wiring.mjs --port 3237 --timeout 200\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-reuse-wiring/real/kd-reuse-wiring.mjs --port 3234 --timeout 200\"",
     "notes": [],
     "evidence": [
       "kd-reuse-wiring.json"
@@ -308,14 +308,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-switch-20261206-205037-2179195",
+    "run": "kd-switch-20261206-220800-2231591",
     "id": "kd-switch",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "25/25",
-    "durationMs": 116309,
+    "durationMs": 112282,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-switch/real/kd-switch.mjs --port 3237 --timeout 600\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-switch/real/kd-switch.mjs --port 3234 --timeout 600\"",
     "notes": [
       "对照 builtin-q429-5h：码 RATE_LIMIT，DSH 重试 5 次，上游 6 个（forge-kimi 关着时是 ACCOUNT_QUOTA、上游 1 个）"
     ],
@@ -351,14 +351,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-title-20261206-205614-2182705",
+    "run": "kd-title-20261206-221039-2232891",
     "id": "kd-title",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "2/2",
-    "durationMs": 6795,
+    "durationMs": 6333,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-title/real/kd-title.mjs --port 3235 --timeout 200\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-title/real/kd-title.mjs --port 3230 --timeout 200\"",
     "notes": [
       "两个请求在上游重叠（并发）；会话标题：null"
     ],
@@ -369,14 +369,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-unload-nosession-20261206-205636-2182951",
+    "run": "kd-unload-nosession-20261206-220603-2230676",
     "id": "kd-unload-nosession",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "1/1",
-    "durationMs": 17148,
+    "durationMs": 16133,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-unload-nosession/real/kd-unload-nosession.mjs --port 3235 --timeout 120\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-unload-nosession/real/kd-unload-nosession.mjs --port 3233 --timeout 120\"",
     "notes": [
       "没有会话用过 forge-kimi：卸掉后 1 秒活着的 PiAiAdapter 1 个，再过 6 秒 1 个；到假上游的连接 0"
     ],
@@ -386,14 +386,14 @@
     "skippedLargeEvidence": []
   },
   {
-    "run": "kd-watchdog-20261206-205037-2179227",
+    "run": "kd-watchdog-20261206-220508-2229708",
     "id": "kd-watchdog",
-    "moduleCommit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "moduleCommit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "verdict": "holds",
     "checks": "6/6",
-    "durationMs": 305005,
+    "durationMs": 303961,
     "leftoverProcesses": [],
-    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-apply/seams-run/copies/copy-kd-watchdog/real/kd-watchdog.mjs --port 3235 --timeout 600\"",
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-followup/copies/copy-kd-watchdog/real/kd-watchdog.mjs --port 3230 --timeout 600\"",
     "notes": [],
     "evidence": [
       "summary.json",
@@ -405,7 +405,7 @@
   {
     "run": "standalone",
     "id": "kd-reuse-standalone",
-    "module": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "module": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "phases": [
       {
         "file": "cold-acf.json",

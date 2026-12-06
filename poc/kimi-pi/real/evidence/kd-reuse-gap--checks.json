@@ -1,5 +1,5 @@
 {
-  "run": "kd-reuse-gap-20261206-205538-2182082",
+  "run": "kd-reuse-gap-20261206-221100-2233175",
   "verdict": "holds",
   "reason": "3 条 check 全部通过",
   "checks": [
@@ -17,6 +17,6 @@
     }
   ],
   "notes": [
-    "空隙：gap-open (first resolve of B)，gap-abort，gap-abort，gap-abort，gap-return，gap-return，flip to A，flip back to B；次序分布 [[\"A:aborted\",12],[\"A→B:stop\",11],[\"A→B:aborted\",1],[\"A→B:?\",2],[\"B:stop\",16]]；自动切号 1 条；拍到别人家的帧 58 个"
+    "空隙：gap-open (first resolve of B)，gap-abort，gap-abort，gap-abort，gap-return，gap-return，flip to A，flip back to B；次序分布 [[\"A:aborted\",11],[\"A→B:?\",2],[\"A→B:aborted\",2],[\"A→B:stop\",11],[\"B:stop\",16]]；自动切号 1 条；拍到别人家的帧 59 个"
   ]
 }

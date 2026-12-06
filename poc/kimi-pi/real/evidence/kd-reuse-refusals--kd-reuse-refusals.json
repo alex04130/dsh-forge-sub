@@ -74,7 +74,7 @@
             "error"
           ],
           "stopReason": "error",
-          "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#3）：请求已经结束之后发上游请求（CONTEXT_CLOSED）"
+          "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#c3）：请求已经结束之后发上游请求（CONTEXT_CLOSED）"
         }
       },
       "upstream": [],
@@ -97,7 +97,7 @@
             "error"
           ],
           "stopReason": "error",
-          "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#4）：在目录调用里发上游请求（NOT_A_STREAM_CONTEXT）"
+          "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#c4）：在目录调用里发上游请求（NOT_A_STREAM_CONTEXT）"
         }
       },
       "upstream": [],
@@ -114,7 +114,7 @@
           "error"
         ],
         "stopReason": "error",
-        "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#5）：上游请求带的不是这次请求交出去的 key（KEY_MISMATCH）"
+        "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#c5）：上游请求带的不是这次请求交出去的 key（KEY_MISMATCH）"
       },
       "upstream": [],
       "refusedDelta": {
@@ -129,7 +129,7 @@
         "chunks": [],
         "thrown": {
           "code": "NOT_IN_OWN_STEP",
-          "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#6）：不在这次请求自己的那一步里要 key（NOT_IN_OWN_STEP）"
+          "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#c6）：不在这次请求自己的那一步里要 key（NOT_IN_OWN_STEP）"
         },
         "types": [],
         "text": "",

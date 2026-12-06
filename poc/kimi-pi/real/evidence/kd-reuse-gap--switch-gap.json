@@ -1,23 +1,23 @@
 {
   "summary": {
     "requests": 42,
-    "upstream": 56,
+    "upstream": 57,
     "byPattern": [
       [
         "A:aborted",
-        12
-      ],
-      [
-        "A→B:stop",
         11
-      ],
-      [
-        "A→B:aborted",
-        1
       ],
       [
         "A→B:?",
         2
+      ],
+      [
+        "A→B:aborted",
+        2
+      ],
+      [
+        "A→B:stop",
+        11
       ],
       [
         "B:stop",
@@ -26,7 +26,7 @@
     ],
     "autoSwitches": [
       {
-        "at": 1796590540999,
+        "at": 1796595062943,
         "by": "auto",
         "provider": "kimi",
         "pool": "key",
@@ -59,111 +59,115 @@
     ],
     "events": [
       {
-        "at": 1796590541000,
-        "what": "sweep-abort",
-        "tag": "S4",
-        "off": 2
-      },
-      {
-        "at": 1796590541001,
-        "what": "sweep-abort",
-        "tag": "S5",
-        "off": 3
-      },
-      {
-        "at": 1796590541002,
+        "at": 1796595062945,
         "what": "gap-open (first resolve of B)"
       },
       {
         "what": "gap-abort",
         "tag": "W2",
-        "used": "frame-of:W4"
+        "used": "frame-of:W11"
       },
       {
         "what": "gap-abort",
         "tag": "W5",
-        "used": "emit-in:frame-of:S4"
+        "used": "frame-of:W11"
       },
       {
         "what": "gap-abort",
         "tag": "W9",
-        "used": "frame-of:W0"
+        "used": "frame-of:null"
       },
       {
         "what": "gap-return",
         "tag": "W3",
-        "used": "frame-of:W0"
+        "used": "plain"
       },
       {
         "what": "gap-return",
         "tag": "W7",
-        "used": "frame-of:W9"
+        "used": "frame-of:W15"
       },
       {
-        "at": 1796590541023,
-        "what": "sweep-abort",
-        "tag": "S8",
-        "off": 12
-      },
-      {
-        "at": 1796590541023,
-        "what": "sweep-abort",
-        "tag": "S9",
-        "off": 20
-      },
-      {
-        "at": 1796590541028,
-        "what": "sweep-abort",
-        "tag": "S0",
-        "off": "sync"
-      },
-      {
-        "at": 1796590541031,
-        "what": "flip to A"
-      },
-      {
-        "at": 1796590541034,
-        "what": "sweep-abort",
-        "tag": "S1",
-        "off": "microtask"
-      },
-      {
-        "at": 1796590541038,
-        "what": "sweep-abort",
-        "tag": "S2",
-        "off": "immediate"
-      },
-      {
-        "at": 1796590541043,
+        "at": 1796595062962,
         "what": "sweep-abort",
         "tag": "S3",
         "off": 1
       },
       {
-        "at": 1796590541044,
-        "what": "flip back to B"
+        "at": 1796595062972,
+        "what": "sweep-abort",
+        "tag": "S4",
+        "off": 2
       },
       {
-        "at": 1796590541049,
+        "at": 1796595062975,
+        "what": "sweep-abort",
+        "tag": "S2",
+        "off": "immediate"
+      },
+      {
+        "at": 1796595062976,
+        "what": "flip to A"
+      },
+      {
+        "at": 1796595062976,
         "what": "sweep-abort",
         "tag": "S6",
         "off": 5
       },
       {
-        "at": 1796590541052,
+        "at": 1796595062977,
+        "what": "sweep-abort",
+        "tag": "S1",
+        "off": "microtask"
+      },
+      {
+        "at": 1796595062978,
+        "what": "flip back to B"
+      },
+      {
+        "at": 1796595062978,
+        "what": "sweep-abort",
+        "tag": "S0",
+        "off": "sync"
+      },
+      {
+        "at": 1796595062980,
         "what": "sweep-abort",
         "tag": "S7",
         "off": 8
+      },
+      {
+        "at": 1796595062980,
+        "what": "sweep-abort",
+        "tag": "S5",
+        "off": 3
+      },
+      {
+        "at": 1796595062989,
+        "what": "sweep-abort",
+        "tag": "S8",
+        "off": 12
+      },
+      {
+        "at": 1796595062999,
+        "what": "sweep-abort",
+        "tag": "S9",
+        "off": 20
       }
     ],
-    "framesTaken": 58,
+    "framesTaken": 59,
     "clientClosedEarly": [
       {
         "tag": "S4",
         "key": "A"
       },
       {
-        "tag": "S5",
+        "tag": "S6",
+        "key": "A"
+      },
+      {
+        "tag": "S7",
         "key": "A"
       },
       {
@@ -171,7 +175,11 @@
         "key": "A"
       },
       {
-        "tag": "S0",
+        "tag": "W9",
+        "key": "A"
+      },
+      {
+        "tag": "S2",
         "key": "A"
       },
       {
@@ -183,23 +191,19 @@
         "key": "A"
       },
       {
-        "tag": "S3",
+        "tag": "S5",
         "key": "A"
       },
       {
-        "tag": "S6",
+        "tag": "S0",
         "key": "A"
       },
       {
-        "tag": "W7",
+        "tag": "S8",
         "key": "B"
       },
       {
-        "tag": "W3",
-        "key": "B"
-      },
-      {
-        "tag": "S7",
+        "tag": "S9",
         "key": "B"
       }
     ]
@@ -273,8 +277,7 @@
       "tag": "S7",
       "off": 8,
       "upstream": [
-        "A",
-        "B"
+        "A"
       ],
       "finish": "aborted",
       "thrown": null
@@ -283,7 +286,8 @@
       "tag": "S8",
       "off": 12,
       "upstream": [
-        "A"
+        "A",
+        "B"
       ],
       "finish": "aborted",
       "thrown": null
@@ -292,7 +296,8 @@
       "tag": "S9",
       "off": 20,
       "upstream": [
-        "A"
+        "A",
+        "B"
       ],
       "finish": "aborted",
       "thrown": null
@@ -302,104 +307,7 @@
   "warnings": [],
   "results": [
     {
-      "tag": "S4",
-      "finish": "aborted",
-      "failure": {
-        "message": "Request aborted",
-        "code": "ABORTED"
-      },
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "S5",
-      "finish": "aborted",
-      "failure": {
-        "message": "Request aborted",
-        "code": "ABORTED"
-      },
-      "thrown": null,
-      "text": ""
-    },
-    {
       "tag": "W9",
-      "finish": "aborted",
-      "failure": {
-        "message": "Request aborted",
-        "code": "ABORTED"
-      },
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "W5",
-      "finish": "aborted",
-      "failure": {
-        "message": "Request aborted",
-        "code": "ABORTED"
-      },
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "S8",
-      "finish": "aborted",
-      "failure": {
-        "message": "Request aborted",
-        "code": "ABORTED"
-      },
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "S9",
-      "finish": "aborted",
-      "failure": {
-        "message": "Request aborted",
-        "code": "ABORTED"
-      },
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "W2",
-      "finish": "aborted",
-      "failure": {
-        "message": "Request aborted",
-        "code": "ABORTED"
-      },
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "S0",
-      "finish": "aborted",
-      "failure": {
-        "message": "Request aborted",
-        "code": "ABORTED"
-      },
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "S1",
-      "finish": "aborted",
-      "failure": {
-        "message": "Request aborted",
-        "code": "ABORTED"
-      },
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "W4",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=W4 key=B"
-    },
-    {
-      "tag": "S2",
       "finish": "aborted",
       "failure": {
         "message": "Request aborted",
@@ -419,7 +327,57 @@
       "text": ""
     },
     {
+      "tag": "W2",
+      "finish": "aborted",
+      "failure": {
+        "message": "Request aborted",
+        "code": "ABORTED"
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "W5",
+      "finish": "aborted",
+      "failure": {
+        "message": "Request aborted",
+        "code": "ABORTED"
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S4",
+      "finish": "aborted",
+      "failure": {
+        "message": "Request aborted",
+        "code": "ABORTED"
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S2",
+      "finish": "aborted",
+      "failure": {
+        "message": "Request aborted",
+        "code": "ABORTED"
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
       "tag": "S6",
+      "finish": "aborted",
+      "failure": {
+        "message": "Request aborted",
+        "code": "ABORTED"
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S0",
       "finish": "aborted",
       "failure": {
         "message": "Request aborted",
@@ -439,18 +397,128 @@
       "text": ""
     },
     {
-      "tag": "W3",
+      "tag": "S1",
+      "finish": "aborted",
+      "failure": {
+        "message": "Request aborted",
+        "code": "ABORTED"
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S5",
+      "finish": "aborted",
+      "failure": {
+        "message": "Request aborted",
+        "code": "ABORTED"
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "W7",
       "finish": null,
       "failure": null,
       "thrown": null,
       "text": ""
     },
     {
-      "tag": "H3",
+      "tag": "S8",
+      "finish": "aborted",
+      "failure": {
+        "message": "Request aborted",
+        "code": "ABORTED"
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "W6",
       "finish": "stop",
       "failure": null,
       "thrown": null,
-      "text": "answer tag=H3 key=B"
+      "text": "answer tag=W6 key=B"
+    },
+    {
+      "tag": "H4",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=H4 key=B"
+    },
+    {
+      "tag": "H2",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=H2 key=B"
+    },
+    {
+      "tag": "S9",
+      "finish": "aborted",
+      "failure": {
+        "message": "Request aborted",
+        "code": "ABORTED"
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "G1",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=G1 key=B"
+    },
+    {
+      "tag": "H6",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=H6 key=B"
+    },
+    {
+      "tag": "W11",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=W11 key=B"
+    },
+    {
+      "tag": "W1",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=W1 key=B"
+    },
+    {
+      "tag": "G4",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=G4 key=B"
+    },
+    {
+      "tag": "G3",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=G3 key=B"
+    },
+    {
+      "tag": "W4",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=W4 key=B"
+    },
+    {
+      "tag": "G7",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=G7 key=B"
     },
     {
       "tag": "W13",
@@ -460,7 +528,49 @@
       "text": "answer tag=W13 key=B"
     },
     {
-      "tag": "W7",
+      "tag": "W12",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=W12 key=B"
+    },
+    {
+      "tag": "W14",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=W14 key=B"
+    },
+    {
+      "tag": "W15",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=W15 key=B"
+    },
+    {
+      "tag": "W0",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=W0 key=B"
+    },
+    {
+      "tag": "G6",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=G6 key=B"
+    },
+    {
+      "tag": "G0",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=G0 key=B"
+    },
+    {
+      "tag": "W3",
       "finish": null,
       "failure": null,
       "thrown": null,
@@ -474,25 +584,11 @@
       "text": "answer tag=G2 key=B"
     },
     {
-      "tag": "G5",
+      "tag": "W8",
       "finish": "stop",
       "failure": null,
       "thrown": null,
-      "text": "answer tag=G5 key=B"
-    },
-    {
-      "tag": "G0",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=G0 key=B"
-    },
-    {
-      "tag": "G1",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=G1 key=B"
+      "text": "answer tag=W8 key=B"
     },
     {
       "tag": "H0",
@@ -502,53 +598,11 @@
       "text": "answer tag=H0 key=B"
     },
     {
-      "tag": "W6",
+      "tag": "H3",
       "finish": "stop",
       "failure": null,
       "thrown": null,
-      "text": "answer tag=W6 key=B"
-    },
-    {
-      "tag": "W15",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=W15 key=B"
-    },
-    {
-      "tag": "G6",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=G6 key=B"
-    },
-    {
-      "tag": "H5",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=H5 key=B"
-    },
-    {
-      "tag": "H2",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=H2 key=B"
-    },
-    {
-      "tag": "W1",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=W1 key=B"
-    },
-    {
-      "tag": "H1",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=H1 key=B"
+      "text": "answer tag=H3 key=B"
     },
     {
       "tag": "H7",
@@ -558,60 +612,25 @@
       "text": "answer tag=H7 key=B"
     },
     {
-      "tag": "W0",
+      "tag": "G5",
       "finish": "stop",
       "failure": null,
       "thrown": null,
-      "text": "answer tag=W0 key=B"
+      "text": "answer tag=G5 key=B"
     },
     {
-      "tag": "W11",
+      "tag": "H5",
       "finish": "stop",
       "failure": null,
       "thrown": null,
-      "text": "answer tag=W11 key=B"
+      "text": "answer tag=H5 key=B"
     },
     {
-      "tag": "W12",
+      "tag": "H1",
       "finish": "stop",
       "failure": null,
       "thrown": null,
-      "text": "answer tag=W12 key=B"
-    },
-    {
-      "tag": "G7",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=G7 key=B"
-    },
-    {
-      "tag": "W14",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=W14 key=B"
-    },
-    {
-      "tag": "G3",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=G3 key=B"
-    },
-    {
-      "tag": "W8",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=W8 key=B"
-    },
-    {
-      "tag": "G4",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=G4 key=B"
+      "text": "answer tag=H1 key=B"
     },
     {
       "tag": "W10",
@@ -619,172 +638,11 @@
       "failure": null,
       "thrown": null,
       "text": "answer tag=W10 key=B"
-    },
-    {
-      "tag": "H6",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=H6 key=B"
-    },
-    {
-      "tag": "H4",
-      "finish": "stop",
-      "failure": null,
-      "thrown": null,
-      "text": "answer tag=H4 key=B"
     }
   ],
   "upstream": [
     {
       "n": 1,
-      "tag": "W4",
-      "key": "A",
-      "retryAfter": "004187",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 2,
-      "tag": "W9",
-      "key": "A",
-      "retryAfter": "009187",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 3,
-      "tag": "W13",
-      "key": "A",
-      "retryAfter": "013187",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 4,
-      "tag": "W14",
-      "key": "A",
-      "retryAfter": "014187",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 5,
-      "tag": "S4",
-      "key": "A",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
-    },
-    {
-      "n": 6,
-      "tag": "S5",
-      "key": "A",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
-    },
-    {
-      "n": 7,
-      "tag": "S8",
-      "key": "A",
-      "retryAfter": "008183",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 8,
-      "tag": "S9",
-      "key": "A",
-      "retryAfter": "009183",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 9,
-      "tag": "W5",
-      "key": "A",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
-    },
-    {
-      "n": 10,
-      "tag": "W4",
-      "key": "B",
-      "retryAfter": "004287",
-      "outcome": "ok",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 11,
-      "tag": "W6",
-      "key": "A",
-      "retryAfter": "006187",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 12,
-      "tag": "G5",
-      "key": "B",
-      "retryAfter": "005171",
-      "outcome": "ok",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 13,
-      "tag": "W15",
-      "key": "A",
-      "retryAfter": "015187",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 14,
-      "tag": "S0",
-      "key": "A",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
-    },
-    {
-      "n": 15,
-      "tag": "W2",
-      "key": "A",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
-    },
-    {
-      "n": 16,
-      "tag": "W11",
-      "key": "A",
-      "retryAfter": "011187",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 17,
-      "tag": "W13",
-      "key": "B",
-      "retryAfter": "013287",
-      "outcome": "ok",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 18,
-      "tag": "W12",
-      "key": "A",
-      "retryAfter": "012187",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 19,
-      "tag": "W7",
-      "key": "A",
-      "retryAfter": "007187",
-      "outcome": "http-429",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 20,
       "tag": "W0",
       "key": "A",
       "retryAfter": "000187",
@@ -792,132 +650,70 @@
       "clientClosedEarly": false
     },
     {
-      "n": 21,
-      "tag": "W1",
+      "n": 2,
+      "tag": "W6",
       "key": "A",
-      "retryAfter": "001187",
+      "retryAfter": "006187",
       "outcome": "http-429",
       "clientClosedEarly": false
     },
     {
-      "n": 22,
-      "tag": "W3",
+      "n": 3,
+      "tag": "W7",
       "key": "A",
-      "retryAfter": "003187",
+      "retryAfter": "007187",
       "outcome": "http-429",
       "clientClosedEarly": false
     },
     {
-      "n": 23,
-      "tag": "W8",
+      "n": 4,
+      "tag": "W11",
       "key": "A",
-      "retryAfter": "008187",
+      "retryAfter": "011187",
       "outcome": "http-429",
       "clientClosedEarly": false
     },
     {
-      "n": 24,
-      "tag": "W10",
+      "n": 5,
+      "tag": "W13",
       "key": "A",
-      "retryAfter": "010187",
+      "retryAfter": "013187",
       "outcome": "http-429",
       "clientClosedEarly": false
     },
     {
-      "n": 25,
-      "tag": "S1",
+      "n": 6,
+      "tag": "W14",
       "key": "A",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
-    },
-    {
-      "n": 26,
-      "tag": "S2",
-      "key": "A",
-      "retryAfter": "002183",
+      "retryAfter": "014187",
       "outcome": "http-429",
       "clientClosedEarly": false
     },
     {
-      "n": 27,
-      "tag": "W1",
-      "key": "B",
-      "retryAfter": "001287",
-      "outcome": "ok",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 28,
+      "n": 7,
       "tag": "S3",
       "key": "A",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
-    },
-    {
-      "n": 29,
-      "tag": "W11",
-      "key": "B",
-      "retryAfter": "011287",
-      "outcome": "ok",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 30,
-      "tag": "W0",
-      "key": "B",
-      "retryAfter": "000287",
-      "outcome": "ok",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 31,
-      "tag": "S6",
-      "key": "A",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
-    },
-    {
-      "n": 32,
-      "tag": "S7",
-      "key": "A",
-      "retryAfter": "007183",
+      "retryAfter": "003183",
       "outcome": "http-429",
       "clientClosedEarly": false
     },
     {
-      "n": 33,
-      "tag": "G3",
+      "n": 8,
+      "tag": "W13",
       "key": "B",
-      "retryAfter": "003171",
+      "retryAfter": "013287",
       "outcome": "ok",
       "clientClosedEarly": false
     },
     {
-      "n": 34,
-      "tag": "G4",
-      "key": "B",
-      "retryAfter": "004171",
-      "outcome": "ok",
-      "clientClosedEarly": false
+      "n": 9,
+      "tag": "S4",
+      "key": "A",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
     },
     {
-      "n": 35,
-      "tag": "G6",
-      "key": "B",
-      "retryAfter": "006171",
-      "outcome": "ok",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 36,
-      "tag": "G7",
-      "key": "B",
-      "retryAfter": "007171",
-      "outcome": "ok",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 37,
+      "n": 10,
       "tag": "G0",
       "key": "B",
       "retryAfter": "000171",
@@ -925,23 +721,190 @@
       "clientClosedEarly": false
     },
     {
-      "n": 38,
-      "tag": "H0",
+      "n": 11,
+      "tag": "S6",
+      "key": "A",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 12,
+      "tag": "S7",
+      "key": "A",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 13,
+      "tag": "W1",
+      "key": "A",
+      "retryAfter": "001187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 14,
+      "tag": "W5",
+      "key": "A",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 15,
+      "tag": "W7",
       "key": "B",
-      "retryAfter": "000172",
+      "retryAfter": "007287",
       "outcome": "ok",
       "clientClosedEarly": false
     },
     {
-      "n": 39,
-      "tag": "H1",
+      "n": 16,
+      "tag": "W8",
+      "key": "A",
+      "retryAfter": "008187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 17,
+      "tag": "W1",
       "key": "B",
-      "retryAfter": "001172",
+      "retryAfter": "001287",
       "outcome": "ok",
       "clientClosedEarly": false
     },
     {
-      "n": 40,
+      "n": 18,
+      "tag": "W9",
+      "key": "A",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 19,
+      "tag": "W12",
+      "key": "A",
+      "retryAfter": "012187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 20,
+      "tag": "W15",
+      "key": "A",
+      "retryAfter": "015187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 21,
+      "tag": "S2",
+      "key": "A",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 22,
+      "tag": "W4",
+      "key": "A",
+      "retryAfter": "004187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 23,
+      "tag": "W10",
+      "key": "A",
+      "retryAfter": "010187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 24,
+      "tag": "S8",
+      "key": "A",
+      "retryAfter": "008183",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 25,
+      "tag": "W2",
+      "key": "A",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 26,
+      "tag": "S1",
+      "key": "A",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 27,
+      "tag": "S5",
+      "key": "A",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 28,
+      "tag": "W3",
+      "key": "A",
+      "retryAfter": "003187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 29,
+      "tag": "S0",
+      "key": "A",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 30,
+      "tag": "S9",
+      "key": "A",
+      "retryAfter": "009183",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 31,
+      "tag": "G5",
+      "key": "B",
+      "retryAfter": "005171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 32,
+      "tag": "G6",
+      "key": "B",
+      "retryAfter": "006171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 33,
+      "tag": "G7",
+      "key": "B",
+      "retryAfter": "007171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 34,
+      "tag": "G3",
+      "key": "B",
+      "retryAfter": "003171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 35,
       "tag": "H2",
       "key": "B",
       "retryAfter": "002172",
@@ -949,15 +912,7 @@
       "clientClosedEarly": false
     },
     {
-      "n": 41,
-      "tag": "H3",
-      "key": "B",
-      "retryAfter": "003172",
-      "outcome": "ok",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 42,
+      "n": 36,
       "tag": "H4",
       "key": "B",
       "retryAfter": "004172",
@@ -965,7 +920,7 @@
       "clientClosedEarly": false
     },
     {
-      "n": 43,
+      "n": 37,
       "tag": "H5",
       "key": "B",
       "retryAfter": "005172",
@@ -973,7 +928,7 @@
       "clientClosedEarly": false
     },
     {
-      "n": 44,
+      "n": 38,
       "tag": "H6",
       "key": "B",
       "retryAfter": "006172",
@@ -981,7 +936,15 @@
       "clientClosedEarly": false
     },
     {
-      "n": 45,
+      "n": 39,
+      "tag": "H0",
+      "key": "B",
+      "retryAfter": "000172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 40,
       "tag": "H7",
       "key": "B",
       "retryAfter": "007172",
@@ -989,31 +952,15 @@
       "clientClosedEarly": false
     },
     {
-      "n": 46,
-      "tag": "W12",
+      "n": 41,
+      "tag": "G1",
       "key": "B",
-      "retryAfter": "012287",
+      "retryAfter": "001171",
       "outcome": "ok",
       "clientClosedEarly": false
     },
     {
-      "n": 47,
-      "tag": "W7",
-      "key": "B",
-      "retryAfter": "007287",
-      "outcome": "ok",
-      "clientClosedEarly": true
-    },
-    {
-      "n": 48,
-      "tag": "W15",
-      "key": "B",
-      "retryAfter": "015287",
-      "outcome": "ok",
-      "clientClosedEarly": false
-    },
-    {
-      "n": 49,
+      "n": 42,
       "tag": "G2",
       "key": "B",
       "retryAfter": "002171",
@@ -1021,10 +968,65 @@
       "clientClosedEarly": false
     },
     {
-      "n": 50,
-      "tag": "G1",
+      "n": 43,
+      "tag": "G4",
       "key": "B",
-      "retryAfter": "001171",
+      "retryAfter": "004171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 44,
+      "tag": "H1",
+      "key": "B",
+      "retryAfter": "001172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 45,
+      "tag": "H3",
+      "key": "B",
+      "retryAfter": "003172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 46,
+      "tag": "W6",
+      "key": "B",
+      "retryAfter": "006287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 47,
+      "tag": "W11",
+      "key": "B",
+      "retryAfter": "011287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 48,
+      "tag": "S8",
+      "key": "B",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 49,
+      "tag": "W8",
+      "key": "B",
+      "retryAfter": "008287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 50,
+      "tag": "W0",
+      "key": "B",
+      "retryAfter": "000287",
       "outcome": "ok",
       "clientClosedEarly": false
     },
@@ -1038,42 +1040,50 @@
     },
     {
       "n": 52,
-      "tag": "W6",
+      "tag": "W4",
       "key": "B",
-      "retryAfter": "006287",
+      "retryAfter": "004287",
       "outcome": "ok",
       "clientClosedEarly": false
     },
     {
       "n": 53,
-      "tag": "W10",
+      "tag": "W12",
       "key": "B",
-      "retryAfter": "010287",
+      "retryAfter": "012287",
       "outcome": "ok",
       "clientClosedEarly": false
     },
     {
       "n": 54,
-      "tag": "W8",
+      "tag": "W3",
       "key": "B",
-      "retryAfter": "008287",
+      "retryAfter": "003287",
       "outcome": "ok",
       "clientClosedEarly": false
     },
     {
       "n": 55,
-      "tag": "W3",
+      "tag": "S9",
       "key": "B",
-      "retryAfter": "003287",
-      "outcome": "ok",
+      "outcome": "client-gone-before-answer",
       "clientClosedEarly": true
     },
     {
       "n": 56,
-      "tag": "S7",
+      "tag": "W15",
       "key": "B",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
+      "retryAfter": "015287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 57,
+      "tag": "W10",
+      "key": "B",
+      "retryAfter": "010287",
+      "outcome": "ok",
+      "clientClosedEarly": false
     }
   ]
 }

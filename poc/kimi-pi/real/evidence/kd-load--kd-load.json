@@ -8,7 +8,7 @@
     "value": 1
   },
   "module": {
-    "commit": "3d5a282d8e70a8654d984a0b88dbf44b0b7aa24d",
+    "commit": "f4579da1bb0e9d053d274258b5c03c9ce7c1d9ab",
     "peerDependencies": {
       "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2",
       "@earendil-works/pi-ai": "1.6.0"
@@ -37,6 +37,76 @@
     }
   },
   "describeWarnings": [],
+  "ownerCovers": [
+    {
+      "path": "~/.claude",
+      "exists": true,
+      "fstype": "tmpfs",
+      "entries": 0
+    },
+    {
+      "path": "~/.codex",
+      "exists": true,
+      "fstype": "tmpfs",
+      "entries": 0
+    },
+    {
+      "path": "~/.gemini",
+      "exists": true,
+      "fstype": "tmpfs",
+      "entries": 0
+    },
+    {
+      "path": "~/.local/bin",
+      "exists": true,
+      "fstype": "tmpfs",
+      "entries": 0
+    },
+    {
+      "path": "~/node_modules",
+      "exists": true,
+      "fstype": "tmpfs",
+      "entries": 0
+    },
+    {
+      "path": "~/.cache/claude",
+      "exists": true,
+      "fstype": "tmpfs",
+      "entries": 0
+    },
+    {
+      "path": "~/.cache/claude-cli-nodejs",
+      "exists": true,
+      "fstype": "tmpfs",
+      "entries": 0
+    },
+    {
+      "path": "~/.local/state/claude",
+      "exists": true,
+      "fstype": "tmpfs",
+      "entries": 0
+    },
+    {
+      "path": "~/.local/share/claude",
+      "exists": true,
+      "fstype": "tmpfs",
+      "entries": 0
+    },
+    {
+      "path": "~/.config/anthropic",
+      "exists": false
+    }
+  ],
+  "runtimeAccounts": [
+    {
+      "id": "claude",
+      "accounts": 0
+    },
+    {
+      "id": "agy",
+      "accounts": 0
+    }
+  ],
   "logLines": [],
   "ownLoad": {
     "ok": true,

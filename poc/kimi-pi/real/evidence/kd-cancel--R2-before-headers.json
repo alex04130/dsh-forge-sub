@@ -18,14 +18,14 @@
       "closedAfterCancelMs": 2
     },
     {
-      "tag": "R2-before-headers-3",
+      "tag": "R2-before-headers-1",
       "key": "B",
       "outcome": "pending",
       "clientClosedEarly": null,
       "closedAfterCancelMs": null
     },
     {
-      "tag": "R2-before-headers-1",
+      "tag": "R2-before-headers-3",
       "key": "B",
       "outcome": "pending",
       "clientClosedEarly": null,
@@ -64,7 +64,7 @@
       "key": "A",
       "outcome": "ok",
       "clientClosedEarly": false,
-      "closedAfterCancelMs": 501
+      "closedAfterCancelMs": 503
     },
     {
       "tag": "R2-before-headers-2",
@@ -74,18 +74,18 @@
       "closedAfterCancelMs": 2
     },
     {
-      "tag": "R2-before-headers-3",
-      "key": "B",
-      "outcome": "ok",
-      "clientClosedEarly": false,
-      "closedAfterCancelMs": 501
-    },
-    {
       "tag": "R2-before-headers-1",
       "key": "B",
       "outcome": "ok",
       "clientClosedEarly": false,
-      "closedAfterCancelMs": 501
+      "closedAfterCancelMs": 503
+    },
+    {
+      "tag": "R2-before-headers-3",
+      "key": "B",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "closedAfterCancelMs": 503
     }
   ]
 }

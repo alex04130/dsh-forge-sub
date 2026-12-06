@@ -1,15 +1,15 @@
 {
-  "run": "kd-cancel-20261206-205649-2183080",
+  "run": "kd-cancel-20261206-220952-2232327",
   "verdict": "holds",
   "reason": "12 条 check 全部通过",
   "checks": [
     {
       "ok": true,
-      "name": "C1 kimi-coding：上游一直不回时按停止 → 这一轮 aborted，上游看到客户端断开（停止后 5 ms），上游一个请求"
+      "name": "C1 kimi-coding：上游一直不回时按停止 → 这一轮 aborted，上游看到客户端断开（停止后 7 ms），上游一个请求"
     },
     {
       "ok": true,
-      "name": "C2 kimi-coding：出了第一块内容后停住时按停止 → aborted，上游看到客户端断开（停止后 5 ms），上游一个请求"
+      "name": "C2 kimi-coding：出了第一块内容后停住时按停止 → aborted，上游看到客户端断开（停止后 3 ms），上游一个请求"
     },
     {
       "ok": true,
@@ -29,7 +29,7 @@
     },
     {
       "ok": true,
-      "name": "R1-after-first（after-first）四个同时在飞（上游 key 依次是各自开始时的当前 key），停第 2 个：500 ms 内只有它的上游连接被客户端断开（停止后 4 ms），另外三个那时都还开着"
+      "name": "R1-after-first（after-first）四个同时在飞（上游 key 依次是各自开始时的当前 key），停第 2 个：500 ms 内只有它的上游连接被客户端断开（停止后 2 ms），另外三个那时都还开着"
     },
     {
       "ok": true,

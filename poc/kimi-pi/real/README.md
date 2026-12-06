@@ -85,3 +85,13 @@ node extract-evidence.mjs evidence <各次运行目录…> --standalone $S/stand
   - 乱序、竞态那几项每次跑都不一样的次序与计数（例如 kd-reuse-chaos 的非空验 715 → 699 次，kd-reuse-gap 的切号 2 → 1 条：那一次两个 `setCurrent` 落地的先后不同）；
   - 命令里副本的路径（仍是 `<scratch>` 占位，下面多一层目录）。
 - d8ee253 那一组在 48a8f55 的历史里。
+
+**2026-12-06 夜，评审剩下的几件修完之后又重跑了一遍，`evidence/` 换成了这一组。** 这几件（ea38f1d…f4579da）改到了 `providers/kimi/dsh-pi.js`（上下文序号前带 c）、`providers/kimi/adapter.js`、`plugin.js`、`host/service.js`，沙箱多盖了主人的厂商 CLI 目录（eefa944），所以对 f4579da 的副本把 20 项与 standalone 全部重跑（三条道、端口 3230、3233、3234，同一时刻最多三个），照旧用本目录的 `extract-evidence.mjs` 取证据（运行目录跑完已删）。
+
+- 和 3d5a282 那一组一样：113 个文件、文件名一一对应；20 项都是 holds；除 kd-load 外每项的 check 数相同；残留进程都是无。
+- 不只是时刻的不同：
+  - kd-load 多一条 check（7 → 8）：沙箱里主人的厂商 CLI 目录是空 tmpfs 或不存在、盘点里没有 claude、agy 的账号；`kd-load--kd-load.json` 多了 `ownerCovers`、`runtimeAccounts` 两项；
+  - 内层拒绝的消息里上下文写成 `kimi/<池>#c<n>`（原来是 `#<n>`，22bcacc），见 kd-reuse-refusals、kd-reuse-chaos 的 E 段与 standalone 的 pump、stale；
+  - kd-identity 记下的旁观 fetch 那一行在 `dsh-pi.js` 里从第 530 行挪到第 539 行（上面加了注释）。
+- 只是时刻、次序与竞态的不同：运行名、副本的提交、时刻、会话 id、端口、毫秒数；kd-reuse-chaos 的非空验 699 → 692 次，E 段 body-error 结局 error、stop 各几次的分布；kd-reuse-chaos 用时 330 秒 → 31 秒，因为这一次随机抽到的组合里没有「上游挂住、又不取消」的，不用等 DSH 300 秒的空闲看门狗（上一组有 4 次 `TIMEOUT`）。
+- 3d5a282 那一组在 f4579da 的历史里。

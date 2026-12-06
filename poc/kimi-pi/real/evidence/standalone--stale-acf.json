@@ -11,7 +11,7 @@
       {
         "key": "A",
         "outcome": "ok",
-        "port": 50636
+        "port": 37072
       }
     ],
     "observed": [
@@ -53,35 +53,35 @@
       "n": 1,
       "tag": "X",
       "key": "A",
-      "port": 50636,
+      "port": 37072,
       "outcome": "ok"
     },
     {
       "n": 2,
       "tag": "Y1",
       "key": "B",
-      "port": 50636,
+      "port": 37072,
       "outcome": "ok"
     },
     {
       "n": 3,
       "tag": "Y2",
       "key": "B",
-      "port": 50648,
+      "port": 37076,
       "outcome": "ok"
     },
     {
       "n": 4,
       "tag": "Y3",
       "key": "B",
-      "port": 50636,
+      "port": 37072,
       "outcome": "ok"
     },
     {
       "n": 5,
       "tag": "Y4",
       "key": "B",
-      "port": 50648,
+      "port": 37076,
       "outcome": "ok"
     }
   ],
@@ -177,7 +177,7 @@
         "error"
       ],
       "stopReason": "error",
-      "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p1，请求 kimi/p1#1）：同一次请求的第二个上游请求（DUPLICATE_FETCH）"
+      "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p1，请求 kimi/p1#c1）：同一次请求的第二个上游请求（DUPLICATE_FETCH）"
     },
     "upstreamStale": []
   },

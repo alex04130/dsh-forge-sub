@@ -19,12 +19,12 @@
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "emit-in:frame-of:null",
-        "plain",
-        "double:plain|decoy:forge-kimi",
+        "frame-of:null",
+        "double:frame-of:A47|frame-of:A56",
         "worker-message",
-        "emit-in:frame-of:A4",
-        "plain"
+        "frame-of:A5",
+        "frame-of:A78",
+        "decoy-cross:forge-kimi"
       ],
       "finish": "stop",
       "thrown": null,
@@ -35,13 +35,13 @@
       "pool": "p2",
       "want": "C",
       "used": [
-        "decoy-cross:p2",
-        "frame-of:A85",
         "decoy:p2",
-        "frame-of:A50",
-        "decoy-cross:p2",
-        "frame-of:A54",
-        "decoy:p2"
+        "frame-of:A76",
+        "frame-of:A84",
+        "emit-in:frame-of:A86",
+        "decoy:p2",
+        "frame-of:A78",
+        "frame-of:A16"
       ],
       "finish": "stop",
       "thrown": null,
@@ -52,13 +52,13 @@
       "pool": "p3",
       "want": "F",
       "used": [
-        "frame-of:null",
-        "decoy-cross:p3",
         "worker-message",
-        "emit-in:frame-of:A4",
-        "frame-of:A40",
         "decoy-cross:p3",
-        "worker-message"
+        "frame-of:A67",
+        "worker-message",
+        "worker-message",
+        "decoy-cross:p3",
+        "frame-of:A37"
       ],
       "finish": "stop",
       "thrown": null,
@@ -70,12 +70,12 @@
       "want": "A",
       "used": [
         "frame-of:null",
+        "plain",
+        "decoy-cross:forge-kimi",
+        "plain",
         "frame-of:A60",
         "plain",
-        "emit-in:frame-of:A86",
-        "frame-of:A81",
-        "frame-of:A52",
-        "plain"
+        "decoy-cross:forge-kimi"
       ],
       "finish": "stop",
       "thrown": null,
@@ -87,12 +87,12 @@
       "want": "C",
       "used": [
         "frame-of:null",
-        "frame-of:A61",
-        "decoy-cross:p2",
-        "frame-of:A61",
-        "frame-of:A72",
-        "frame-of:A20",
-        "decoy-cross:p2"
+        "worker-message",
+        "decoy:p2",
+        "frame-of:A44",
+        "frame-of:A7",
+        "worker-message",
+        "decoy:p2"
       ],
       "finish": "stop",
       "thrown": null,
@@ -104,7 +104,7 @@
       "want": "E",
       "used": [
         "frame-of:null",
-        "emit-in:frame-of:A26",
+        "frame-of:A88",
         "plain"
       ],
       "finish": "error",
@@ -116,13 +116,13 @@
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "emit-in:frame-of:null",
-        "frame-of:A32",
-        "frame-of:A9",
-        "frame-of:A83",
-        "emit-in:frame-of:A5",
-        "frame-of:A16",
-        "frame-of:A40"
+        "frame-of:null",
+        "frame-of:A15",
+        "frame-of:A76",
+        "decoy-cross:forge-kimi",
+        "frame-of:A17",
+        "frame-of:A88",
+        "frame-of:A8"
       ],
       "finish": "stop",
       "thrown": null,
@@ -131,48 +131,48 @@
     {
       "tag": "A7",
       "pool": "p2",
-      "want": "D",
+      "want": "C",
       "used": [
         "frame-of:null",
-        "frame-of:A85",
-        "frame-of:A16",
-        "double:frame-of:A30|emit-in:frame-of:A51",
-        "frame-of:A20",
-        "frame-of:A63"
+        "plain",
+        "frame-of:A58",
+        "double:frame-of:A68|plain",
+        "frame-of:A81",
+        "plain"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A7 key=D"
+      "text": "answer tag=A7 key=C"
     },
     {
       "tag": "A8",
       "pool": "p3",
-      "want": "E",
+      "want": "F",
       "used": [
         "decoy-cross:p3",
-        "frame-of:A75",
+        "plain",
+        "frame-of:A77",
+        "frame-of:A66",
         "decoy-cross:p3",
-        "frame-of:A57",
-        "decoy-cross:p3",
-        "frame-of:A15",
-        "decoy-cross:p3"
+        "plain",
+        "frame-of:A42"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A8 key=E"
+      "text": "answer tag=A8 key=F"
     },
     {
       "tag": "A9",
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "worker-message",
-        "frame-of:A82",
+        "frame-of:null",
         "plain",
-        "frame-of:A54",
-        "worker-message",
-        "frame-of:A17",
-        "plain"
+        "frame-of:A35",
+        "emit-in:frame-of:A2",
+        "frame-of:A12",
+        "plain",
+        "frame-of:A17"
       ],
       "finish": "stop",
       "thrown": null,
@@ -181,28 +181,28 @@
     {
       "tag": "A10",
       "pool": "p2",
-      "want": "D",
+      "want": "C",
       "used": [
+        "frame-of:null",
         "plain",
+        "decoy:p2",
+        "decoy-cross:p2",
         "frame-of:A35",
-        "frame-of:A71",
-        "frame-of:A36",
         "plain",
-        "frame-of:A14",
-        "frame-of:A8"
+        "decoy:p2"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A10 key=D"
+      "text": "answer tag=A10 key=C"
     },
     {
       "tag": "A11",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "used": [
         "frame-of:null",
-        "decoy-cross:p3",
-        "frame-of:A52"
+        "decoy:p3",
+        "plain"
       ],
       "finish": "error",
       "thrown": null,
@@ -213,13 +213,13 @@
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "emit-in:frame-of:null",
-        "emit-in:frame-of:A59",
-        "emit-in:frame-of:A59",
-        "decoy:forge-kimi",
-        "emit-in:frame-of:A57",
-        "emit-in:frame-of:A39",
-        "emit-in:frame-of:A59"
+        "frame-of:null",
+        "frame-of:A29",
+        "frame-of:A14",
+        "emit-in:frame-of:A83",
+        "frame-of:A79",
+        "frame-of:A54",
+        "frame-of:A6"
       ],
       "finish": "stop",
       "thrown": null,
@@ -228,48 +228,48 @@
     {
       "tag": "A13",
       "pool": "p2",
-      "want": "C",
+      "want": "D",
       "used": [
-        "decoy-cross:p2",
-        "decoy:p2",
+        "worker-message",
         "plain",
-        "frame-of:A82",
-        "decoy-cross:p2",
-        "decoy:p2",
-        "plain"
+        "frame-of:A3",
+        "frame-of:A79",
+        "worker-message",
+        "plain",
+        "frame-of:A7"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A13 key=C"
+      "text": "answer tag=A13 key=D"
     },
     {
       "tag": "A14",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "used": [
-        "frame-of:null",
-        "decoy-cross:p3",
-        "double:frame-of:A73|frame-of:A77",
+        "emit-in:frame-of:null",
         "decoy:p3",
-        "frame-of:A36",
-        "decoy-cross:p3"
+        "decoy:p3",
+        "double:frame-of:A32|plain",
+        "emit-in:frame-of:A44",
+        "decoy:p3"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A14 key=F"
+      "text": "answer tag=A14 key=E"
     },
     {
       "tag": "A15",
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "frame-of:null",
-        "frame-of:A11",
         "decoy-cross:forge-kimi",
-        "emit-in:frame-of:A7",
-        "frame-of:A85",
-        "frame-of:A40",
-        "decoy-cross:forge-kimi"
+        "decoy-cross:forge-kimi",
+        "frame-of:A88",
+        "frame-of:A0",
+        "decoy-cross:forge-kimi",
+        "decoy-cross:forge-kimi",
+        "frame-of:A85"
       ],
       "finish": "stop",
       "thrown": null,
@@ -280,13 +280,13 @@
       "pool": "p2",
       "want": "C",
       "used": [
-        "frame-of:null",
-        "frame-of:A61",
-        "worker-message",
-        "frame-of:A55",
-        "frame-of:A19",
-        "frame-of:A18",
-        "worker-message"
+        "decoy-cross:p2",
+        "plain",
+        "frame-of:A77",
+        "plain",
+        "decoy-cross:p2",
+        "plain",
+        "frame-of:A79"
       ],
       "finish": "stop",
       "thrown": null,
@@ -295,11 +295,11 @@
     {
       "tag": "A17",
       "pool": "p3",
-      "want": "E",
+      "want": "F",
       "used": [
-        "decoy-cross:p3",
-        "decoy:p3",
-        "frame-of:A34"
+        "frame-of:null",
+        "emit-in:frame-of:A23",
+        "frame-of:A84"
       ],
       "finish": "error",
       "thrown": null,
@@ -310,13 +310,13 @@
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "frame-of:null",
-        "frame-of:A53",
-        "frame-of:A21",
-        "decoy-cross:forge-kimi",
-        "frame-of:A71",
-        "frame-of:A35",
-        "frame-of:A68"
+        "plain",
+        "frame-of:A29",
+        "frame-of:A68",
+        "emit-in:frame-of:A28",
+        "plain",
+        "frame-of:A16",
+        "frame-of:A65"
       ],
       "finish": "stop",
       "thrown": null,
@@ -328,11 +328,11 @@
       "want": "C",
       "used": [
         "frame-of:null",
+        "frame-of:A73",
         "decoy:p2",
-        "decoy:p2",
-        "frame-of:A79",
-        "frame-of:A37",
-        "decoy:p2",
+        "plain",
+        "frame-of:A86",
+        "frame-of:A7",
         "decoy:p2"
       ],
       "finish": "stop",
@@ -342,31 +342,31 @@
     {
       "tag": "A20",
       "pool": "p3",
-      "want": "E",
+      "want": "F",
       "used": [
         "emit-in:frame-of:null",
-        "frame-of:A15",
-        "worker-message",
+        "frame-of:A44",
         "decoy-cross:p3",
-        "emit-in:frame-of:A85",
-        "frame-of:A17",
-        "worker-message"
+        "frame-of:A88",
+        "emit-in:frame-of:A75",
+        "frame-of:A3",
+        "decoy-cross:p3"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A20 key=E"
+      "text": "answer tag=A20 key=F"
     },
     {
       "tag": "A21",
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "emit-in:frame-of:null",
-        "frame-of:A58",
-        "double:emit-in:frame-of:A56|frame-of:A2",
-        "frame-of:A65",
-        "emit-in:frame-of:A49",
-        "frame-of:A31"
+        "frame-of:null",
+        "decoy:forge-kimi",
+        "double:emit-in:frame-of:A60|frame-of:A68",
+        "plain",
+        "frame-of:A53",
+        "decoy:forge-kimi"
       ],
       "finish": "stop",
       "thrown": null,
@@ -377,13 +377,13 @@
       "pool": "p2",
       "want": "C",
       "used": [
-        "plain",
-        "decoy-cross:p2",
-        "frame-of:A50",
-        "emit-in:frame-of:A20",
-        "plain",
-        "decoy-cross:p2",
-        "frame-of:A88"
+        "decoy:p2",
+        "emit-in:frame-of:A87",
+        "worker-message",
+        "frame-of:A14",
+        "decoy:p2",
+        "emit-in:frame-of:A21",
+        "worker-message"
       ],
       "finish": "stop",
       "thrown": null,
@@ -392,11 +392,11 @@
     {
       "tag": "A23",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "used": [
-        "emit-in:frame-of:null",
-        "frame-of:A20",
-        "frame-of:A72"
+        "decoy-cross:p3",
+        "frame-of:A77",
+        "plain"
       ],
       "finish": "error",
       "thrown": null,
@@ -408,11 +408,11 @@
       "want": "A",
       "used": [
         "frame-of:null",
-        "decoy-cross:forge-kimi",
+        "plain",
         "worker-message",
-        "frame-of:A38",
-        "frame-of:A2",
-        "decoy-cross:forge-kimi",
+        "decoy:forge-kimi",
+        "frame-of:A19",
+        "plain",
         "worker-message"
       ],
       "finish": "stop",
@@ -425,12 +425,12 @@
       "want": "D",
       "used": [
         "frame-of:null",
-        "worker-message",
-        "frame-of:A85",
-        "emit-in:frame-of:A42",
-        "frame-of:A62",
-        "worker-message",
-        "frame-of:A55"
+        "decoy-cross:p2",
+        "emit-in:frame-of:A32",
+        "emit-in:frame-of:A35",
+        "frame-of:A52",
+        "decoy-cross:p2",
+        "emit-in:frame-of:A78"
       ],
       "finish": "stop",
       "thrown": null,
@@ -439,19 +439,19 @@
     {
       "tag": "A26",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "used": [
-        "frame-of:null",
-        "frame-of:A23",
-        "worker-message",
-        "emit-in:frame-of:A15",
-        "frame-of:A41",
-        "frame-of:A22",
-        "worker-message"
+        "decoy:p3",
+        "frame-of:A67",
+        "emit-in:frame-of:A60",
+        "decoy-cross:p3",
+        "decoy:p3",
+        "frame-of:A74",
+        "emit-in:frame-of:null"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A26 key=F"
+      "text": "answer tag=A26 key=E"
     },
     {
       "tag": "A27",
@@ -459,12 +459,12 @@
       "want": "A",
       "used": [
         "frame-of:null",
-        "frame-of:A5",
-        "frame-of:A35",
-        "decoy:forge-kimi",
-        "frame-of:A7",
-        "frame-of:A73",
-        "frame-of:A35"
+        "decoy-cross:forge-kimi",
+        "frame-of:A29",
+        "plain",
+        "frame-of:A53",
+        "decoy-cross:forge-kimi",
+        "frame-of:A33"
       ],
       "finish": "stop",
       "thrown": null,
@@ -473,27 +473,27 @@
     {
       "tag": "A28",
       "pool": "p2",
-      "want": "D",
+      "want": "C",
       "used": [
-        "worker-message",
-        "double:decoy:p2|frame-of:A59",
-        "plain",
-        "frame-of:A16",
-        "worker-message",
-        "frame-of:A80"
+        "frame-of:null",
+        "double:frame-of:A2|frame-of:A9",
+        "decoy-cross:p2",
+        "frame-of:A10",
+        "frame-of:A24",
+        "frame-of:A26"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A28 key=D"
+      "text": "answer tag=A28 key=C"
     },
     {
       "tag": "A29",
       "pool": "p3",
       "want": "F",
       "used": [
-        "frame-of:null",
-        "frame-of:A31",
-        "decoy:p3"
+        "plain",
+        "frame-of:A87",
+        "worker-message"
       ],
       "finish": "error",
       "thrown": null,
@@ -504,13 +504,13 @@
       "pool": "forge-kimi",
       "want": "A",
       "used": [
+        "plain",
+        "worker-message",
         "decoy-cross:forge-kimi",
+        "decoy:forge-kimi",
         "plain",
-        "plain",
-        "emit-in:frame-of:A51",
-        "decoy-cross:forge-kimi",
-        "plain",
-        "plain"
+        "worker-message",
+        "decoy-cross:forge-kimi"
       ],
       "finish": "stop",
       "thrown": null,
@@ -521,13 +521,13 @@
       "pool": "p2",
       "want": "D",
       "used": [
-        "worker-message",
-        "frame-of:A23",
-        "frame-of:A25",
-        "emit-in:frame-of:A18",
-        "worker-message",
-        "frame-of:A86",
-        "frame-of:A43"
+        "decoy-cross:p2",
+        "decoy:p2",
+        "decoy-cross:p2",
+        "frame-of:A39",
+        "decoy-cross:p2",
+        "decoy:p2",
+        "decoy-cross:p2"
       ],
       "finish": "stop",
       "thrown": null,
@@ -538,13 +538,13 @@
       "pool": "p3",
       "want": "F",
       "used": [
-        "emit-in:frame-of:null",
+        "frame-of:null",
+        "frame-of:A20",
+        "frame-of:A70",
         "worker-message",
-        "decoy:p3",
-        "frame-of:A24",
-        "emit-in:frame-of:A5",
-        "worker-message",
-        "decoy:p3"
+        "frame-of:A52",
+        "frame-of:A19",
+        "frame-of:A48"
       ],
       "finish": "stop",
       "thrown": null,
@@ -555,13 +555,13 @@
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "frame-of:null",
-        "decoy:forge-kimi",
-        "frame-of:A80",
         "plain",
-        "frame-of:A39",
-        "decoy:forge-kimi",
-        "frame-of:A78"
+        "plain",
+        "plain",
+        "frame-of:A23",
+        "plain",
+        "plain",
+        "plain"
       ],
       "finish": "stop",
       "thrown": null,
@@ -572,13 +572,13 @@
       "pool": "p2",
       "want": "C",
       "used": [
-        "frame-of:null",
+        "worker-message",
+        "emit-in:frame-of:A5",
         "plain",
-        "decoy-cross:p2",
-        "decoy-cross:p2",
-        "frame-of:A33",
-        "plain",
-        "decoy-cross:p2"
+        "decoy:p2",
+        "worker-message",
+        "emit-in:frame-of:A61",
+        "plain"
       ],
       "finish": "stop",
       "thrown": null,
@@ -587,11 +587,11 @@
     {
       "tag": "A35",
       "pool": "p3",
-      "want": "E",
+      "want": "F",
       "used": [
-        "frame-of:null",
-        "decoy-cross:p3",
-        "frame-of:A13"
+        "emit-in:frame-of:null",
+        "plain",
+        "decoy-cross:p3"
       ],
       "finish": "error",
       "thrown": null,
@@ -602,13 +602,13 @@
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "plain",
-        "frame-of:A76",
-        "frame-of:A19",
-        "frame-of:A72",
-        "plain",
-        "frame-of:A39",
-        "frame-of:A66"
+        "frame-of:null",
+        "frame-of:A59",
+        "frame-of:A15",
+        "emit-in:frame-of:A41",
+        "frame-of:A30",
+        "frame-of:A52",
+        "frame-of:A20"
       ],
       "finish": "stop",
       "thrown": null,
@@ -619,13 +619,13 @@
       "pool": "p2",
       "want": "C",
       "used": [
+        "frame-of:null",
+        "frame-of:A56",
+        "frame-of:A68",
         "plain",
-        "frame-of:A49",
-        "frame-of:A76",
-        "frame-of:A24",
-        "plain",
-        "frame-of:A49",
-        "frame-of:A72"
+        "frame-of:A17",
+        "frame-of:A58",
+        "frame-of:A71"
       ],
       "finish": "stop",
       "thrown": null,
@@ -636,13 +636,13 @@
       "pool": "p3",
       "want": "E",
       "used": [
-        "decoy:p3",
-        "decoy-cross:p3",
-        "frame-of:A34",
-        "decoy:p3",
-        "decoy:p3",
-        "decoy-cross:p3",
-        "frame-of:A54"
+        "frame-of:null",
+        "frame-of:A62",
+        "frame-of:A42",
+        "emit-in:frame-of:A19",
+        "frame-of:A41",
+        "frame-of:A49",
+        "frame-of:A22"
       ],
       "finish": "stop",
       "thrown": null,
@@ -653,13 +653,13 @@
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "worker-message",
         "plain",
-        "frame-of:A48",
-        "emit-in:frame-of:A18",
-        "worker-message",
+        "frame-of:A7",
+        "decoy:forge-kimi",
+        "frame-of:A24",
         "plain",
-        "frame-of:A77"
+        "frame-of:A49",
+        "decoy:forge-kimi"
       ],
       "finish": "stop",
       "thrown": null,
@@ -668,28 +668,28 @@
     {
       "tag": "A40",
       "pool": "p2",
-      "want": "C",
+      "want": "D",
       "used": [
         "frame-of:null",
-        "frame-of:A0",
-        "frame-of:A52",
-        "worker-message",
-        "frame-of:A50",
-        "frame-of:A3",
-        "frame-of:A31"
+        "emit-in:frame-of:A21",
+        "frame-of:A79",
+        "decoy:p2",
+        "frame-of:A59",
+        "emit-in:frame-of:A36",
+        "frame-of:A79"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A40 key=C"
+      "text": "answer tag=A40 key=D"
     },
     {
       "tag": "A41",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "used": [
-        "frame-of:null",
-        "frame-of:A50",
-        "frame-of:A11"
+        "plain",
+        "frame-of:A40",
+        "frame-of:A65"
       ],
       "finish": "error",
       "thrown": null,
@@ -700,12 +700,12 @@
       "pool": "forge-kimi",
       "want": "A",
       "used": [
-        "frame-of:null",
-        "double:plain|decoy:forge-kimi",
-        "frame-of:A84",
-        "frame-of:null",
-        "frame-of:A61",
-        "worker-message"
+        "decoy:forge-kimi",
+        "double:frame-of:A4|decoy-cross:forge-kimi",
+        "emit-in:frame-of:A33",
+        "frame-of:A66",
+        "decoy:forge-kimi",
+        "plain"
       ],
       "finish": "stop",
       "thrown": null,
@@ -717,12 +717,12 @@
       "want": "C",
       "used": [
         "frame-of:null",
-        "decoy:p2",
-        "emit-in:frame-of:A35",
-        "frame-of:A76",
-        "frame-of:A77",
-        "decoy:p2",
-        "emit-in:frame-of:A10"
+        "frame-of:A2",
+        "plain",
+        "frame-of:A80",
+        "frame-of:A24",
+        "frame-of:A57",
+        "plain"
       ],
       "finish": "stop",
       "thrown": null,
@@ -733,13 +733,13 @@
       "pool": "p3",
       "want": "F",
       "used": [
+        "frame-of:null",
+        "frame-of:A31",
+        "frame-of:A32",
         "plain",
-        "decoy-cross:p3",
-        "decoy-cross:p3",
-        "emit-in:frame-of:A28",
-        "plain",
-        "decoy-cross:p3",
-        "decoy-cross:p3"
+        "frame-of:A58",
+        "frame-of:A54",
+        "frame-of:A45"
       ],
       "finish": "stop",
       "thrown": null,
@@ -750,13 +750,13 @@
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "emit-in:frame-of:A24",
-        "frame-of:A36",
-        "frame-of:A10",
-        "frame-of:A13",
-        "emit-in:frame-of:A71",
-        "frame-of:A9",
-        "frame-of:A21"
+        "decoy:forge-kimi",
+        "decoy-cross:forge-kimi",
+        "frame-of:A20",
+        "frame-of:A21",
+        "decoy:forge-kimi",
+        "decoy-cross:forge-kimi",
+        "frame-of:A32"
       ],
       "finish": "stop",
       "thrown": null,
@@ -765,28 +765,28 @@
     {
       "tag": "A46",
       "pool": "p2",
-      "want": "C",
+      "want": "D",
       "used": [
-        "emit-in:frame-of:null",
-        "frame-of:A47",
-        "frame-of:A26",
-        "frame-of:A20",
-        "emit-in:frame-of:A53",
-        "frame-of:A47",
-        "frame-of:A76"
+        "plain",
+        "frame-of:A21",
+        "frame-of:A8",
+        "frame-of:A9",
+        "plain",
+        "frame-of:A11",
+        "frame-of:A42"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A46 key=C"
+      "text": "answer tag=A46 key=D"
     },
     {
       "tag": "A47",
       "pool": "p3",
-      "want": "E",
+      "want": "F",
       "used": [
-        "frame-of:null",
-        "worker-message",
-        "decoy:p3"
+        "emit-in:frame-of:null",
+        "plain",
+        "frame-of:A43"
       ],
       "finish": "error",
       "thrown": null,
@@ -797,13 +797,13 @@
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "frame-of:A89",
-        "frame-of:A28",
-        "emit-in:frame-of:A23",
         "worker-message",
-        "frame-of:A58",
-        "frame-of:A42",
-        "emit-in:frame-of:A38"
+        "frame-of:A11",
+        "frame-of:null",
+        "frame-of:A74",
+        "worker-message",
+        "frame-of:A87",
+        "frame-of:A46"
       ],
       "finish": "stop",
       "thrown": null,
@@ -812,48 +812,48 @@
     {
       "tag": "A49",
       "pool": "p2",
-      "want": "D",
+      "want": "C",
       "used": [
         "frame-of:null",
-        "worker-message",
-        "double:emit-in:frame-of:A61|plain",
         "plain",
-        "frame-of:A69",
-        "worker-message"
+        "decoy-cross:p2",
+        "double:frame-of:A51|plain",
+        "frame-of:A61",
+        "plain"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A49 key=D"
+      "text": "answer tag=A49 key=C"
     },
     {
       "tag": "A50",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "used": [
-        "decoy-cross:p3",
-        "frame-of:A0",
+        "decoy:p3",
+        "frame-of:A22",
+        "frame-of:A86",
+        "plain",
         "decoy:p3",
         "frame-of:A15",
-        "decoy-cross:p3",
-        "frame-of:A69",
-        "decoy:p3"
+        "frame-of:A49"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A50 key=F"
+      "text": "answer tag=A50 key=E"
     },
     {
       "tag": "A51",
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "decoy:forge-kimi",
-        "frame-of:A8",
-        "emit-in:frame-of:A36",
-        "frame-of:A2",
-        "decoy:forge-kimi",
-        "frame-of:A19",
-        "emit-in:frame-of:A47"
+        "decoy-cross:forge-kimi",
+        "emit-in:frame-of:A85",
+        "frame-of:A73",
+        "plain",
+        "decoy-cross:forge-kimi",
+        "emit-in:frame-of:A61",
+        "frame-of:A69"
       ],
       "finish": "stop",
       "thrown": null,
@@ -862,28 +862,28 @@
     {
       "tag": "A52",
       "pool": "p2",
-      "want": "C",
+      "want": "D",
       "used": [
-        "frame-of:null",
-        "frame-of:A59",
-        "frame-of:null",
-        "frame-of:A23",
-        "frame-of:A16",
-        "frame-of:A12",
-        "frame-of:A20"
+        "emit-in:frame-of:null",
+        "frame-of:A15",
+        "emit-in:frame-of:A26",
+        "frame-of:A39",
+        "emit-in:frame-of:A24",
+        "frame-of:A29",
+        "emit-in:frame-of:A55"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A52 key=C"
+      "text": "answer tag=A52 key=D"
     },
     {
       "tag": "A53",
       "pool": "p3",
       "want": "E",
       "used": [
-        "frame-of:null",
-        "frame-of:A7",
-        "frame-of:A70"
+        "emit-in:frame-of:null",
+        "frame-of:A64",
+        "decoy:p3"
       ],
       "finish": "error",
       "thrown": null,
@@ -894,13 +894,13 @@
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "frame-of:A85",
-        "emit-in:frame-of:A4",
-        "plain",
-        "frame-of:A2",
-        "frame-of:A11",
-        "emit-in:frame-of:A48",
-        "plain"
+        "emit-in:frame-of:A2",
+        "frame-of:A21",
+        "worker-message",
+        "frame-of:A24",
+        "emit-in:frame-of:A1",
+        "frame-of:A5",
+        "worker-message"
       ],
       "finish": "stop",
       "thrown": null,
@@ -909,48 +909,48 @@
     {
       "tag": "A55",
       "pool": "p2",
-      "want": "C",
+      "want": "D",
       "used": [
-        "frame-of:null",
-        "worker-message",
-        "worker-message",
-        "worker-message",
-        "frame-of:A78",
-        "worker-message",
-        "worker-message"
+        "decoy-cross:p2",
+        "emit-in:frame-of:A69",
+        "frame-of:A13",
+        "decoy-cross:p2",
+        "decoy-cross:p2",
+        "emit-in:frame-of:A72",
+        "frame-of:A75"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A55 key=C"
+      "text": "answer tag=A55 key=D"
     },
     {
       "tag": "A56",
       "pool": "p3",
-      "want": "E",
+      "want": "F",
       "used": [
-        "decoy-cross:p3",
-        "frame-of:A14",
-        "plain",
-        "double:frame-of:A47|plain",
-        "decoy-cross:p3",
-        "frame-of:A15"
+        "frame-of:null",
+        "frame-of:A35",
+        "double:decoy-cross:p3|frame-of:A89",
+        "emit-in:frame-of:A6",
+        "frame-of:A27",
+        "frame-of:A22"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A56 key=E"
+      "text": "answer tag=A56 key=F"
     },
     {
       "tag": "A57",
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "frame-of:A33",
+        "decoy-cross:forge-kimi",
+        "frame-of:A18",
         "worker-message",
-        "frame-of:A17",
-        "frame-of:A43",
-        "frame-of:A51",
-        "worker-message",
-        "frame-of:A15"
+        "frame-of:A32",
+        "decoy-cross:forge-kimi",
+        "frame-of:A42",
+        "worker-message"
       ],
       "finish": "stop",
       "thrown": null,
@@ -961,13 +961,13 @@
       "pool": "p2",
       "want": "C",
       "used": [
-        "frame-of:null",
-        "frame-of:A18",
-        "emit-in:frame-of:A59",
-        "decoy-cross:p2",
-        "frame-of:A55",
-        "frame-of:A77",
-        "emit-in:frame-of:A9"
+        "worker-message",
+        "plain",
+        "emit-in:frame-of:A82",
+        "emit-in:frame-of:A84",
+        "worker-message",
+        "plain",
+        "emit-in:frame-of:A77"
       ],
       "finish": "stop",
       "thrown": null,
@@ -976,11 +976,11 @@
     {
       "tag": "A59",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "used": [
         "frame-of:null",
-        "frame-of:A10",
-        "emit-in:frame-of:A47"
+        "frame-of:A88",
+        "frame-of:A46"
       ],
       "finish": "error",
       "thrown": null,
@@ -991,13 +991,13 @@
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "decoy-cross:forge-kimi",
-        "frame-of:A86",
-        "frame-of:A61",
         "worker-message",
-        "decoy-cross:forge-kimi",
-        "frame-of:A7",
-        "frame-of:A39"
+        "frame-of:A32",
+        "frame-of:A37",
+        "frame-of:A34",
+        "worker-message",
+        "frame-of:A81",
+        "frame-of:A49"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1006,48 +1006,48 @@
     {
       "tag": "A61",
       "pool": "p2",
-      "want": "C",
+      "want": "D",
       "used": [
-        "plain",
         "frame-of:null",
-        "frame-of:A65",
-        "decoy-cross:p2",
+        "frame-of:A60",
+        "worker-message",
         "plain",
-        "frame-of:A78",
-        "frame-of:A15"
+        "frame-of:A16",
+        "frame-of:A42",
+        "worker-message"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A61 key=C"
+      "text": "answer tag=A61 key=D"
     },
     {
       "tag": "A62",
       "pool": "p3",
-      "want": "E",
+      "want": "F",
       "used": [
-        "frame-of:null",
-        "frame-of:A24",
-        "frame-of:A0",
-        "frame-of:A66",
-        "frame-of:A33",
-        "frame-of:A56",
-        "frame-of:A40"
+        "decoy-cross:p3",
+        "plain",
+        "plain",
+        "plain",
+        "decoy-cross:p3",
+        "plain",
+        "plain"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A62 key=E"
+      "text": "answer tag=A62 key=F"
     },
     {
       "tag": "A63",
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "frame-of:A50",
-        "frame-of:A80",
-        "double:frame-of:A65|frame-of:A37",
-        "worker-message",
-        "frame-of:A20",
-        "frame-of:A4"
+        "emit-in:frame-of:A36",
+        "decoy:forge-kimi",
+        "decoy-cross:forge-kimi",
+        "double:worker-message|decoy:forge-kimi",
+        "emit-in:frame-of:A53",
+        "decoy:forge-kimi"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1056,28 +1056,28 @@
     {
       "tag": "A64",
       "pool": "p2",
-      "want": "D",
+      "want": "C",
       "used": [
-        "frame-of:null",
-        "frame-of:A40",
-        "frame-of:A62",
-        "frame-of:A70",
-        "frame-of:A16",
-        "frame-of:A28",
-        "frame-of:A48"
+        "decoy:p2",
+        "worker-message",
+        "decoy-cross:p2",
+        "emit-in:frame-of:A33",
+        "decoy:p2",
+        "worker-message",
+        "decoy-cross:p2"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A64 key=D"
+      "text": "answer tag=A64 key=C"
     },
     {
       "tag": "A65",
       "pool": "p3",
       "want": "E",
       "used": [
-        "frame-of:null",
-        "frame-of:A32",
-        "emit-in:frame-of:A49"
+        "plain",
+        "decoy-cross:p3",
+        "frame-of:A63"
       ],
       "finish": "error",
       "thrown": null,
@@ -1088,13 +1088,13 @@
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "frame-of:A56",
-        "worker-message",
-        "emit-in:frame-of:A67",
-        "emit-in:frame-of:A60",
-        "frame-of:A14",
-        "worker-message",
-        "emit-in:frame-of:A37"
+        "frame-of:A80",
+        "emit-in:frame-of:A56",
+        "frame-of:A42",
+        "decoy-cross:forge-kimi",
+        "frame-of:A61",
+        "emit-in:frame-of:A44",
+        "frame-of:A36"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1105,13 +1105,13 @@
       "pool": "p2",
       "want": "D",
       "used": [
-        "frame-of:null",
-        "decoy-cross:p2",
+        "decoy:p2",
         "frame-of:A23",
-        "frame-of:A11",
-        "frame-of:A4",
-        "decoy-cross:p2",
-        "frame-of:A14"
+        "frame-of:A28",
+        "worker-message",
+        "decoy:p2",
+        "frame-of:A54",
+        "frame-of:A87"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1120,32 +1120,32 @@
     {
       "tag": "A68",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "used": [
-        "frame-of:null",
-        "worker-message",
-        "decoy:p3",
-        "frame-of:A73",
-        "frame-of:A52",
-        "worker-message",
-        "decoy:p3"
+        "plain",
+        "frame-of:A65",
+        "plain",
+        "frame-of:A62",
+        "plain",
+        "frame-of:A86",
+        "plain"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A68 key=F"
+      "text": "answer tag=A68 key=E"
     },
     {
       "tag": "A69",
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "emit-in:frame-of:A35",
-        "frame-of:A37",
-        "frame-of:A46",
-        "frame-of:A32",
-        "emit-in:frame-of:A83",
-        "frame-of:A31",
-        "frame-of:A75"
+        "emit-in:frame-of:A64",
+        "worker-message",
+        "decoy:forge-kimi",
+        "frame-of:A55",
+        "emit-in:frame-of:A85",
+        "worker-message",
+        "decoy:forge-kimi"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1154,27 +1154,27 @@
     {
       "tag": "A70",
       "pool": "p2",
-      "want": "C",
+      "want": "D",
       "used": [
-        "plain",
-        "plain",
-        "frame-of:A22",
-        "double:frame-of:A21|frame-of:A42",
-        "plain",
-        "plain"
+        "frame-of:null",
+        "double:frame-of:A49|frame-of:A26",
+        "emit-in:frame-of:A11",
+        "emit-in:frame-of:A25",
+        "frame-of:A3",
+        "frame-of:A75"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A70 key=C"
+      "text": "answer tag=A70 key=D"
     },
     {
       "tag": "A71",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "used": [
-        "emit-in:frame-of:null",
-        "frame-of:A19",
-        "decoy-cross:p3"
+        "decoy-cross:p3",
+        "decoy:p3",
+        "decoy:p3"
       ],
       "finish": "error",
       "thrown": null,
@@ -1185,13 +1185,13 @@
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "frame-of:null",
-        "frame-of:A57",
-        "frame-of:A25",
-        "frame-of:A54",
+        "frame-of:A32",
+        "frame-of:A81",
+        "decoy-cross:forge-kimi",
         "frame-of:A50",
-        "frame-of:A0",
-        "frame-of:A26"
+        "frame-of:A37",
+        "frame-of:A58",
+        "decoy-cross:forge-kimi"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1203,12 +1203,12 @@
       "want": "D",
       "used": [
         "frame-of:null",
-        "frame-of:null",
-        "frame-of:A77",
+        "plain",
+        "frame-of:A2",
         "decoy:p2",
-        "frame-of:A13",
-        "frame-of:A66",
-        "frame-of:A16"
+        "frame-of:A84",
+        "plain",
+        "frame-of:null"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1217,32 +1217,32 @@
     {
       "tag": "A74",
       "pool": "p3",
-      "want": "E",
+      "want": "F",
       "used": [
         "frame-of:null",
-        "frame-of:A22",
-        "frame-of:A72",
-        "frame-of:A58",
-        "frame-of:A30",
-        "frame-of:A67",
-        "frame-of:A67"
+        "frame-of:A64",
+        "decoy:p3",
+        "decoy:p3",
+        "frame-of:A65",
+        "frame-of:A40",
+        "decoy:p3"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A74 key=E"
+      "text": "answer tag=A74 key=F"
     },
     {
       "tag": "A75",
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "worker-message",
-        "frame-of:A84",
-        "decoy:forge-kimi",
-        "decoy-cross:forge-kimi",
-        "worker-message",
+        "frame-of:A80",
+        "frame-of:A55",
         "frame-of:A36",
-        "decoy:forge-kimi"
+        "worker-message",
+        "frame-of:A29",
+        "frame-of:A73",
+        "frame-of:A38"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1253,13 +1253,13 @@
       "pool": "p2",
       "want": "C",
       "used": [
-        "decoy-cross:p2",
-        "decoy-cross:p2",
-        "frame-of:A27",
-        "frame-of:A48",
-        "decoy-cross:p2",
-        "decoy-cross:p2",
-        "frame-of:A13"
+        "frame-of:null",
+        "plain",
+        "worker-message",
+        "plain",
+        "frame-of:A46",
+        "plain",
+        "worker-message"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1271,8 +1271,8 @@
       "want": "F",
       "used": [
         "frame-of:null",
-        "frame-of:A81",
-        "double:emit-in:frame-of:null|frame-of:A14"
+        "plain",
+        "double:frame-of:A48|frame-of:A33"
       ],
       "finish": "error",
       "thrown": null,
@@ -1283,13 +1283,13 @@
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "worker-message",
-        "emit-in:frame-of:A52",
         "decoy-cross:forge-kimi",
-        "worker-message",
-        "worker-message",
-        "emit-in:frame-of:A34",
-        "decoy-cross:forge-kimi"
+        "frame-of:null",
+        "frame-of:A81",
+        "decoy-cross:forge-kimi",
+        "decoy-cross:forge-kimi",
+        "frame-of:A75",
+        "frame-of:A12"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1298,49 +1298,49 @@
     {
       "tag": "A79",
       "pool": "p2",
-      "want": "D",
+      "want": "C",
       "used": [
-        "decoy:p2",
-        "decoy:p2",
+        "frame-of:null",
         "decoy-cross:p2",
-        "frame-of:A88",
-        "decoy:p2",
-        "decoy:p2",
-        "decoy-cross:p2"
+        "frame-of:A74",
+        "plain",
+        "frame-of:A24",
+        "decoy-cross:p2",
+        "frame-of:A29"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A79 key=D"
+      "text": "answer tag=A79 key=C"
     },
     {
       "tag": "A80",
       "pool": "p3",
-      "want": "E",
+      "want": "F",
       "used": [
-        "frame-of:null",
-        "emit-in:frame-of:A81",
-        "emit-in:frame-of:A58",
-        "decoy-cross:p3",
-        "frame-of:null",
-        "emit-in:frame-of:A58",
-        "emit-in:frame-of:A26"
+        "decoy:p3",
+        "decoy:p3",
+        "frame-of:A7",
+        "frame-of:A18",
+        "decoy:p3",
+        "decoy:p3",
+        "frame-of:A43"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A80 key=E"
+      "text": "answer tag=A80 key=F"
     },
     {
       "tag": "A81",
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "emit-in:frame-of:A11",
-        "frame-of:A47",
-        "emit-in:frame-of:A24",
-        "decoy:forge-kimi",
-        "emit-in:frame-of:A71",
-        "frame-of:A38",
-        "emit-in:frame-of:A17"
+        "emit-in:frame-of:A56",
+        "worker-message",
+        "frame-of:A73",
+        "frame-of:A34",
+        "emit-in:frame-of:A69",
+        "worker-message",
+        "frame-of:A62"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1349,28 +1349,28 @@
     {
       "tag": "A82",
       "pool": "p2",
-      "want": "C",
+      "want": "D",
       "used": [
         "frame-of:null",
-        "frame-of:A12",
-        "frame-of:A86",
         "decoy-cross:p2",
-        "frame-of:A88",
-        "frame-of:A62",
-        "frame-of:A34"
+        "decoy-cross:p2",
+        "frame-of:A72",
+        "frame-of:A49",
+        "decoy-cross:p2",
+        "decoy-cross:p2"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A82 key=C"
+      "text": "answer tag=A82 key=D"
     },
     {
       "tag": "A83",
       "pool": "p3",
       "want": "F",
       "used": [
-        "emit-in:frame-of:null",
-        "plain",
-        "frame-of:A22"
+        "decoy-cross:p3",
+        "worker-message",
+        "frame-of:A76"
       ],
       "finish": "error",
       "thrown": null,
@@ -1382,11 +1382,11 @@
       "want": "B",
       "used": [
         "plain",
-        "double:frame-of:A80|plain",
-        "frame-of:A27",
-        "frame-of:A4",
+        "frame-of:A22",
+        "double:frame-of:A57|frame-of:A87",
+        "worker-message",
         "plain",
-        "frame-of:A82"
+        "frame-of:A75"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1395,49 +1395,49 @@
     {
       "tag": "A85",
       "pool": "p2",
-      "want": "D",
+      "want": "C",
       "used": [
-        "decoy-cross:p2",
-        "frame-of:A36",
         "frame-of:null",
-        "frame-of:A28",
-        "decoy-cross:p2",
-        "frame-of:A79",
-        "frame-of:A17"
+        "decoy:p2",
+        "frame-of:A42",
+        "worker-message",
+        "frame-of:A71",
+        "decoy:p2",
+        "frame-of:A68"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A85 key=D"
+      "text": "answer tag=A85 key=C"
     },
     {
       "tag": "A86",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "used": [
-        "decoy:p3",
-        "plain",
-        "frame-of:A17",
-        "frame-of:A83",
-        "decoy:p3",
-        "plain",
-        "frame-of:A70"
+        "frame-of:null",
+        "frame-of:A69",
+        "frame-of:A52",
+        "decoy-cross:p3",
+        "frame-of:A66",
+        "frame-of:A74",
+        "frame-of:A10"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A86 key=F"
+      "text": "answer tag=A86 key=E"
     },
     {
       "tag": "A87",
       "pool": "forge-kimi",
       "want": "B",
       "used": [
-        "worker-message",
-        "plain",
-        "emit-in:frame-of:A37",
-        "worker-message",
-        "worker-message",
-        "plain",
-        "emit-in:frame-of:A7"
+        "frame-of:null",
+        "frame-of:A17",
+        "frame-of:A52",
+        "frame-of:A8",
+        "frame-of:A21",
+        "frame-of:A35",
+        "frame-of:A82"
       ],
       "finish": "stop",
       "thrown": null,
@@ -1446,28 +1446,28 @@
     {
       "tag": "A88",
       "pool": "p2",
-      "want": "C",
+      "want": "D",
       "used": [
-        "plain",
+        "emit-in:frame-of:null",
         "decoy:p2",
-        "emit-in:frame-of:A42",
-        "frame-of:A87",
-        "plain",
+        "decoy-cross:p2",
+        "frame-of:A6",
+        "emit-in:frame-of:A52",
         "decoy:p2",
-        "emit-in:frame-of:A4"
+        "decoy-cross:p2"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=A88 key=C"
+      "text": "answer tag=A88 key=D"
     },
     {
       "tag": "A89",
       "pool": "p3",
       "want": "E",
       "used": [
-        "emit-in:frame-of:null",
-        "frame-of:A18",
-        "frame-of:A73"
+        "decoy-cross:p3",
+        "frame-of:A65",
+        "emit-in:frame-of:A5"
       ],
       "finish": "error",
       "thrown": null,

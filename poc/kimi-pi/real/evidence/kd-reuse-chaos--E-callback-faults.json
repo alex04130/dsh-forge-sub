@@ -17,7 +17,7 @@
       "tag": "E48",
       "thrown": {
         "code": "MISSING_CREDENTIAL",
-        "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#106）：这次请求没有 key（MISSING_CREDENTIAL）"
+        "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#c106）：这次请求没有 key（MISSING_CREDENTIAL）"
       },
       "finish": null
     },
@@ -25,7 +25,7 @@
       "tag": "E49",
       "thrown": {
         "code": "MISSING_CREDENTIAL",
-        "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#107）：这次请求没有 key（MISSING_CREDENTIAL）"
+        "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#c107）：这次请求没有 key（MISSING_CREDENTIAL）"
       },
       "finish": null
     },
@@ -33,7 +33,7 @@
       "tag": "E50",
       "thrown": {
         "code": "MISSING_CREDENTIAL",
-        "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#108）：这次请求没有 key（MISSING_CREDENTIAL）"
+        "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#c108）：这次请求没有 key（MISSING_CREDENTIAL）"
       },
       "finish": null
     }
@@ -141,8 +141,8 @@
       "tag": "E14",
       "pool": "forge-kimi",
       "fault": "body-error",
-      "finish": "error",
-      "code": "PI_AI_ERROR"
+      "finish": "stop",
+      "code": null
     },
     {
       "tag": "E15",
@@ -155,15 +155,15 @@
       "tag": "E16",
       "pool": "p2",
       "fault": "body-error",
-      "finish": "error",
-      "code": "PI_AI_ERROR"
+      "finish": "stop",
+      "code": null
     },
     {
       "tag": "E17",
       "pool": "p2",
       "fault": "body-error",
-      "finish": "stop",
-      "code": null
+      "finish": "error",
+      "code": "PI_AI_ERROR"
     },
     {
       "tag": "E18",

@@ -2,7 +2,7 @@
   "label": "both-exhausted-retry-after-30",
   "route": "forge-kimi",
   "autoSwitch": true,
-  "sessionId": "session-7bb3bcec-341a-4704-b18d-b5ab903831e1",
+  "sessionId": "session-4650c921-4c4d-4eaf-8f80-7f6f4f0b0942",
   "turnEnd": {
     "kind": "completed"
   },
@@ -18,7 +18,7 @@
       "n": 19,
       "key": "B",
       "outcome": "http-429",
-      "gapMs": 3,
+      "gapMs": 2,
       "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
     },
     {
@@ -32,7 +32,7 @@
   "currentAfter": "B",
   "autoSwitchRecords": [
     {
-      "at": 1796590242113,
+      "at": 1796594882926,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",

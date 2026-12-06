@@ -2,7 +2,7 @@
   "label": "on-q429-5h",
   "route": "forge-kimi",
   "autoSwitch": true,
-  "sessionId": "session-97ef9395-397b-4121-8ba7-3ce8cd9b2aad",
+  "sessionId": "session-6170278a-5064-4e37-b293-5475631d9039",
   "turnEnd": {
     "kind": "completed"
   },
@@ -18,14 +18,14 @@
       "n": 2,
       "key": "B",
       "outcome": "ok",
-      "gapMs": 8,
+      "gapMs": 4,
       "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
     }
   ],
   "currentAfter": "B",
   "autoSwitchRecords": [
     {
-      "at": 1796590241593,
+      "at": 1796594882561,
       "by": "auto",
       "provider": "kimi",
       "pool": "key",
@@ -38,7 +38,7 @@
     {
       "key": "A",
       "reason": "QUOTA_EXCEEDED",
-      "untilInMs": 29982,
+      "untilInMs": 29994,
       "scope": "account",
       "model": null
     }
@@ -49,11 +49,11 @@
       "needsLogin": false,
       "enabled": true,
       "pinned": false,
-      "cooldownUntil": "2026-12-06T20:51:11.593Z",
+      "cooldownUntil": "2026-12-06T22:08:32.561Z",
       "cooldowns": [
         {
           "model": null,
-          "until": "2026-12-06T20:51:11.593Z",
+          "until": "2026-12-06T22:08:32.561Z",
           "reason": "QUOTA_EXCEEDED"
         }
       ],

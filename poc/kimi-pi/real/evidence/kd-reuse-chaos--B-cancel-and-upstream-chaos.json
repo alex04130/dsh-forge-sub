@@ -4,7 +4,7 @@
     "problems": [],
     "problemCount": 0,
     "strays": [],
-    "upstream": 65,
+    "upstream": 64,
     "refused": {
       "p2": {},
       "p3": {}
@@ -15,71 +15,55 @@
     "uncancelledOkWrong": [],
     "outcomes": [
       [
-        "none/sse-error-after-first→error",
+        "abort-before-start/stall-before-headers→ABORTED",
         2
       ],
       [
-        "return/error500→error",
+        "none/destroy-after-first→error",
+        3
+      ],
+      [
+        "abort/sse-error-after-first→aborted",
+        2
+      ],
+      [
+        "abort/ok→ABORTED",
         1
       ],
       [
-        "abort-before-start/ok→aborted",
-        3
+        "throw/ok→throw",
+        4
       ],
       [
-        "abort-timer/ok→aborted",
-        1
-      ],
-      [
-        "abort-timer/destroy-after-headers→aborted",
+        "abort/ok→aborted",
         2
-      ],
-      [
-        "none/destroy-after-headers→error",
-        3
-      ],
-      [
-        "abort-before-start/stall-after-first→ABORTED",
-        3
-      ],
-      [
-        "abort-before-start/sse-error-after-first→aborted",
-        2
-      ],
-      [
-        "none/error500→error",
-        3
       ],
       [
         "abort-before-start/slow-ok→ABORTED",
         1
       ],
       [
-        "return/destroy-after-headers→return",
+        "abort/slow-ok→aborted",
+        3
+      ],
+      [
+        "none/error500→error",
+        3
+      ],
+      [
+        "abort-timer/stall-after-first→aborted",
         2
       ],
       [
-        "abort/ok→aborted",
-        1
+        "none/sse-error-after-first→error",
+        4
       ],
       [
-        "abort/sse-error-after-first→aborted",
-        1
+        "none/ok→stop",
+        6
       ],
       [
-        "return/stall-after-first→return",
-        3
-      ],
-      [
-        "return/destroy-after-headers→error",
-        1
-      ],
-      [
-        "return/slow-ok→return",
-        3
-      ],
-      [
-        "return/sse-error-after-first→return",
+        "abort-before-start/stall-before-headers→aborted",
         1
       ],
       [
@@ -87,91 +71,87 @@
         2
       ],
       [
-        "none/ok→stop",
-        9
+        "none/slow-ok→stop",
+        7
       ],
       [
-        "return/ok→return",
-        6
+        "return/destroy-after-headers→return",
+        3
       ],
       [
-        "throw/destroy-after-headers→error",
-        1
-      ],
-      [
-        "abort-before-start/stall-after-first→aborted",
-        1
-      ],
-      [
-        "return/stall-before-headers→TIMEOUT",
-        2
-      ],
-      [
-        "abort-timer/destroy-after-first→aborted",
+        "throw/slow-ok→throw",
         2
       ],
       [
         "abort-timer/stall-before-headers→aborted",
-        4
+        5
       ],
       [
-        "abort-before-start/destroy-after-headers→ABORTED",
+        "return/error500→error",
         1
       ],
       [
-        "abort-timer/stall-after-first→aborted",
-        3
-      ],
-      [
-        "none/slow-ok→stop",
-        3
-      ],
-      [
-        "throw/ok→throw",
-        3
-      ],
-      [
-        "abort/stall-after-first→aborted",
-        1
-      ],
-      [
-        "abort-before-start/error500→aborted",
+        "abort-timer/slow-ok→aborted",
         2
       ],
       [
+        "none/destroy-after-headers→error",
+        3
+      ],
+      [
         "abort-before-start/destroy-after-first→aborted",
+        2
+      ],
+      [
+        "abort-timer/ok→aborted",
+        2
+      ],
+      [
+        "throw/stall-after-first→throw",
         1
       ],
       [
-        "abort/stall-before-headers→TIMEOUT",
-        1
+        "abort-timer/ok→stop",
+        5
       ],
       [
         "throw/error500→throw",
         1
       ],
       [
-        "return/stall-after-first→TIMEOUT",
+        "return/ok→return",
         1
       ],
       [
-        "throw/sse-error-after-first→throw",
+        "throw/error500→error",
+        1
+      ],
+      [
+        "abort-before-start/ok→aborted",
         2
       ],
       [
-        "return/error500→return",
+        "abort-before-start/stall-after-first→ABORTED",
         1
       ],
       [
-        "abort/slow-ok→aborted",
+        "throw/stall-before-headers→throw",
         2
       ],
       [
-        "abort/destroy-after-headers→error",
+        "abort-before-start/sse-error-after-first→aborted",
+        3
+      ],
+      [
+        "abort-timer/error500→error",
         1
       ],
       [
-        "abort-before-start/error500→ABORTED",
+        "abort-timer/sse-error-after-first→aborted",
+        1
+      ],
+      [
+        "abort/error500→error",
         1
       ],
       [
@@ -179,19 +159,23 @@
         2
       ],
       [
-        "abort-timer/error500→error",
+        "abort-before-start/destroy-after-headers→ABORTED",
         1
       ],
       [
-        "abort-timer/destroy-after-headers→error",
+        "return/error500→return",
         1
       ],
       [
-        "none/destroy-after-first→error",
+        "abort-before-start/ok→ABORTED",
         1
       ],
       [
-        "abort-timer/sse-error-after-first→error",
+        "abort-timer/destroy-after-first→error",
+        1
+      ],
+      [
+        "abort/destroy-after-headers→error",
         1
       ]
     ],
@@ -202,44 +186,46 @@
       "tag": "B0",
       "pool": "forge-kimi",
       "want": "A",
-      "cancel": "none",
-      "upstreamMode": "sse-error-after-first",
+      "cancel": "abort-before-start",
+      "upstreamMode": "stall-before-headers",
       "used": [
-        "frame-of:A40",
-        "frame-of:B65",
-        "frame-of:B76",
-        "decoy-cross:forge-kimi",
-        "frame-of:B44"
+        "frame-of:A37"
       ],
-      "finish": "error",
-      "thrown": null,
-      "text": "partial t"
+      "finish": null,
+      "thrown": {
+        "code": "ABORTED",
+        "message": "请求已取消"
+      },
+      "text": ""
     },
     {
       "tag": "B1",
       "pool": "p2",
-      "want": "C",
-      "cancel": "return",
-      "upstreamMode": "error500",
+      "want": "D",
+      "cancel": "none",
+      "upstreamMode": "destroy-after-first",
       "used": [
-        "emit-in:frame-of:A41",
-        "frame-of:A48",
-        "frame-of:A64"
+        "decoy:p2",
+        "frame-of:B26",
+        "decoy-cross:p2",
+        "emit-in:frame-of:B63",
+        "decoy:p2"
       ],
       "finish": "error",
       "thrown": null,
-      "text": ""
+      "text": "partial "
     },
     {
       "tag": "B2",
       "pool": "p3",
-      "want": "F",
-      "cancel": "abort-before-start",
-      "upstreamMode": "ok",
+      "want": "E",
+      "cancel": "abort",
+      "upstreamMode": "sse-error-after-first",
       "used": [
-        "emit-in:frame-of:A78",
-        "worker-message",
-        "decoy:p3"
+        "abort:frame-of:A26",
+        "decoy-cross:p3",
+        "frame-of:A6",
+        "emit-in:frame-of:B7"
       ],
       "finish": "aborted",
       "thrown": null,
@@ -249,57 +235,66 @@
       "tag": "B3",
       "pool": "forge-kimi",
       "want": "A",
-      "cancel": "abort-timer",
+      "cancel": "abort",
       "upstreamMode": "ok",
       "used": [
-        "frame-of:A24",
-        "abort@timer:frame-of:A35",
-        "emit-in:frame-of:B35",
-        "frame-of:A79"
+        "abort:frame-of:A25",
+        "decoy-cross:forge-kimi"
       ],
-      "finish": "aborted",
-      "thrown": null,
+      "finish": null,
+      "thrown": {
+        "code": "ABORTED",
+        "message": "请求已取消"
+      },
       "text": ""
     },
     {
       "tag": "B4",
       "pool": "p2",
-      "want": "C",
-      "cancel": "abort-timer",
-      "upstreamMode": "destroy-after-headers",
+      "want": "D",
+      "cancel": "throw",
+      "upstreamMode": "ok",
       "used": [
-        "frame-of:A0",
-        "abort@timer:frame-of:B16",
-        "decoy:p2",
-        "frame-of:B32"
+        "frame-of:A66",
+        "decoy-cross:p2",
+        "emit-in:frame-of:A79",
+        "throw:emit-in:frame-of:A79"
       ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": ""
+      "finish": null,
+      "thrown": {
+        "code": null,
+        "message": "kd throw"
+      },
+      "text": "answer tag=B4 key=D"
     },
     {
       "tag": "B5",
       "pool": "p3",
       "want": "F",
-      "cancel": "none",
-      "upstreamMode": "destroy-after-headers",
+      "cancel": "abort",
+      "upstreamMode": "ok",
       "used": [
-        "decoy:p3",
-        "plain",
-        "decoy-cross:p3"
+        "worker-message",
+        "frame-of:A78",
+        "frame-of:A54",
+        "abort:emit-in:frame-of:B27",
+        "emit-in:frame-of:B86",
+        "worker-message",
+        "frame-of:B60",
+        "frame-of:B18"
       ],
-      "finish": "error",
+      "finish": "aborted",
       "thrown": null,
-      "text": ""
+      "text": "answer tag=B5 key=F"
     },
     {
       "tag": "B6",
       "pool": "forge-kimi",
       "want": "A",
       "cancel": "abort-before-start",
-      "upstreamMode": "stall-after-first",
+      "upstreamMode": "slow-ok",
       "used": [
-        "worker-message"
+        "frame-of:A40"
       ],
       "finish": null,
       "thrown": {
@@ -312,27 +307,31 @@
       "tag": "B7",
       "pool": "p2",
       "want": "C",
-      "cancel": "abort-before-start",
-      "upstreamMode": "sse-error-after-first",
+      "cancel": "abort",
+      "upstreamMode": "slow-ok",
       "used": [
-        "plain",
-        "plain",
-        "frame-of:A69"
+        "decoy:p2",
+        "frame-of:B79",
+        "abort:plain",
+        "decoy:p2",
+        "frame-of:A2",
+        "decoy:p2",
+        "frame-of:A58"
       ],
       "finish": "aborted",
       "thrown": null,
-      "text": ""
+      "text": "answer tag"
     },
     {
       "tag": "B8",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "cancel": "none",
       "upstreamMode": "error500",
       "used": [
-        "frame-of:A52",
-        "frame-of:A27",
-        "decoy:p3"
+        "frame-of:A49",
+        "decoy-cross:p3",
+        "emit-in:frame-of:A64"
       ],
       "finish": "error",
       "thrown": null,
@@ -342,167 +341,118 @@
       "tag": "B9",
       "pool": "forge-kimi",
       "want": "A",
-      "cancel": "abort-before-start",
-      "upstreamMode": "slow-ok",
+      "cancel": "abort-timer",
+      "upstreamMode": "stall-after-first",
       "used": [
-        "frame-of:A18"
+        "emit-in:frame-of:A89",
+        "frame-of:A87",
+        "frame-of:A53",
+        "abort@timer:decoy-cross:forge-kimi",
+        "frame-of:A4",
+        "emit-in:frame-of:B84",
+        "frame-of:A75"
       ],
-      "finish": null,
-      "thrown": {
-        "code": "ABORTED",
-        "message": "请求已取消"
-      },
-      "text": ""
+      "finish": "aborted",
+      "thrown": null,
+      "text": "part"
     },
     {
       "tag": "B10",
       "pool": "p2",
       "want": "D",
-      "cancel": "abort-before-start",
-      "upstreamMode": "ok",
+      "cancel": "none",
+      "upstreamMode": "sse-error-after-first",
       "used": [
+        "frame-of:A75",
         "plain",
-        "frame-of:A53",
-        "frame-of:A45"
+        "frame-of:A4",
+        "frame-of:A31",
+        "frame-of:A50"
       ],
-      "finish": "aborted",
+      "finish": "error",
       "thrown": null,
-      "text": ""
+      "text": "partial t"
     },
     {
       "tag": "B11",
       "pool": "p3",
-      "want": "E",
-      "cancel": "return",
-      "upstreamMode": "destroy-after-headers",
+      "want": "F",
+      "cancel": "none",
+      "upstreamMode": "ok",
       "used": [
-        "frame-of:A19",
-        "return:frame-of:A81"
+        "frame-of:A10",
+        "decoy:p3",
+        "frame-of:A83",
+        "frame-of:A89",
+        "frame-of:A81",
+        "decoy:p3",
+        "frame-of:A17"
       ],
-      "finish": null,
+      "finish": "stop",
       "thrown": null,
-      "text": ""
+      "text": "answer tag=B11 key=F"
     },
     {
       "tag": "B12",
       "pool": "forge-kimi",
       "want": "A",
-      "cancel": "abort",
-      "upstreamMode": "ok",
+      "cancel": "abort-timer",
+      "upstreamMode": "stall-after-first",
       "used": [
-        "decoy:forge-kimi",
-        "frame-of:B36",
-        "frame-of:A66",
-        "abort:decoy-cross:forge-kimi",
-        "frame-of:B42",
-        "decoy:forge-kimi",
-        "frame-of:A34",
-        "frame-of:A14"
+        "worker-message",
+        "frame-of:A14",
+        "frame-of:A63",
+        "abort@timer:frame-of:A25",
+        "frame-of:A51",
+        "worker-message",
+        "frame-of:B24"
       ],
       "finish": "aborted",
       "thrown": null,
-      "text": "answer tag=B12 key=B"
+      "text": "part"
     },
     {
       "tag": "B13",
       "pool": "p2",
-      "want": "D",
-      "cancel": "abort",
-      "upstreamMode": "sse-error-after-first",
+      "want": "C",
+      "cancel": "none",
+      "upstreamMode": "destroy-after-first",
       "used": [
-        "abort:frame-of:A37",
-        "frame-of:A13",
-        "frame-of:A70",
-        "decoy:p2"
+        "frame-of:A65",
+        "frame-of:A76",
+        "decoy-cross:p2",
+        "emit-in:frame-of:A59",
+        "frame-of:A39"
       ],
-      "finish": "aborted",
+      "finish": "error",
       "thrown": null,
-      "text": ""
+      "text": "partial "
     },
     {
       "tag": "B14",
       "pool": "p3",
-      "want": "F",
-      "cancel": "return",
-      "upstreamMode": "stall-after-first",
+      "want": "E",
+      "cancel": "abort-before-start",
+      "upstreamMode": "stall-before-headers",
       "used": [
-        "frame-of:A25",
-        "frame-of:A53",
-        "return:decoy:p3"
+        "decoy-cross:p3",
+        "emit-in:frame-of:A49",
+        "frame-of:B1"
       ],
-      "finish": null,
+      "finish": "aborted",
       "thrown": null,
-      "text": "part"
+      "text": ""
     },
     {
       "tag": "B15",
       "pool": "forge-kimi",
       "want": "A",
-      "cancel": "return",
-      "upstreamMode": "destroy-after-headers",
-      "used": [
-        "frame-of:A1",
-        "decoy:forge-kimi",
-        "decoy:forge-kimi"
-      ],
-      "finish": "error",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B16",
-      "pool": "p2",
-      "want": "D",
-      "cancel": "return",
-      "upstreamMode": "slow-ok",
-      "used": [
-        "frame-of:A56",
-        "return:decoy:p2"
-      ],
-      "finish": null,
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B17",
-      "pool": "p3",
-      "want": "F",
-      "cancel": "return",
-      "upstreamMode": "sse-error-after-first",
-      "used": [
-        "decoy-cross:p3",
-        "frame-of:B3",
-        "return:frame-of:A60"
-      ],
-      "finish": null,
-      "thrown": null,
-      "text": "partial t"
-    },
-    {
-      "tag": "B18",
-      "pool": "forge-kimi",
-      "want": "A",
-      "cancel": "none",
-      "upstreamMode": "error500",
-      "used": [
-        "frame-of:A1",
-        "frame-of:A89",
-        "plain"
-      ],
-      "finish": "error",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B19",
-      "pool": "p2",
-      "want": "C",
       "cancel": "throw",
       "upstreamMode": "destroy-after-first",
       "used": [
-        "frame-of:A87",
-        "frame-of:A47",
-        "throw:frame-of:B88"
+        "frame-of:A36",
+        "decoy-cross:forge-kimi",
+        "throw:frame-of:B62"
       ],
       "finish": null,
       "thrown": {
@@ -512,34 +462,101 @@
       "text": "partial "
     },
     {
-      "tag": "B20",
-      "pool": "p3",
-      "want": "E",
+      "tag": "B16",
+      "pool": "p2",
+      "want": "C",
       "cancel": "none",
-      "upstreamMode": "ok",
+      "upstreamMode": "error500",
       "used": [
+        "frame-of:A39",
+        "frame-of:A44",
+        "plain"
+      ],
+      "finish": "error",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B17",
+      "pool": "p3",
+      "want": "F",
+      "cancel": "none",
+      "upstreamMode": "slow-ok",
+      "used": [
+        "worker-message",
+        "emit-in:frame-of:B12",
         "decoy:p3",
-        "emit-in:frame-of:B4",
-        "frame-of:A36",
-        "decoy-cross:p3",
-        "decoy:p3",
-        "emit-in:frame-of:A88",
-        "frame-of:A20"
+        "frame-of:B56",
+        "worker-message",
+        "emit-in:frame-of:A71",
+        "decoy:p3"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=B20 key=E"
+      "text": "answer tag=B17 key=F"
+    },
+    {
+      "tag": "B18",
+      "pool": "forge-kimi",
+      "want": "A",
+      "cancel": "none",
+      "upstreamMode": "slow-ok",
+      "used": [
+        "frame-of:A57",
+        "frame-of:A58",
+        "decoy-cross:forge-kimi",
+        "frame-of:A56",
+        "frame-of:A37",
+        "frame-of:A25",
+        "decoy-cross:forge-kimi"
+      ],
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=B18 key=B"
+    },
+    {
+      "tag": "B19",
+      "pool": "p2",
+      "want": "C",
+      "cancel": "return",
+      "upstreamMode": "destroy-after-headers",
+      "used": [
+        "frame-of:A70",
+        "return:decoy:p2"
+      ],
+      "finish": null,
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B20",
+      "pool": "p3",
+      "want": "F",
+      "cancel": "throw",
+      "upstreamMode": "slow-ok",
+      "used": [
+        "throw:frame-of:A68"
+      ],
+      "finish": null,
+      "thrown": {
+        "code": null,
+        "message": "kd throw"
+      },
+      "text": ""
     },
     {
       "tag": "B21",
       "pool": "forge-kimi",
       "want": "A",
-      "cancel": "return",
-      "upstreamMode": "ok",
+      "cancel": "abort-timer",
+      "upstreamMode": "stall-before-headers",
       "used": [
-        "return:decoy:forge-kimi"
+        "frame-of:A62",
+        "abort@timer:plain",
+        "frame-of:A45",
+        "frame-of:A15"
       ],
-      "finish": null,
+      "finish": "aborted",
       "thrown": null,
       "text": ""
     },
@@ -548,128 +565,132 @@
       "pool": "p2",
       "want": "C",
       "cancel": "return",
-      "upstreamMode": "ok",
+      "upstreamMode": "error500",
       "used": [
-        "frame-of:A78",
-        "frame-of:A44",
-        "emit-in:frame-of:A33",
-        "return:frame-of:B3"
+        "worker-message",
+        "worker-message",
+        "return:frame-of:B59"
       ],
-      "finish": null,
+      "finish": "error",
       "thrown": null,
-      "text": "answer tag=B22 key=C"
+      "text": ""
     },
     {
       "tag": "B23",
       "pool": "p3",
-      "want": "E",
-      "cancel": "return",
-      "upstreamMode": "ok",
+      "want": "F",
+      "cancel": "none",
+      "upstreamMode": "slow-ok",
       "used": [
-        "frame-of:A20",
-        "worker-message",
-        "decoy-cross:p3",
-        "return:frame-of:B12"
+        "emit-in:frame-of:A26",
+        "emit-in:frame-of:A20",
+        "frame-of:B82",
+        "frame-of:B7",
+        "emit-in:frame-of:A88",
+        "emit-in:frame-of:B21",
+        "frame-of:A5"
       ],
-      "finish": null,
+      "finish": "stop",
       "thrown": null,
-      "text": "answer tag=B23 key=E"
+      "text": "answer tag=B23 key=F"
     },
     {
       "tag": "B24",
       "pool": "forge-kimi",
       "want": "A",
-      "cancel": "abort-before-start",
-      "upstreamMode": "stall-after-first",
+      "cancel": "abort-timer",
+      "upstreamMode": "slow-ok",
       "used": [
-        "decoy-cross:forge-kimi"
+        "decoy:forge-kimi",
+        "abort@timer:frame-of:A81",
+        "decoy:forge-kimi",
+        "frame-of:A82"
       ],
-      "finish": null,
-      "thrown": {
-        "code": "ABORTED",
-        "message": "请求已取消"
-      },
+      "finish": "aborted",
+      "thrown": null,
       "text": ""
     },
     {
       "tag": "B25",
       "pool": "p2",
       "want": "C",
-      "cancel": "throw",
-      "upstreamMode": "destroy-after-headers",
+      "cancel": "abort",
+      "upstreamMode": "slow-ok",
       "used": [
-        "frame-of:A18",
-        "worker-message",
-        "throw:emit-in:frame-of:B61"
+        "emit-in:frame-of:A79",
+        "frame-of:B17",
+        "frame-of:A21",
+        "abort:decoy:p2",
+        "frame-of:A23",
+        "emit-in:frame-of:A16",
+        "frame-of:A59",
+        "frame-of:A52"
       ],
-      "finish": "error",
-      "thrown": {
-        "code": null,
-        "message": "kd throw"
-      },
-      "text": ""
+      "finish": "aborted",
+      "thrown": null,
+      "text": "answer tag=B25 key=C"
     },
     {
       "tag": "B26",
       "pool": "p3",
       "want": "E",
-      "cancel": "abort-before-start",
-      "upstreamMode": "stall-after-first",
+      "cancel": "none",
+      "upstreamMode": "sse-error-after-first",
       "used": [
-        "decoy-cross:p3",
-        "plain",
-        "plain"
+        "decoy:p3",
+        "frame-of:B8",
+        "emit-in:frame-of:B5",
+        "frame-of:A63",
+        "decoy:p3"
       ],
-      "finish": "aborted",
+      "finish": "error",
       "thrown": null,
-      "text": ""
+      "text": "partial t"
     },
     {
       "tag": "B27",
       "pool": "forge-kimi",
       "want": "A",
-      "cancel": "return",
-      "upstreamMode": "stall-before-headers",
+      "cancel": "none",
+      "upstreamMode": "slow-ok",
       "used": [
-        "frame-of:A29"
+        "frame-of:A78",
+        "frame-of:B1",
+        "decoy:forge-kimi",
+        "frame-of:A19",
+        "frame-of:B19",
+        "frame-of:B42",
+        "decoy:forge-kimi"
       ],
-      "finish": null,
-      "thrown": {
-        "code": "TIMEOUT",
-        "message": "pi-ai stream idle timeout after 300000ms"
-      },
-      "text": ""
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=B27 key=B"
     },
     {
       "tag": "B28",
       "pool": "p2",
       "want": "D",
-      "cancel": "abort-timer",
-      "upstreamMode": "destroy-after-first",
+      "cancel": "none",
+      "upstreamMode": "destroy-after-headers",
       "used": [
-        "emit-in:frame-of:A89",
-        "frame-of:A10",
-        "frame-of:A76",
-        "abort@timer:emit-in:frame-of:A13",
         "worker-message",
-        "emit-in:frame-of:A7",
-        "frame-of:A53"
+        "decoy:p2",
+        "frame-of:B62"
       ],
-      "finish": "aborted",
+      "finish": "error",
       "thrown": null,
-      "text": "partial "
+      "text": ""
     },
     {
       "tag": "B29",
       "pool": "p3",
       "want": "E",
-      "cancel": "abort-timer",
-      "upstreamMode": "stall-before-headers",
+      "cancel": "abort-before-start",
+      "upstreamMode": "destroy-after-first",
       "used": [
-        "decoy:p3",
-        "abort@timer:frame-of:A50",
-        "plain",
-        "frame-of:B56"
+        "emit-in:frame-of:A39",
+        "frame-of:A24",
+        "worker-message"
       ],
       "finish": "aborted",
       "thrown": null,
@@ -679,71 +700,69 @@
       "tag": "B30",
       "pool": "forge-kimi",
       "want": "A",
-      "cancel": "abort-before-start",
-      "upstreamMode": "destroy-after-headers",
+      "cancel": "none",
+      "upstreamMode": "ok",
       "used": [
-        "frame-of:A48"
+        "frame-of:A89",
+        "emit-in:frame-of:A38",
+        "frame-of:A29",
+        "emit-in:frame-of:A19",
+        "frame-of:B16",
+        "emit-in:frame-of:B19",
+        "frame-of:A59"
       ],
-      "finish": null,
-      "thrown": {
-        "code": "ABORTED",
-        "message": "请求已取消"
-      },
-      "text": ""
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=B30 key=B"
     },
     {
       "tag": "B31",
       "pool": "p2",
-      "want": "D",
-      "cancel": "none",
+      "want": "C",
+      "cancel": "abort-timer",
       "upstreamMode": "ok",
       "used": [
-        "frame-of:A43",
-        "emit-in:frame-of:B56",
-        "decoy-cross:p2",
-        "decoy:p2",
-        "frame-of:B61",
-        "emit-in:frame-of:A21",
-        "decoy-cross:p2"
+        "frame-of:A10",
+        "abort@timer:frame-of:B80",
+        "frame-of:A74",
+        "plain"
       ],
-      "finish": "stop",
+      "finish": "aborted",
       "thrown": null,
-      "text": "answer tag=B31 key=D"
+      "text": ""
     },
     {
       "tag": "B32",
       "pool": "p3",
-      "want": "E",
-      "cancel": "abort-timer",
+      "want": "F",
+      "cancel": "throw",
       "upstreamMode": "stall-after-first",
       "used": [
-        "plain",
-        "frame-of:B49",
-        "plain",
-        "abort@timer:frame-of:A26",
-        "frame-of:A88",
-        "plain",
-        "frame-of:B31"
+        "throw:emit-in:frame-of:A19"
       ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": "part"
+      "finish": null,
+      "thrown": {
+        "code": null,
+        "message": "kd throw"
+      },
+      "text": ""
     },
     {
       "tag": "B33",
       "pool": "forge-kimi",
       "want": "A",
-      "cancel": "abort-timer",
-      "upstreamMode": "stall-before-headers",
+      "cancel": "none",
+      "upstreamMode": "sse-error-after-first",
       "used": [
-        "worker-message",
-        "abort@timer:plain",
-        "frame-of:A55",
-        "frame-of:A3"
+        "frame-of:A3",
+        "frame-of:A25",
+        "frame-of:B86",
+        "plain",
+        "frame-of:A66"
       ],
-      "finish": "aborted",
+      "finish": "error",
       "thrown": null,
-      "text": ""
+      "text": "partial t"
     },
     {
       "tag": "B34",
@@ -752,13 +771,13 @@
       "cancel": "none",
       "upstreamMode": "slow-ok",
       "used": [
-        "frame-of:A58",
-        "worker-message",
-        "frame-of:A62",
-        "frame-of:B75",
-        "frame-of:A22",
-        "worker-message",
-        "frame-of:B25"
+        "frame-of:A7",
+        "plain",
+        "frame-of:A60",
+        "decoy:p2",
+        "frame-of:A29",
+        "plain",
+        "frame-of:A56"
       ],
       "finish": "stop",
       "thrown": null,
@@ -768,51 +787,51 @@
       "tag": "B35",
       "pool": "p3",
       "want": "F",
-      "cancel": "none",
-      "upstreamMode": "ok",
-      "used": [
-        "worker-message",
-        "worker-message",
-        "emit-in:frame-of:B28",
-        "plain",
-        "worker-message",
-        "worker-message",
-        "emit-in:frame-of:B28"
-      ],
-      "finish": "stop",
-      "thrown": null,
-      "text": "answer tag=B35 key=F"
-    },
-    {
-      "tag": "B36",
-      "pool": "forge-kimi",
-      "want": "A",
       "cancel": "throw",
-      "upstreamMode": "ok",
+      "upstreamMode": "slow-ok",
       "used": [
-        "frame-of:A17",
-        "frame-of:A51",
-        "frame-of:null",
-        "throw:frame-of:A68"
+        "worker-message",
+        "decoy:p3",
+        "throw:plain"
       ],
       "finish": null,
       "thrown": {
         "code": null,
         "message": "kd throw"
       },
+      "text": "answer tag"
+    },
+    {
+      "tag": "B36",
+      "pool": "forge-kimi",
+      "want": "A",
+      "cancel": "abort-timer",
+      "upstreamMode": "ok",
+      "used": [
+        "plain",
+        "decoy:forge-kimi",
+        "plain",
+        "frame-of:A79",
+        "plain",
+        "decoy:forge-kimi",
+        "plain"
+      ],
+      "finish": "stop",
+      "thrown": null,
       "text": "answer tag=B36 key=B"
     },
     {
       "tag": "B37",
       "pool": "p2",
-      "want": "D",
-      "cancel": "return",
-      "upstreamMode": "ok",
+      "want": "C",
+      "cancel": "abort-before-start",
+      "upstreamMode": "destroy-after-first",
       "used": [
-        "worker-message",
-        "return:decoy:p2"
+        "emit-in:frame-of:A48",
+        "emit-in:frame-of:A69",
+        "frame-of:A69"
       ],
-      "finish": null,
+      "finish": "aborted",
       "thrown": null,
       "text": ""
     },
@@ -821,31 +840,35 @@
       "pool": "p3",
       "want": "F",
       "cancel": "abort",
-      "upstreamMode": "stall-after-first",
+      "upstreamMode": "slow-ok",
       "used": [
-        "abort:worker-message",
-        "plain",
-        "frame-of:A71",
-        "decoy:p3"
+        "emit-in:frame-of:A65",
+        "decoy-cross:p3",
+        "frame-of:B65",
+        "abort:frame-of:A32",
+        "decoy-cross:p3",
+        "emit-in:frame-of:B63",
+        "decoy-cross:p3",
+        "frame-of:A21"
       ],
       "finish": "aborted",
       "thrown": null,
-      "text": ""
+      "text": "answer tag=B38 key=F"
     },
     {
       "tag": "B39",
       "pool": "forge-kimi",
       "want": "A",
       "cancel": "none",
-      "upstreamMode": "ok",
+      "upstreamMode": "slow-ok",
       "used": [
-        "frame-of:A36",
-        "frame-of:B1",
-        "frame-of:A38",
-        "decoy:forge-kimi",
-        "frame-of:B29",
-        "frame-of:A63",
-        "frame-of:B76"
+        "frame-of:A72",
+        "frame-of:A85",
+        "frame-of:A61",
+        "worker-message",
+        "frame-of:B41",
+        "frame-of:B78",
+        "frame-of:A79"
       ],
       "finish": "stop",
       "thrown": null,
@@ -854,206 +877,9 @@
     {
       "tag": "B40",
       "pool": "p2",
-      "want": "C",
-      "cancel": "abort-before-start",
-      "upstreamMode": "error500",
-      "used": [
-        "worker-message",
-        "frame-of:A77",
-        "decoy-cross:p2"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B41",
-      "pool": "p3",
-      "want": "F",
-      "cancel": "none",
-      "upstreamMode": "slow-ok",
-      "used": [
-        "decoy:p3",
-        "frame-of:B50",
-        "decoy-cross:p3",
-        "decoy:p3",
-        "decoy:p3",
-        "frame-of:A82",
-        "decoy-cross:p3"
-      ],
-      "finish": "stop",
-      "thrown": null,
-      "text": "answer tag=B41 key=F"
-    },
-    {
-      "tag": "B42",
-      "pool": "forge-kimi",
-      "want": "A",
-      "cancel": "none",
-      "upstreamMode": "error500",
-      "used": [
-        "frame-of:A67",
-        "frame-of:B41",
-        "frame-of:B19"
-      ],
-      "finish": "error",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B43",
-      "pool": "p2",
-      "want": "D",
-      "cancel": "abort-before-start",
-      "upstreamMode": "destroy-after-first",
-      "used": [
-        "frame-of:A46",
-        "frame-of:A31",
-        "frame-of:A60"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B44",
-      "pool": "p3",
-      "want": "E",
-      "cancel": "abort",
-      "upstreamMode": "stall-before-headers",
-      "used": [
-        "decoy:p3"
-      ],
-      "finish": null,
-      "thrown": {
-        "code": "TIMEOUT",
-        "message": "pi-ai stream idle timeout after 300000ms"
-      },
-      "text": ""
-    },
-    {
-      "tag": "B45",
-      "pool": "forge-kimi",
-      "want": "B",
-      "cancel": "none",
-      "upstreamMode": "destroy-after-headers",
-      "used": [
-        "emit-in:frame-of:A26",
-        "decoy:forge-kimi",
-        "emit-in:frame-of:A4"
-      ],
-      "finish": "error",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B46",
-      "pool": "p2",
-      "want": "C",
-      "cancel": "return",
-      "upstreamMode": "slow-ok",
-      "used": [
-        "frame-of:A33",
-        "frame-of:A59",
-        "emit-in:frame-of:A58",
-        "return:frame-of:A87"
-      ],
-      "finish": null,
-      "thrown": null,
-      "text": "answer tag=B46 key=C"
-    },
-    {
-      "tag": "B47",
-      "pool": "p3",
-      "want": "E",
-      "cancel": "throw",
-      "upstreamMode": "ok",
-      "used": [
-        "frame-of:A33",
-        "frame-of:B88",
-        "frame-of:A23",
-        "throw:frame-of:A29"
-      ],
-      "finish": null,
-      "thrown": {
-        "code": null,
-        "message": "kd throw"
-      },
-      "text": "answer tag=B47 key=E"
-    },
-    {
-      "tag": "B48",
-      "pool": "forge-kimi",
-      "want": "B",
-      "cancel": "throw",
-      "upstreamMode": "error500",
-      "used": [
-        "throw:frame-of:B16"
-      ],
-      "finish": null,
-      "thrown": {
-        "code": null,
-        "message": "kd throw"
-      },
-      "text": ""
-    },
-    {
-      "tag": "B49",
-      "pool": "p2",
-      "want": "C",
-      "cancel": "abort-timer",
-      "upstreamMode": "destroy-after-headers",
-      "used": [
-        "emit-in:frame-of:A24",
-        "abort@timer:decoy-cross:p2",
-        "frame-of:B15",
-        "frame-of:A52"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B50",
-      "pool": "p3",
-      "want": "E",
-      "cancel": "return",
-      "upstreamMode": "stall-after-first",
-      "used": [
-        "emit-in:frame-of:A23",
-        "frame-of:B47",
-        "worker-message"
-      ],
-      "finish": null,
-      "thrown": {
-        "code": "TIMEOUT",
-        "message": "pi-ai stream idle timeout after 300000ms"
-      },
-      "text": "part"
-    },
-    {
-      "tag": "B51",
-      "pool": "forge-kimi",
-      "want": "B",
-      "cancel": "throw",
-      "upstreamMode": "destroy-after-first",
-      "used": [
-        "frame-of:A72",
-        "throw:worker-message"
-      ],
-      "finish": null,
-      "thrown": {
-        "code": null,
-        "message": "kd throw"
-      },
-      "text": ""
-    },
-    {
-      "tag": "B52",
-      "pool": "p2",
       "want": "D",
       "cancel": "throw",
-      "upstreamMode": "sse-error-after-first",
+      "upstreamMode": "error500",
       "used": [
         "throw:decoy:p2"
       ],
@@ -1065,13 +891,14 @@
       "text": ""
     },
     {
-      "tag": "B53",
+      "tag": "B41",
       "pool": "p3",
-      "want": "E",
+      "want": "F",
       "cancel": "throw",
-      "upstreamMode": "ok",
+      "upstreamMode": "destroy-after-first",
       "used": [
-        "throw:frame-of:A19"
+        "decoy:p3",
+        "throw:decoy-cross:p3"
       ],
       "finish": null,
       "thrown": {
@@ -1081,107 +908,116 @@
       "text": ""
     },
     {
-      "tag": "B54",
+      "tag": "B42",
       "pool": "forge-kimi",
-      "want": "B",
-      "cancel": "return",
-      "upstreamMode": "error500",
+      "want": "A",
+      "cancel": "throw",
+      "upstreamMode": "ok",
       "used": [
-        "return:decoy-cross:forge-kimi"
-      ],
-      "finish": null,
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B55",
-      "pool": "p2",
-      "want": "D",
-      "cancel": "return",
-      "upstreamMode": "stall-before-headers",
-      "used": [
-        "frame-of:A44"
+        "frame-of:A81",
+        "frame-of:A18",
+        "emit-in:frame-of:A7",
+        "throw:worker-message"
       ],
       "finish": null,
       "thrown": {
-        "code": "TIMEOUT",
-        "message": "pi-ai stream idle timeout after 300000ms"
+        "code": null,
+        "message": "kd throw"
       },
-      "text": ""
+      "text": "answer tag=B42 key=B"
     },
     {
-      "tag": "B56",
-      "pool": "p3",
-      "want": "F",
+      "tag": "B43",
+      "pool": "p2",
+      "want": "D",
       "cancel": "return",
       "upstreamMode": "ok",
       "used": [
-        "decoy:p3",
-        "emit-in:frame-of:A63",
-        "frame-of:A18",
-        "return:decoy:p3"
+        "return:frame-of:A9"
       ],
       "finish": null,
       "thrown": null,
-      "text": "answer tag=B56 key=F"
+      "text": ""
     },
     {
-      "tag": "B57",
-      "pool": "forge-kimi",
-      "want": "B",
-      "cancel": "abort",
-      "upstreamMode": "slow-ok",
+      "tag": "B44",
+      "pool": "p3",
+      "want": "E",
+      "cancel": "none",
+      "upstreamMode": "error500",
       "used": [
+        "frame-of:A34",
         "worker-message",
-        "decoy:forge-kimi",
-        "emit-in:frame-of:B66",
-        "abort:decoy-cross:forge-kimi",
-        "decoy:forge-kimi",
-        "worker-message",
-        "decoy:forge-kimi",
-        "emit-in:frame-of:B64"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": "answer tag=B57 key=B"
-    },
-    {
-      "tag": "B58",
-      "pool": "p2",
-      "want": "C",
-      "cancel": "abort",
-      "upstreamMode": "destroy-after-headers",
-      "used": [
-        "frame-of:A13",
-        "frame-of:A70",
-        "abort:frame-of:null",
-        "decoy:p2"
+        "decoy:p3"
       ],
       "finish": "error",
       "thrown": null,
       "text": ""
     },
     {
-      "tag": "B59",
-      "pool": "p3",
-      "want": "E",
-      "cancel": "return",
-      "upstreamMode": "slow-ok",
+      "tag": "B45",
+      "pool": "forge-kimi",
+      "want": "B",
+      "cancel": "abort-timer",
+      "upstreamMode": "ok",
       "used": [
-        "return:emit-in:frame-of:A56"
+        "emit-in:frame-of:A9",
+        "emit-in:frame-of:A58",
+        "frame-of:A1",
+        "frame-of:A46",
+        "emit-in:frame-of:A0",
+        "emit-in:frame-of:A29",
+        "frame-of:A86"
       ],
-      "finish": null,
+      "finish": "stop",
       "thrown": null,
+      "text": "answer tag=B45 key=B"
+    },
+    {
+      "tag": "B46",
+      "pool": "p2",
+      "want": "C",
+      "cancel": "throw",
+      "upstreamMode": "error500",
+      "used": [
+        "decoy-cross:p2",
+        "frame-of:B76",
+        "throw:frame-of:B36"
+      ],
+      "finish": "error",
+      "thrown": {
+        "code": null,
+        "message": "kd throw"
+      },
       "text": ""
     },
     {
-      "tag": "B60",
+      "tag": "B47",
+      "pool": "p3",
+      "want": "E",
+      "cancel": "none",
+      "upstreamMode": "ok",
+      "used": [
+        "frame-of:A21",
+        "decoy-cross:p3",
+        "plain",
+        "decoy-cross:p3",
+        "frame-of:B87",
+        "decoy-cross:p3",
+        "plain"
+      ],
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=B47 key=E"
+    },
+    {
+      "tag": "B48",
       "pool": "forge-kimi",
       "want": "B",
       "cancel": "abort-before-start",
-      "upstreamMode": "error500",
+      "upstreamMode": "stall-before-headers",
       "used": [
-        "decoy:forge-kimi"
+        "frame-of:B80"
       ],
       "finish": null,
       "thrown": {
@@ -1191,108 +1027,76 @@
       "text": ""
     },
     {
-      "tag": "B61",
-      "pool": "p2",
-      "want": "D",
-      "cancel": "abort-timer",
-      "upstreamMode": "stall-before-headers",
-      "used": [
-        "frame-of:A72",
-        "abort@timer:frame-of:A55",
-        "emit-in:frame-of:A66",
-        "frame-of:B5"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B62",
-      "pool": "p3",
-      "want": "E",
-      "cancel": "return",
-      "upstreamMode": "ok",
-      "used": [
-        "plain",
-        "decoy-cross:p3",
-        "return:decoy:p3"
-      ],
-      "finish": null,
-      "thrown": null,
-      "text": "answer tag"
-    },
-    {
-      "tag": "B63",
-      "pool": "forge-kimi",
-      "want": "B",
-      "cancel": "abort-timer",
-      "upstreamMode": "stall-after-first",
-      "used": [
-        "frame-of:A9",
-        "abort@timer:decoy:forge-kimi",
-        "decoy:forge-kimi",
-        "emit-in:frame-of:A10"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B64",
-      "pool": "p2",
-      "want": "D",
-      "cancel": "return",
-      "upstreamMode": "destroy-after-headers",
-      "used": [
-        "decoy-cross:p2",
-        "return:frame-of:B3"
-      ],
-      "finish": null,
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B65",
-      "pool": "p3",
-      "want": "F",
-      "cancel": "return",
-      "upstreamMode": "stall-after-first",
-      "used": [
-        "frame-of:A5",
-        "return:frame-of:A52"
-      ],
-      "finish": null,
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B66",
-      "pool": "forge-kimi",
-      "want": "B",
-      "cancel": "none",
-      "upstreamMode": "ok",
-      "used": [
-        "plain",
-        "frame-of:A79",
-        "frame-of:A10",
-        "frame-of:A14",
-        "plain",
-        "frame-of:A41",
-        "frame-of:B76"
-      ],
-      "finish": "stop",
-      "thrown": null,
-      "text": "answer tag=B66 key=B"
-    },
-    {
-      "tag": "B67",
+      "tag": "B49",
       "pool": "p2",
       "want": "C",
       "cancel": "abort-before-start",
-      "upstreamMode": "slow-ok",
+      "upstreamMode": "ok",
       "used": [
-        "decoy-cross:p2",
-        "frame-of:A85",
+        "decoy:p2",
+        "worker-message",
+        "frame-of:A25"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B50",
+      "pool": "p3",
+      "want": "E",
+      "cancel": "none",
+      "upstreamMode": "destroy-after-headers",
+      "used": [
+        "frame-of:A52",
+        "decoy-cross:p3",
+        "decoy-cross:p3"
+      ],
+      "finish": "error",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B51",
+      "pool": "forge-kimi",
+      "want": "B",
+      "cancel": "abort-before-start",
+      "upstreamMode": "stall-after-first",
+      "used": [
+        "frame-of:B41"
+      ],
+      "finish": null,
+      "thrown": {
+        "code": "ABORTED",
+        "message": "请求已取消"
+      },
+      "text": ""
+    },
+    {
+      "tag": "B52",
+      "pool": "p2",
+      "want": "D",
+      "cancel": "throw",
+      "upstreamMode": "stall-before-headers",
+      "used": [
+        "throw:plain"
+      ],
+      "finish": null,
+      "thrown": {
+        "code": null,
+        "message": "kd throw"
+      },
+      "text": ""
+    },
+    {
+      "tag": "B53",
+      "pool": "p3",
+      "want": "F",
+      "cancel": "abort-before-start",
+      "upstreamMode": "sse-error-after-first",
+      "used": [
+        "decoy-cross:p3",
+        "frame-of:A9",
         "plain"
       ],
       "finish": "aborted",
@@ -1300,117 +1104,340 @@
       "text": ""
     },
     {
-      "tag": "B68",
-      "pool": "p3",
-      "want": "E",
-      "cancel": "none",
-      "upstreamMode": "ok",
+      "tag": "B54",
+      "pool": "forge-kimi",
+      "want": "B",
+      "cancel": "throw",
+      "upstreamMode": "stall-before-headers",
       "used": [
-        "worker-message",
-        "decoy:p3",
-        "frame-of:A48",
-        "frame-of:A67",
-        "worker-message",
-        "decoy:p3",
-        "frame-of:B72"
+        "throw:decoy:forge-kimi"
       ],
-      "finish": "stop",
-      "thrown": null,
-      "text": "answer tag=B68 key=E"
+      "finish": null,
+      "thrown": {
+        "code": null,
+        "message": "kd throw"
+      },
+      "text": ""
     },
     {
-      "tag": "B69",
+      "tag": "B55",
+      "pool": "p2",
+      "want": "C",
+      "cancel": "none",
+      "upstreamMode": "destroy-after-first",
+      "used": [
+        "decoy-cross:p2",
+        "plain",
+        "emit-in:frame-of:A83",
+        "frame-of:A46",
+        "decoy-cross:p2"
+      ],
+      "finish": "error",
+      "thrown": null,
+      "text": "partial "
+    },
+    {
+      "tag": "B56",
+      "pool": "p3",
+      "want": "E",
+      "cancel": "abort-timer",
+      "upstreamMode": "stall-before-headers",
+      "used": [
+        "decoy-cross:p3",
+        "abort@timer:emit-in:frame-of:A78",
+        "frame-of:A85",
+        "decoy:p3"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B57",
       "pool": "forge-kimi",
       "want": "B",
       "cancel": "abort-timer",
+      "upstreamMode": "stall-before-headers",
+      "used": [
+        "decoy-cross:forge-kimi",
+        "abort@timer:frame-of:A55",
+        "emit-in:frame-of:A33",
+        "frame-of:B39"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B58",
+      "pool": "p2",
+      "want": "D",
+      "cancel": "abort-before-start",
+      "upstreamMode": "sse-error-after-first",
+      "used": [
+        "frame-of:A89",
+        "plain",
+        "frame-of:A0"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B59",
+      "pool": "p3",
+      "want": "E",
+      "cancel": "abort-timer",
       "upstreamMode": "error500",
       "used": [
+        "decoy:p3",
         "plain",
-        "decoy:forge-kimi",
-        "worker-message"
+        "emit-in:frame-of:A31"
       ],
       "finish": "error",
       "thrown": null,
       "text": ""
     },
     {
-      "tag": "B70",
-      "pool": "p2",
-      "want": "C",
+      "tag": "B60",
+      "pool": "forge-kimi",
+      "want": "B",
       "cancel": "abort-timer",
-      "upstreamMode": "stall-after-first",
-      "used": [
-        "frame-of:A42",
-        "frame-of:A42",
-        "frame-of:B22",
-        "abort@timer:frame-of:A74",
-        "frame-of:B82",
-        "frame-of:A6",
-        "frame-of:A5"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": "part"
-    },
-    {
-      "tag": "B71",
-      "pool": "p3",
-      "want": "F",
-      "cancel": "none",
       "upstreamMode": "ok",
       "used": [
-        "frame-of:A66",
-        "frame-of:A15",
-        "frame-of:B49",
-        "frame-of:B36",
-        "frame-of:A17",
-        "frame-of:A35",
-        "frame-of:A60"
+        "frame-of:A55",
+        "decoy:forge-kimi",
+        "frame-of:A49",
+        "frame-of:A78",
+        "frame-of:A37",
+        "decoy:forge-kimi",
+        "frame-of:B9"
       ],
       "finish": "stop",
       "thrown": null,
-      "text": "answer tag=B71 key=F"
+      "text": "answer tag=B60 key=B"
     },
     {
-      "tag": "B72",
+      "tag": "B61",
+      "pool": "p2",
+      "want": "C",
+      "cancel": "none",
+      "upstreamMode": "ok",
+      "used": [
+        "frame-of:A40",
+        "worker-message",
+        "worker-message",
+        "worker-message",
+        "frame-of:B63",
+        "worker-message",
+        "worker-message"
+      ],
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=B61 key=C"
+    },
+    {
+      "tag": "B62",
+      "pool": "p3",
+      "want": "F",
+      "cancel": "none",
+      "upstreamMode": "destroy-after-headers",
+      "used": [
+        "frame-of:A56",
+        "emit-in:frame-of:A46",
+        "frame-of:A44"
+      ],
+      "finish": "error",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B63",
       "pool": "forge-kimi",
       "want": "B",
-      "cancel": "return",
-      "upstreamMode": "stall-after-first",
+      "cancel": "abort-timer",
+      "upstreamMode": "sse-error-after-first",
       "used": [
-        "worker-message",
+        "frame-of:A16",
+        "plain",
         "decoy:forge-kimi",
-        "return:plain"
+        "abort@timer:frame-of:A17",
+        "decoy:forge-kimi",
+        "frame-of:B15",
+        "plain"
       ],
-      "finish": null,
+      "finish": "aborted",
       "thrown": null,
-      "text": "part"
+      "text": "partial t"
     },
     {
-      "tag": "B73",
+      "tag": "B64",
       "pool": "p2",
-      "want": "D",
-      "cancel": "abort-before-start",
-      "upstreamMode": "error500",
+      "want": "C",
+      "cancel": "abort-timer",
+      "upstreamMode": "stall-before-headers",
       "used": [
-        "frame-of:A62",
         "plain",
-        "frame-of:null"
+        "abort@timer:decoy:p2",
+        "frame-of:B31",
+        "frame-of:A37"
       ],
       "finish": "aborted",
       "thrown": null,
       "text": ""
     },
     {
-      "tag": "B74",
+      "tag": "B65",
+      "pool": "p3",
+      "want": "F",
+      "cancel": "abort",
+      "upstreamMode": "ok",
+      "used": [
+        "plain",
+        "decoy-cross:p3",
+        "plain",
+        "abort:frame-of:B45",
+        "frame-of:B12",
+        "plain",
+        "decoy-cross:p3",
+        "plain"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "text": "answer tag=B65 key=F"
+    },
+    {
+      "tag": "B66",
+      "pool": "forge-kimi",
+      "want": "B",
+      "cancel": "abort",
+      "upstreamMode": "error500",
+      "used": [
+        "worker-message",
+        "frame-of:B42",
+        "frame-of:A1"
+      ],
+      "finish": "error",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B67",
+      "pool": "p2",
+      "want": "C",
+      "cancel": "return",
+      "upstreamMode": "destroy-after-headers",
+      "used": [
+        "return:plain"
+      ],
+      "finish": null,
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B68",
       "pool": "p3",
       "want": "E",
       "cancel": "abort-before-start",
       "upstreamMode": "sse-error-after-first",
       "used": [
-        "frame-of:A56",
+        "emit-in:frame-of:A64",
+        "emit-in:frame-of:A32",
+        "frame-of:A88"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B69",
+      "pool": "forge-kimi",
+      "want": "B",
+      "cancel": "none",
+      "upstreamMode": "ok",
+      "used": [
+        "frame-of:A81",
+        "frame-of:B85",
+        "emit-in:frame-of:B83",
         "plain",
-        "worker-message"
+        "frame-of:B55",
+        "frame-of:A67",
+        "emit-in:frame-of:A60"
+      ],
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=B69 key=B"
+    },
+    {
+      "tag": "B70",
+      "pool": "p2",
+      "want": "D",
+      "cancel": "abort-before-start",
+      "upstreamMode": "slow-ok",
+      "used": [
+        "frame-of:A34",
+        "frame-of:B64",
+        "frame-of:A66"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B71",
+      "pool": "p3",
+      "want": "F",
+      "cancel": "abort-before-start",
+      "upstreamMode": "slow-ok",
+      "used": [
+        "frame-of:A54",
+        "frame-of:A79",
+        "decoy:p3"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B72",
+      "pool": "forge-kimi",
+      "want": "B",
+      "cancel": "abort-before-start",
+      "upstreamMode": "destroy-after-headers",
+      "used": [
+        "emit-in:frame-of:A27"
+      ],
+      "finish": null,
+      "thrown": {
+        "code": "ABORTED",
+        "message": "请求已取消"
+      },
+      "text": ""
+    },
+    {
+      "tag": "B73",
+      "pool": "p2",
+      "want": "D",
+      "cancel": "return",
+      "upstreamMode": "error500",
+      "used": [
+        "decoy:p2",
+        "return:decoy-cross:p2"
+      ],
+      "finish": null,
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B74",
+      "pool": "p3",
+      "want": "F",
+      "cancel": "abort-before-start",
+      "upstreamMode": "ok",
+      "used": [
+        "frame-of:A24",
+        "frame-of:A58",
+        "emit-in:frame-of:A49"
       ],
       "finish": "aborted",
       "thrown": null,
@@ -1420,61 +1447,10 @@
       "tag": "B75",
       "pool": "forge-kimi",
       "want": "B",
-      "cancel": "abort-timer",
-      "upstreamMode": "destroy-after-headers",
-      "used": [
-        "plain",
-        "decoy-cross:forge-kimi",
-        "frame-of:B37"
-      ],
-      "finish": "error",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B76",
-      "pool": "p2",
-      "want": "C",
-      "cancel": "none",
-      "upstreamMode": "destroy-after-first",
-      "used": [
-        "frame-of:A84",
-        "frame-of:A79",
-        "frame-of:A82",
-        "decoy:p2",
-        "frame-of:B16"
-      ],
-      "finish": "error",
-      "thrown": null,
-      "text": "partial "
-    },
-    {
-      "tag": "B77",
-      "pool": "p3",
-      "want": "E",
-      "cancel": "none",
+      "cancel": "abort-before-start",
       "upstreamMode": "ok",
       "used": [
-        "emit-in:frame-of:A35",
-        "frame-of:B37",
-        "decoy:p3",
-        "frame-of:A47",
-        "emit-in:frame-of:A18",
-        "frame-of:A71",
-        "decoy:p3"
-      ],
-      "finish": "stop",
-      "thrown": null,
-      "text": "answer tag=B77 key=E"
-    },
-    {
-      "tag": "B78",
-      "pool": "forge-kimi",
-      "want": "B",
-      "cancel": "abort-before-start",
-      "upstreamMode": "stall-after-first",
-      "used": [
-        "decoy-cross:forge-kimi"
+        "frame-of:B22"
       ],
       "finish": null,
       "thrown": {
@@ -1484,139 +1460,194 @@
       "text": ""
     },
     {
-      "tag": "B79",
+      "tag": "B76",
       "pool": "p2",
       "want": "D",
-      "cancel": "none",
-      "upstreamMode": "destroy-after-headers",
+      "cancel": "abort-timer",
+      "upstreamMode": "destroy-after-first",
       "used": [
-        "plain",
+        "decoy-cross:p2",
+        "decoy:p2",
+        "decoy-cross:p2",
         "worker-message",
-        "frame-of:B34"
+        "decoy-cross:p2"
       ],
       "finish": "error",
       "thrown": null,
+      "text": "partial "
+    },
+    {
+      "tag": "B77",
+      "pool": "p3",
+      "want": "E",
+      "cancel": "return",
+      "upstreamMode": "destroy-after-headers",
+      "used": [
+        "return:plain"
+      ],
+      "finish": null,
+      "thrown": null,
       "text": ""
+    },
+    {
+      "tag": "B78",
+      "pool": "forge-kimi",
+      "want": "B",
+      "cancel": "none",
+      "upstreamMode": "ok",
+      "used": [
+        "decoy-cross:forge-kimi",
+        "decoy-cross:forge-kimi",
+        "plain",
+        "decoy-cross:forge-kimi",
+        "decoy-cross:forge-kimi",
+        "decoy-cross:forge-kimi",
+        "plain"
+      ],
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=B78 key=B"
+    },
+    {
+      "tag": "B79",
+      "pool": "p2",
+      "want": "C",
+      "cancel": "abort",
+      "upstreamMode": "sse-error-after-first",
+      "used": [
+        "frame-of:A12",
+        "frame-of:A62",
+        "abort:plain",
+        "frame-of:A67",
+        "plain",
+        "frame-of:B81",
+        "frame-of:A34"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "text": "partial t"
     },
     {
       "tag": "B80",
       "pool": "p3",
       "want": "E",
-      "cancel": "none",
-      "upstreamMode": "slow-ok",
-      "used": [
-        "frame-of:A21",
-        "frame-of:B12",
-        "frame-of:B51",
-        "frame-of:A7",
-        "frame-of:B19",
-        "frame-of:A7",
-        "frame-of:B25"
-      ],
-      "finish": "stop",
-      "thrown": null,
-      "text": "answer tag=B80 key=E"
-    },
-    {
-      "tag": "B81",
-      "pool": "forge-kimi",
-      "want": "B",
-      "cancel": "abort",
-      "upstreamMode": "slow-ok",
-      "used": [
-        "frame-of:A42",
-        "abort:frame-of:A56",
-        "decoy:forge-kimi",
-        "frame-of:B68",
-        "frame-of:B11",
-        "frame-of:A59",
-        "decoy:forge-kimi"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": "answer tag"
-    },
-    {
-      "tag": "B82",
-      "pool": "p2",
-      "want": "C",
-      "cancel": "abort-timer",
-      "upstreamMode": "stall-before-headers",
-      "used": [
-        "frame-of:A15",
-        "abort@timer:decoy:p2",
-        "worker-message",
-        "worker-message"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B83",
-      "pool": "p3",
-      "want": "F",
-      "cancel": "abort-before-start",
-      "upstreamMode": "slow-ok",
-      "used": [
-        "decoy:p3",
-        "emit-in:frame-of:A80",
-        "frame-of:A58"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": ""
-    },
-    {
-      "tag": "B84",
-      "pool": "forge-kimi",
-      "want": "B",
-      "cancel": "abort-timer",
-      "upstreamMode": "destroy-after-first",
-      "used": [
-        "frame-of:A73",
-        "decoy-cross:forge-kimi",
-        "frame-of:A55",
-        "abort@timer:decoy-cross:forge-kimi",
-        "decoy-cross:forge-kimi",
-        "frame-of:B33",
-        "decoy-cross:forge-kimi"
-      ],
-      "finish": "aborted",
-      "thrown": null,
-      "text": "partial "
-    },
-    {
-      "tag": "B85",
-      "pool": "p2",
-      "want": "D",
       "cancel": "throw",
-      "upstreamMode": "sse-error-after-first",
+      "upstreamMode": "ok",
       "used": [
-        "decoy-cross:p2",
-        "plain",
-        "frame-of:A28",
-        "throw:plain"
+        "frame-of:A69",
+        "throw:frame-of:A64"
       ],
       "finish": null,
       "thrown": {
         "code": null,
         "message": "kd throw"
       },
-      "text": "partial t"
+      "text": ""
+    },
+    {
+      "tag": "B81",
+      "pool": "forge-kimi",
+      "want": "B",
+      "cancel": "abort-timer",
+      "upstreamMode": "ok",
+      "used": [
+        "frame-of:B80",
+        "worker-message",
+        "frame-of:B23",
+        "worker-message",
+        "frame-of:B78",
+        "worker-message",
+        "frame-of:A35"
+      ],
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=B81 key=B"
+    },
+    {
+      "tag": "B82",
+      "pool": "p2",
+      "want": "C",
+      "cancel": "abort-timer",
+      "upstreamMode": "ok",
+      "used": [
+        "frame-of:A16",
+        "frame-of:A13",
+        "frame-of:A62",
+        "frame-of:B38",
+        "frame-of:B50",
+        "frame-of:B31",
+        "frame-of:A58"
+      ],
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=B82 key=C"
+    },
+    {
+      "tag": "B83",
+      "pool": "p3",
+      "want": "E",
+      "cancel": "throw",
+      "upstreamMode": "ok",
+      "used": [
+        "frame-of:A51",
+        "decoy:p3",
+        "plain",
+        "throw:frame-of:B55"
+      ],
+      "finish": null,
+      "thrown": {
+        "code": null,
+        "message": "kd throw"
+      },
+      "text": "answer tag=B83 key=E"
+    },
+    {
+      "tag": "B84",
+      "pool": "forge-kimi",
+      "want": "B",
+      "cancel": "abort-timer",
+      "upstreamMode": "stall-before-headers",
+      "used": [
+        "frame-of:A82",
+        "abort@timer:emit-in:frame-of:B88",
+        "emit-in:frame-of:A66",
+        "frame-of:A42"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "B85",
+      "pool": "p2",
+      "want": "C",
+      "cancel": "none",
+      "upstreamMode": "slow-ok",
+      "used": [
+        "worker-message",
+        "emit-in:frame-of:A73",
+        "frame-of:A54",
+        "frame-of:A64",
+        "worker-message",
+        "emit-in:frame-of:A67",
+        "frame-of:A53"
+      ],
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=B85 key=C"
     },
     {
       "tag": "B86",
       "pool": "p3",
-      "want": "F",
+      "want": "E",
       "cancel": "none",
       "upstreamMode": "sse-error-after-first",
       "used": [
-        "decoy:p3",
-        "frame-of:A9",
         "plain",
-        "plain",
-        "decoy:p3"
+        "frame-of:B35",
+        "worker-message",
+        "emit-in:frame-of:B41",
+        "plain"
       ],
       "finish": "error",
       "thrown": null,
@@ -1627,47 +1658,47 @@
       "pool": "forge-kimi",
       "want": "B",
       "cancel": "abort-timer",
-      "upstreamMode": "sse-error-after-first",
+      "upstreamMode": "slow-ok",
       "used": [
-        "frame-of:A8",
+        "frame-of:A86",
+        "plain",
+        "frame-of:A7",
+        "abort@timer:frame-of:A28",
         "decoy-cross:forge-kimi",
-        "frame-of:B4",
-        "decoy:forge-kimi",
-        "frame-of:B68"
+        "frame-of:B13",
+        "plain"
       ],
-      "finish": "error",
+      "finish": "aborted",
       "thrown": null,
-      "text": "partial t"
+      "text": "answer tag"
     },
     {
       "tag": "B88",
       "pool": "p2",
-      "want": "D",
-      "cancel": "none",
-      "upstreamMode": "ok",
+      "want": "C",
+      "cancel": "abort",
+      "upstreamMode": "destroy-after-headers",
       "used": [
-        "plain",
-        "decoy:p2",
-        "frame-of:A74",
-        "decoy:p2",
-        "plain",
-        "decoy:p2",
-        "frame-of:A42"
+        "frame-of:A9",
+        "frame-of:A52",
+        "abort:frame-of:A54",
+        "frame-of:B50"
       ],
-      "finish": "stop",
+      "finish": "error",
       "thrown": null,
-      "text": "answer tag=B88 key=D"
+      "text": ""
     },
     {
       "tag": "B89",
       "pool": "p3",
       "want": "F",
-      "cancel": "abort-before-start",
+      "cancel": "abort-timer",
       "upstreamMode": "ok",
       "used": [
-        "emit-in:frame-of:A16",
-        "emit-in:frame-of:A23",
-        "frame-of:A27"
+        "frame-of:A20",
+        "abort@timer:plain",
+        "decoy-cross:p3",
+        "decoy-cross:p3"
       ],
       "finish": "aborted",
       "thrown": null,
@@ -1677,231 +1708,219 @@
   "upstream": [
     {
       "tag": "B1",
-      "key": "C",
-      "outcome": "http-500",
+      "key": "D",
+      "outcome": "destroyed-after-first",
       "clientClosedEarly": false,
       "retryAfter": "1092"
     },
     {
-      "tag": "B5",
-      "key": "F",
-      "outcome": "destroyed-after-headers",
-      "clientClosedEarly": false,
-      "retryAfter": "1096"
-    },
-    {
-      "tag": "B14",
-      "key": "F",
-      "outcome": "stalled-after-first+client-closed",
-      "clientClosedEarly": true,
-      "retryAfter": "1105"
-    },
-    {
-      "tag": "B17",
-      "key": "F",
-      "outcome": "sse-error-after-first",
-      "clientClosedEarly": true,
-      "retryAfter": "1108"
-    },
-    {
-      "tag": "B20",
-      "key": "E",
+      "tag": "B7",
+      "key": "C",
       "outcome": "ok",
-      "clientClosedEarly": false,
-      "retryAfter": "1111"
+      "clientClosedEarly": true,
+      "retryAfter": "1098"
     },
     {
-      "tag": "B28",
-      "key": "D",
+      "tag": "B13",
+      "key": "C",
       "outcome": "destroyed-after-first",
-      "clientClosedEarly": true,
-      "retryAfter": "1119"
+      "clientClosedEarly": false,
+      "retryAfter": "1104"
     },
     {
-      "tag": "B29",
-      "key": "E",
-      "outcome": "stalled-before-headers+client-closed",
-      "clientClosedEarly": true,
-      "retryAfter": null
+      "tag": "B16",
+      "key": "C",
+      "outcome": "http-500",
+      "clientClosedEarly": false,
+      "retryAfter": "1107"
     },
     {
-      "tag": "B32",
-      "key": "E",
-      "outcome": "stalled-after-first+client-closed",
-      "clientClosedEarly": true,
-      "retryAfter": "1123"
-    },
-    {
-      "tag": "B34",
-      "key": "D",
+      "tag": "B23",
+      "key": "F",
       "outcome": "ok",
       "clientClosedEarly": false,
-      "retryAfter": "1125"
+      "retryAfter": "1114"
+    },
+    {
+      "tag": "B25",
+      "key": "C",
+      "outcome": "ok",
+      "clientClosedEarly": true,
+      "retryAfter": "1116"
+    },
+    {
+      "tag": "B26",
+      "key": "E",
+      "outcome": "sse-error-after-first",
+      "clientClosedEarly": false,
+      "retryAfter": "1117"
+    },
+    {
+      "tag": "B38",
+      "key": "F",
+      "outcome": "ok",
+      "clientClosedEarly": true,
+      "retryAfter": "1129"
     },
     {
       "tag": "B41",
       "key": "F",
-      "outcome": "ok",
-      "clientClosedEarly": false,
+      "outcome": "destroyed-after-first",
+      "clientClosedEarly": true,
       "retryAfter": "1132"
     },
     {
-      "tag": "B44",
+      "tag": "B46",
+      "key": "C",
+      "outcome": "http-500",
+      "clientClosedEarly": false,
+      "retryAfter": "1137"
+    },
+    {
+      "tag": "B55",
+      "key": "C",
+      "outcome": "destroyed-after-first",
+      "clientClosedEarly": false,
+      "retryAfter": "1146"
+    },
+    {
+      "tag": "B56",
       "key": "E",
       "outcome": "stalled-before-headers+client-closed",
       "clientClosedEarly": true,
       "retryAfter": null
     },
     {
-      "tag": "B49",
-      "key": "C",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
-    },
-    {
-      "tag": "B50",
+      "tag": "B59",
       "key": "E",
-      "outcome": "stalled-after-first+client-closed",
-      "clientClosedEarly": true,
-      "retryAfter": "1141"
-    },
-    {
-      "tag": "B56",
-      "key": "F",
-      "outcome": "ok",
-      "clientClosedEarly": true,
-      "retryAfter": "1147"
-    },
-    {
-      "tag": "B62",
-      "key": "E",
-      "outcome": "ok",
+      "outcome": "http-500",
       "clientClosedEarly": false,
-      "retryAfter": "1153"
+      "retryAfter": "1150"
     },
     {
       "tag": "B64",
+      "key": "C",
+      "outcome": "stalled-before-headers+client-closed",
+      "clientClosedEarly": true,
+      "retryAfter": null
+    },
+    {
+      "tag": "B65",
+      "key": "F",
+      "outcome": "ok",
+      "clientClosedEarly": true,
+      "retryAfter": "1156"
+    },
+    {
+      "tag": "B73",
       "key": "D",
-      "outcome": "destroyed-after-headers",
+      "outcome": "http-500",
       "clientClosedEarly": false,
-      "retryAfter": "1155"
+      "retryAfter": "1164"
     },
     {
       "tag": "B76",
-      "key": "C",
+      "key": "D",
       "outcome": "destroyed-after-first",
       "clientClosedEarly": false,
       "retryAfter": "1167"
     },
     {
-      "tag": "B77",
+      "tag": "B80",
       "key": "E",
       "outcome": "ok",
       "clientClosedEarly": false,
-      "retryAfter": "1168"
-    },
-    {
-      "tag": "B79",
-      "key": "D",
-      "outcome": "destroyed-after-headers",
-      "clientClosedEarly": false,
-      "retryAfter": "1170"
-    },
-    {
-      "tag": "B85",
-      "key": "D",
-      "outcome": "sse-error-after-first",
-      "clientClosedEarly": false,
-      "retryAfter": "1176"
+      "retryAfter": "1171"
     },
     {
       "tag": "B86",
-      "key": "F",
+      "key": "E",
       "outcome": "sse-error-after-first",
       "clientClosedEarly": false,
       "retryAfter": "1177"
     },
     {
-      "tag": "B88",
-      "key": "D",
-      "outcome": "ok",
+      "tag": "B8",
+      "key": "E",
+      "outcome": "http-500",
       "clientClosedEarly": false,
-      "retryAfter": "1179"
+      "retryAfter": "1099"
     },
     {
-      "tag": "B4",
+      "tag": "B11",
+      "key": "F",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1102"
+    },
+    {
+      "tag": "B31",
       "key": "C",
       "outcome": "client-gone-before-answer",
       "clientClosedEarly": true
     },
     {
-      "tag": "B16",
-      "key": "D",
-      "outcome": "ok",
-      "clientClosedEarly": true,
-      "retryAfter": "1107"
-    },
-    {
-      "tag": "B19",
-      "key": "C",
-      "outcome": "destroyed-after-first",
-      "clientClosedEarly": true,
-      "retryAfter": "1110"
-    },
-    {
-      "tag": "B22",
-      "key": "C",
-      "outcome": "ok",
-      "clientClosedEarly": true,
-      "retryAfter": "1113"
-    },
-    {
-      "tag": "B25",
-      "key": "C",
+      "tag": "B62",
+      "key": "F",
       "outcome": "destroyed-after-headers",
       "clientClosedEarly": false,
-      "retryAfter": "1116"
-    },
-    {
-      "tag": "B31",
-      "key": "D",
-      "outcome": "ok",
-      "clientClosedEarly": false,
-      "retryAfter": "1122"
-    },
-    {
-      "tag": "B47",
-      "key": "E",
-      "outcome": "ok",
-      "clientClosedEarly": true,
-      "retryAfter": "1138"
+      "retryAfter": "1153"
     },
     {
       "tag": "B82",
       "key": "C",
-      "outcome": "stalled-before-headers+client-closed",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1173"
+    },
+    {
+      "tag": "B83",
+      "key": "E",
+      "outcome": "ok",
       "clientClosedEarly": true,
-      "retryAfter": null
+      "retryAfter": "1174"
     },
     {
-      "tag": "B3",
+      "tag": "B9",
       "key": "B",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
+      "outcome": "stalled-after-first+client-closed",
+      "clientClosedEarly": true,
+      "retryAfter": "1100"
     },
     {
-      "tag": "B12",
+      "tag": "B24",
       "key": "B",
       "outcome": "ok",
       "clientClosedEarly": true,
-      "retryAfter": "1103"
+      "retryAfter": "1115"
     },
     {
-      "tag": "B0",
+      "tag": "B36",
       "key": "B",
-      "outcome": "sse-error-after-first",
+      "outcome": "ok",
       "clientClosedEarly": false,
-      "retryAfter": "1091"
+      "retryAfter": "1127"
+    },
+    {
+      "tag": "B15",
+      "key": "B",
+      "outcome": "destroyed-after-first",
+      "clientClosedEarly": true,
+      "retryAfter": "1106"
+    },
+    {
+      "tag": "B18",
+      "key": "B",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1109"
+    },
+    {
+      "tag": "B30",
+      "key": "B",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1121"
     },
     {
       "tag": "B39",
@@ -1913,217 +1932,225 @@
     {
       "tag": "B42",
       "key": "B",
-      "outcome": "http-500",
-      "clientClosedEarly": false,
+      "outcome": "ok",
+      "clientClosedEarly": true,
       "retryAfter": "1133"
     },
     {
-      "tag": "B33",
-      "key": "B",
-      "outcome": "stalled-before-headers+client-closed",
+      "tag": "B5",
+      "key": "F",
+      "outcome": "ok",
       "clientClosedEarly": true,
-      "retryAfter": null
+      "retryAfter": "1096"
+    },
+    {
+      "tag": "B12",
+      "key": "B",
+      "outcome": "stalled-after-first+client-closed",
+      "clientClosedEarly": true,
+      "retryAfter": "1103"
+    },
+    {
+      "tag": "B17",
+      "key": "F",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1108"
+    },
+    {
+      "tag": "B22",
+      "key": "C",
+      "outcome": "http-500",
+      "clientClosedEarly": false,
+      "retryAfter": "1113"
+    },
+    {
+      "tag": "B28",
+      "key": "D",
+      "outcome": "destroyed-after-headers",
+      "clientClosedEarly": false,
+      "retryAfter": "1119"
     },
     {
       "tag": "B35",
       "key": "F",
       "outcome": "ok",
-      "clientClosedEarly": false,
+      "clientClosedEarly": true,
       "retryAfter": "1126"
     },
     {
-      "tag": "B37",
+      "tag": "B85",
+      "key": "C",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1176"
+    },
+    {
+      "tag": "B4",
       "key": "D",
       "outcome": "ok",
       "clientClosedEarly": true,
-      "retryAfter": "1128"
+      "retryAfter": "1095"
     },
     {
-      "tag": "B68",
-      "key": "E",
-      "outcome": "ok",
-      "clientClosedEarly": false,
-      "retryAfter": "1159"
-    },
-    {
-      "tag": "B11",
-      "key": "E",
-      "outcome": "destroyed-after-headers",
-      "clientClosedEarly": false,
-      "retryAfter": "1102"
-    },
-    {
-      "tag": "B15",
-      "key": "B",
-      "outcome": "destroyed-after-headers",
-      "clientClosedEarly": false,
-      "retryAfter": "1106"
-    },
-    {
-      "tag": "B23",
-      "key": "E",
-      "outcome": "ok",
-      "clientClosedEarly": true,
-      "retryAfter": "1114"
-    },
-    {
-      "tag": "B27",
-      "key": "B",
-      "outcome": "stalled-before-headers+client-closed",
-      "clientClosedEarly": true,
-      "retryAfter": null
-    },
-    {
-      "tag": "B46",
-      "key": "C",
-      "outcome": "ok",
-      "clientClosedEarly": true,
-      "retryAfter": "1137"
-    },
-    {
-      "tag": "B55",
+      "tag": "B10",
       "key": "D",
-      "outcome": "stalled-before-headers+client-closed",
-      "clientClosedEarly": true,
-      "retryAfter": null
+      "outcome": "sse-error-after-first",
+      "clientClosedEarly": false,
+      "retryAfter": "1101"
     },
     {
-      "tag": "B58",
-      "key": "C",
+      "tag": "B34",
+      "key": "D",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1125"
+    },
+    {
+      "tag": "B47",
+      "key": "E",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1138"
+    },
+    {
+      "tag": "B50",
+      "key": "E",
       "outcome": "destroyed-after-headers",
       "clientClosedEarly": false,
-      "retryAfter": "1149"
+      "retryAfter": "1141"
     },
     {
       "tag": "B61",
-      "key": "D",
+      "key": "C",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1152"
+    },
+    {
+      "tag": "B79",
+      "key": "C",
+      "outcome": "sse-error-after-first",
+      "clientClosedEarly": true,
+      "retryAfter": "1170"
+    },
+    {
+      "tag": "B88",
+      "key": "C",
+      "outcome": "destroyed-after-headers",
+      "clientClosedEarly": false,
+      "retryAfter": "1179"
+    },
+    {
+      "tag": "B89",
+      "key": "F",
       "outcome": "client-gone-before-answer",
       "clientClosedEarly": true
     },
     {
-      "tag": "B65",
-      "key": "F",
-      "outcome": "stalled-after-first+client-closed",
-      "clientClosedEarly": true,
-      "retryAfter": "1156"
-    },
-    {
-      "tag": "B71",
-      "key": "F",
-      "outcome": "ok",
-      "clientClosedEarly": false,
-      "retryAfter": "1162"
-    },
-    {
-      "tag": "B80",
-      "key": "E",
-      "outcome": "ok",
-      "clientClosedEarly": false,
-      "retryAfter": "1171"
-    },
-    {
-      "tag": "B8",
-      "key": "F",
-      "outcome": "http-500",
-      "clientClosedEarly": false,
-      "retryAfter": "1099"
-    },
-    {
-      "tag": "B18",
-      "key": "B",
-      "outcome": "http-500",
-      "clientClosedEarly": false,
-      "retryAfter": "1109"
-    },
-    {
-      "tag": "B70",
+      "tag": "B19",
       "key": "C",
-      "outcome": "stalled-after-first+client-closed",
-      "clientClosedEarly": true,
-      "retryAfter": "1161"
+      "outcome": "destroyed-after-headers",
+      "clientClosedEarly": false,
+      "retryAfter": "1110"
     },
     {
-      "tag": "B36",
+      "tag": "B27",
       "key": "B",
       "outcome": "ok",
-      "clientClosedEarly": true,
-      "retryAfter": "1127"
-    },
-    {
-      "tag": "B69",
-      "key": "B",
-      "outcome": "http-500",
       "clientClosedEarly": false,
-      "retryAfter": "1160"
+      "retryAfter": "1118"
     },
     {
-      "tag": "B87",
+      "tag": "B33",
       "key": "B",
       "outcome": "sse-error-after-first",
       "clientClosedEarly": false,
-      "retryAfter": "1178"
+      "retryAfter": "1124"
+    },
+    {
+      "tag": "B21",
+      "key": "B",
+      "outcome": "stalled-before-headers+client-closed",
+      "clientClosedEarly": true,
+      "retryAfter": null
+    },
+    {
+      "tag": "B44",
+      "key": "E",
+      "outcome": "http-500",
+      "clientClosedEarly": false,
+      "retryAfter": "1135"
+    },
+    {
+      "tag": "B60",
+      "key": "B",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1151"
+    },
+    {
+      "tag": "B84",
+      "key": "B",
+      "outcome": "stalled-before-headers+client-closed",
+      "clientClosedEarly": true,
+      "retryAfter": null
     },
     {
       "tag": "B45",
       "key": "B",
-      "outcome": "destroyed-after-headers",
+      "outcome": "ok",
       "clientClosedEarly": false,
       "retryAfter": "1136"
     },
     {
       "tag": "B63",
       "key": "B",
-      "outcome": "client-gone-before-answer",
-      "clientClosedEarly": true
-    },
-    {
-      "tag": "B72",
-      "key": "B",
-      "outcome": "stalled-after-first+client-closed",
+      "outcome": "sse-error-after-first",
       "clientClosedEarly": true,
-      "retryAfter": "1163"
+      "retryAfter": "1154"
     },
     {
-      "tag": "B51",
+      "tag": "B69",
       "key": "B",
-      "outcome": "destroyed-after-first",
-      "clientClosedEarly": true,
-      "retryAfter": "1142"
-    },
-    {
-      "tag": "B75",
-      "key": "B",
-      "outcome": "destroyed-after-headers",
+      "outcome": "ok",
       "clientClosedEarly": false,
-      "retryAfter": "1166"
+      "retryAfter": "1160"
+    },
+    {
+      "tag": "B78",
+      "key": "B",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "retryAfter": "1169"
     },
     {
       "tag": "B81",
       "key": "B",
       "outcome": "ok",
-      "clientClosedEarly": true,
+      "clientClosedEarly": false,
       "retryAfter": "1172"
+    },
+    {
+      "tag": "B87",
+      "key": "B",
+      "outcome": "ok",
+      "clientClosedEarly": true,
+      "retryAfter": "1178"
     },
     {
       "tag": "B66",
       "key": "B",
-      "outcome": "ok",
+      "outcome": "http-500",
       "clientClosedEarly": false,
       "retryAfter": "1157"
     },
     {
-      "tag": "B84",
-      "key": "B",
-      "outcome": "destroyed-after-first",
-      "clientClosedEarly": true,
-      "retryAfter": "1175"
-    },
-    {
       "tag": "B57",
       "key": "B",
-      "outcome": "ok",
+      "outcome": "stalled-before-headers+client-closed",
       "clientClosedEarly": true,
-      "retryAfter": "1148"
+      "retryAfter": null
     }
   ]
 }
