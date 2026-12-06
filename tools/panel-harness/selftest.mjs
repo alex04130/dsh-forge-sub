@@ -745,7 +745,15 @@ const MUTATIONS = [
   },
   {
     name: "rotation-note-any-failure", rule: "Grok 的那句话照实说只为额度用尽换号（主人 2026-12-05「换号一直都是明确额度错误」）", expect: "旁边那句话应为",
-    from: "'rotation.note.request': '额度用尽时，这一次请求换这家的另一个账号重发；别的失败都不换。',", to: "'rotation.note.request': '请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错）时，这一次请求换这家的另一个账号重发；当前账号不变。',",
+    from: "'rotation.note.request': '开着时：额度用尽，这一次请求换这家的另一个账号重发。", to: "'rotation.note.request': '开着时：请求在出内容之前失败（额度用尽、限速、登录失效、服务端或连接出错），这一次请求换这家的另一个账号重发。",
+  },
+  {
+    name: "rotation-note-no-cooldown", rule: "Grok 的那句话照实说在冷却的号被之后的请求跳过（开关开着关着都一样）", expect: "旁边那句话应为",
+    from: "'rotation.note.request': '开着时：额度用尽，这一次请求换这家的另一个账号重发。开关开着关着都一样：额度用尽或登录失效、还在冷却的号，之后的请求跳过它，用这家别的号。',", to: "'rotation.note.request': '开着时：额度用尽，这一次请求换这家的另一个账号重发；别的失败都不换。',",
+  },
+  {
+    name: "rotation-note-pool-no-cooldown", rule: "ChatGPT 的那句话照实说在冷却的号被之后的请求跳过（开关开着关着都一样）", expect: "旁边那句话应为",
+    from: "'rotation.note.pool': '开着时：额度用尽，这一次请求换同一个池里的另一个账号重发。开关开着关着都一样：额度用尽或登录失效、还在冷却的号，之后的请求跳过它，用同一个池里别的号。',", to: "'rotation.note.pool': '开着时：额度用尽，这一次请求换同一个池里的另一个账号重发。',",
   },
   {
     name: "rotation-inverted", rule: "开关照盘点的 autoSwitch（没设过是关）", expect: "「主动换号」开关是",

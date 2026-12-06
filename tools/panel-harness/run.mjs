@@ -3059,8 +3059,8 @@ const rotationOf = (app, providerId) => {
   return [section.querySelector('.fsub-rotation-label').textContent, control === null ? null : control.getAttribute('aria-checked'), section.querySelector('.fsub-rotation-note').textContent]
 }
 const KIMI_NOTE = '额度用尽时，把当前 key 换成下一把；别的失败都不换。'
-const REQUEST_NOTE = '额度用尽时，这一次请求换这家的另一个账号重发；别的失败都不换。'
-const POOL_NOTE = '额度用尽时，这一次请求换同一个池里的另一个账号重发；别的失败都不换。'
+const REQUEST_NOTE = '开着时：额度用尽，这一次请求换这家的另一个账号重发。开关开着关着都一样：额度用尽或登录失效、还在冷却的号，之后的请求跳过它，用这家别的号。'
+const POOL_NOTE = '开着时：额度用尽，这一次请求换同一个池里的另一个账号重发。开关开着关着都一样：额度用尽或登录失效、还在冷却的号，之后的请求跳过它，用同一个池里别的号。'
 
 await scenario('29-kimi-pool', { inventory: fixtures.kimiPool(), switches: fixtures.kimiSwitches(), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
   const { app, host } = s

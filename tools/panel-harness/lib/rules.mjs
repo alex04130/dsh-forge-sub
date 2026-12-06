@@ -57,13 +57,14 @@ const MASCOTS = ['whale', 'kimi', 'gpt', 'xiaoke', 'gemini', 'fox', 'grok']
 /**
  * 「主动换号」开关（契约 §2 POST /providers/auto-switch）：只画在这个设置此刻真改变插件行为的几家，旁边一句话说它做什么（中文、英文）。
  * kimi 是 key 池的全局切号（host/auto-switch.js：只在明确的额度用尽时换池的当前 key）；grok、chatgpt 是选号引擎
- * （core/selection.js：出内容之前遇到明确的额度用尽，在别的账号上重发这一次，当前号不动，别的失败都不换；grok 没有池，chatgpt 只在同一个池里换）。
+ * （core/selection.js：开着时，出内容之前遇到明确的额度用尽，在别的账号上重发这一次，当前号不动；grok 没有池，chatgpt 只在同一个池里换）。
+ * grok、chatgpt 的那句话还得照实说开关两种情形都一样的老规矩：额度用尽或登录失效、还在冷却的号被之后的请求跳过，落到别的号上（契约 §1）。
  * 别家的这个设置插件自己的路由都不看：不许画。账号全在不自动换号的池（rotation none）里时这个设置也不起作用：不许画。
  */
 const ROTATION_LABEL = ['主动换号', 'Auto-switch']
 const ROTATION_KEY_NOTE = ['额度用尽时，把当前 key 换成下一把；别的失败都不换。', 'When the quota runs out, make the next key current. Nothing else switches keys.']
-const ROTATION_REQUEST_NOTE = ['额度用尽时，这一次请求换这家的另一个账号重发；别的失败都不换。', 'When the quota runs out, that request is resent on another account of this provider. Nothing else switches accounts.']
-const ROTATION_POOL_NOTE = ['额度用尽时，这一次请求换同一个池里的另一个账号重发；别的失败都不换。', 'When the quota runs out, that request is resent on another account in the same pool. Nothing else switches accounts.']
+const ROTATION_REQUEST_NOTE = ['开着时：额度用尽，这一次请求换这家的另一个账号重发。开关开着关着都一样：额度用尽或登录失效、还在冷却的号，之后的请求跳过它，用这家别的号。', 'When on: if the quota runs out, that request is resent on another account of this provider. On or off: an account still cooling down after its quota ran out or its sign-in failed is skipped by later requests, which use another account of this provider.']
+const ROTATION_POOL_NOTE = ['开着时：额度用尽，这一次请求换同一个池里的另一个账号重发。开关开着关着都一样：额度用尽或登录失效、还在冷却的号，之后的请求跳过它，用同一个池里别的号。', 'When on: if the quota runs out, that request is resent on another account in the same pool. On or off: an account still cooling down after its quota ran out or its sign-in failed is skipped by later requests, which use another account in the same pool.']
 const ROTATION_NOTES = { kimi: ROTATION_KEY_NOTE, grok: ROTATION_REQUEST_NOTE, chatgpt: ROTATION_POOL_NOTE }
 const UNKNOWN_TEXT = ['查不到', 'Unknown']
 /**
