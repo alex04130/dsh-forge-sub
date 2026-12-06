@@ -3,7 +3,7 @@
 //   H  DSH 的 llm-pi-ai/request-headers 挂钩：登记一个往头里加 x-kd-hook 的监听，两条路由各发一次，看谁的请求带上了（forge-kimi 不接）。
 //   另：每个请求都带 x-stainless-retry-count: 0（SDK 不自己重试，maxRetries 0 是 DSH 的适配器给的）。
 import {
-  PROFILE, ENV, ROUTE, BUILTIN,
+  SANDBOX, PROFILE, ENV, ROUTE, BUILTIN,
   startUpstream, installRedirect, prepare, kimiWarnings, turnOn, headerOf, headerPairs, diffHeaders, jsonDiff, normalizeBody,
 } from './real-lib.mjs'
 
@@ -14,6 +14,8 @@ export const meta = {
   timeoutMs: 200_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 export async function run(h) {

@@ -7,7 +7,7 @@
 //   - 换值：credentials.set(A 的引用名, A2) 之后下一轮上游收到 A2，credentials.unset 之后回到进程环境里的 A；实例没重建。
 //   - 拒绝计数 0：describe() 里没有 forge-kimi 那一句（有拒绝就会写「forge-kimi 的内层拒绝过请求：…」）。
 import {
-  PROFILE, ENV, ROUTE, KIMI_MODEL, KEYS, REFS,
+  SANDBOX, PROFILE, ENV, ROUTE, KIMI_MODEL, KEYS, REFS,
   startUpstream, installRedirect, prepare, kimiWarnings, openSession, sayAndWait, shuffledRelease, installedParts, liveCount, catalogSnapshot,
 } from './real-lib.mjs'
 
@@ -18,6 +18,8 @@ export const meta = {
   timeoutMs: 240_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 export async function run(h) {

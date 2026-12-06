@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { PROFILE, ENV, MODULE_DIR, LOOPBACK_BASE, startUpstream, moduleFile, headerOf } from './real-lib.mjs'
+import { SANDBOX, PROFILE, ENV, MODULE_DIR, LOOPBACK_BASE, startUpstream, moduleFile, headerOf } from './real-lib.mjs'
 
 export const meta = {
   id: 'kd-inner-contract',
@@ -18,6 +18,8 @@ export const meta = {
   timeoutMs: 240_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 export async function run(h) {

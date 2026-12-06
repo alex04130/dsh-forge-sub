@@ -5,7 +5,7 @@
 //   2 开着自动切换，两个请求都回额度用尽（A）：两个都在 B 上完成，当前 key 只换一次、切号只记一条。
 // 第 14 步的计数据此算。
 import {
-  ROUTE, KIMI_CODING_PATCH, MODULE_LINK, ENV,
+  SANDBOX, ROUTE, KIMI_CODING_PATCH, MODULE_LINK, ENV,
   startUpstream, installRedirect, prepare, kimiWarnings, switchesFile, turnOn, sleep,
 } from './real-lib.mjs'
 
@@ -16,6 +16,8 @@ export const meta = {
   timeoutMs: 200_000,
   profile: { patch: [KIMI_CODING_PATCH], links: [MODULE_LINK] },
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 const QUOTA = { httpError: { status: 429, body: { error: { message: "You've reached your 5-hour usage limit", type: 'exceeded_current_quota_error' } }, headers: { 'retry-after': '30' } } }

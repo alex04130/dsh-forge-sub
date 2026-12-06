@@ -11,7 +11,7 @@
 // 真模块的尝试记录、上下文、观察都在路由与内层里面，不交出来；所以「每个标签的第 k 个上游请求带的是第 k 次尝试的 key」照两把 key 的结构核：
 // 每个标签的上游请求至多 2 个、同一把 key 至多一次、只有 A、A→B、B 三种次序（B 不会失败，所以不会有 B→A），被中止的请求在 B 上带的就是 B。
 import {
-  PROFILE, ENV, ROUTE, KIMI_MODEL, REFS,
+  SANDBOX, PROFILE, ENV, ROUTE, KIMI_MODEL, REFS,
   startUpstream, installRedirect, installFrameTap, makeCaller, FOREIGN_MODES, prepare, kimiWarnings, switchesFile, registeredAdapter, sleep, rand, pick,
 } from './real-lib.mjs'
 
@@ -22,6 +22,8 @@ export const meta = {
   timeoutMs: 200_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 export async function run(h) {

@@ -17,7 +17,7 @@
 // 引出的 MISSING_CREDENTIAL 恰好等于空 key 的次数）；p2/p3 的上下文都关了。非空验：调 next/return/throw 时环境是别人开着的 stream 上下文
 // （别人还在飞的请求的帧，或诱饵）的次数不少于 100。
 import {
-  PROFILE, ENV, ROUTE, KIMI_MODEL, KEYS, REFS,
+  SANDBOX, PROFILE, ENV, ROUTE, KIMI_MODEL, KEYS, REFS,
   startUpstream, installRedirect, installFrameTap, makeCaller, makeDecoys, FOREIGN_MODES, prepare, kimiWarnings, registeredAdapter,
   experimentInner, innerRequest, openSession, sayAndWait, refusedDelta, sleep, rand, pick, labelOf, headerOf, barrier, installedParts, liveCount,
 } from './real-lib.mjs'
@@ -29,6 +29,8 @@ export const meta = {
   timeoutMs: 420_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 export async function run(h) {

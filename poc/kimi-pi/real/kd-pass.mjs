@@ -8,7 +8,7 @@
 //   A  出第一块内容之后失败（开着自动切换）：上游 (a) 直接断连接，(b) 在 SSE 里报额度用尽。两条路由各一次，比会话事件、结局、上游请求数；
 //      (b) 里 forge-kimi 把当前 key 换成 B（切号一条），但这一次不重发。
 import {
-  PROFILE, ENV, ROUTE, BUILTIN, installedParts, liveCount,
+  SANDBOX, PROFILE, ENV, ROUTE, BUILTIN, installedParts, liveCount,
   startUpstream, installRedirect, prepare, kimiWarnings, switchesFile, turnOn, diffHeaders, jsonDiff, normalizeEvents, normalizeBody,
 } from './real-lib.mjs'
 
@@ -19,6 +19,8 @@ export const meta = {
   timeoutMs: 400_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 const STEP1 = {

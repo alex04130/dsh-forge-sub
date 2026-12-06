@@ -14,7 +14,7 @@
 //   G7 经包装、四个请求同时、交错着推 next()、乱序回答：各点都是自己的 key、自己的帧，整段没有一点是「没有」，拒绝计数 0。
 import { AsyncLocalStorage } from 'node:async_hooks'
 import {
-  PROFILE, ENV, ROUTE, KIMI_MODEL,
+  SANDBOX, PROFILE, ENV, ROUTE, KIMI_MODEL,
   startUpstream, installRedirect, prepare, kimiWarnings, experimentInner, innerRequest, refusedDelta, shuffledRelease, makeDecoys, headerOf,
 } from './real-lib.mjs'
 
@@ -25,6 +25,8 @@ export const meta = {
   timeoutMs: 180_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 const keyFor = (tag) => `sk-kimi-FAKE-gen-${tag}-0000000000000000`

@@ -15,7 +15,7 @@
 //   6 当前 key 读数显示用尽（开着）：假上游的 /usages 让 A 回 5 小时窗口 100% 已用，先 refresh：落到 B，这一轮完成，上游只有 B；当前 key 仍是 A，
 //     没有切号记录。关着时同一情形：ACCOUNT_QUOTA，上游 0 个
 import {
-  PROFILE, ENV, ROUTE, BUILTIN, KEYS, REFS, ACCOUNT,
+  SANDBOX, PROFILE, ENV, ROUTE, BUILTIN, KEYS, REFS, ACCOUNT,
   startUpstream, installRedirect, prepare, kimiWarnings, kimiAccountsView, switchesFile, turnOn, turnSummary, headerOf, briefEvent, exhaustedUsages, usagesFixture,
 } from './real-lib.mjs'
 
@@ -26,6 +26,8 @@ export const meta = {
   timeoutMs: 600_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 const err = (status, type, message, headers = {}) => ({ httpError: { status, body: { error: { message, type } }, headers } })

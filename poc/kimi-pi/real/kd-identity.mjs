@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  PROFILE, ENV, MODULE_DIR, ROUTE, BUILTIN, KEYS, REFS, SECOND_DSH_PORT, KIMI_CODING_PATCH, NO_TITLE_PATCH, HERE,
+  SANDBOX, PROFILE, ENV, MODULE_DIR, ROUTE, BUILTIN, KEYS, REFS, SECOND_DSH_PORT, KIMI_CODING_PATCH, NO_TITLE_PATCH, HERE,
   startUpstream, installRedirect, prepare, kimiWarnings, turnOn, catalogSnapshot, headerPairs, headerOf, diffHeaders, jsonDiff, maskedHeaders, normalizeBody,
 } from './real-lib.mjs'
 
@@ -20,6 +20,8 @@ export const meta = {
   timeoutMs: 240_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 export async function run(h) {

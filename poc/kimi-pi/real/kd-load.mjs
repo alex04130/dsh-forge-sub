@@ -7,12 +7,14 @@
 //     node_modules 下；另看平常的 Node 解析从插件目录找不找得到这两个包（找不到才说明只有 DSH 的 peer 拦截给了它们）。
 //   - 正式内层「第一次用到才建」：v8.queryObjects 数进程里活着的 PiAiAdapter（会先 GC），forge-kimi 第一次用之前、之后各数一次。
 //   - kd-fetch-ua：本模块自己读额度（GET /coding/v1/usages）时线上的头：user-agent 是 node，没有 DSH 的名字，也没有本插件的名字。
+//   - 沙箱：主人的厂商 CLI 目录（meta.sandbox 盖的，real-lib.mjs 的 OWNER_COVERS）在 DSH 进程里看是空 tmpfs 或不存在；本模块盘点到的
+//     claude、agy 账号是 0 个（没有起主人的 agy、Claude Code 的路）。
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import {
-  PROFILE, ENV, MODULE_DIR, ROUTE, BUILTIN, KEYS, startUpstream, installRedirect, prepare, kimiWarnings, turnOn, installRoot, installedParts,
-  moduleFile, liveCount, registeredAdapter, headerOf, maskedHeaders,
+  SANDBOX, PROFILE, ENV, MODULE_DIR, ROUTE, BUILTIN, KEYS, startUpstream, installRedirect, prepare, kimiWarnings, turnOn, installRoot, installedParts,
+  moduleFile, liveCount, registeredAdapter, headerOf, maskedHeaders, ownerCoversView,
 } from './real-lib.mjs'
 
 export const meta = {
@@ -22,6 +24,8 @@ export const meta = {
   timeoutMs: 150_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 export async function run(h) {
@@ -67,6 +71,10 @@ export async function run(h) {
   let warnings = await kimiWarnings(f)
   for (let i = 0; i < 50 && warnings.some((w) => w.includes('载入中')); i++) { await h.sleep(100); warnings = await kimiWarnings(f) }
   data.describeWarnings = warnings
+  // 沙箱里主人的厂商 CLI 目录，与本模块盘点到的官方 runtime 账号（prepare 已经盘点过一次：发现在那时跑过）
+  data.ownerCovers = ownerCoversView()
+  const inventory = await f.inventory()
+  data.runtimeAccounts = (inventory.providers ?? []).filter((p) => p.id === 'claude' || p.id === 'agy').map((p) => ({ id: p.id, accounts: (p.accounts ?? []).length }))
   const logDir = h.layout.logs
   data.logLines = []
   for (const file of readdirSync(logDir)) {
@@ -134,6 +142,9 @@ export async function run(h) {
   h.check('kd-fetch-ua：本模块读额度两把 key 各一次，线上 user-agent 是 node，没有 deepseek-harness、也没有本插件的名字',
     reads.length === 2 && uas.every((ua) => ua === 'node') && reads.every((r) => { const text = JSON.stringify(maskedHeaders(r)); return !text.includes('deepseek-harness') && !/forge|subscription/i.test(text) }),
     data.fetchUa)
+  h.check('沙箱：主人的厂商 CLI 目录（~/.claude、~/.codex、~/.gemini、~/.local/bin、~/node_modules 等，meta.sandbox 盖的）在 DSH 进程里不是不存在就是空的 tmpfs；本模块盘点到的 claude、agy 账号都是 0 个',
+    data.ownerCovers.every((c) => !c.exists || (c.fstype === 'tmpfs' && c.entries === 0)) && data.runtimeAccounts.length === 2 && data.runtimeAccounts.every((p) => p.accounts === 0),
+    { ownerCovers: data.ownerCovers, runtimeAccounts: data.runtimeAccounts })
   h.note(`活着的 PiAiAdapter：开始时 ${JSON.stringify(data.liveAtStart.seq)}，用之前 ${JSON.stringify(data.liveBeforeUse.seq)}，第一轮后 ${JSON.stringify(data.liveAfterFirstUse)}，第二轮后 ${JSON.stringify(data.liveAfterSecondUse)}；安装根 ${install.root}`)
   void KEYS
 }

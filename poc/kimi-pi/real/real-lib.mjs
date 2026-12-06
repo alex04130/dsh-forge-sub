@@ -15,7 +15,8 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { EventEmitter } from 'node:events'
 import { Worker } from 'node:worker_threads'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs'
+import { userInfo } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import v8 from 'node:v8'
@@ -86,6 +87,37 @@ export function env(extra = {}) {
 export const ENV = Object.freeze(env())
 /** 缺省 profile：自带路由指回环、关标题、link 本模块。 */
 export const PROFILE = Object.freeze({ patch: [KIMI_CODING_PATCH, NO_TITLE_PATCH], links: [MODULE_LINK] })
+
+/** 主人的用户目录：读 passwd，不看 HOME（沙箱里 DSH 的 HOME 是运行目录里的 os-home；runner 在宿主机上读 meta 时两者相同）。 */
+export const OWNER_HOME = userInfo().homedir
+/**
+ * 主人的厂商 CLI 目录：每个实验的 meta.sandbox 用空 tmpfs 盖住（seams 的 lib/home.mjs 的 bwrapArgs，只盖存在的目录）。
+ * seams 把主人的用户目录整个只读挂进沙箱、只盖住 ~/.dsh。沙箱里 DSH 的 HOME 是运行目录、PATH 里没有 ~/.local/bin、没有 CLAUDE_CONFIG_DIR，
+ * 所以本模块今天发现官方 runtime 时够不着这些（2026-12-06 量过：findExecutable、discoverSlots 都是空的）；可这些目录、登录文件与
+ * claude、agy 本身在沙箱里读得到，哪个实验的配置或环境一指过去，插件就会用主人的登录起他的 agy 或 Claude Code（沙箱没有网，出不去，但不该起）。
+ * ~/node_modules 里有 Claude Agent SDK 与它自带的 claude，从副本往上解析得到，一起盖住。
+ * ~/.claude.json 是文件，seams 的 tmpfs 只盖目录，盖不了（要盖得在 seams 里加「文件用 /dev/null 盖」）；本模块不读它。
+ */
+export const OWNER_COVERS = Object.freeze(['.claude', '.codex', '.gemini', '.local/bin', 'node_modules', '.cache/claude', '.cache/claude-cli-nodejs', '.local/state/claude', '.local/share/claude', '.config/anthropic']
+  .map((rel) => join(OWNER_HOME, rel)))
+/** 每个实验的 meta.sandbox。 */
+export const SANDBOX = Object.freeze({ tmpfs: OWNER_COVERS })
+/**
+ * 沙箱里看那几层遮盖（只看在不在、挂的是什么文件系统、目录里有几项；不列名字、不读内容）。路径写成 ~/…。
+ * @returns {Array<{ path: string, exists: boolean, fstype?: string | null, entries?: number | null }>}
+ */
+export function ownerCoversView() {
+  const mounts = readFileSync('/proc/self/mountinfo', 'utf8').split('\n').filter(Boolean).map((line) => {
+    const [left, right] = line.split(' - ')
+    return { point: String(left).split(' ')[4], fstype: String(right ?? '').split(' ')[0] }
+  })
+  return OWNER_COVERS.map((path) => {
+    const label = '~' + path.slice(OWNER_HOME.length)
+    if (!existsSync(path)) return { path: label, exists: false }
+    const dir = statSync(path).isDirectory()
+    return { path: label, exists: true, fstype: mounts.filter((m) => m.point === path).at(-1)?.fstype ?? null, entries: dir ? readdirSync(path).length : null }
+  })
+}
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const CREATED = 1764900000

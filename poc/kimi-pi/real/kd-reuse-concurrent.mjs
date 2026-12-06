@@ -9,7 +9,7 @@
 //      真模块的 observe 只在路由里面用，看不到；所以「观察各是各的」另在 p2 上一次 90 个看：每个请求一个独一无二的 retry-after（200 也带），
 //      每次尝试的 observe 只收到它自己那个。
 import {
-  PROFILE, ENV, ROUTE, KIMI_MODEL, KEYS,
+  SANDBOX, PROFILE, ENV, ROUTE, KIMI_MODEL, KEYS,
   startUpstream, installRedirect, prepare, kimiWarnings, openSession, sayAndWait, llmStreamOnce, shuffledRelease, shuffled, registeredAdapter,
   installedParts, liveCount, settledLiveCount, experimentInner, innerRequest, drain,
 } from './real-lib.mjs'
@@ -21,6 +21,8 @@ export const meta = {
   timeoutMs: 600_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 const err = (status, type, message, headers = {}) => ({ httpError: { status, body: { error: { message, type } }, headers } })

@@ -9,7 +9,7 @@
 //     R2 四个会话，上游连响应头都还没回：停第 3 个 → 只有它的连接断开；放行后另外三个完成。
 //     R3 经 llm 服务八个（各带自己的 AbortSignal；一半在 A、一半在 B），出第一块后停住：中止第 4 个 → 只有它的连接断开；另外七个完成。
 import {
-  PROFILE, ENV, ROUTE, BUILTIN,
+  SANDBOX, PROFILE, ENV, ROUTE, BUILTIN,
   startUpstream, installRedirect, prepare, kimiWarnings, turnOn, openSession, sayAndWait, llmStreamOnce,
 } from './real-lib.mjs'
 
@@ -20,6 +20,8 @@ export const meta = {
   timeoutMs: 300_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 const QUOTA = { httpError: { status: 429, body: { error: { message: "You've reached your 5-hour usage limit", type: 'exceeded_current_quota_error' } } } }

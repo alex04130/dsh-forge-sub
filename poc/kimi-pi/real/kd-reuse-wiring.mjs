@@ -11,7 +11,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { EventEmitter } from 'node:events'
 import { Worker } from 'node:worker_threads'
 import {
-  PROFILE, ENV, ROUTE, KIMI_MODEL, KEYS,
+  SANDBOX, PROFILE, ENV, ROUTE, KIMI_MODEL, KEYS,
   startUpstream, installRedirect, prepare, kimiWarnings, experimentInner, innerRequest, refusedDelta, labelOf, headerOf, sleep,
 } from './real-lib.mjs'
 
@@ -22,6 +22,8 @@ export const meta = {
   timeoutMs: 200_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 export async function run(h) {

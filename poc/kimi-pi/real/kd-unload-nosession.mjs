@@ -2,7 +2,7 @@
 // 这里换一个进程、一个会话都不在 forge-kimi 上跑：只经 DSH 的 llm 服务直接发一次（让实例建起来），再卸掉，看实例收不收得掉。
 // 收得掉，说明 kd-new 里拉住它的是那几个在 forge-kimi 上跑过的会话（DSH 留着它们的 prepareCall / 适配器引用）【推断】；收不掉，就是插件自己留着。
 import {
-  PROFILE, ENV, ROUTE, MODULE_PACKAGE,
+  SANDBOX, PROFILE, ENV, ROUTE, MODULE_PACKAGE,
   startUpstream, installRedirect, prepare, llmStreamOnce, installedParts, liveCount, settledLiveCount, sleep,
 } from './real-lib.mjs'
 
@@ -13,6 +13,8 @@ export const meta = {
   timeoutMs: 120_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 export async function run(h) {

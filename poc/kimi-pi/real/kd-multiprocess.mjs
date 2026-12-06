@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  PROFILE, ENV, ROUTE, HERE, MODULE_LINK, KIMI_CODING_PATCH, NO_TITLE_PATCH, SECOND_DSH_PORT,
+  SANDBOX, PROFILE, ENV, ROUTE, HERE, MODULE_LINK, KIMI_CODING_PATCH, NO_TITLE_PATCH, SECOND_DSH_PORT,
   startUpstream, installRedirect, prepare, switchesFile, turnOn, sleep,
 } from './real-lib.mjs'
 
@@ -19,6 +19,8 @@ export const meta = {
   timeoutMs: 240_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 const QUOTA = { httpError: { status: 429, body: { error: { message: "You've reached your 5-hour usage limit", type: 'exceeded_current_quota_error' } }, headers: { 'retry-after': '30' } } }

@@ -5,7 +5,7 @@
 // 两条路由的失败（码与消息）、DSH 记的 llm/retry 相同；forge-kimi 不换 key（当前 key 仍是 A，DSH 的再试也在 A 上）。
 // 本模块的重试策略里 TIMEOUT 可重试（两条路由同一个策略）：看到第一次 llm/retry 之后就按停止，不等第二个 300 秒。
 import {
-  PROFILE, ENV, ROUTE, BUILTIN,
+  SANDBOX, PROFILE, ENV, ROUTE, BUILTIN,
   startUpstream, installRedirect, prepare, kimiWarnings, openSession, jsonDiff, normalizeEvents,
 } from './real-lib.mjs'
 
@@ -18,6 +18,8 @@ export const meta = {
   timeoutMs: 600_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 export async function run(h) {

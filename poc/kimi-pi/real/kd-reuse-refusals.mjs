@@ -14,7 +14,7 @@
 // 每一种：上游 0 个，stats().refused 恰好等于引出的那几次。
 import { AsyncLocalStorage } from 'node:async_hooks'
 import {
-  PROFILE, ENV, ROUTE, KIMI_MODEL, KEYS,
+  SANDBOX, PROFILE, ENV, ROUTE, KIMI_MODEL, KEYS,
   startUpstream, installRedirect, prepare, kimiWarnings, experimentInner, innerRequest, drain, drainPi, piContext, refusedDelta, openSession, sayAndWait,
 } from './real-lib.mjs'
 
@@ -25,6 +25,8 @@ export const meta = {
   timeoutMs: 200_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 const codeOf = (error) => error?.code ?? String(error?.message ?? error)

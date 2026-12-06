@@ -5,7 +5,7 @@
 //     卸载后没有本模块的定时器或连接留着（记下 process.getActiveResourcesInfo() 与回环上假上游的连接）。正式内层的「开着的 stream 上下文」
 //     不交出来，只能看 forge-kimi 的回合都结束了、到假上游的连接都关了（记下）；实例被不被回收不好直接看，记下普查（v8.queryObjects）。
 import {
-  PROFILE, ENV, ROUTE, BUILTIN, KIMI_MODEL, MODULE_PACKAGE,
+  SANDBOX, PROFILE, ENV, ROUTE, BUILTIN, KIMI_MODEL, MODULE_PACKAGE,
   startUpstream, installRedirect, prepare, kimiWarnings, turnOn, openSession, sayAndWait, catalogSnapshot, installedParts, liveCount, sleep, lastUserText,
 } from './real-lib.mjs'
 
@@ -16,6 +16,8 @@ export const meta = {
   timeoutMs: 200_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 /** 一张 1×1 的 PNG。 */

@@ -69,7 +69,7 @@ node extract-evidence.mjs evidence <各次运行目录…> --standalone $S/stand
 - **环境。**
   - `SEAMS_RUN`：seams 的 `run.mjs`，缺省 `$HOME/.dsh/forge/seams/run.mjs`。
   - `SEAMS_SCRATCH_ROOT`：运行目录的根，缺省 `<副本目录>/../seams`。
-- **沙箱。** 每次运行都是一个全新的临时 DSH home，在 bwrap 沙箱里，只有回环网络。DSH 不用主人的 profile。
+- **沙箱。** 每次运行都是一个全新的临时 DSH home，在 bwrap 沙箱里，只有回环网络。DSH 不用主人的 profile。seams 把主人的用户目录只读挂进沙箱、只盖住 `~/.dsh`；每个实验的 `meta.sandbox` 再把主人的厂商 CLI 目录（`~/.claude`、`~/.codex`、`~/.gemini`、`~/.local/bin`、`~/node_modules` 与 Claude Code 的几个缓存目录，`real-lib.mjs` 的 `OWNER_COVERS`）各盖一层空 tmpfs，本模块在沙箱里盘点官方 runtime 时什么也看不见、起不了主人的 agy 与 Claude Code。`~/.claude.json` 是文件，seams 的 tmpfs 盖不了（本模块不读它）。kd-load 在 DSH 进程里核对这几层是空 tmpfs 或不存在、盘点里没有 claude、agy 的账号。
 - **standalone。** `standalone.sh` 不起 DSH。它从 `command -v dsh` 找到 DSH 的安装根，把两个包按安装路径 import。
 
 ## 2026-12-06 那一组运行

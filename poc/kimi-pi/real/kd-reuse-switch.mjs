@@ -5,7 +5,7 @@
 //      池只换一次、切号记录一条（第 6 节第三处「跟上」）。
 //   W3 llm 服务 32 个：16 个在当前 key 是 A 时开始；池换到 B 之后再开始 16 个。前者上游 A、B 各一次，后者只有 B——A 从没出现在开始时当前已是 B 的请求上。
 import {
-  PROFILE, ENV, ROUTE,
+  SANDBOX, PROFILE, ENV, ROUTE,
   startUpstream, installRedirect, prepare, kimiWarnings, switchesFile, openSession, sayAndWait, llmStreamOnce, shuffledRelease, installedParts, liveCount, settledLiveCount,
 } from './real-lib.mjs'
 
@@ -16,6 +16,8 @@ export const meta = {
   timeoutMs: 300_000,
   profile: PROFILE,
   env: ENV,
+  // 主人的厂商 CLI 目录各盖一层空 tmpfs（real-lib.mjs 的 OWNER_COVERS）
+  sandbox: SANDBOX,
 }
 
 const QUOTA = { httpError: { status: 429, body: { error: { message: "You've reached your 5-hour usage limit", type: 'exceeded_current_quota_error' } }, headers: { 'retry-after': '30' } } }
