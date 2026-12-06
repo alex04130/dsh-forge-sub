@@ -478,6 +478,16 @@ export function createService(deps) {
   }
 
   /**
+   * 这个账号所在的池只用它的当前号：不换号的池（rotation none），或一家的 key 池（core/ids 的 keyPoolOf；声明的是 auto，
+   * 可每个请求都从当前 key 起步，见 host/key-pool.js）。这种池里停用的号置顶了也不算当前号（currentOfPool 要启用的），设了等于没有当前号。
+   * @param {import('../store/state.js').AccountRecord} record
+   */
+  function onlyCurrentPool(record) {
+    const pool = poolOf(record)
+    return poolRotation(record.provider, pool) === ROTATION.none || (pool !== null && pool === keyPoolOf(record.provider))
+  }
+
+  /**
    * 这个账号此刻能做的动作（面板只渲染这里列出的）。
    * @param {import('../store/state.js').AccountRecord} record
    * @param {boolean} exists 账号的凭据 / 登录目录还在
@@ -485,8 +495,8 @@ export function createService(deps) {
   function actionsOf(record, exists) {
     const actions = []
     if (exists && canFetch(record.provider, record.accountId)) actions.push('refresh')
-    // 不换号的池里，停用的号设为当前也不算当前号：先启用才能设。
-    const pinnable = record.pinned || record.enabled || poolRotation(record.provider, poolOf(record)) !== ROTATION.none
+    // 只用当前号的池（不换号的池、key 池）里，停用的号设为当前也不算当前号：先启用才能设。
+    const pinnable = record.pinned || record.enabled || !onlyCurrentPool(record)
     if (pinnable) actions.push(record.pinned ? 'unpin' : 'pin')
     actions.push(record.enabled ? 'disable' : 'enable', 'rename')
     if (record.source.kind === 'runtime-slot' && loginMethods(record.provider, record).length > 0) actions.push('relogin')
@@ -1157,14 +1167,15 @@ export function createService(deps) {
 
   /**
    * 把一个账号设为它所在池的当前账号（同一家、同一个池里别的取消置顶），记一条切号记录，通知 DSH 重新列模型。
-   * 不换号的池里，停用的号不能设为当前（停用的号置顶了也不算当前号，设了等于没设）。
+   * 只用当前号的池（不换号的池、key 池）里，停用的号不能设为当前（停用的号置顶了也不算当前号，设了等于没设：key 池的路由随之每个请求都失败）。
    * @param {import('../store/state.js').AccountRecord} record @param {'panel' | 'leader'} by
    * @returns {Promise<string | null>} 之前的当前账号
    */
   async function applyCurrent(record, by) {
     const pool = poolOf(record)
-    if (!record.enabled && poolRotation(record.provider, pool) === ROTATION.none) {
-      throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个账号已停用：先启用它，再设为当前')
+    if (!record.enabled && onlyCurrentPool(record)) {
+      const keyed = pool !== null && pool === keyPoolOf(record.provider)
+      throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, keyed ? '这把 key 已停用：先启用它，再设为当前' : '这个账号已停用：先启用它，再设为当前')
     }
     const from = currentOfPool(allAccounts(), record.provider, pool)?.accountId ?? null
     await state.accounts.update((file) => pinAccount(file, { provider: record.provider, accountId: record.accountId }, { by, at: now() }))

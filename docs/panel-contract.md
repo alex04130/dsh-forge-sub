@@ -142,7 +142,7 @@ Kimi 与 DeepSeek 只用 API key：加账号的入口只有 `api-key`。
 }
 ```
 
-`actions` 里可能出现的值：`refresh`、`pin` / `unpin`、`enable` / `disable`、`rename`、`relogin`（走 `/login/start`，带 `accountId`）、`set-key`（走 `/credentials/set`，带 `accountId`，换掉这把 key）、`clear-cooldown`（走 `/cooldown/clear`）、`remove`。`rotation: "none"` 的池里停用的账号没有 `pin`（停用的号设为当前也不算当前号）。
+`actions` 里可能出现的值：`refresh`、`pin` / `unpin`、`enable` / `disable`、`rename`、`relogin`（走 `/login/start`，带 `accountId`）、`set-key`（走 `/credentials/set`，带 `accountId`，换掉这把 key）、`clear-cooldown`（走 `/cooldown/clear`）、`remove`。`rotation: "none"` 的池与 kimi 的 key 池里，停用的账号没有 `pin`（这两种池只用当前号，停用的号设为当前也不算当前号）。
 
 **chatgpt 的账号**都是插件原生常规登录的（`pool: "codex"`，`auth` 是 `codex-browser` 或 `codex-device`）：跑模型（路由 `forge-chatgpt-codex`），额度来自 `wham/usage` 与每次推理的响应头；`pinned` 就是这个池的「当前」。以后 SIWC 的账号是 `pool: "siwc"`。
 以前经官方 `codex app-server` 登录、`pool: null` 的「只读旧账号」2026-11-27 退役：宿主加载时就把还留着的这种记录拿掉，盘点里不会再有（面板也不再有「只读」那枚徽章）。
@@ -167,7 +167,7 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 
 `remove` 对面板加的账号会连同它的登录目录一起删掉；缺省账号（`origin: "default"`）只是从面板里隐藏，不动官方工具的登录。
 
-`pin`（「设为当前」）只取消同一家、**同一个池**里别的账号的置顶（没有池的供应商整家一组，和以前一样），并记一条切号记录（`by: "panel"`）。`rotation: "none"` 的池里停用的账号不能设为当前（400 `ACTION_UNSUPPORTED`）。
+`pin`（「设为当前」）只取消同一家、**同一个池**里别的账号的置顶（没有池的供应商整家一组，和以前一样），并记一条切号记录（`by: "panel"`）。`rotation: "none"` 的池与 kimi 的 key 池里停用的账号不能设为当前（400 `ACTION_UNSUPPORTED`，key 池的原话是「这把 key 已停用：先启用它，再设为当前」）；leader 的 `setCurrent` 也一样。
 
 `remove` 一个 chatgpt 常规登录的账号：本地先删干净，再去 OpenAI 注销它的 refresh token。回答里的 `revoke` 是 `{ "ok": true }`，或 `{ "ok": false, "message": "远端没有确认注销（…），本地凭据照样清掉；可以到 ChatGPT 设置里断开这个应用" }`——面板把 `message` 原样告诉用户（账号已经移除了，这不是失败）。
 

@@ -184,9 +184,34 @@ test('换 key：这个号凭据类的冷却（key 被拒、取不到）清掉，
   assert.deepEqual(reasons(), [['deepseek', 'AUTH'], ['kimi', 'QUOTA_EXCEEDED']])
 })
 
+test('设为当前：停用的 key 不给「设为当前」，面板与 leader 设它都回 ACTION_UNSUPPORTED——当前 key 不动、不记切号，forge-kimi 照旧用当前 key；启用之后才能设', async (t) => {
+  const h = await kimiService(t, { secrets: { KIMI_CODING_API_KEY: fakeKey('a'), KIMI_CODING_API_KEY_2: fakeKey('b') } })
+  await h.api.inventory()
+  const [a, b] = [kimiId('KIMI_CODING_API_KEY'), kimiId('KIMI_CODING_API_KEY_2')]
+  await h.api.setCurrent({ provider: 'kimi', pool: 'key', accountId: a })
+  await h.api.accountAction('disable', { accountId: b })
+  const actionsOf = async (/** @type {string} */ id) => kimiOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === id).actions
+  assert.ok(!(await actionsOf(b)).includes('pin'), JSON.stringify(await actionsOf(b)))
+  assert.ok((await actionsOf(b)).includes('enable'))
+  const before = switchesOf(h.state.accounts.get()).length
+  await assert.rejects(h.api.accountAction('pin', { accountId: b }), (/** @type {any} */ error) => error.code === 'ACTION_UNSUPPORTED' && /已停用/.test(error.message))
+  await assert.rejects(h.api.setCurrent({ provider: 'kimi', pool: 'key', accountId: b }), (/** @type {any} */ error) => error.code === 'ACTION_UNSUPPORTED')
+  assert.equal(kimiOf(await h.api.inventory()).pools[0].current, a)
+  assert.equal(switchesOf(h.state.accounts.get()).length, before)
+  const pool = h.service.keyPools.kimi
+  const binding = await pool.acquire({ model: 'kimi-for-coding' })
+  assert.equal(binding.accountId, a)
+  await pool.release(binding.bindingId)
+  // 启用之后就能设
+  await h.api.accountAction('enable', { accountId: b })
+  assert.ok((await actionsOf(b)).includes('pin'))
+  await h.api.accountAction('pin', { accountId: b })
+  assert.equal(kimiOf(await h.api.inventory()).pools[0].current, b)
+})
+
 // ── 服务里的 key 池：keyPools.kimi（CredentialKeyPool 外面包 AutoSwitch），只在进程内 ────────────────
 
-const QUOTA = { code: 'ACCOUNT_QUOTA', message: 'Kimi：额度用尽', retryAfterMs: 30 * MINUTE }
+const QUOTA ={ code: 'ACCOUNT_QUOTA', message: 'Kimi：额度用尽', retryAfterMs: 30 * MINUTE }
 const TWO_KEYS = { secrets: { KIMI_CODING_API_KEY: fakeKey('a'), KIMI_CODING_API_KEY_2: fakeKey('b') } }
 
 test('服务：只有 Kimi 有 key 池；它不进 ctx.forgeSubscription 的方法表；key 每次从凭据库现取，删了就取不到', async (t) => {

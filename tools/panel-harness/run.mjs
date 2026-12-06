@@ -3126,6 +3126,21 @@ await scenario('29-kimi-pool-english', { inventory: fixtures.kimiPool(), switche
   await s.dump('三把 key')
 })
 
+// key 池只用当前 key：停用的 key 没有「设为当前」（契约 §2；设了也不算当前，forge-kimi 随之每个请求都失败），启用之后又有。
+await scenario('29-kimi-pool-disabled', { inventory: fixtures.kimiPool(), switches: fixtures.kimiSwitches(), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  await app.click(s.action('kimi-b', 'disable'))
+  s.expect(app.$('[data-account="kimi-b"] [data-action="pin"]') === null, '停用的 key：没有「设为当前」')
+  s.expect(app.$('[data-account="kimi-b"] [data-action="enable"]') !== null, '停用的 key：有「启用」')
+  s.equal(currents(app), ['kimi-a'], '当前 key 不变')
+  await s.dump('停用了第二把')
+  await app.click(s.action('kimi-b', 'enable'))
+  s.expect(app.$('[data-account="kimi-b"] [data-action="pin"]') !== null, '启用之后：又有「设为当前」')
+  await s.dump('又启用')
+})
+
 // ── 30 「主动换号」（契约 §2 POST /providers/auto-switch）：只在这个设置真改变插件行为的几家画 ────────────────
 
 await scenario('30-rotation-kimi', { inventory: fixtures.kimiPool('one'), switches: fixtures.kimiSwitches('one'), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {

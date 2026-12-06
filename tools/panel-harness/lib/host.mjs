@@ -140,6 +140,12 @@ export function createHost({ inventory, clock, events, switches = [] }) {
   }
   const recordSwitch = (fields) => { switchLog = [...switchLog, { at: clock.now, ...fields }].slice(-200) }
   const swap = (list, from, to) => list.map((item) => (item === from ? to : item))
+  /** 这个号所在的池只用当前号：不换号的池（rotation none），或这一家的 key 池（照 host/service.js 的 onlyCurrentPool）。 */
+  const onlyCurrentPool = (entry, account) => {
+    if (typeof account.pool !== 'string') return false
+    const pool = (entry.pools ?? []).find((candidate) => candidate.id === account.pool) ?? null
+    return (pool !== null && pool.rotation === 'none') || account.pool === keyPoolOf(entry.id)
+  }
 
   const view = (session) => ({
     id: session.id,
@@ -215,10 +221,11 @@ export function createHost({ inventory, clock, events, switches = [] }) {
         inventory: snapshot(),
       }
     },
-    // 「设为当前」只取消同一家、同一个池里别的账号的置顶（没有池的一家整家一组）；不换号的池里停用的号不能设。
+    // 「设为当前」只取消同一家、同一个池里别的账号的置顶（没有池的一家整家一组）；只用当前号的池（不换号的池、key 池）里停用的号不能设。
     'POST accounts/pin': (body) => mutate(body, (account, entry) => {
-      const pool = (entry.pools ?? []).find((candidate) => candidate.id === account.pool) ?? null
-      if (pool !== null && pool.rotation === 'none' && account.enabled === false) throw new HttpError(400, 'ACTION_UNSUPPORTED', '这个账号已停用：先启用它，再设为当前')
+      if (onlyCurrentPool(entry, account) && account.enabled === false) {
+        throw new HttpError(400, 'ACTION_UNSUPPORTED', account.pool === keyPoolOf(entry.id) ? '这把 key 已停用：先启用它，再设为当前' : '这个账号已停用：先启用它，再设为当前')
+      }
       // 宿主的 pinAccount：已经是这一组唯一置顶的，什么也不改、不记；否则记一条 by panel 的切号记录。
       const group = account.pool ?? null
       const settled = entry.accounts.every((candidate) => (candidate.pool ?? null) !== group || candidate.pinned === (candidate.accountId === account.accountId))
@@ -227,8 +234,16 @@ export function createHost({ inventory, clock, events, switches = [] }) {
       return { ...account, pinned: true, actions: swap(account.actions, 'pin', 'unpin') }
     }),
     'POST accounts/unpin': (body) => mutate(body, (account) => ({ ...account, pinned: false, actions: swap(account.actions, 'unpin', 'pin') })),
-    'POST accounts/disable': (body) => mutate(body, (account) => ({ ...account, enabled: false, pinned: false, actions: swap(swap(account.actions, 'disable', 'enable'), 'unpin', 'pin').filter((action) => action !== 'refresh') })),
-    'POST accounts/enable': (body) => mutate(body, (account) => ({ ...account, enabled: true, actions: ['refresh', ...swap(account.actions, 'enable', 'disable')] })),
+    // 停用：只用当前号的池（不换号的池、key 池）里停用的号没有「设为当前」，启用之后再给（照 host/service.js 的 actionsOf）。
+    'POST accounts/disable': (body) => mutate(body, (account, entry) => {
+      const actions = swap(swap(account.actions, 'disable', 'enable'), 'unpin', 'pin').filter((action) => action !== 'refresh')
+      return { ...account, enabled: false, pinned: false, actions: onlyCurrentPool(entry, account) ? actions.filter((action) => action !== 'pin') : actions }
+    }),
+    'POST accounts/enable': (body) => mutate(body, (account) => {
+      const actions = ['refresh', ...swap(account.actions, 'enable', 'disable')]
+      const pinnable = actions.includes('pin') || actions.includes('unpin')
+      return { ...account, enabled: true, actions: pinnable ? actions : [...actions.slice(0, 1), 'pin', ...actions.slice(1)] }
+    }),
     'POST accounts/rename': (body) => {
       const label = typeof body.label === 'string' ? body.label.trim() : ''
       if (label === '') throw new HttpError(400, 'BAD_REQUEST', 'label 必填')
