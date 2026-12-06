@@ -445,7 +445,7 @@ test('自动切换缺省是关：没设过的每一家在盘点与 describe 里�
   h.api.release(binding.bindingId)
 })
 
-test('模型目录：key 型取自 DSH 路由、agy 取自官方 CLI、未接入的如实说明；启停只是登记', async (t) => {
+test('模型目录：key 型取自 DSH 路由、agy 取自官方 CLI、未接入的如实说明；没有本模块的路由时启停只是登记（每家的 enforcedOn 都是空的，不再有一律写 recorded-only 的 enforcement）', async (t) => {
   const llm = {
     listProviders: () => [{ id: 'deepseek-official', name: 'DeepSeek' }, { id: 'kimi-coding', name: 'Kimi' }, { id: 'anthropic', name: 'Anthropic' }],
     listModels: async (route) => (route === 'deepseek-official' ? [{ id: 'deepseek-chat', name: 'DeepSeek Chat' }] : route === 'kimi-coding' ? [] : [{ id: 'should-not-appear' }]),
@@ -454,7 +454,8 @@ test('模型目录：key 型取自 DSH 路由、agy 取自官方 CLI、未接入
   // 不先刷新：模型面板首次打开时也要能推导出额度池。
   const models = await h.api.models()
   assert.ok(h.calls.includes('agy:usage:default'))
-  assert.equal(models.enforcement, 'recorded-only')
+  assert.equal('enforcement' in models, false)
+  for (const provider of models.providers) assert.deepEqual(provider.enforcedOn, [], provider.id)
   const of = (id) => models.providers.find((provider) => provider.id === id)
   assert.deepEqual(of('deepseek').models.map((m) => [m.id, m.label, m.source]), [['deepseek-chat', 'DeepSeek Chat', 'catalog']])
   assert.equal(of('agy').models.length, 27)

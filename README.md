@@ -269,8 +269,8 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 | `GET /assets/<文件>` | | 小人图片 |
 | `POST /providers/auto-switch` | `{provider, enabled}` | 按供应商开关自动切换（面板的「主动换号」）；没设过的一家是关 |
 | `POST /cooldown/clear` | `{accountId, provider?, model?}` | 清除冷却（契约扩展） |
-| `GET /models` | | 模型目录。`source` 为 `catalog` / `local` / `fallback` |
-| `POST /models/{enable,disable}` | `{provider, model}` | 启停。目前只是登记（`enforcement: "recorded-only"`） |
+| `GET /models` | | 模型目录。`source` 为 `catalog` / `local` / `fallback`；每家的 `enforcedOn` 是这一家照办启停的本模块路由（空的就是只登记） |
+| `POST /models/{enable,disable}` | `{provider, model}` | 启停。本模块自己的路由（`forge-grok`、`forge-chatgpt-codex`、`forge-kimi`）照办：停用的模型不列，直接请求拒绝。DSH 自己的路由（如 `kimi-coding`、`deepseek-official`）与官方 runtime 不看它，在那里只是登记 |
 | `POST /models/policy` | `{limits?, allowlist?}` | 读写额度池与 allowlist（契约扩展） |
 | `GET /describe` | | 版本、状态目录、各家能力、告警 |
 | `POST /pools/current` | `{provider, pool}` | 一个池的当前账号（leader 接口） |

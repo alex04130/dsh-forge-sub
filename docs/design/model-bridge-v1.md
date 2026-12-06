@@ -328,7 +328,7 @@ bridge/
 - **路由：** 三条，命名见 D13。建议 `subscription-claude`、`subscription-chatgpt`、`subscription-agy`，显示名「Claude（订阅）」等。`core/ids.js` 加别名，让 `canonicalProviderId` 认得它们。
 - **`listModels`：**
   - 取 service 现有的 runtime 目录：Claude 来自 SDK 的 `supportedModels`，ChatGPT 来自 `model/list`，agy 来自 `agy models`。
-  - **只列启用的模型。** 这样「模型与提供商」里的停用对这三家真正生效，`models()` 的 `enforcement` 对 runtime 型改报 `enforced`。
+  - **只列启用的模型。** 这样「模型与提供商」里的停用对这三家真正生效，`models()` 里这三家的 `enforcedOn` 带上各自的桥路由（2026-12-06 起 `models()` 不再有一律写 `recorded-only` 的 `enforcement`，改为每家的 `enforcedOn`）。
   - 目录变化时发 `llm/models-updated`。
 - **`resolveModel`：**
   - `reasoning.efforts` 取原生目录给的档位。

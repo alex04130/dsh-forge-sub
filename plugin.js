@@ -149,6 +149,8 @@ export function apply(ctx, rawConfig) {
       kimiStatus: () => kimiStatus(kimiState),
       // 盘点里 kimi 一家的 routeStatus：面板在 Kimi 页写「forge-kimi 不可用：<原因>」（载入中不算出错）。
       kimiRoute: () => kimiRouteStatus(kimiState),
+      // 本模块登记给 DSH 的路由（下面 inject(['llm']) 里那三处）：启停在它们上面照办，models() 每家的 enforcedOn 照这个写。
+      ownRoutes: Object.freeze([GROK_ROUTE, ...CHATGPT_ROUTES, KIMI_ROUTE]),
     })
   })
   // 打开失败不能变成未处理的 rejection（那会让整个进程退出）；失败原因留给每次调用时抛出。

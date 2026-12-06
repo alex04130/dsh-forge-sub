@@ -71,6 +71,7 @@ const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
  *   kimiCatalog?: () => Promise<{ models: Array<{ id: string, label: string }> } | { error: string }>,
  *   kimiStatus?: () => string | null,
  *   kimiRoute?: () => unknown,
+ *   ownRoutes?: readonly string[],
  * }} deps  accountsDir：面板登录时为每个新账号建目录的地方（各家官方工具把自己的登录状态存在里面）。
  *           spawnTerminal：宿主提供的伪终端（只有 Claude 的长期 token 登录要用）；没有就不提供那种登录方式。
  *           onAccountsChanged：某家的账号（登录、移除、启停、置顶）或模型设置（启停、allowlist）变了之后调用
@@ -78,6 +79,8 @@ const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
  *           kimiCatalog：面板「模型」页的 Kimi 目录，由 forge-kimi 的内层给（不可用时是 { error }）；不给就照旧看 DSH 里归到 kimi 的路由。
  *           kimiStatus：forge-kimi 此刻的状态（载入中、不可用的原因、载入自查的告警、内层的拒绝计数），进 describe() 的告警；没什么可说是 null。
  *           kimiRoute：forge-kimi 能不能用（{ route, state: loading | available | unavailable, reason? }），进盘点里 kimi 一家的 routeStatus（契约 §1）。
+ *           ownRoutes：插件入口登记给 DSH 的本模块路由（forge-grok、forge-chatgpt-codex、forge-kimi），启停在它们上面照办；models() 每家的
+ *           enforcedOn 就是其中归到这一家的。不给是没有（启停只是登记）。
  */
 export function createService(deps) {
   const now = typeof deps.now === 'function' ? deps.now : Date.now
@@ -748,10 +751,13 @@ export function createService(deps) {
       }
     }
     const built = buildModels({ now: now(), sources, disabled: settings.disabledModels, limits: effectiveLimits(), allowlist: settings.allowlist })
+    // 启停在本模块自己的路由上照办：停用的模型不列，直接请求拒绝（forge-grok、forge-chatgpt-codex 经 acquireNative 与 usableModels，
+    // forge-kimi 经 key 池）。DSH 自己的路由（如 kimi-coding、deepseek-official）与官方 runtime 不看它，在那里只是登记。
+    // 每家的 enforcedOn 写出这一家照办的本模块路由，空的就是只登记；如实告诉调用方，不假装已经拦住，也不把拦住的说成只登记。
+    const ownRoutes = Array.isArray(deps.ownRoutes) ? deps.ownRoutes : []
     return {
       ...built,
-      // 这一阶段插件还没有自己的模型路由：启停只是登记下来，尚未对 DSH 的请求生效。如实告诉调用方，不假装已经拦住。
-      enforcement: 'recorded-only',
+      providers: built.providers.map((provider) => ({ ...provider, enforcedOn: ownRoutes.filter((route) => canonicalProviderId(route) === provider.id) })),
     }
   }
 

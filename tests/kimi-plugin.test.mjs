@@ -83,6 +83,11 @@ test('插件入口：登记 forge-kimi（选择器里叫 forge-kimi）；测试�
   const models = await services.forgeSubscription.models()
   const kimi = models.providers.find((provider) => provider.id === 'kimi')
   assert.deepEqual([kimi.state, kimi.reason], ['unknown', sentence])
+  // 启停在哪里照办：本模块登记的三条路由各归各家；别的家（只有 DSH 自己的路由或官方 runtime）只是登记
+  assert.equal('enforcement' in models, false)
+  assert.deepEqual(Object.fromEntries(models.providers.map((provider) => [provider.id, provider.enforcedOn])), Object.fromEntries(models.providers.map((provider) => [provider.id,
+    { grok: ['forge-grok'], chatgpt: ['forge-chatgpt-codex'], kimi: ['forge-kimi'] }[provider.id] ?? []])))
+  assert.deepEqual(registered.flatMap((item) => item.routes).sort(), ['forge-chatgpt-codex', 'forge-grok', 'forge-kimi'], '写的就是登记了的那几条')
   // 面板填第一把 Kimi key：让 DSH 重新列 forge-kimi
   emitted.length = 0
   const filled = await services.forgeSubscription.credentialsSet({ provider: 'kimi', value: fakeKey('plugin') })
