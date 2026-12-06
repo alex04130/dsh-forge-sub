@@ -195,6 +195,8 @@ window.__ModuleLoader__.load({
         'bubble.expand': '展开全部账号',
         'bubble.collapse': '收起全部账号',
         'bubble.accounts': '各账号独立额度',
+        'kimi.noCurrent': '没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」',
+        'flag.noCurrentKey': '没有当前 key',
         'rotation.label': '主动换号',
         'rotation.switch': '{name} 主动换号',
         'rotation.note.key': '额度用尽时，把当前 key 换成下一把；别的失败都不换。',
@@ -330,6 +332,8 @@ window.__ModuleLoader__.load({
         'bubble.expand': 'Expand all accounts',
         'bubble.collapse': 'Collapse all accounts',
         'bubble.accounts': 'Quota by account',
+        'kimi.noCurrent': 'No current key: every forge-kimi request fails. Pick a key and choose Make current.',
+        'flag.noCurrentKey': 'No current key',
         'rotation.label': 'Auto-switch',
         'rotation.switch': 'Auto-switch for {name}',
         'rotation.note.key': 'When the quota runs out, make the next key current. Nothing else switches keys.',
@@ -665,6 +669,25 @@ window.__ModuleLoader__.load({
       return pools.map((pool) => ({ pool, accounts: accounts.filter((account) => account.pool === pool.id) }))
     }
 
+    // ── Kimi 的 key 池（契约 §1 Pool）：forge-kimi 每个请求都从池的 current 起步，没有当前 key 就每个请求都失败 ──
+
+    /** kimi 的 key 池（别家、没有这个池是 null）。 */
+    const keyPoolOf = (provider) => (provider && provider.id === 'kimi' ? poolsOf(provider).find((pool) => pool.id === 'key') || null : null)
+    /**
+     * key 池没有当前 key（宿主明说 current 是 null），池里却有启用的 key：forge-kimi 的请求都会失败（路由报「还没有设为当前的 key」）。
+     * 刚发现两把 key、取消了当前、停用了当前的那一把，都会这样。current 读不出来时不下这个结论。
+     */
+    function noCurrentKey(provider) {
+      const pool = keyPoolOf(provider)
+      return pool !== null && pool.current === null && accountsOf(provider).some((account) => account.pool === pool.id && account.enabled !== false)
+    }
+    /** Kimi 页上关于 forge-kimi 的几行（画在账号卡上面）：[{ id, tone, text }]；没什么可说是空表。 */
+    function routeNotes(t, provider) {
+      const notes = []
+      if (noCurrentKey(provider)) notes.push({ id: 'no-current', tone: 'danger', text: t('kimi.noCurrent') })
+      return notes
+    }
+
     /**
      * 有没有读数还在路上：读盘点时宿主会在后台重读已过期的、和还没读过的（no-reading，比如刚在 DSH 凭据库里配上、还没读过的 key），
      * 这样的账号过几秒再取一次才是新数。上次读取失败的不算（原因已经显示在它那一行），停用的也不算。
@@ -711,6 +734,8 @@ window.__ModuleLoader__.load({
       for (const account of accountsOf(provider)) {
         if (account.enabled !== false && account.needsLogin === true) flags.push({ text: t('viaState', { name: nameOf(t, account), state: t(loginBadge(account)) }), tone: 'danger' })
       }
+      // Kimi 的 key 池没有当前 key：额度读数照样好看，forge-kimi 却每个请求都失败——主页上不能画成平常的可用。
+      if (noCurrentKey(provider)) flags.push({ text: t('flag.noCurrentKey'), tone: 'danger' })
       return flags
     }
 
@@ -1476,6 +1501,7 @@ window.__ModuleLoader__.load({
         : headline.kind === 'disabled' ? null : text(provider.reason) || (blank ? headline.reason : null)
       const card = (account) => h(AccountCard, { key: account.accountId, t, provider, account, attributed, now, service, activity, onRelogin, onKey })
       const groups = poolGroups(provider, accounts)
+      const notes = routeNotes(t, provider)
       return h(React.Fragment, null,
         h('div', { className: 'p-quota-toolbar', 'data-provider': provider.id },
           attributed
@@ -1496,6 +1522,9 @@ window.__ModuleLoader__.load({
             summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now })),
             blank ? h('div', { className: 'sbh-empty fsub-headline' }, headline.value) : null,
             reason === null ? null : h('div', { className: 'fsub-reason' }, reason)),
+        // 总额度与账号卡之间：forge-kimi 此刻的情形（没有当前 key……），一句一行。
+        notes.length === 0 ? null : h('div', { className: 'fsub-route-notes', 'data-provider': provider.id, role: 'status' },
+          notes.map((note) => h('p', { key: note.id, className: 'fsub-route-note', 'data-note': note.id, 'data-tone': note.tone }, note.text))),
         groups === null
           ? accounts.map(card)
           // 分组时每个池一个小标题：池名；实验性的、不自动换号的各一枚徽章。
@@ -2631,6 +2660,11 @@ window.__ModuleLoader__.load({
           '.fsub-root .fsub-rotation-label{font-size:14px;font-weight:600}',
           '.fsub-root .fsub-rotation-unknown{margin-left:auto;font-size:var(--p-text-s)}',
           '.fsub-root .fsub-rotation-note{margin:0;font-size:var(--p-text-s);color:var(--p-secondary);overflow-wrap:anywhere}',
+          // Kimi 页上 forge-kimi 的情形：总额度下面、账号卡上面，一句一行；请求会失败的红字，落到别的 key 上的警示色。
+          '.fsub-root .fsub-route-notes{display:flex;flex-direction:column;gap:4px}',
+          '.fsub-root .fsub-route-note{margin:0;font-size:12.5px;overflow-wrap:anywhere}',
+          '.fsub-root .fsub-route-note[data-tone=danger]{color:var(--dsw-alias-state-error-primary)}',
+          '.fsub-root .fsub-route-note[data-tone=warn]{color:var(--p-warn)}',
           '.fsub-root .fsub-switch-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}',
           '.fsub-root .fsub-switch-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"at move reason";gap:2px 12px;align-items:baseline;font-size:var(--p-text-s)}',
           '.fsub-root .fsub-switch-at{grid-area:at;color:var(--p-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}',

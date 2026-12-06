@@ -2821,7 +2821,7 @@ await scenario('25-kimi-new-plan', { inventory: fixtures.kimiNewPlan(), storage:
   await app.unmountPanel()
   await tapPet(app, 'kimi')
   await app.hover(mascot(app, 'kimi').bubble)
-  s.equal(bubbleOf(app, 'kimi').rows[0], ['Kimi', '5h 84% · 本月 70%'], '气泡里这一行：5 小时与本月')
+  s.equal(bubbleOf(app, 'kimi').rows[0], ['Kimi', '当前', '5h 84% · 本月 70%'], '气泡里这一行：唯一的那把 key 是当前；5 小时与本月')
   await s.dump('气泡')
 })
 
@@ -3139,6 +3139,43 @@ await scenario('29-kimi-pool-disabled', { inventory: fixtures.kimiPool(), switch
   await app.click(s.action('kimi-b', 'enable'))
   s.expect(app.$('[data-account="kimi-b"] [data-action="pin"]') !== null, '启用之后：又有「设为当前」')
   await s.dump('又启用')
+})
+
+// key 池没有当前 key（契约 §1）：forge-kimi 每个请求都失败。刚发现两把 key、取消了当前、停用了当前的那一把，都会这样；
+// Kimi 页在账号卡上面写一句红字，主页的 Kimi 卡多一条红字提醒，不画成平常的可用。设了当前就收起。
+const NO_CURRENT_NOTE = '没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」'
+const routeNoteTexts = (app) => app.$$('.fsub-route-notes .fsub-route-note').map((line) => line.textContent)
+const kimiHomeDanger = (app) => app.$$('.p-summary[data-series="kimi"] .p-summary-sub[data-tone=danger]').map((line) => line.textContent)
+
+await scenario('29-kimi-no-current', { inventory: fixtures.kimiPool('noCurrent'), switches: [], storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  s.equal(kimiHomeDanger(app), ['没有当前 key'], '主页的 Kimi 卡：红字「没有当前 key」')
+  await s.dump('主页')
+  await s.openDetail('kimi')
+  s.equal(currents(app), [], '谁都不是当前')
+  s.equal(routeNoteTexts(app), [NO_CURRENT_NOTE], '两把 key、没有当前：账号卡上面一句红字')
+  await s.dump('两把 key、没有当前')
+  await app.click(s.action('kimi-a', 'pin'))
+  s.equal(currents(app), ['kimi-a'], '设了当前')
+  s.equal(routeNoteTexts(app), [], '设了当前：那句收起')
+  await s.dump('设了当前')
+  // 取消当前：又没有当前 key
+  await app.click(s.action('kimi-a', 'unpin'))
+  s.equal(routeNoteTexts(app), [NO_CURRENT_NOTE], '取消当前之后：那句又出来')
+  await s.dump('取消当前之后')
+  // 停用当前的那一把：停用的 key 不算当前（池的 current 是 null）
+  await app.click(s.action('kimi-a', 'pin'))
+  await app.click(s.action('kimi-a', 'disable'))
+  s.equal(currents(app), [], '停用了当前的那一把：没有当前')
+  s.equal(routeNoteTexts(app), [NO_CURRENT_NOTE], '停用了当前的那一把：那句出来')
+  await s.dump('停用了当前的那一把')
+  // 两把都停用：没有能设为当前的 key，不写这句（路由报的是别的）
+  await app.click(s.action('kimi-b', 'disable'))
+  s.equal(routeNoteTexts(app), [], '两把都停用：不写')
+  await s.dump('两把都停用')
+  await app.click(app.need('.sbh-head .sbh-btn.ghost'))
+  s.equal(kimiHomeDanger(app), [], '主页：两把都停用时没有「没有当前 key」')
 })
 
 // ── 30 「主动换号」（契约 §2 POST /providers/auto-switch）：只在这个设置真改变插件行为的几家画 ────────────────

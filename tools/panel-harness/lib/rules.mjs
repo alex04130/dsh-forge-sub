@@ -543,11 +543,31 @@ function poolLayout(entry) {
   return { order: pools.flatMap((pool) => accounts.filter((account) => account.pool === pool.id)), heads: pools }
 }
 
-/** 主页上一家该有的提醒：读数是旧的（一条，警示色，只写多久之前）；每个要重新登录 / key 被拒的启用账号各一条（红字）。 */
+// ── Kimi 的 key 池：forge-kimi 每个请求都从池的 current 起步（契约 §1 Pool） ──
+
+const NO_CURRENT_FLAG = ['没有当前 key', 'No current key']
+const NO_CURRENT_NOTE = ['没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」', 'No current key: every forge-kimi request fails. Pick a key and choose Make current.']
+/** kimi 的 key 池没有当前 key（盘点明说 current 是 null），池里却有启用的 key：forge-kimi 的请求都会失败。 */
+function noCurrentKey(entry) {
+  if (entry?.id !== 'kimi') return false
+  const pool = poolsOfEntry(entry).find((candidate) => candidate.id === 'key')
+  return pool !== undefined && pool.current === null && accountsOf(entry).some((account) => account.pool === 'key' && account.enabled !== false)
+}
+/** Kimi 页上账号卡上面那几行该有的：[{ id, tone, texts }]（texts：中文、英文）。 */
+function routeNotesExpected(entry) {
+  const notes = []
+  if (noCurrentKey(entry)) notes.push({ id: 'no-current', tone: 'danger', texts: NO_CURRENT_NOTE })
+  return notes
+}
+
+/**
+ * 主页上一家该有的提醒：读数是旧的（一条，警示色，只写多久之前）；每个要重新登录 / key 被拒的启用账号各一条（红字）；
+ * Kimi 的 key 池没有当前 key 时一条（红字）。
+ */
 function flagsExpected(entry) {
   const enabled = accountsOf(entry).filter((account) => account.enabled !== false)
   const stale = enabled.some((account) => account.quotaSource === 'stale') || entry.aggregate?.stale === true
-  return { stale: stale ? 1 : 0, relogin: enabled.filter((account) => account.needsLogin === true).map(namesOf) }
+  return { stale: stale ? 1 : 0, relogin: enabled.filter((account) => account.needsLogin === true).map(namesOf), noCurrent: noCurrentKey(entry) }
 }
 
 /** 一组提醒（大卡的 .fsub-flags、汇总卡的 .p-summary-sub[data-tone]）对照 flagsExpected。 */
@@ -557,7 +577,9 @@ function checkFlags(lines, entry, where, problems) {
   const danger = lines.filter((line) => line.getAttribute('data-tone') === 'danger')
   if (warn.length !== expected.stale) problems.push(where + '：读数旧了的提醒画了 ' + warn.length + ' 条，应为 ' + expected.stale + ' 条')
   for (const line of warn) if (!AGE_TEXT.test(line.textContent)) problems.push(where + '：读数旧了的提醒应只写多久之前，实际「' + line.textContent + '」')
-  if (danger.length !== expected.relogin.length) problems.push(where + '：要重新登录的红字提醒画了 ' + danger.length + ' 条，应为 ' + expected.relogin.length + ' 条')
+  const noCurrent = danger.filter((line) => NO_CURRENT_FLAG.includes(line.textContent))
+  if (noCurrent.length !== (expected.noCurrent ? 1 : 0)) problems.push(where + '：「' + NO_CURRENT_FLAG[0] + '」的红字提醒画了 ' + noCurrent.length + ' 条，应为 ' + (expected.noCurrent ? 1 : 0) + ' 条（Kimi 的 key 池没有当前 key、池里有启用的 key 时才有）')
+  if (danger.length - noCurrent.length !== expected.relogin.length) problems.push(where + '：要重新登录的红字提醒画了 ' + (danger.length - noCurrent.length) + ' 条，应为 ' + expected.relogin.length + ' 条')
   for (const names of expected.relogin) {
     if (!danger.some((line) => names.some((name) => line.textContent.startsWith(name + ' · ')) && RELOGIN_TEXT.test(line.textContent.split(' · ').at(-1)))) problems.push(where + '：没有红字写出「' + names[0] + ' · 重新登录」')
   }
@@ -659,6 +681,31 @@ function checkSurface(root, dictionaryKeys, problems) {
  * 一家在详情页上的「主动换号」与「最近切号」（这一家的那一段 part：从它的工具条到下一家的工具条）。
  * @param {any} entry 盘点里的这一家 @param {Element[]} part @param {any[] | null} switches 假宿主此刻 GET /switches 会回的表（不知道是 null）
  */
+/**
+ * Kimi 页上 forge-kimi 的情形（.fsub-route-notes）：只在该有时画，一处；在总额度下面、账号卡上面；一句一行，句子、色调照 routeNotesExpected。
+ * @param {any} entry @param {Element[]} part
+ */
+function checkRouteNotes(entry, part, problems) {
+  const where = '详情页 ' + entry.id
+  const blocks = part.filter((node) => node.classList.contains('fsub-route-notes'))
+  const expected = routeNotesExpected(entry)
+  if (blocks.length !== (expected.length > 0 ? 1 : 0)) { problems.push(where + '：forge-kimi 的情形画了 ' + blocks.length + ' 处，应为 ' + (expected.length > 0 ? 1 : 0) + ' 处（应有的：' + (expected.map((note) => note.id).join('、') || '无') + '）'); return }
+  const block = blocks[0]
+  if (block === undefined) return
+  const firstCard = part.findIndex((node) => node.matches('[data-account], .fsub-pool-head'))
+  const total = part.findIndex((node) => node.classList.contains('p-total-section'))
+  if ((firstCard !== -1 && part.indexOf(block) > firstCard) || part.indexOf(block) < total) problems.push(where + '：forge-kimi 的情形应在总额度下面、账号卡上面')
+  const lines = [...block.querySelectorAll('.fsub-route-note')]
+  const got = lines.map((line) => line.getAttribute('data-note'))
+  if (JSON.stringify(got) !== JSON.stringify(expected.map((note) => note.id))) { problems.push(where + '：forge-kimi 的情形是 [' + got.join(',') + ']，应为 [' + expected.map((note) => note.id).join(',') + ']'); return }
+  lines.forEach((line, index) => {
+    const note = expected[index]
+    if (note === undefined) return
+    if (!note.texts.includes(line.textContent)) problems.push(where + '：forge-kimi 的情形「' + note.id + '」应写「' + note.texts[0] + '」，实际「' + line.textContent + '」')
+    if (line.getAttribute('data-tone') !== note.tone) problems.push(where + '：forge-kimi 的情形「' + note.id + '」的色调应为 ' + note.tone + '，实际 ' + line.getAttribute('data-tone'))
+  })
+}
+
 function checkRotationAndLog(entry, part, switches, problems) {
   const where = '详情页 ' + entry.id
   const hasAccounts = !zeroAccounts(entry)
@@ -892,6 +939,7 @@ export function checkDom({ container, inventory, switches = null, tabs, events, 
         if (under !== want) problems.push('详情页 ' + entry.id + '：账号 ' + account.accountId + ' 应' + (want === null ? '不在任何池的小标题下' : '在池「' + want + '」的小标题下面') + '，实际' + (under === null ? '不在任何小标题下' : '在池「' + under + '」下面'))
       }
       checkRotationAndLog(entry, part, switches, problems)
+      checkRouteNotes(entry, part, problems)
       for (const account of accountsOf(entry)) {
         const card = page.querySelector('[data-account="' + account.accountId + '"]')
         if (card === null) { problems.push('详情页 ' + entry.id + '：没有画账号 ' + account.accountId); continue }

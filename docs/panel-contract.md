@@ -65,6 +65,7 @@ grok、chatgpt 开关两种情形下都还有一条老规矩：在冷却的号�
 - `rotation: "none"` 的池旁边要写明「这个池不自动换号」：只要这个池里有账号就写，哪怕它是这家唯一有账号的池（面板这时也按池分组，给它一个小标题）；`current` 为 null 时，这个池的路由报「还没有设为当前的账号」，直到有人点「设为当前」。
 - 账号属于哪个池看 Account 的 `pool`。有池的一家，每个账号都在某个池里（chatgpt 经官方 codex 登录、不在任何池里的旧账号 2026-11-27 退役；kimi 的每把 API key 都在 `key` 池里，池由家推出，账号记录里不另写）。万一盘点里有账号不在列出的池里，面板不分组、照盘点的顺序把账号全画出来，一个也不藏。
 - kimi 只有一个池 `key`（`name` 是「Kimi（key 池）」，路由 `forge-kimi`，在 DSH 模型选择器里叫 `forge-kimi`），`rotation: "auto"`：面板不分组、不画池的小标题，「当前」照这个池的 `current`。
+- kimi 的 key 池 `current` 为 null、池里却有启用的 key 时（刚发现两把 key、取消了当前、停用了当前的那一把），forge-kimi 每个请求都失败（「还没有设为当前的 key」），额度读数却照样好看：面板在 Kimi 页总额度下面、账号卡上面写一句红字「没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」」，主页的 Kimi 卡多一条红字提醒「没有当前 key」。`current` 读不出来（不是 null 也不是字符串）时不下这个结论；key 全停用时也不写（没有能设为当前的）。「取消当前」照旧列着、不另加确认：宿主有意让它停下这条路由，红字随后就出来。
 
 小人与供应商的对应：`whale`→deepseek（并带上 opencode）、`kimi`→kimi、`gpt`→chatgpt、`xiaoke`→claude、`gemini`→agy、`grok`→grok、`fox`→没有供应商（GLM，未接入）。
 

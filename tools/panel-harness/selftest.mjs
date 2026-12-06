@@ -756,6 +756,18 @@ const MUTATIONS = [
     from: "'rotation.note.pool': '开着时：额度用尽，这一次请求换同一个池里的另一个账号重发。开关开着关着都一样：额度用尽或登录失效、还在冷却的号，之后的请求跳过它，用同一个池里别的号。',", to: "'rotation.note.pool': '开着时：额度用尽，这一次请求换同一个池里的另一个账号重发。',",
   },
   {
+    name: "kimi-no-current-silent", rule: "Kimi 的 key 池没有当前 key：Kimi 页写明 forge-kimi 的请求都会失败", expect: "forge-kimi 的情形画了",
+    from: "if (noCurrentKey(provider)) notes.push(", to: "if (false) notes.push(",
+  },
+  {
+    name: "kimi-no-current-home", rule: "Kimi 的 key 池没有当前 key：主页的 Kimi 卡不画成平常的可用", expect: "的红字提醒画了",
+    from: "if (noCurrentKey(provider)) flags.push(", to: "if (false) flags.push(",
+  },
+  {
+    name: "kimi-no-current-all-disabled", rule: "key 全停用时不说「选一把设为当前」（没有能设的）", expect: "forge-kimi 的情形画了",
+    from: "accountsOf(provider).some((account) => account.pool === pool.id && account.enabled !== false)", to: "accountsOf(provider).some((account) => account.pool === pool.id)",
+  },
+  {
     name: "rotation-inverted", rule: "开关照盘点的 autoSwitch（没设过是关）", expect: "「主动换号」开关是",
     from: "const checked = pending !== null ? pending : provider.autoSwitch === true", to: "const checked = pending !== null ? pending : provider.autoSwitch !== true",
   },

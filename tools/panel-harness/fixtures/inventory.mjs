@@ -195,6 +195,11 @@ function inventory(providers) {
 }
 
 const KEY_ACTIONS = ['refresh', 'pin', 'disable', 'rename', 'set-key', 'remove']
+/**
+ * Kimi 的 key 池里只有一把 key 时，宿主加载时就把它设为当前（契约 §1：only-key），盘点里它就是池的 current，动作里是「取消当前」。
+ * 没有当前 key 的池（forge-kimi 每个请求都失败）另有 kimiPool('noCurrent') 与 29-kimi-no-current 那几个状态。
+ */
+const CURRENT_KEY = { pinned: true, actions: ['refresh', 'unpin', 'disable', 'rename', 'set-key', 'remove'] }
 
 export function live() {
   return JSON.parse(readFileSync(new URL('./live-inventory.sample.json', import.meta.url), 'utf8'))
@@ -240,7 +245,7 @@ export function full() {
       account('oc-studio', 'Studio', { origin: 'credential', auth: 'api-key', windows: [win('5h', 70), win('weekly', 20), win('monthly', 50)], actions: KEY_ACTIONS }),
     ]),
     provider('kimi', [
-      account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', pool: 'key', windows: [win('5h', 84), win('weekly', 61)], actions: KEY_ACTIONS }),
+      account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', pool: 'key', windows: [win('5h', 84), win('weekly', 61)], ...CURRENT_KEY }),
     ]),
     provider('grok', [
       account('grok-login', 'Grok', { email: 'personal@example.com', auth: 'device', windows: [win('weekly', 75)] }),
@@ -301,7 +306,7 @@ export function states() {
       account('kimi-key-rejected', 'Kimi', {
         origin: 'credential', auth: 'api-key', pool: 'key', needsLogin: true, quotaSource: 'stale', ageMs: 26 * HOUR,
         quotaError: STATE_REASONS.kimiKey, quotaErrorCode: 'QUOTA_AUTH_REQUIRED',
-        windows: [win('5h', 70), win('weekly', 72)], actions: KEY_ACTIONS,
+        windows: [win('5h', 70), win('weekly', 72)], ...CURRENT_KEY,
       }),
     ]),
     provider('grok', [
@@ -443,7 +448,7 @@ export function deepseekKey(variant) {
  */
 export function kimiNewPlan() {
   const base = full()
-  const key = account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', pool: 'key', windows: [win('5h', 84), win('monthly', 70), win('monthly', 90, undefined, 'code')], actions: KEY_ACTIONS })
+  const key = account('kimi-key', 'Kimi', { origin: 'credential', auth: 'api-key', pool: 'key', windows: [win('5h', 84), win('monthly', 70), win('monthly', 90, undefined, 'code')], ...CURRENT_KEY })
   return inventory(base.providers.map((entry) => (entry.id !== 'kimi' ? entry : provider('kimi', [key]))))
 }
 
@@ -460,9 +465,17 @@ export const KIMI_POOL_REJECTED = 'Kimi：密钥无效或没有权限（HTTP 401
  *              「主动换号」关着（没设过）。
  *   switched   同样三把，但 kimi-a 的 5 小时额度用尽、在冷却，当前 key 已经自动换到了第二把 kimi-b；「主动换号」开着。
  *   one        只有 kimi-a 一把，是当前；「主动换号」关着（没设过）。
+ *   noCurrent  两把都能用，谁都不是当前（刚发现两把 key 时就是这样）：池的 current 是 null，forge-kimi 每个请求都失败。
  */
 export function kimiPool(variant = 'three') {
   const base = full()
+  if (variant === 'noCurrent') {
+    const two = [
+      account('kimi-a', 'KIMI_CODING_API_KEY', { origin: 'credential', auth: 'api-key', pool: 'key', windows: [win('5h', 60), win('weekly', 70)], actions: KEY_ACTIONS }),
+      account('kimi-b', 'Kimi 2', { origin: 'credential', auth: 'api-key', pool: 'key', windows: [win('5h', 92), win('weekly', 81)], actions: KEY_ACTIONS }),
+    ]
+    return inventory(base.providers.map((entry) => (entry.id !== 'kimi' ? entry : provider('kimi', two))))
+  }
   const switched = variant === 'switched'
   const keys = [
     account('kimi-a', 'KIMI_CODING_API_KEY', {
