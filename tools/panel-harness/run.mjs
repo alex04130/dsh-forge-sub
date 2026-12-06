@@ -3178,6 +3178,47 @@ await scenario('29-kimi-no-current', { inventory: fixtures.kimiPool('noCurrent')
   s.equal(kimiHomeDanger(app), [], '主页：两把都停用时没有「没有当前 key」')
 })
 
+// 开着「主动换号」、当前 key 只因额度不能用（关着时记下的额度冷却、之后才打开；或新鲜读数显示用尽）：请求落到下一把，
+// 当前 key 不动、不记切号（host/key-pool.js）。「当前」还在那一把上，Kimi 页在账号卡上面写明请求其实落到了下一把。
+const hhmm = (ms) => { const date = new Date(ms); return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0') }
+
+await scenario('29-kimi-current-quota', { inventory: fixtures.kimiPool('quotaCooled'), switches: [], storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  const line = '当前 key 额度用尽：冷却到 ' + hhmm(fixtures.BASE + 30 * 60_000) + ' 之前，请求落到下一把；当前 key 不动'
+  s.equal(currents(app), ['kimi-a'], '「当前」还在额度冷却的那一把上')
+  s.equal(routeNoteTexts(app), [line], '开着、当前 key 在额度冷却：写明请求落到下一把')
+  s.equal(app.need('.fsub-route-note').getAttribute('data-tone'), 'warn', '警示色（请求没有失败）')
+  await s.dump('开着、当前 key 在额度冷却')
+  // 关上：请求只用当前 key、照实失败，不再落到下一把——这一句收起
+  await app.click('.fsub-rotation [role=switch]')
+  s.equal(routeNoteTexts(app), [], '关着：不写')
+  await s.dump('关上')
+  await app.click('.fsub-rotation [role=switch]')
+  s.equal(routeNoteTexts(app), [line], '又打开：又写')
+  // 清除冷却：请求回到当前 key 上
+  await app.click(s.action('kimi-a', 'clear-cooldown'))
+  s.equal(routeNoteTexts(app), [], '清除冷却之后：不写')
+  await s.dump('清除冷却之后')
+})
+
+await scenario('29-kimi-current-exhausted', { inventory: fixtures.kimiPool('exhaustedCurrent'), switches: [] }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(routeNoteTexts(app), ['当前 key 额度用尽：请求落到下一把；当前 key 不动'], '开着、新鲜读数显示当前 key 用尽：没有冷却时刻，不写时刻')
+  await s.dump('读数显示当前 key 用尽')
+})
+
+await scenario('29-kimi-current-quota-english', { inventory: fixtures.kimiPool('quotaCooled'), switches: [], locale: 'en' }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(routeNoteTexts(app), ['The current key is out of quota: until ' + hhmm(fixtures.BASE + 30 * 60_000) + ', requests go to the next key; the current key stays.'], '英文')
+  await s.dump('英文')
+})
+
 // ── 30 「主动换号」（契约 §2 POST /providers/auto-switch）：只在这个设置真改变插件行为的几家画 ────────────────
 
 await scenario('30-rotation-kimi', { inventory: fixtures.kimiPool('one'), switches: fixtures.kimiSwitches('one'), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {

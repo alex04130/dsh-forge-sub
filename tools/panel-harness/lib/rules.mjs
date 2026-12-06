@@ -553,10 +553,29 @@ function noCurrentKey(entry) {
   const pool = poolsOfEntry(entry).find((candidate) => candidate.id === 'key')
   return pool !== undefined && pool.current === null && accountsOf(entry).some((account) => account.pool === 'key' && account.enabled !== false)
 }
+const clockOf = (ms) => { const date = new Date(ms); const pad = (value) => String(value).padStart(2, '0'); return pad(date.getHours()) + ':' + pad(date.getMinutes()) }
+const CURRENT_QUOTA_NOTE = (time) => ['当前 key 额度用尽：冷却到 ' + time + ' 之前，请求落到下一把；当前 key 不动', 'The current key is out of quota: until ' + time + ', requests go to the next key; the current key stays.']
+const CURRENT_EXHAUSTED_NOTE = ['当前 key 额度用尽：请求落到下一把；当前 key 不动', 'The current key is out of quota: requests go to the next key; the current key stays.']
+/**
+ * 开着「主动换号」、池的当前 key（启用的）只因额度不能用：额度冷却还没到点（取最晚的那一刻），或新鲜读数显示用尽（state blocked）。
+ * 请求落到下一把、当前 key 不动（host/key-pool.js）。回冷却结束的毫秒；只是读数显示用尽是 null；不是这种情形 undefined。
+ */
+function currentKeyQuotaOut(entry) {
+  if (entry?.id !== 'kimi' || entry.autoSwitch !== true) return undefined
+  const pool = poolsOfEntry(entry).find((candidate) => candidate.id === 'key')
+  if (pool === undefined || typeof pool.current !== 'string') return undefined
+  const current = accountsOf(entry).find((account) => account.accountId === pool.current && account.enabled !== false)
+  if (current === undefined) return undefined
+  const until = (Array.isArray(current.cooldowns) ? current.cooldowns : []).filter((cooldown) => cooldown?.reason === 'QUOTA_EXCEEDED').map((cooldown) => Date.parse(cooldown.until)).filter((ms) => Number.isFinite(ms) && ms > Date.now())
+  if (until.length > 0) return Math.max(...until)
+  return current.state === 'blocked' ? null : undefined
+}
 /** Kimi 页上账号卡上面那几行该有的：[{ id, tone, texts }]（texts：中文、英文）。 */
 function routeNotesExpected(entry) {
   const notes = []
   if (noCurrentKey(entry)) notes.push({ id: 'no-current', tone: 'danger', texts: NO_CURRENT_NOTE })
+  const quotaOut = currentKeyQuotaOut(entry)
+  if (quotaOut !== undefined) notes.push({ id: 'current-quota', tone: 'warn', texts: quotaOut === null ? CURRENT_EXHAUSTED_NOTE : CURRENT_QUOTA_NOTE(clockOf(quotaOut)) })
   return notes
 }
 

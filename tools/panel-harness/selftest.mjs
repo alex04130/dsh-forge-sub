@@ -768,6 +768,14 @@ const MUTATIONS = [
     from: "accountsOf(provider).some((account) => account.pool === pool.id && account.enabled !== false)", to: "accountsOf(provider).some((account) => account.pool === pool.id)",
   },
   {
+    name: "kimi-current-quota-silent", rule: "开着、当前 key 只因额度不能用：Kimi 页写明请求落到下一把、当前 key 不动", expect: "forge-kimi 的情形画了",
+    from: "if (quotaOut !== undefined) notes.push(", to: "if (false) notes.push(",
+  },
+  {
+    name: "kimi-current-quota-when-off", rule: "关着时请求不落到下一把：不写「请求落到下一把」", expect: "forge-kimi 的情形画了",
+    from: "if (pool === null || provider.autoSwitch !== true || typeof pool.current !== 'string') return undefined", to: "if (pool === null || typeof pool.current !== 'string') return undefined",
+  },
+  {
     name: "rotation-inverted", rule: "开关照盘点的 autoSwitch（没设过是关）", expect: "「主动换号」开关是",
     from: "const checked = pending !== null ? pending : provider.autoSwitch === true", to: "const checked = pending !== null ? pending : provider.autoSwitch !== true",
   },

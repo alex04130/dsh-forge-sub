@@ -466,9 +466,25 @@ export const KIMI_POOL_REJECTED = 'Kimi：密钥无效或没有权限（HTTP 401
  *   switched   同样三把，但 kimi-a 的 5 小时额度用尽、在冷却，当前 key 已经自动换到了第二把 kimi-b；「主动换号」开着。
  *   one        只有 kimi-a 一把，是当前；「主动换号」关着（没设过）。
  *   noCurrent  两把都能用，谁都不是当前（刚发现两把 key 时就是这样）：池的 current 是 null，forge-kimi 每个请求都失败。
+ *   quotaCooled 两把：当前的 kimi-a 额度用尽、在额度冷却里（请求里撞上的 429，读数本身还没显示用尽），kimi-b 能用；「主动换号」开着
+ *              ——关着时记下的冷却、之后才打开：请求落到 kimi-b，当前 key 还是 kimi-a，不记切号。
+ *   exhaustedCurrent 两把：当前的 kimi-a 新鲜读数显示 5 小时额度用尽（没有冷却），kimi-b 能用；「主动换号」开着。
  */
 export function kimiPool(variant = 'three') {
   const base = full()
+  if (variant === 'quotaCooled' || variant === 'exhaustedCurrent') {
+    const until = iso(BASE + 30 * MINUTE)
+    const two = [
+      account('kimi-a', 'KIMI_CODING_API_KEY', {
+        origin: 'credential', auth: 'api-key', pool: 'key', pinned: true,
+        ...(variant === 'quotaCooled'
+          ? { cooldownUntil: until, cooldowns: [{ model: null, until, reason: 'QUOTA_EXCEEDED' }], windows: [win('5h', 60), win('weekly', 70)], actions: ['refresh', 'unpin', 'disable', 'rename', 'set-key', 'clear-cooldown', 'remove'] }
+          : { state: 'blocked', windows: [win('5h', 0, iso(BASE + 2 * HOUR)), win('weekly', 52)], actions: ['refresh', 'unpin', 'disable', 'rename', 'set-key', 'remove'] }),
+      }),
+      account('kimi-b', 'Kimi 2', { origin: 'credential', auth: 'api-key', pool: 'key', windows: [win('5h', 92), win('weekly', 81)], actions: KEY_ACTIONS }),
+    ]
+    return inventory(base.providers.map((entry) => (entry.id !== 'kimi' ? entry : provider('kimi', two, { autoSwitch: true }))))
+  }
   if (variant === 'noCurrent') {
     const two = [
       account('kimi-a', 'KIMI_CODING_API_KEY', { origin: 'credential', auth: 'api-key', pool: 'key', windows: [win('5h', 60), win('weekly', 70)], actions: KEY_ACTIONS }),

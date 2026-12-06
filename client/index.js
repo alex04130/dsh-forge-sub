@@ -197,6 +197,8 @@ window.__ModuleLoader__.load({
         'bubble.accounts': '各账号独立额度',
         'kimi.noCurrent': '没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」',
         'flag.noCurrentKey': '没有当前 key',
+        'kimi.currentQuota': '当前 key 额度用尽：冷却到 {time} 之前，请求落到下一把；当前 key 不动',
+        'kimi.currentExhausted': '当前 key 额度用尽：请求落到下一把；当前 key 不动',
         'rotation.label': '主动换号',
         'rotation.switch': '{name} 主动换号',
         'rotation.note.key': '额度用尽时，把当前 key 换成下一把；别的失败都不换。',
@@ -334,6 +336,8 @@ window.__ModuleLoader__.load({
         'bubble.accounts': 'Quota by account',
         'kimi.noCurrent': 'No current key: every forge-kimi request fails. Pick a key and choose Make current.',
         'flag.noCurrentKey': 'No current key',
+        'kimi.currentQuota': 'The current key is out of quota: until {time}, requests go to the next key; the current key stays.',
+        'kimi.currentExhausted': 'The current key is out of quota: requests go to the next key; the current key stays.',
         'rotation.label': 'Auto-switch',
         'rotation.switch': 'Auto-switch for {name}',
         'rotation.note.key': 'When the quota runs out, make the next key current. Nothing else switches keys.',
@@ -681,10 +685,26 @@ window.__ModuleLoader__.load({
       const pool = keyPoolOf(provider)
       return pool !== null && pool.current === null && accountsOf(provider).some((account) => account.pool === pool.id && account.enabled !== false)
     }
+    /**
+     * 开着「主动换号」、当前 key 只因额度不能用（额度冷却还没到点，或新鲜读数显示用尽）：请求落到排序里的下一把，池的当前 key 不动、
+     * 不记切号（宿主 host/key-pool.js，README「Kimi key 号池」）。页面上「当前」还在这一把上，得写明请求其实不在它上面。
+     * 回额度冷却结束的时刻（毫秒；只是读数显示用尽时是 null）；不是这种情形回 undefined。
+     */
+    function currentKeyQuotaOut(provider, now) {
+      const pool = keyPoolOf(provider)
+      if (pool === null || provider.autoSwitch !== true || typeof pool.current !== 'string') return undefined
+      const current = accountsOf(provider).find((account) => account.accountId === pool.current && account.enabled !== false)
+      if (current === undefined) return undefined
+      const until = records(current.cooldowns).filter((entry) => entry.reason === 'QUOTA_EXCEEDED').map((entry) => timeMs(entry.until)).filter((ms) => ms !== null && ms > now)
+      if (until.length > 0) return Math.max(...until)
+      return current.state === 'blocked' ? null : undefined
+    }
     /** Kimi 页上关于 forge-kimi 的几行（画在账号卡上面）：[{ id, tone, text }]；没什么可说是空表。 */
-    function routeNotes(t, provider) {
+    function routeNotes(t, provider, now) {
       const notes = []
       if (noCurrentKey(provider)) notes.push({ id: 'no-current', tone: 'danger', text: t('kimi.noCurrent') })
+      const quotaOut = currentKeyQuotaOut(provider, now)
+      if (quotaOut !== undefined) notes.push({ id: 'current-quota', tone: 'warn', text: quotaOut === null ? t('kimi.currentExhausted') : t('kimi.currentQuota', { time: clock(quotaOut, false) }) })
       return notes
     }
 
@@ -1501,7 +1521,7 @@ window.__ModuleLoader__.load({
         : headline.kind === 'disabled' ? null : text(provider.reason) || (blank ? headline.reason : null)
       const card = (account) => h(AccountCard, { key: account.accountId, t, provider, account, attributed, now, service, activity, onRelogin, onKey })
       const groups = poolGroups(provider, accounts)
-      const notes = routeNotes(t, provider)
+      const notes = routeNotes(t, provider, now)
       return h(React.Fragment, null,
         h('div', { className: 'p-quota-toolbar', 'data-provider': provider.id },
           attributed

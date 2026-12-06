@@ -380,6 +380,29 @@ test('全局切号：这家关着自动切换 → 额度用尽照样记冷却，
   assert.deepEqual(h.switched, [])
 })
 
+// 关着时记下的额度冷却、之后才打开（README「Kimi key 号池」：当前 key 因额度不能用时落到下一把，当前 key 不动、不记切号；
+// 把当前 key 也换走留到以后，kimi-key-route-plan 3.3 第 1 条、第 6 节末）。面板在 Kimi 页写明这件事（29-kimi-current-quota）。
+test('全局切号：关着时当前 key 额度用尽、之后才打开 → 之后的请求落到下一把，当前 key 不动、不记切号；冷却一清又回到当前 key', async (t) => {
+  const setup = { keys: 2, current: 0, autoSwitch: false }
+  const h = await autoPool(t, setup)
+  const first = await h.auto.acquire({ model: 'kimi-for-coding' })
+  assert.deepEqual(await h.auto.failBeforeOutput(first.bindingId, QUOTA), { action: 'throw', code: 'QUOTA_EXCEEDED' })
+  await h.auto.release(first.bindingId)
+  setup.autoSwitch = true
+  for (let index = 0; index < 3; index += 1) {
+    const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
+    assert.equal(binding.accountId, h.ids[1], '第 ' + (index + 1) + ' 个请求落到下一把')
+    await h.auto.commit(binding.bindingId)
+    await h.auto.release(binding.bindingId)
+  }
+  assert.equal(h.current(), h.ids[0], '当前 key 不动')
+  assert.deepEqual(h.switches(), [], '不记切号')
+  assert.deepEqual(h.switched, [])
+  assert.deepEqual(h.reasons(), [[h.ids[0], 'QUOTA_EXCEEDED']])
+  h.selector.clearCooldown({ provider: 'kimi', accountId: h.ids[0] })
+  assert.equal((await h.auto.acquire({ model: 'kimi-for-coding' })).accountId, h.ids[0], '冷却清掉：回到当前 key')
+})
+
 test('全局切号：不是明确的额度用尽（限速、上游忙、服务端、断流、认不出的码）→ 当前 key 不动，这一次不换，也不冷却', async (t) => {
   const h = await autoPool(t, { keys: 2, current: 0, autoSwitch: true })
   for (const code of ['RATE_LIMIT', 'OVERLOADED', 'SERVER', 'TIMEOUT', 'TRANSPORT', 'EMPTY_RESPONSE', 'HTTP_429', 'HTTP_403']) {

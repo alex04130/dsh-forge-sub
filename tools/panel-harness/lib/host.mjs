@@ -257,7 +257,8 @@ export function createHost({ inventory, clock, events, switches = [] }) {
       return typeof account.pool === 'string' ? { ...result, revoke: clone(revokeOutcome) } : result
     },
     'POST cooldown/clear': (body) => {
-      const result = mutate(body, (account) => ({ ...account, cooldownUntil: null, actions: account.actions.filter((action) => action !== 'clear-cooldown') }))
+      // 同宿主（选号引擎的 clearCooldown 不带 model）：这个号的冷却全清，按模型的那些也清。
+      const result = mutate(body, ({ cooldowns: _cooldowns, ...account }) => ({ ...account, cooldownUntil: null, actions: account.actions.filter((action) => action !== 'clear-cooldown') }))
       return { ok: true, cleared: 1, inventory: result.inventory }
     },
     'POST login/start': (body) => {

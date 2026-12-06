@@ -66,6 +66,7 @@ grok、chatgpt 开关两种情形下都还有一条老规矩：在冷却的号�
 - 账号属于哪个池看 Account 的 `pool`。有池的一家，每个账号都在某个池里（chatgpt 经官方 codex 登录、不在任何池里的旧账号 2026-11-27 退役；kimi 的每把 API key 都在 `key` 池里，池由家推出，账号记录里不另写）。万一盘点里有账号不在列出的池里，面板不分组、照盘点的顺序把账号全画出来，一个也不藏。
 - kimi 只有一个池 `key`（`name` 是「Kimi（key 池）」，路由 `forge-kimi`，在 DSH 模型选择器里叫 `forge-kimi`），`rotation: "auto"`：面板不分组、不画池的小标题，「当前」照这个池的 `current`。
 - kimi 的 key 池 `current` 为 null、池里却有启用的 key 时（刚发现两把 key、取消了当前、停用了当前的那一把），forge-kimi 每个请求都失败（「还没有设为当前的 key」），额度读数却照样好看：面板在 Kimi 页总额度下面、账号卡上面写一句红字「没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」」，主页的 Kimi 卡多一条红字提醒「没有当前 key」。`current` 读不出来（不是 null 也不是字符串）时不下这个结论；key 全停用时也不写（没有能设为当前的）。「取消当前」照旧列着、不另加确认：宿主有意让它停下这条路由，红字随后就出来。
+- kimi 开着「主动换号」（`autoSwitch: true`）、池的 `current`（启用的那一把）只因额度不能用——`cooldowns[]` 里有还没到点的 `reason: "QUOTA_EXCEEDED"`（关着时记下、之后才打开），或新鲜读数显示用尽（`state: "blocked"`）——时，请求落到排序里的下一把，`current` 不动、不记切号（把当前 key 也换走留到以后）。「当前」徽章还在这一把上，面板在同一处写一句警示色的「当前 key 额度用尽：冷却到 HH:MM 之前，请求落到下一把；当前 key 不动」（只是读数显示用尽时不写时刻）。关着时不写（请求照实失败，路由的消息写明）。
 
 小人与供应商的对应：`whale`→deepseek（并带上 opencode）、`kimi`→kimi、`gpt`→chatgpt、`xiaoke`→claude、`gemini`→agy、`grok`→grok、`fox`→没有供应商（GLM，未接入）。
 
