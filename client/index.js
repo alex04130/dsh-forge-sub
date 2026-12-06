@@ -197,6 +197,7 @@ window.__ModuleLoader__.load({
         'bubble.accounts': '各账号独立额度',
         'kimi.noCurrent': '没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」',
         'flag.noCurrentKey': '没有当前 key',
+        'route.unavailable': '{route} 不可用：{reason}',
         'kimi.currentQuota': '当前 key 额度用尽：冷却到 {time} 之前，请求落到下一把；当前 key 不动',
         'kimi.currentExhausted': '当前 key 额度用尽：请求落到下一把；当前 key 不动',
         'rotation.label': '主动换号',
@@ -336,6 +337,7 @@ window.__ModuleLoader__.load({
         'bubble.accounts': 'Quota by account',
         'kimi.noCurrent': 'No current key: every forge-kimi request fails. Pick a key and choose Make current.',
         'flag.noCurrentKey': 'No current key',
+        'route.unavailable': '{route} is unavailable: {reason}',
         'kimi.currentQuota': 'The current key is out of quota: until {time}, requests go to the next key; the current key stays.',
         'kimi.currentExhausted': 'The current key is out of quota: requests go to the next key; the current key stays.',
         'rotation.label': 'Auto-switch',
@@ -702,6 +704,9 @@ window.__ModuleLoader__.load({
     /** Kimi 页上关于 forge-kimi 的几行（画在账号卡上面）：[{ id, tone, text }]；没什么可说是空表。 */
     function routeNotes(t, provider, now) {
       const notes = []
+      // 宿主说插件自己的路由此刻用不了（盘点的 routeStatus，契约 §1；DSH 的 pi 包载不到、载入自查不过）：原因照宿主的原话。载入中不算出错，不写。
+      const status = provider.routeStatus
+      if (status && status.state === 'unavailable') notes.push({ id: 'route-unavailable', tone: 'danger', text: t('route.unavailable', { route: text(status.route) || provider.id, reason: text(status.reason) || t('unknown') }) })
       if (noCurrentKey(provider)) notes.push({ id: 'no-current', tone: 'danger', text: t('kimi.noCurrent') })
       const quotaOut = currentKeyQuotaOut(provider, now)
       if (quotaOut !== undefined) notes.push({ id: 'current-quota', tone: 'warn', text: quotaOut === null ? t('kimi.currentExhausted') : t('kimi.currentQuota', { time: clock(quotaOut, false) }) })

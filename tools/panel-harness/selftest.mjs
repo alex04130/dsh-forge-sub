@@ -768,6 +768,14 @@ const MUTATIONS = [
     from: "accountsOf(provider).some((account) => account.pool === pool.id && account.enabled !== false)", to: "accountsOf(provider).some((account) => account.pool === pool.id)",
   },
   {
+    name: "kimi-route-unavailable-silent", rule: "forge-kimi 用不了：Kimi 页照宿主的原因写「forge-kimi 不可用：…」", expect: "应为 [route-unavailable",
+    from: "if (status && status.state === 'unavailable') notes.push(", to: "if (false) notes.push(",
+  },
+  {
+    name: "kimi-route-loading-as-error", rule: "forge-kimi 载入中不是出错：不写", expect: "forge-kimi 的情形画了",
+    from: "if (status && status.state === 'unavailable') notes.push(", to: "if (status && status.state !== 'available') notes.push(",
+  },
+  {
     name: "kimi-current-quota-silent", rule: "开着、当前 key 只因额度不能用：Kimi 页写明请求落到下一把、当前 key 不动", expect: "forge-kimi 的情形画了",
     from: "if (quotaOut !== undefined) notes.push(", to: "if (false) notes.push(",
   },

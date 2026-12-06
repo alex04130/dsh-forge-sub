@@ -70,12 +70,14 @@ const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
  *   onAccountsChanged?: (provider: string) => void,
  *   kimiCatalog?: () => Promise<{ models: Array<{ id: string, label: string }> } | { error: string }>,
  *   kimiStatus?: () => string | null,
+ *   kimiRoute?: () => unknown,
  * }} deps  accountsDir：面板登录时为每个新账号建目录的地方（各家官方工具把自己的登录状态存在里面）。
  *           spawnTerminal：宿主提供的伪终端（只有 Claude 的长期 token 登录要用）；没有就不提供那种登录方式。
  *           onAccountsChanged：某家的账号（登录、移除、启停、置顶）或模型设置（启停、allowlist）变了之后调用
  *           （插件入口据此通知 DSH 重新列原生路由的模型：那份目录取决于启用了哪些账号、哪些模型）。
  *           kimiCatalog：面板「模型」页的 Kimi 目录，由 forge-kimi 的内层给（不可用时是 { error }）；不给就照旧看 DSH 里归到 kimi 的路由。
  *           kimiStatus：forge-kimi 此刻的状态（载入中、不可用的原因、载入自查的告警、内层的拒绝计数），进 describe() 的告警；没什么可说是 null。
+ *           kimiRoute：forge-kimi 能不能用（{ route, state: loading | available | unavailable, reason? }），进盘点里 kimi 一家的 routeStatus（契约 §1）。
  */
 export function createService(deps) {
   const now = typeof deps.now === 'function' ? deps.now : Date.now
@@ -567,12 +569,27 @@ export function createService(deps) {
     return loginReady.get(provider) === false ? '这台机器上没有装这家的官方 CLI' : '还没有登录'
   }
 
+  /** forge-kimi 能不能用（插件入口的 kimiRoute）；没给、读它出错是 undefined（盘点不带，面板不下结论）。形状由 core/inventory 再核一遍。 */
+  function kimiRouteStatusOf() {
+    if (typeof deps.kimiRoute !== 'function') return undefined
+    try {
+      return deps.kimiRoute()
+    } catch (error) {
+      deps.logger?.warn('forge-subscription: forge-kimi 的状态读不到', error)
+      return undefined
+    }
+  }
+
   function buildSources() {
-    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, pools: ReturnType<typeof poolsOf>, login: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } }>} */
+    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, pools: ReturnType<typeof poolsOf>, login: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean }, routeStatus?: unknown }>} */
     const sources = {}
     for (const info of PROVIDERS) {
       const accounts = allAccounts().filter((account) => account.provider === info.id).map(rawAccount)
       sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), pools: poolsOf(info.id), login: loginInfo(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
+      if (info.id === 'kimi') {
+        const routeStatus = kimiRouteStatusOf()
+        if (routeStatus !== undefined) sources[info.id].routeStatus = routeStatus
+      }
     }
     return sources
   }

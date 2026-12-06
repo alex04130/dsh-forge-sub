@@ -15,7 +15,7 @@ import { MemoryKeyPool } from './fakes/memory-key-pool.js'
 import { createFakeDshPi, jsonSpec, lastUserText, textSpec, upstreamResponse } from './fakes/fake-dsh-pi.js'
 import DSH_FAILURES from './fixtures/kimi/dsh-failures.json' with { type: 'json' }
 import { classifyKimiFailure, parseRetryAfter, toKeyFailure } from '../providers/kimi/failures.js'
-import { KIMI_ROUTE, KimiRouteError, createKimiAdapter, kimiCatalog, kimiStatus } from '../providers/kimi/adapter.js'
+import { KIMI_ROUTE, KimiRouteError, createKimiAdapter, kimiCatalog, kimiRouteStatus, kimiStatus } from '../providers/kimi/adapter.js'
 import { DshPiInner } from '../providers/kimi/dsh-pi.js'
 import { RETRY_POLICY } from '../providers/retry-policy.js'
 import { CredentialKeyPool, keyFailureKind } from '../host/key-pool.js'
@@ -959,6 +959,14 @@ test('kimiStatus 与 kimiCatalog（插件入口给 describe() 与面板「模型
   assert.deepEqual(catalog.models.map((model) => model.id).sort(), (await scripted.listModels(KIMI_ROUTE)).map((model) => model.id).sort())
   assert.ok(catalog.models.every((model) => typeof model.label === 'string' && model.label !== ''))
   assert.deepEqual(await kimiCatalog({ ok: false, reason: '载入自查不过：S1' }), { error: 'forge-kimi 不可用：载入自查不过：S1' })
+})
+
+test('kimiRouteStatus（插件入口给盘点里 kimi 一家的 routeStatus，面板在 Kimi 页写「forge-kimi 不可用：<原因>」）：载入中、不可用带原因、可用；自查告警与拒绝计数不算不可用', () => {
+  const scripted = new ScriptedKimiInner({ answers: () => undefined })
+  assert.deepEqual(kimiRouteStatus(null), { route: 'forge-kimi', state: 'loading' })
+  assert.deepEqual(kimiRouteStatus({ ok: false, reason: '载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND）' }), { route: 'forge-kimi', state: 'unavailable', reason: '载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND）' })
+  assert.deepEqual(kimiRouteStatus(readyState(scripted)), { route: 'forge-kimi', state: 'available' })
+  assert.deepEqual(kimiRouteStatus(readyState(scripted, { refused: { KEY_MISMATCH: 1 } }, ['版本告警'])), { route: 'forge-kimi', state: 'available' })
 })
 
 /**

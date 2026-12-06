@@ -28,6 +28,9 @@
   "aggregate": Aggregate,
   "pools": [ Pool ],              // 这一家的账号池；没有池的供应商是 []（目前 chatgpt 与 kimi 有）
   "autoSwitch": false,            // 这一家的「主动换号」（自动切换）开关；总是布尔值，没设过是 false。见下面「主动换号」
+  "routeStatus": { "route": "forge-kimi", "state": "unavailable", "reason": "载不到 DSH 的 pi 包（…）" },
+                                  // 只有 kimi 带：插件自己的路由此刻能不能用。state：loading（载入中，不是出错）| available | unavailable（带 reason，宿主的原话）。
+                                  // 面板只在 unavailable 时在这一家详情页的账号卡上面写一句红字「<route> 不可用：<reason>」；宿主读不到时不带这个字段，面板不下结论
   "login": {
     "methods": [ { "id": "oauth", "label": "登录", "kind": "oauth" }, { "id": "token", "label": "长期 token", "kind": "token" } ],
     "canAdd": true                // 能不能再加账号

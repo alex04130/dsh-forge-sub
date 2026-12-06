@@ -236,6 +236,7 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 - `forge-kimi` 照样登记，但一个模型也不列；
 - 已经在 `forge-kimi` 上的会话再发请求，以 `NO_ADAPTER` 失败，消息是「forge-kimi 不可用：<原因>」，比如「forge-kimi 不可用：载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND …）」；
 - `describe()`（`GET /describe`）的告警与日志各写同一句「forge-kimi 不可用：<原因>」；`GET /models` 里 Kimi 那一家是 `state:'unknown'`（查不到），`reason` 也是这一句；
+- 面板（只有「订阅与余额」一页）的 Kimi 页在账号卡上面写同一句红字：盘点里 kimi 一家带 `routeStatus: { route: 'forge-kimi', state: 'unavailable', reason }`（载入中是 `loading`，不写）；
 - 别的功能照常，DSH 自带的 `kimi-coding` 不受影响。
 
 版本不是测过的那一对，或 pi 包不在 DSH 的安装里（只在 npm 全局装法上验过；从源码启动、Desktop 版、经 profile 的 npm 装法都没验过）时，路由照常工作，只在 `describe()` 的告警与日志里各写一句。

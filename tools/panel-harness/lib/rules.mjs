@@ -573,6 +573,13 @@ function currentKeyQuotaOut(entry) {
 /** Kimi 页上账号卡上面那几行该有的：[{ id, tone, texts }]（texts：中文、英文）。 */
 function routeNotesExpected(entry) {
   const notes = []
+  // 宿主说 forge-kimi 此刻用不了（routeStatus，契约 §1）：照它的原因写；载入中、可用都不写。
+  const status = entry?.routeStatus
+  if (status?.state === 'unavailable') {
+    const route = typeof status.route === 'string' && status.route !== '' ? status.route : entry.id
+    const reasons = typeof status.reason === 'string' && status.reason !== '' ? [status.reason, status.reason] : UNKNOWN_TEXT
+    notes.push({ id: 'route-unavailable', tone: 'danger', texts: [route + ' 不可用：' + reasons[0], route + ' is unavailable: ' + reasons[1]] })
+  }
   if (noCurrentKey(entry)) notes.push({ id: 'no-current', tone: 'danger', texts: NO_CURRENT_NOTE })
   const quotaOut = currentKeyQuotaOut(entry)
   if (quotaOut !== undefined) notes.push({ id: 'current-quota', tone: 'warn', texts: quotaOut === null ? CURRENT_EXHAUSTED_NOTE : CURRENT_QUOTA_NOTE(clockOf(quotaOut)) })

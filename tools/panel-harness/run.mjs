@@ -3219,6 +3219,41 @@ await scenario('29-kimi-current-quota-english', { inventory: fixtures.kimiPool('
   await s.dump('英文')
 })
 
+// forge-kimi 用不了（DSH 的 pi 包载不到、载入自查不过）：宿主在盘点里 kimi 一家带 routeStatus（契约 §1）。面板只有「订阅与余额」，
+// Kimi 页在账号卡上面照宿主的原因写「forge-kimi 不可用：…」；额度读数照常。载入中不是出错，不写。
+const KIMI_UNAVAILABLE = '载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND Cannot find package）'
+const withRouteStatus = (inventory, routeStatus) => { inventory.providers.find((entry) => entry.id === 'kimi').routeStatus = routeStatus; return inventory }
+
+await scenario('29-kimi-route-unavailable', { inventory: withRouteStatus(fixtures.kimiPool(), { route: 'forge-kimi', state: 'unavailable', reason: KIMI_UNAVAILABLE }), switches: fixtures.kimiSwitches(), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(routeNoteTexts(app), ['forge-kimi 不可用：' + KIMI_UNAVAILABLE], 'forge-kimi 用不了：Kimi 页写原因')
+  s.equal(app.need('.fsub-route-note').getAttribute('data-tone'), 'danger', '红字')
+  s.equal(kimiCards(app).length, 3, '账号与额度照常画')
+  await s.dump('forge-kimi 不可用')
+  // 改了点什么、宿主回带的盘点里还是不可用：照样写
+  await app.click(s.action('kimi-b', 'pin'))
+  s.equal(routeNoteTexts(app), ['forge-kimi 不可用：' + KIMI_UNAVAILABLE], '换了当前 key 之后照样写')
+  await s.dump('换了当前之后')
+})
+
+await scenario('29-kimi-route-loading', { inventory: withRouteStatus(fixtures.kimiPool(), { route: 'forge-kimi', state: 'loading' }), switches: fixtures.kimiSwitches() }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(routeNoteTexts(app), [], '载入中：不写（不是出错）')
+  await s.dump('载入中')
+})
+
+await scenario('29-kimi-route-unavailable-english', { inventory: withRouteStatus(fixtures.kimiPool('noCurrent'), { route: 'forge-kimi', state: 'unavailable', reason: KIMI_UNAVAILABLE }), switches: [], locale: 'en' }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(routeNoteTexts(app), ['forge-kimi is unavailable: ' + KIMI_UNAVAILABLE, 'No current key: every forge-kimi request fails. Pick a key and choose Make current.'], '英文：不可用在前，没有当前 key 在后')
+  await s.dump('英文')
+})
+
 // ── 30 「主动换号」（契约 §2 POST /providers/auto-switch）：只在这个设置真改变插件行为的几家画 ────────────────
 
 await scenario('30-rotation-kimi', { inventory: fixtures.kimiPool('one'), switches: fixtures.kimiSwitches('one'), storage: preset({ enabled: ['kimi'], pos: {} }) }, async (s) => {

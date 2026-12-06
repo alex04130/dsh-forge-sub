@@ -89,6 +89,8 @@ test('插件入口：登记 forge-kimi（选择器里叫 forge-kimi）；测试�
   assert.ok(emitted.some(([name, route]) => name === 'llm/models-updated' && route === 'forge-kimi'), JSON.stringify(emitted))
   // 盘点（models() 与填 key 都做过）里官方 runtime 一个账号也没有：没有起任何官方 CLI
   assert.deepEqual(runtimeAccountsOf(filled.inventory), [])
+  // 盘点里 kimi 一家带着 forge-kimi 不可用的原因（面板在 Kimi 页写同一句）
+  assert.deepEqual(filled.inventory.providers.find((provider) => provider.id === 'kimi').routeStatus, { route: 'forge-kimi', state: 'unavailable', reason: sentence.replace(/^forge-kimi 不可用：/, '') })
   // allowlist 一变也重新列（同原生路由）
   emitted.length = 0
   await services.forgeSubscription.setPolicy({ allowlist: { [MODEL]: [] } })
@@ -145,4 +147,18 @@ test('服务：describe() 的告警带上 kimiStatus 那一句——内层的拒
   assert.deepEqual(loading.api.describe().warnings, ['forge-kimi 载入中'])
   const broken = await kimiService(t, { deps: { kimiStatus: () => { throw new Error('坏了') } } })
   assert.deepEqual(broken.api.describe().warnings, ['forge-kimi 的状态读不到（坏了）'])
+})
+
+test('服务：盘点里 kimi 一家带 routeStatus（插件入口的 kimiRoute：载入中、可用、不可用带原因），别家不带；不给 kimiRoute、或它回的形状不对、读它出错时不带（面板不下结论）', async (t) => {
+  const kimiOf = (inventory) => inventory.providers.find((provider) => provider.id === 'kimi')
+  for (const status of [{ route: 'forge-kimi', state: 'loading' }, { route: 'forge-kimi', state: 'available' }, { route: 'forge-kimi', state: 'unavailable', reason: '载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND）' }]) {
+    const h = await kimiService(t, { deps: { kimiRoute: () => status } })
+    const inventory = await h.api.inventory()
+    assert.deepEqual(kimiOf(inventory).routeStatus, status, status.state)
+    assert.ok(inventory.providers.filter((provider) => provider.id !== 'kimi').every((provider) => !('routeStatus' in provider)), status.state + '：别家不带')
+  }
+  for (const [label, deps] of /** @type {const} */ ([['不给', {}], ['形状不对', { kimiRoute: () => ({ route: 'forge-kimi', state: 'broken' }) }], ['读它出错', { kimiRoute: () => { throw new Error('坏了') } }]])) {
+    const h = await kimiService(t, { deps })
+    assert.ok(!('routeStatus' in kimiOf(await h.api.inventory())), label)
+  }
 })

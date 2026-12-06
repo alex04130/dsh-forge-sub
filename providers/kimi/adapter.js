@@ -79,6 +79,18 @@ export function kimiStatus(state) {
 }
 
 /**
+ * forge-kimi 此刻的状态，进盘点里 kimi 一家的 routeStatus（契约 §1）：面板只有「订阅与余额」，在 Kimi 页写「forge-kimi 不可用：<原因>」。
+ * 载入中不是出错；自查的告警、内层的拒绝计数不算不可用（它们进 describe() 的告警，见 kimiStatus）。
+ * @param {KimiInnerState | null} state
+ * @returns {{ route: string, state: 'loading' | 'available' } | { route: string, state: 'unavailable', reason: string }}
+ */
+export function kimiRouteStatus(state) {
+  if (state === null) return { route: KIMI_ROUTE, state: 'loading' }
+  if (!state.ok) return { route: KIMI_ROUTE, state: 'unavailable', reason: state.reason }
+  return { route: KIMI_ROUTE, state: 'available' }
+}
+
+/**
  * 面板「模型」页的 Kimi 目录（3.7）：内层可用时就是内层的目录（不按号池过滤：停用的模型也列着，好启用回来）；不可用时写原因，面板写成
  * 「查不到（forge-kimi 不可用：…）」。
  * @param {KimiInnerState} state

@@ -363,10 +363,25 @@ function poolViews(pools) {
 }
 
 /**
+ * 插件自己的模型路由此刻能不能用（眼下只有 kimi 的 forge-kimi 带它）：载入中、可用、不可用（带原因）。形状不对是 null（不带，面板不下结论）。
+ * @typedef {{ route: string, state: 'loading' | 'available' } | { route: string, state: 'unavailable', reason: string }} RouteStatusView
+ * @param {unknown} value @returns {RouteStatusView | null}
+ */
+function routeStatusView(value) {
+  if (value === null || typeof value !== 'object') return null
+  const route = text(/** @type {{ route?: unknown }} */ (value).route)
+  const state = /** @type {{ state?: unknown }} */ (value).state
+  if (route === null) return null
+  if (state === 'loading' || state === 'available') return { route, state }
+  if (state === 'unavailable') return { route, state, reason: text(/** @type {{ reason?: unknown }} */ (value).reason) ?? '' }
+  return null
+}
+
+/**
  * 供应商归一。供应商级状态是「已启用账号」的汇总：
  * 有任何可用 → available；已启用的账号全部 blocked → blocked；其余 → unknown（必须带 reason）。
- * pools：这一家的账号池（服务层给出），原样带到契约里；没有池的供应商是空表。
- * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, pools?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } }} provider
+ * pools：这一家的账号池（服务层给出），原样带到契约里；没有池的供应商是空表。routeStatus：插件自己的路由能不能用（只有给了、形状对才带）。
+ * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, pools?: unknown, routeStatus?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } }} provider
  * @param {{ now: number, cooldowns?: ReadonlyArray<Cooldown> }} context
  */
 export function normalizeProvider(provider, context) {
@@ -390,6 +405,7 @@ export function normalizeProvider(provider, context) {
       ?? (enabled.some((account) => account.cooldownUntil !== null) ? '可用账号都在冷却中' : REASONS['no-reading'])
   }
 
+  const routeStatus = routeStatusView(provider.routeStatus)
   return {
     id: provider.id,
     name: info?.name ?? provider.id,
@@ -404,6 +420,7 @@ export function normalizeProvider(provider, context) {
     accounts,
     aggregate: aggregateAccounts(accounts, context.now),
     pools: poolViews(provider.pools),
+    ...(routeStatus === null ? {} : { routeStatus }),
     login: { methods: (provider.login?.methods ?? []).map(loginMethodView), canAdd: provider.login?.canAdd === true },
   }
 }
@@ -412,7 +429,7 @@ export function normalizeProvider(provider, context) {
  * 聚合成对外契约。sources 没给的供应商按 unknown 补上（不许消失）。
  * @param {{
  *   now: number,
- *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, pools?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } } | undefined>,
+ *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, pools?: unknown, routeStatus?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } } | undefined>,
  *   cooldowns?: ReadonlyArray<Cooldown>,
  * }} input
  */

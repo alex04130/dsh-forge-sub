@@ -18,7 +18,7 @@ import { KEY_PROVIDERS } from './providers/key/index.js'
 import { createRuntimeProviders } from './providers/runtime/index.js'
 import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/index.js'
 import { createChatgptProvider, createCodexVersionSource, CHATGPT_PROVIDER } from './providers/chatgpt/index.js'
-import { KIMI_ROUTE, createKimiAdapter, kimiCatalog, kimiStatus } from './providers/kimi/adapter.js'
+import { KIMI_ROUTE, createKimiAdapter, kimiCatalog, kimiRouteStatus, kimiStatus } from './providers/kimi/adapter.js'
 import { loadDshPi } from './providers/kimi/dsh-pi.js'
 import { RETRY_POLICY } from './providers/retry-policy.js'
 import { poolOfRoute, poolInfo } from './core/ids.js'
@@ -147,6 +147,8 @@ export function apply(ctx, rawConfig) {
       // 面板「模型」页的 Kimi 目录由 forge-kimi 的内层给（不可用时写原因）；describe() 的告警带上 forge-kimi 的状态（载入中、不可用、自查告警、内层的拒绝计数）。
       kimiCatalog: async () => kimiCatalog(await kimiInner),
       kimiStatus: () => kimiStatus(kimiState),
+      // 盘点里 kimi 一家的 routeStatus：面板在 Kimi 页写「forge-kimi 不可用：<原因>」（载入中不算出错）。
+      kimiRoute: () => kimiRouteStatus(kimiState),
     })
   })
   // 打开失败不能变成未处理的 rejection（那会让整个进程退出）；失败原因留给每次调用时抛出。
