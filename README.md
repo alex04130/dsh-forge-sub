@@ -189,7 +189,7 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
   - 人在面板上点「设为当前」，或 leader 经 `setCurrent`（`pool` 给 `key`）设；
   - 开着自动切换时，额度用尽自动换（下面）。
 - 池里没有当前 key 时（比如有两把以上、谁也没被设为当前），`forge-kimi` 照实失败「forge-kimi 还没有设为当前的 key：请在「订阅与余额」里选一把点「设为当前」」，不挑一把来用。
-- 面板之外加的 key（DSH 凭据库或进程环境里新出现的引用名）要等有人打开一次面板（或调一次 `inventory()`、`models()`）才进号池、才列出模型：发现 key 只在这些调用里做，加载时不做，也没有定时器。
+- 面板之外加的 key（DSH 凭据库或进程环境里新出现的引用名）要等有人打开一次面板（或调一次 `inventory()`、`models()`）才进号池、才列出模型：发现 key 只在服务的几个方法里做（盘点、模型目录、刷新、登录、填 key 与删 key、对外的 `acquire`），加载时不做，`forge-kimi` 自己选 key、列模型时也不做，也没有定时器。
 - key 的值每次请求都从 DSH 凭据库现取，不缓存：在面板里给一把 key 换了值，下一次请求就用新值。
 
 **自动切换（面板上的「主动换号」）。** 缺省关，在「订阅与余额」的 Kimi 页打开（主人 2026-12-05：「自动切换默认是关，但是可以打开」）。只有**明确的额度用尽**会让请求用上当前 key 以外的 key（主人 2026-12-05：「非额度429不换号，没必要。换号一直都是明确额度错误」）：
@@ -199,7 +199,7 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 - 开着、池里没有下一把能用的：不换。最早恢复在 120 秒以内时交带等待的 `RATE_LIMIT`，DSH 静等后重试，等的这段时间不打上游；更久就交 `ACCOUNT_QUOTA`，这一轮结束。消息里照带上游原文。
 - 关着（缺省）：这把 key 照样记额度冷却，当前 key 不动，这一次不换，交 `ACCOUNT_QUOTA`（DSH 不重试），消息写明自动切换关着、去哪里换当前 key；冷却期间之后的请求也照实失败，不落到别的 key 上。
 - 出内容之后额度用尽：从不重发，失败原样交给 DSH；开着时池的当前 key 照样换。
-- 开着、当前 key 的新鲜读数显示用尽：请求跳过它、落到下一把，当前 key 不动、不记切号。关着时以 `ACCOUNT_QUOTA` 结束。
+- 开着、当前 key 因额度不能用（新鲜读数显示用尽，或还在额度冷却里，比如关着时用尽、之后才打开开关）：请求跳过它、落到下一把，当前 key 不动、不记切号。关着时以 `ACCOUNT_QUOTA` 结束。
 
 **别的失败一律不换 key**，原样交给 DSH，由 DSH 照这条路由的重试策略在同一把当前 key 上处理，之后的请求也不因它们落到别的 key 上：
 
@@ -225,7 +225,7 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 
 **一个号池一个 DSH 适配器实例。** 第一次用到时建，之后这个池的所有请求、所有 key 都复用它（主人 2026-12-05：「能不能按照key池，有几个池创建几个？然后复用？」）。每次请求的 key 不放在实例上，只放在这次请求自己的异步上下文（`AsyncLocalStorage`）里：取不到上下文、不在这次请求自己的步里、已经交过 key、上下文已关，内层一律拒绝，这次请求失败；从不改用别的 key、缺省值或进程环境里的 `KIMI_API_KEY`。每次拒绝都记一行日志并计数；`describe()` 的告警里出现「forge-kimi 的内层拒绝过请求：<码> <n> 次…（本插件的缺陷，请报告）」，就是本插件的缺陷，请报告。
 
-**载入时自查。** 插件加载时就在后台载入 DSH 的 pi 包并自查一遍，不联网，至多 5 秒：形状；位置（不能是从本插件目录里载的）；版本；再在一个临时的池上用罐头回应经同一套机制跑一遍文字、一遍额度用尽，以及按池复用的五段检查。查完之前 `describe()` 的告警写「forge-kimi 载入中」，列模型要等它查完。
+**载入时自查。** 插件加载时就在后台载入 DSH 的 pi 包并自查一遍，不联网：形状；位置（不能是从本插件目录里载的）；版本；再在一个临时的池上用罐头回应经同一套机制跑一遍文字、一遍额度用尽，以及按池复用的五段检查（这几遍干跑合起来至多 5 秒，超时也算不过）。查完之前 `describe()` 的告警写「forge-kimi 载入中」，列模型要等它查完。
 
 **DSH 的 pi 包载不到、或自查不过时，用户看到的：**
 
@@ -242,7 +242,7 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 
 **还没做的。**
 
-- 两个 DSH 进程共用一个状态目录（同一个 `DSH_HOME`）时：一个进程自动换了当前 key，另一个进程看不到，照旧用它记着的那一把（在两个真 DSH 进程上看到过：一个切到第二把之后，另一个的下一轮上游带的仍是第一把）。两个进程写同一组状态文件时也没有锁，各自按自己内存里的那份写整份文件。跨进程的锁照 dsh-forge 的设计 `docs/design/02-subscription.md` §3.1 做，还没做。只跑一个 DSH 进程时不会触发。
+- 两个 DSH 进程共用一个状态目录（同一个 `DSH_HOME`）时：一个进程自动换了当前 key，另一个进程看不到，照旧用它记着的那一把（在两个真 DSH 进程上看到过：一个切到第二把之后，另一个的下一轮上游带的仍是第一把）。两个进程写同一组状态文件时也没有锁：状态以各自内存里的那份为准，写盘写的是整份文件，后写的会盖掉先写的（这一句是照代码说的，台子上没有专门试）。跨进程的锁照 dsh-forge 的设计 `docs/design/02-subscription.md` §3.1 做，还没做。只跑一个 DSH 进程时不会触发。
 - 卸掉本插件之后，`forge-kimi` 撤掉、`kimi-coding` 照旧，到上游的连接不留；但在 `forge-kimi` 上跑过的会话还活着时，内层那个 DSH 适配器实例也还在内存里（看起来是这些会话拉着它），没有会话用过它时卸掉就收掉。
 - 图片输入（第二期）：要接 DSH 的附件服务，在台子上与 `kimi-coding` 比过之后再做。
 
@@ -281,7 +281,7 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 ctx.inject(['forgeSubscription'], (c) => c.forgeSubscription.inventory())
 ```
 
-方法：`describe` `inventory` `refresh` `accountAction` `setAutoSwitch` `models` `setModel` `setPolicy` `isModelEnabled`、登录与凭据（`loginStart` `loginStatus` `loginSubmit` `loginCancel` `credentialsSet` `credentialsUnset`），给模型桥用的选号接口 `acquire` `failBeforeOutput` `failAfterOutput` `commit` `release` `reportFailure` `cooldowns` `clearCooldown`，以及 leader 的切号接口 `currentAccount` `setCurrent` `sessionsByAccount`（见「ChatGPT 原生接入」）。全部是异步的。`acquire` 可以带 `pool`，但只能是自动换号的池；不带时碰不到不换号的池。`failBeforeOutput` `failAfterOutput` `commit` `release` 只认 `acquire` 给出去的绑定：插件自己的模型路由的绑定外面碰不到（不能替它记冷却、提交或放掉），给别的 id 回 `NOT_FOUND`；`release` 对已经放掉的绑定什么也不做。`reportFailure` 的 `provider` 写路由名（如 `forge-grok`、`forge-chatgpt-codex`）也行，按它所属的那一家记（以前写路由名记下的冷却对不上任何账号，现在会真的冷却那个号，这是有意的）；不换号的池里的号记不下。`reportFailure` 和选号引擎别处一样，只为额度用尽与登录类失败（`AUTH`、`INVALID_CREDENTIAL`、`MISSING_CREDENTIAL`）记冷却；限速、服务端错误、超时、空回答、断流什么也不记，回 `null`。记下的冷却照旧让之后的请求跳过这个号，落到池里别的号上：Grok、ChatGPT 常规池与 `acquire` 都是这样，要让这些池每个请求都从当前号起步，得照 dsh-forge 的设计 `docs/design/02-subscription.md` §4.1、§4.2 重做选号，还没做（见「Grok 原生接入」）。Kimi 的 key 池每个请求都从当前 key 起步，只有额度用尽能让请求用上别的 key，见「Kimi key 号池」。leader 接口里，有账号池的一家（chatgpt、kimi）必须给 `pool`：每个池各有自己的当前号。
+方法：`describe` `inventory` `refresh` `accountAction` `setAutoSwitch` `models` `setModel` `setPolicy` `isModelEnabled`、登录与凭据（`loginStart` `loginStatus` `loginSubmit` `loginCancel` `credentialsSet` `credentialsUnset`），给模型桥用的选号接口 `acquire` `failBeforeOutput` `failAfterOutput` `commit` `release` `reportFailure` `cooldowns` `clearCooldown`，以及 leader 的切号接口 `currentAccount` `setCurrent` `sessionsByAccount`（见「ChatGPT 原生接入」）。全部是异步的。`acquire` 可以带 `pool`，但只能是自动换号的池；不带时碰不到不换号的池。`failBeforeOutput` `failAfterOutput` `commit` `release` 只认 `acquire` 给出去的绑定：插件自己的模型路由的绑定外面碰不到（不能替它记冷却、提交或放掉），给别的 id 回 `NOT_FOUND`；`release` 对已经放掉的绑定什么也不做。`reportFailure` 的 `provider` 写路由名（如 `forge-grok`、`forge-chatgpt-codex`）也行，按它所属的那一家记（以前写路由名记下的冷却对不上任何账号，现在会真的冷却那个号，这是有意的）；不换号的池里的号记不下。`reportFailure` 和选号引擎别处一样，只为额度用尽与登录类失败（`AUTH`、`INVALID_CREDENTIAL`、`MISSING_CREDENTIAL`）记冷却；限速、服务端错误、超时、空回答、断流什么也不记，回 `null`。记下的冷却照旧让之后的请求跳过这个号，落到池里别的号上：Grok、ChatGPT 常规池与 `acquire` 都是这样——登录类的冷却是这样，额度的冷却也是这样，自动切换关着时也一样。要让这些池每个请求都从当前号起步，得照 dsh-forge 的设计 `docs/design/02-subscription.md` §4.1、§4.2 重做选号，还没做（见「Grok 原生接入」）。Kimi 的 key 池每个请求都从当前 key 起步，只有额度用尽能让请求用上别的 key，见「Kimi key 号池」。leader 接口里，有账号池的一家（chatgpt、kimi）必须给 `pool`：每个池各有自己的当前号。
 
 Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度的入口只在插件进程内交给它们自己的适配器，不在这里，也不在任何 HTTP 路由里。
 
