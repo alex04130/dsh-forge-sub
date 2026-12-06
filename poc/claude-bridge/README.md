@@ -80,6 +80,7 @@ node run.mjs cases/e0-turn.mjs --way proxy --save evidence/e0/x  # 抄出去掉�
 
 - `--tmpfs /tmp`，再把运行目录挂回来。**不能省**：CLI 不管 `TMPDIR`，把收件套接字建在 `/tmp/cc-socks-<uid>/<pid>.sock`（debug 日志里看得到）；文件系统上的套接字不受网络命名空间隔离，不盖就和宿主机上别的 Claude Code 进程共用这个目录。接缝库自己不盖 `/tmp`。
 - 主人的 `~/.claude`、`~/.codex`、`~/.gemini`、`~/.config/anthropic` 各盖一层空 tmpfs，`~/.claude.json` 用 `/dev/null` 盖住，`/run/user/<uid>` 盖一层空 tmpfs。只盖存在的（只看在不在、是目录还是文件，不读内容）；不存在的写进 `summary.json` 的 `coversSkipped`。
+- 2026-12-06 起另盖主人的 Claude Code 自己的 `~/.cache/claude`、`~/.cache/claude-cli-nodejs`（真实会话的 MCP 日志）、`~/.local/state/claude`、`~/.local/share/claude`：不是凭据，CLI 的 HOME、XDG_* 都指运行目录、不去读它们，盖住是纵深防御。E0–E4 的证据是加这四处之前跑的（那时它们在沙箱里只读可见、没被读）；加了之后的隔离证明在同一天的 `--preflight-only` 里看过（18 条全过）。
 - 沙箱里那个 Node 进程的环境是接缝库的白名单（HOME、TMPDIR、XDG_* 都在运行目录里）加 `BENCH_CONFIG`。CLI 子进程的环境由 `b.childEnv()` 从零拼，不继承。
 
 每次运行在起二进制之前都先做隔离证明，写进 `results/preflight.json`；有一条不成立就不起二进制，结论是 not-run。
@@ -87,7 +88,8 @@ node run.mjs cases/e0-turn.mjs --way proxy --save evidence/e0/x  # 抄出去掉�
 ## 写一个 case
 
 ```js
-// cases/x.mjs —— 模块顶层不要有副作用：runner 在宿主机上 import 它只为读 meta。
+// cases/x.mjs —— runner 不在宿主机上 import case，只从源码里读 `export const meta = { id: '…'` 那一行起名
+// （所以 meta 照这个样子写在一行里）；case 只在沙箱里、隔离证明过了之后由 inside.mjs import。模块顶层照旧不要有副作用。
 // 沙箱里 case 被复制成 bench/case.mjs，旁边只有 lib/ 与 fixtures/：别 import 本目录的别的文件
 export const meta = { id: 'x', title: '…' }
 export async function run(b) {
@@ -154,24 +156,24 @@ SDK 0.3.332，二进制 Claude Code 2.1.332（`@anthropic-ai/claude-agent-sdk-li
 
 | 运行 | 结论 | 证据 |
 |---|---|---|
-| `e0-turn`，`base-url`，编造的 `CLAUDE_CODE_OAUTH_TOKEN` | holds（10/10） | `evidence/e0/turn-base-url-oauth/` |
-| `e0-turn`，`proxy`，编造的 `CLAUDE_CODE_OAUTH_TOKEN` | holds（10/10） | `evidence/e0/turn-proxy-oauth/` |
+| `e0-turn`，`base-url`，编造的 `CLAUDE_CODE_OAUTH_TOKEN` | holds（一次运行，10 条检查全过） | `evidence/e0/turn-base-url-oauth/` |
+| `e0-turn`，`proxy`，编造的 `CLAUDE_CODE_OAUTH_TOKEN` | holds（一次运行，10 条检查全过） | `evidence/e0/turn-proxy-oauth/` |
 | `e0-turn`，两条路，编造的 `ANTHROPIC_API_KEY`（对照） | holds | `evidence/e0/turn-*-apikey/` |
-| `e0-two-turns`，两条路，oauth | holds（5/5） | `evidence/e0/two-turns-*-oauth/` |
+| `e0-two-turns`，两条路，oauth | holds（一次运行，5 条检查全过） | `evidence/e0/two-turns-*-oauth/` |
 
-两条路 oauth 各另跑 3 次，都是 holds。每次收尾没有残留进程。看到的（时刻都是从 `query()` 起算）：
+括号里是一次运行里过了几条检查，不是跑了几次。每种配置的证据只留了一次运行；当时两条路 oauth 各另跑了 3 次、都是 holds，那几次没留证据，不作依据。每次收尾没有残留进程。看到的（时刻都是从 `query()` 起算）：
 
-- 一个回合整条走通：假上游答 `tool_use` → 进程内 MCP 收到调用，`toolUseId` 等于假上游编的 id → 第二个主请求以这个 id 的 `tool_result` 结尾 → 答完，`result` 是剧本最后一句。两个主请求的路径都是 `/v1/messages?beta=true`，`x-claude-code-request-class: main`，工具表只有 `mcp__dsh__lookup`（`input_schema` 就是给的 JSON Schema，另加了 `eager_input_streaming: true`）。
+- 一个回合整条走通：假上游答 `tool_use` → 进程内 MCP 收到调用，`toolUseId` 等于假上游编的 id → 第二个主请求以这个 id 的 `tool_result` 结尾 → 答完，`result` 是剧本最后一句。两个主请求的路径都是 `/v1/messages?beta=true`，`x-claude-code-request-class: main`，工具表只有 `mcp__dsh__lookup`，键是 `name`、`description`、`input_schema`、`eager_input_streaming`（`main-requests.json` 只记了键；`input_schema` 的内容这里没有逐字比过，E2 的字节账里工具表只比 DSH 直连多出每个工具名的前缀与 `eager_input_streaming`，大小对得上）。
 - 凭据：两条路上每个 Messages 请求都带着夹具值（oauth 走 `Authorization: Bearer`，`anthropic-beta` 里有 `oauth-2025-04-20`；apikey 走 `x-api-key`）。`accountInfo()` 与 `initializationResult().account`：oauth 在两条路上都是 `tokenSource: 'CLAUDE_CODE_OAUTH_TOKEN'`、`apiProvider: 'firstParty'`，`system/init` 的 `apiKeySource: 'none'`；apikey 是 `tokenSource: 'none'`、`apiKeySource: 'ANTHROPIC_API_KEY'`。
 - 订阅才有的分支走得到：假上游回答里带 `anthropic-ratelimit-unified-status: allowed` 等头时，oauth 路上 CLI 交出一条 `rate_limit_event`（`rateLimitType: five_hour`、`unifiedWindows`），两条路都一样；apikey 路上没有。
-- `base-url` 路：假上游收到 `HEAD /api/hello`（拒）与两个 Messages 请求。CLI 直接去 `api.anthropic.com` 的请求（`/api/claude_cli/bootstrap`、`/api/event_logging/v2/batch`）在沙箱里解析不了（debug 日志 `EAI_AGAIN`），不拖启动：第一个 Messages 请求约 0.21 s 到（几次在 203–212 ms）。
-- `proxy` 路：夹具 CA 被 CLI 收下（debug 日志「Appended extra certificates from NODE_EXTRA_CA_CERTS」），全部流量经 `CONNECT api.anthropic.com:443`，没有 CONNECT 到别的主机，没有 `HEAD /api/hello`（文档说配了代理就不发）。隧道里 Messages 之外还有 `GET /api/claude_code/settings`、`GET /api/claude_code/policy_limits`、`POST /api/eval/sdk-…`、`GET /api/claude_cli/bootstrap?…`、`POST /api/event_logging/v2/batch`（apikey 时另有 `/api/claude_code_penguin_mode`、`/api/claude_code/organizations/metrics_enabled`），都被 404 拒，CLI 照常跑完。第一个 Messages 请求约 0.23 s 到（几次在 228–234 ms）。代理路上的请求更像直连：`anthropic-beta` 多了 `prompt-caching-scope-2026-01-05`、`tool-provenance-2026-10-26`、`thinking-binding-controls-2026-08-01`、`cache-diagnosis-2026-04-07`，多了 `x-claude-code-sandy-plover`、`x-client-request-id` 头。
+- `base-url` 路：假上游收到 `HEAD /api/hello`（拒）与两个 Messages 请求。CLI 直接去 `api.anthropic.com` 的请求（`/api/claude_cli/bootstrap`、`/api/event_logging/v2/batch`）在沙箱里解析不了（debug 日志 `EAI_AGAIN`），不拖启动：第一个 Messages 请求约 0.21 s 到（留了证据的两次：oauth 206 ms、apikey 212 ms；当时另跑的几次在 203–212 ms，没留证据）。
+- `proxy` 路：夹具 CA 被 CLI 收下（debug 日志「Appended extra certificates from NODE_EXTRA_CA_CERTS」），环境 token 时全部流量经 `CONNECT api.anthropic.com:443`，没有 CONNECT 到别的主机（登录账号去刷新时另有 `CONNECT platform.claude.com:443`，见 E1、E4；`lib/upstream.mjs` 放行 Anthropic 一族主机，夹具证书也含 `*.claude.com`），没有 `HEAD /api/hello`（文档说配了代理就不发）。隧道里 Messages 之外还有 `GET /api/claude_code/settings`、`GET /api/claude_code/policy_limits`、`POST /api/eval/sdk-…`、`GET /api/claude_cli/bootstrap?…`、`POST /api/event_logging/v2/batch`（apikey 时另有 `/api/claude_code_penguin_mode`、`/api/claude_code/organizations/metrics_enabled`），都被 404 拒，CLI 照常跑完。第一个 Messages 请求约 0.23 s 到（留了证据的两次：oauth 231 ms、apikey 232 ms；当时另跑的几次在 228–234 ms，没留证据）。代理路上的请求更像直连：`anthropic-beta` 多了 `prompt-caching-scope-2026-01-05`、`tool-provenance-2026-10-26`、`thinking-binding-controls-2026-08-01`、`cache-diagnosis-2026-04-07`，多了 `x-claude-code-sandy-plover`、`x-client-request-id` 头。
 - 长驻：同一个 query 里推第二条 user，同一个 claude 进程答第二个回合，请求带着第一回合的历史。
 - 收尾：`close()` 后进程退出，apikey 约 50 ms，oauth 约 0.56 s。差在内置遥测插件 `cc-plugin-telemetry` 的 `session.end` 钩子：oauth 时约 0.5 s 才结束（debug 日志「session.end settled in 50x ms」；`base-url` 路上是两次往 `/api/event_logging/v2/batch` 的发送、相隔约 0.5 s，都解析不了；代理路上它的发送被 CLI 自己以「Couldn't load your organization's policy」拦下），apikey 时 0.8 ms 结束。真网络下这一段要多久没看过。
 
 ## E1 的结论（2026-12-06）
 
-同一个台子、同一份 SDK 与二进制。每次运行在起二进制之前都做了隔离证明（各目录下的 `preflight.json`），收尾没有残留进程。夹具里的值全是编的：凭据是 runner 现编的那一个，刷新 token、profile 的 token、uuid、邮箱都写死成假值；证据里邮箱一律打码。
+同一个台子、同一份 SDK 与二进制。**E1 的全部运行都用台子缺省的 `--model claude-sonnet-4-6`（旧一族）**；5.x 一族的请求形状不同（E2），所以 (d)「漏不漏」在 5.x 上没看过，要用 `--model claude-sonnet-5-5` 补跑 `e1-leak` 的 `product` 与 `control` 各一次。每次运行在起二进制之前都做了隔离证明（各目录下的 `preflight.json`），收尾没有残留进程。夹具里的值全是编的：凭据是 runner 现编的那一个，刷新 token、profile 的 token、uuid、邮箱都写死成假值；证据里邮箱一律打码。
 
 夹具账号目录与工作目录放在**沙箱自己的 `/tmp`**（空 tmpfs，沙箱退出就没了），不放在运行目录：2.1.332 不读「像会话临时目录」的路径下的 CLAUDE.md 与 rules（二进制里的原话：「it, or what it links to, is in a session's scratchpad, a folder laid out like one (claude/<project>/<session id>/scratchpad …)」），而运行目录正在 `…/scratchpad/claude-exp/` 下。E1(e) 不测 CLAUDE.md，账号目录与 HOME 都在运行目录里。
 
@@ -281,8 +283,10 @@ node run.mjs cases/e2-cresume20.mjs --way proxy --model claude-sonnet-5-5 --time
 | 不设，加 `ENABLE_TOOL_SEARCH=false` | 20/20（没有占位工具） | 20/20 |
 | 8 个并发 × 3 轮 | 24/24（首个请求 0.46–1.11 s） | 24/24（0.30–1.09 s） |
 | 对照：宿主设 `CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS=1` | 0/20 | 0/20 |
-| 对照：同上加 `NONBLOCKING=0` | 0/20 | 1/20 |
+| 对照：同上加 `NONBLOCKING=0` | 0/20 | 0/20 |
 | 对照的对照：同上、全新会话（推 prompt，不 resume） | 5/5 | 5/5 |
+
+（「同上加 `NONBLOCKING=0`」的 4.6 一格早先写成 1/20；提交的证据 `cresume20-proxy-sonnet-4-6/e2-cresume20.json` 的 `groups.nomanifest-zero` 是 0 带、20 不带，两族一样，照证据改。仓库里没有 1/20 那一次的证据。）
 
 起作用的是 SDK 在 `initialize` 里预送的清单：旁听 CLI 的 stdin，`initialize` 帧里有 `sdkMcpServerManifests.dsh`（`initializeResult`，协议 `2025-11-25`；`toolsListResult`，工具的 `_meta` 原样带着），回答是 `sdk_mcp_manifests_parked: {dsh: 'parked'}`；宿主设了那个变量，帧里就没有这一项、回答里也没有 `parked`，`system/init` 的 `tools` 里也没有 DSH 的工具。不预送时 `NONBLOCKING=0` 不让 C-resume 等进程内服务器。`initialize` 的回答比首个请求早 32–76 ms（并发时 49–338 ms），`system/init` 也在首个请求之前。首个请求在 `query()` 之后 0.22–0.38 s。CLI 那一侧还有一个开关：二进制里 `vXr(){return zt("tengu_sdk_mcp_manifests",!0)}`，是服务端特性开关、缺省开；沙箱里拉不到开关，用的是缺省，真账号上取什么值没看过。
 
@@ -323,7 +327,7 @@ transient-a、-b、-c 各要 6–8 分钟（CLI 自己重试 10 次，退避到�
 | sonnet-5-5，登录账号：quota、ok、auth、autocontinue | holds | `evidence/e4/<组>-login-sonnet-5-5/` |
 | sonnet-4-6，token 账号：quota、ok、auth、refusal、content、content2、transient-c | holds | `evidence/e4/<组>-token-sonnet-4-6/` |
 
-夹具：`fixtures/failures/<信号>.<账号>.<模型>.json`，每份有 `expect`（这种信号照 E4 看到的该落到方案 3.4 的哪一行、码、范围、凭什么认）、`planRow`（跑之前照方案写的预期）、`observed`（摘要）、`upstreamAnswers`（假上游逐个请求答了什么：状态、头、正文或 SSE 事件，CLI 发的模型、`max_tokens`、是否流式）、`requests`（假上游看到的全部请求，含 Anthropic 自家接口）、`mcpCalls`、`messages`（CLI 交出的全部 SDK 消息原样，带相对 `query()` 的毫秒）。`fixtures/failures/index.json` 是一览。
+夹具：`fixtures/failures/<信号>.<账号>.<模型>.json`，每份有 `expect`（这种信号照 E4 看到的、跑完时方案 3.4 的写法该落到哪一行、码、范围、凭什么认；**之后方案改了的以方案 3.4 为准**：`q-seat-tier.*` 与 `a-400-credit-low.*` 这 6 份的 `expect.row` 写的是「首块前整号额度用尽」、`scope: 'unknown'`，方案 G7 其后定为「首块前分模型额度用尽」——只冷却这次请求的模型，有 `resetsAt` 冷却到它、没有就 5 分钟，当前号不动；B6 搬夹具时照 3.4 改，这里的原文只作 E4 当时的记录）、`planRow`（跑之前照方案写的预期）、`observed`（摘要）、`upstreamAnswers`（假上游逐个请求答了什么：状态、头、正文或 SSE 事件，CLI 发的模型、`max_tokens`、是否流式）、`requests`（假上游看到的全部请求，含 Anthropic 自家接口）、`mcpCalls`、`messages`（CLI 交出的全部 SDK 消息原样，带相对 `query()` 的毫秒）。`fixtures/failures/index.json` 是一览。
 
 **额度（G6、G7）。** 带额度头的 429 一律**立刻交出、不重试**（`api_retry` 0 次，`query()` 之后约 0.25 s 有 `result`），三样一起来、相隔 1–2 ms：`rate_limit_event`（`status: 'rejected'`、`rateLimitType` = `representative-claim`、`resetsAt`、`unifiedWindows`）→ `assistant`（`error: 'rate_limit'`，模型 `<synthetic>`，正文是 CLI 自己按头造的「You've hit your 5-hour limit · resets …」一类）→ `result`（`subtype: 'success'`、`is_error: true`、`terminal_reason: 'api_error'`、`api_error_status: 429`）。另外 `assistant` 与 `result` 都带**类型外**字段 `api_error: 'usage_limit_reached'`、`api_error_type: 'rate_limit_error'`，`assistant` 还带 `api_error_params.rate_limit_info`（`status`、`resetsAt`、`rateLimitType`、`overageStatus`、`overageDisabledReason`、`isUsingOverage`）。各 claim 的正文：`five_hour`「5-hour limit」、`seven_day`「weekly limit」、`seven_day_opus`「Opus limit」、`seven_day_sonnet`「Sonnet limit」、`seven_day_overage_included`「**Fable limit** … Switch to another model … to continue」、`overage`「You're out of usage credits」；没有 claim、`overage-disabled-reason` 是 `seat_tier_level_disabled` 时「Your seat type doesn't include usage credits」（也带 `usage_limit_reached`，但没有 `rateLimitType`）。登录账号与 token 账号一样，只是正文的提示语有差别。只给 `status`、`reset`、`representative-claim` 三个头也一样认得出。
 - **G6 第三条（「紧挨着的 `rate_limit_event` 是 `rejected`」）照写会误判，两处看到：** (1) 无额度头的 429，CLI 重试完交错误之前也发一条 `rate_limit_event {status:'rejected'}`（没有 `rateLimitType`）；(2) 请求成功、只是在用超额（`ok-overage-in-use`）：`rate_limit_event` 是 `status:'rejected'`、`isUsingOverage: true`，后面没有任何错误。能把额度与限流分开的是 `api_error: 'usage_limit_reached'`（只在额度上有）与正文前缀（`USAGE_LIMIT_ERROR_PREFIXES`）。

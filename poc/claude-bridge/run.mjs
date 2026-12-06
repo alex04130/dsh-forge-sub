@@ -22,7 +22,8 @@ import { makeScrubber } from './lib/sanitize.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const PORTS = { first: 3250, last: 3269 }
-const COVER_DIRS = ['.claude', '.codex', '.gemini', '.config/anthropic']
+// 前四个是必须盖的厂商目录；后四个是主人的 Claude Code 自己的缓存、日志、状态与版本目录（不是凭据，CLI 的 HOME、XDG_* 都指运行目录、不去读它们），一起盖住作纵深防御
+const COVER_DIRS = ['.claude', '.codex', '.gemini', '.config/anthropic', '.cache/claude', '.cache/claude-cli-nodejs', '.local/state/claude', '.local/share/claude']
 const COVER_FILES = ['.claude.json']
 
 function parseArgs(argv) {
@@ -114,9 +115,10 @@ async function main() {
   try { binPath = createRequire(join(sdkDir, 'package.json')).resolve(`@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}/claude`) } catch {}
 
   const seams = await import(pathToFileURL(resolve(seamsLib)).href)
-  const caseMod = await import(pathToFileURL(casePath).href)
-  const meta = caseMod.meta ?? {}
-  const label = String(flags.label ?? `${meta.id ?? basename(casePath, '.mjs')}-${way}-${cred}`)
+  // case 模块不在宿主机上 import：顶层若有人 import 了 SDK 或起了进程，在这里就会在沙箱外跑。只从源码里读 meta.id 起名；
+  // case 只由 inside.mjs 在沙箱里、隔离证明过了之后 import。
+  const metaId = /^export const meta = \{\s*id:\s*'([A-Za-z0-9._-]+)'/m.exec(readFileSync(casePath, 'utf8'))?.[1] ?? null
+  const label = String(flags.label ?? `${metaId ?? basename(casePath, '.mjs')}-${way}-${cred}`)
   if (!/^[A-Za-z0-9._-]+$/.test(label)) die('label 只能用字母数字和 ._-')
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*$/, '').replace('T', '-')
   const runDir = join(scratch, `${label}-${stamp}-${process.pid}`)
