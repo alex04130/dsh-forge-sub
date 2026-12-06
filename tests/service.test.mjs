@@ -438,9 +438,10 @@ test('自动切换缺省是关：没设过的每一家在盘点与 describe 里�
   assert.ok(h.api.describe().providers.every((provider) => provider.autoSwitch === false))
   const binding = await h.api.acquire({ provider: 'opencode', model: 'm', sessionId: 's1' })
   assert.equal(binding.candidates.length, 2)
-  const failed = await h.api.failBeforeOutput(binding.bindingId, { code: 'RATE_LIMIT', retryAfterMs: 10 * MIN })
+  // 撞上额度用尽（唯一会换号的那种失败）：关着也不换，额度冷却照记。
+  const failed = await h.api.failBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', retryAfterMs: 10 * MIN })
   assert.deepEqual([failed.action, failed.suppressed, 'accountId' in failed], ['throw', true, false])
-  assert.deepEqual(h.api.cooldowns().map((entry) => [entry.accountId, entry.reason]), [[binding.accountId, 'RATE_LIMIT']])
+  assert.deepEqual(h.api.cooldowns().map((entry) => [entry.accountId, entry.reason]), [[binding.accountId, 'QUOTA_EXCEEDED']])
   h.api.release(binding.bindingId)
 })
 
@@ -476,7 +477,7 @@ test('模型目录：key 型取自 DSH 路由、agy 取自官方 CLI、未接入
   assert.equal(noLlm.providers.find((p) => p.id === 'kimi').reason, 'DSH 的模型服务不可用')
 })
 
-test('选号贯通：按读数选号 → 出内容前失败换号 → 冷却进盘点并落盘 → 重启后仍在', async (t) => {
+test('选号贯通：按读数选号 → 出内容前额度用尽换号 → 冷却进盘点并落盘 → 重启后仍在', async (t) => {
   const h = await harness(t, {
     secrets: { OPENCODE_API_KEY: 'sk-oc1', OPENCODE_API_KEY_2: 'sk-oc2' },
     upstream: { 'https://opencode.ai/zen/go/v1/usage': () => Response.json({ usage: { weekly: { percent: 40, status: 'ok' } } }) },
@@ -486,7 +487,7 @@ test('选号贯通：按读数选号 → 出内容前失败换号 → 冷却进�
   await h.api.setAutoSwitch({ provider: 'opencode', enabled: true })
   const binding = await h.api.acquire({ provider: 'opencode', model: 'm', sessionId: 's1' })
   assert.equal(binding.candidates.length, 2)
-  const failed = await h.api.failBeforeOutput(binding.bindingId, { code: 'RATE_LIMIT', retryAfterMs: 10 * MIN })
+  const failed = await h.api.failBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', retryAfterMs: 10 * MIN })
   assert.equal(failed.action, 'switch')
   assert.equal(failed.accountId, binding.candidates[1])
   await h.api.commit(binding.bindingId)

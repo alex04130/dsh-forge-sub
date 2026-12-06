@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  AUTH_COOLDOWN_MS, DEFAULT_QUOTA_COOLDOWN_MS, FAILURE, TRANSIENT_COOLDOWN_MS,
+  AUTH_COOLDOWN_MS, DEFAULT_QUOTA_COOLDOWN_MS, FAILURE,
   classifyFailure, createSelector, normalizeFailureCode, pickAccounts, windowAppliesToModel, windowKey,
 } from '../core/selection.js'
 
@@ -18,11 +18,13 @@ test('失败码归一：别名表优先，其次看文案，认不出原样返�
   assert.equal(normalizeFailureCode('WEIRD', 'nothing to see'), 'WEIRD')
 })
 
-test('失败分类：额度/限流按供应商决定冷却范围；与账号无关的失败不换号', () => {
+test('失败分类：额度按供应商决定冷却范围；只有额度与登录类给冷却时长（限流、服务端、断流不给）；与账号无关的失败不换号', () => {
   assert.deepEqual(classifyFailure('QUOTA', 'claude'), { action: 'switch', reason: 'QUOTA_EXCEEDED', cooldownMs: DEFAULT_QUOTA_COOLDOWN_MS, scope: 'member' })
-  assert.deepEqual(classifyFailure('RATE_LIMIT', 'chatgpt', 90_000), { action: 'switch', reason: 'RATE_LIMIT', cooldownMs: 90_000, scope: 'account' })
+  assert.deepEqual(classifyFailure('ACCOUNT_QUOTA', 'chatgpt', 90_000), { action: 'switch', reason: 'QUOTA_EXCEEDED', cooldownMs: 90_000, scope: 'account' })
   assert.deepEqual(classifyFailure('AUTH', 'kimi'), { action: 'switch', reason: 'AUTH', cooldownMs: AUTH_COOLDOWN_MS, scope: 'account' })
-  assert.deepEqual(classifyFailure('SERVER', 'agy'), { action: 'switch', reason: 'SERVER', cooldownMs: TRANSIENT_COOLDOWN_MS, scope: 'member' })
+  // 主人 2026-12-05「换号一直都是明确额度错误」：限流带了 retry-after 也不记冷却（DSH 照 retry-after 在同一个号上重试）。
+  assert.deepEqual(classifyFailure('RATE_LIMIT', 'chatgpt', 90_000), { action: 'switch', reason: 'RATE_LIMIT', cooldownMs: null, scope: null })
+  assert.deepEqual(classifyFailure('SERVER', 'agy'), { action: 'switch', reason: 'SERVER', cooldownMs: null, scope: null })
   assert.deepEqual(classifyFailure('TRANSPORT', 'agy'), { action: 'switch', reason: 'TRANSPORT', cooldownMs: null, scope: null })
   assert.deepEqual(classifyFailure('ABORTED', 'claude'), { action: 'throw', reason: 'ABORTED' })
   assert.deepEqual(classifyFailure('CONTEXT_WINDOW_EXCEEDED', 'claude'), { action: 'throw', reason: 'CONTEXT_WINDOW_EXCEEDED' })
@@ -88,15 +90,15 @@ test('选号：别的模型池打满不影响不受它约束的模型', () => {
   assert.deepEqual(picked.ordered.map((c) => c.accountId), ['a'])
 })
 
-test('出内容前失败：记冷却并换到快照里的下一个号；每个号至多试一次', () => {
+test('出内容前额度用尽：记冷却并换到快照里的下一个号；每个号至多试一次', () => {
   let now = 1_000_000
-  // 这家开着自动切换（缺省是关，见下面「不给 autoSwitch」那一条）。
+  // 这家开着自动切换（缺省是关，见下面「不给 autoSwitch」那一条）。只有额度用尽换号，别的失败见文件末的那张表。
   const selector = createSelector({ now: () => now, autoSwitch: () => true })
   const candidates = [acct('a', 10), acct('b', 20), acct('c', 30)]
   const binding = selector.begin({ provider: 'chatgpt', model: 'm', sessionId: 's1', candidates })
   assert.equal(binding.accountId, 'a')
   assert.deepEqual(binding.candidates, ['a', 'b', 'c'])
-  const first = selector.onFailureBeforeOutput(binding.bindingId, { code: 'RATE_LIMIT', retryAfterMs: 2 * MIN })
+  const first = selector.onFailureBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', retryAfterMs: 2 * MIN })
   assert.equal(first.action, 'switch')
   assert.equal(first.accountId, 'b')
   assert.equal(first.cooldown.untilMs, now + 2 * MIN)
@@ -126,8 +128,8 @@ test('不给 autoSwitch 就是关（和设置的缺省一样，主人 2026-12-05
     const result = selector.onFailureBeforeOutput(binding.bindingId, { code })
     assert.deepEqual([result.action, result.suppressed, 'accountId' in result], ['throw', true, false], code)
   }
-  // 冷却照记（整个号的那一条只留最新的；服务端错误按模型另记一条）。
-  assert.deepEqual(selector.cooldowns().map((entry) => [entry.accountId, entry.reason]), [['a', 'AUTH'], ['a', 'SERVER']])
+  // 额度与登录类的冷却照记（整个号的那一条只留最新的）；限流、服务端、断流不记。
+  assert.deepEqual(selector.cooldowns().map((entry) => [entry.accountId, entry.reason]), [['a', 'AUTH']])
 })
 
 test('已经产出内容之后绝不换号', () => {
@@ -135,7 +137,7 @@ test('已经产出内容之后绝不换号', () => {
   const binding = selector.begin({ provider: 'chatgpt', model: 'm', candidates: [acct('a', 10), acct('b', 20)] })
   selector.commit(binding.bindingId)
   assert.throws(() => selector.onFailureBeforeOutput(binding.bindingId, { code: 'QUOTA' }), /不允许换号/)
-  const after = selector.onFailureAfterOutput(binding.bindingId, { code: 'RATE_LIMIT' })
+  const after = selector.onFailureAfterOutput(binding.bindingId, { code: 'QUOTA' })
   assert.equal(after.action, 'throw')
   assert.equal(after.cooldown.failedBeforeOutput, false)
 })
@@ -153,7 +155,7 @@ test('全部在冷却：POOL_EXHAUSTED 并给出最早恢复时刻；冷却到�
   const selector = createSelector({ now: () => now })
   const candidates = [acct('a', 10)]
   const binding = selector.begin({ provider: 'kimi', model: 'm', candidates })
-  selector.onFailureBeforeOutput(binding.bindingId, { code: 'RATE_LIMIT', retryAfterMs: 3 * MIN })
+  selector.onFailureBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', retryAfterMs: 3 * MIN })
   selector.release(binding.bindingId)
   assert.throws(() => selector.begin({ provider: 'kimi', model: 'm', candidates }), (error) => {
     assert.equal(error.code, 'POOL_EXHAUSTED')
@@ -186,9 +188,11 @@ test('会话游标跨请求生效，且状态变化会交给 onChange 落盘', (
   const candidates = [acct('a', 10), acct('b', 50)]
   const first = selector.begin({ provider: 'chatgpt', model: 'm', sessionId: 's1', candidates })
   assert.equal(first.accountId, 'a')
-  selector.onFailureBeforeOutput(first.bindingId, { code: 'TRANSPORT' })
+  // 额度用尽换到 b（只有它换号），b 产出内容；再清掉 a 的额度冷却，看游标本身的作用。
+  assert.equal(selector.onFailureBeforeOutput(first.bindingId, { code: 'ACCOUNT_QUOTA' }).accountId, 'b')
   selector.commit(first.bindingId)
   selector.release(first.bindingId)
+  assert.equal(selector.clearCooldown({ provider: 'chatgpt', accountId: 'a' }), 1)
   assert.equal(selector.cursorOf('s1'), 'chatgpt/b/m')
   // 下一次请求：a 分数更高，但会话上次成功用的是 b，b 排到最前。
   const second = selector.begin({ provider: 'chatgpt', model: 'm', sessionId: 's1', candidates })
@@ -242,10 +246,94 @@ test('手动清除冷却', () => {
 })
 
 test('按原因清除冷却：重新登录只清凭据类的，别的冷却照旧', () => {
+  // claude 的额度冷却按模型记，和整个号的登录冷却是两条（服务端错误不再记冷却，拿额度作「别的冷却」）。
   const selector = createSelector({ now: () => 1000 })
-  selector.reportFailure({ provider: 'grok', accountId: 'a', model: 'm' }, { code: 'AUTH' })
-  selector.reportFailure({ provider: 'grok', accountId: 'a', model: 'm' }, { code: 'SERVER' })
+  selector.reportFailure({ provider: 'claude', accountId: 'a', model: 'm' }, { code: 'AUTH' })
+  selector.reportFailure({ provider: 'claude', accountId: 'a', model: 'm' }, { code: 'QUOTA' })
   assert.equal(selector.cooldowns().length, 2)
-  assert.equal(selector.clearCooldown({ provider: 'grok', accountId: 'a', reasons: ['AUTH', 'INVALID_CREDENTIAL', 'MISSING_CREDENTIAL'] }), 1)
-  assert.deepEqual(selector.cooldowns().map((entry) => entry.reason), ['SERVER'])
+  assert.equal(selector.clearCooldown({ provider: 'claude', accountId: 'a', reasons: ['AUTH', 'INVALID_CREDENTIAL', 'MISSING_CREDENTIAL'] }), 1)
+  assert.deepEqual(selector.cooldowns().map((entry) => entry.reason), ['QUOTA_EXCEEDED'])
+})
+
+// ── 主人 2026-12-05：「换号一直都是明确额度错误」「自动切换默认是关，但是可以打开」 ─────────────────────
+//
+// 换号的池（rotation auto：Grok、ChatGPT 常规池、对外的 acquire）里每一类与账号有关的失败，自动切换开、关两种：
+//   - 出内容之前：只有明确的额度用尽、开着自动切换、快照里还有下一个号时，这一次请求换到那个号；别的一律原样抛回。
+//   - 冷却只为额度用尽与登录类（AUTH、INVALID_CREDENTIAL、MISSING_CREDENTIAL）记，面板据此标出这个号；限速、服务端、超时、
+//     空回答、断流不记——记了，之后的请求（连同 DSH 对同一步的重试）就落到别的号上，等于为它们换了号。
+//   - 所以下一次请求：没记冷却就还是同一个号；在冷却的号（登录类，以及额度用尽——自动切换关着时也一样）被跳过：
+//     换号的池照旧如此，照 02 §4.1、§4.2 重做时再改（见 README）。
+//   - 出内容之后与对外的 reportFailure：同样只为这几类记冷却。
+const RULE_TABLE = [
+  { code: 'ACCOUNT_QUOTA', reason: 'QUOTA_EXCEEDED', retryAfterMs: 30_000, coolsMs: DEFAULT_QUOTA_COOLDOWN_MS },
+  { code: 'AUTH', reason: 'AUTH', coolsMs: AUTH_COOLDOWN_MS },
+  { code: 'INVALID_CREDENTIAL', reason: 'INVALID_CREDENTIAL', coolsMs: AUTH_COOLDOWN_MS },
+  { code: 'MISSING_CREDENTIAL', reason: 'MISSING_CREDENTIAL', coolsMs: AUTH_COOLDOWN_MS },
+  { code: 'RATE_LIMIT', reason: 'RATE_LIMIT', retryAfterMs: 30_000, coolsMs: null },
+  { code: 'SERVER', reason: 'SERVER', coolsMs: null },
+  { code: 'TIMEOUT', reason: 'TIMEOUT', coolsMs: null },
+  { code: 'EMPTY_RESPONSE', reason: 'EMPTY_RESPONSE', coolsMs: null },
+  { code: 'TRANSPORT', reason: 'TRANSPORT', coolsMs: null },
+  { code: 'STREAM_CLOSED', reason: 'TRANSPORT', coolsMs: null },
+]
+/** 两条已在跑的换号路由：Grok（不分池）与 ChatGPT 的常规池。 */
+const ROTATING = [
+  { route: 'forge-grok', provider: 'grok', pool: undefined },
+  { route: 'forge-chatgpt-codex', provider: 'chatgpt', pool: 'codex' },
+]
+
+for (const row of RULE_TABLE) {
+  for (const route of ROTATING) {
+    for (const on of [true, false]) {
+      test(`只有明确的额度用尽才换号（${route.route}）：${row.code}，自动切换${on ? '开' : '关'}`, () => {
+        const now = 1_000_000
+        const candidates = [acct('a', 10), acct('b', 20)].map((candidate) => ({ ...candidate, pool: route.pool ?? null }))
+        const begin = () => selector.begin({ provider: route.provider, model: 'm', sessionId: 's1', candidates, ...(route.pool === undefined ? {} : { pool: route.pool }) })
+        const selector = createSelector({ now: () => now, autoSwitch: () => on })
+        const binding = begin()
+        assert.deepEqual([binding.accountId, binding.rotation], ['a', 'auto'])
+        const decision = selector.onFailureBeforeOutput(binding.bindingId, { code: row.code, message: 'x', ...(row.retryAfterMs === undefined ? {} : { retryAfterMs: row.retryAfterMs }) })
+        assert.equal(decision.code, row.reason)
+        if (row.reason === 'QUOTA_EXCEEDED' && on) {
+          assert.deepEqual([decision.action, decision.accountId], ['switch', 'b'], '额度用尽、开着：这一次换到 b')
+        } else {
+          assert.deepEqual([decision.action, 'accountId' in decision, decision.suppressed], ['throw', false, true], '这一次不换号，原样抛回')
+        }
+        if (row.coolsMs === null) assert.equal(decision.cooldown, null, '不记冷却')
+        else assert.deepEqual([decision.cooldown.accountId, decision.cooldown.reason, decision.cooldown.untilMs], ['a', row.reason, now + (row.retryAfterMs ?? row.coolsMs)])
+        selector.release(binding.bindingId)
+        // 下一次请求（也是 DSH 对同一步的重试）：没记冷却就还是 a；在冷却的 a 被跳过（换号的池照旧，不在这一轮改）。
+        const next = begin()
+        assert.equal(next.accountId, row.coolsMs === null ? 'a' : 'b')
+        selector.release(next.bindingId)
+        assert.deepEqual(selector.cooldowns().map((entry) => [entry.accountId, entry.reason]), row.coolsMs === null ? [] : [['a', row.reason]])
+      })
+    }
+  }
+  test(`出内容之后、对外的 reportFailure：只为额度与登录类记冷却（${row.code}）`, () => {
+    const selector = createSelector({ now: () => 1000, autoSwitch: () => true })
+    const binding = selector.begin({ provider: 'chatgpt', model: 'm', candidates: [acct('a', 10), acct('b', 20)] })
+    selector.commit(binding.bindingId)
+    const after = selector.onFailureAfterOutput(binding.bindingId, { code: row.code })
+    assert.deepEqual([after.action, after.code], ['throw', row.reason])
+    if (row.coolsMs === null) assert.equal(after.cooldown, null)
+    else assert.deepEqual([after.cooldown.accountId, after.cooldown.reason, after.cooldown.untilMs, after.cooldown.failedBeforeOutput], ['a', row.reason, 1000 + row.coolsMs, false])
+    selector.release(binding.bindingId)
+    const reported = selector.reportFailure({ provider: 'grok', accountId: 'g1', model: 'm' }, { code: row.code })
+    if (row.coolsMs === null) assert.equal(reported, null)
+    else assert.deepEqual([reported.accountId, reported.reason], ['g1', row.reason])
+    assert.deepEqual(selector.cooldowns().length, row.coolsMs === null ? 0 : 2)
+  })
+}
+
+test('只有明确的额度用尽才换号：开着、快照里的号都试过了，额度用尽也只是原样抛回（带最早恢复时刻）', () => {
+  const now = 1_000_000
+  const selector = createSelector({ now: () => now, autoSwitch: () => true })
+  const binding = selector.begin({ provider: 'grok', model: 'm', candidates: [acct('a', 10), acct('b', 20)] })
+  assert.deepEqual([selector.onFailureBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', retryAfterMs: 2 * MIN }).accountId], ['b'])
+  // 换到 b 之后 b 限速：不换（也没有可换的），不记冷却。
+  assert.deepEqual(selector.onFailureBeforeOutput(binding.bindingId, { code: 'RATE_LIMIT', retryAfterMs: MIN }), { action: 'throw', code: 'RATE_LIMIT', cooldown: null, suppressed: true })
+  const last = selector.onFailureBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', retryAfterMs: 3 * MIN })
+  assert.deepEqual([last.action, 'accountId' in last, last.earliestRecoveryMs], ['throw', false, now + 2 * MIN])
+  assert.deepEqual(selector.cooldowns().map((entry) => [entry.accountId, entry.reason]), [['a', 'QUOTA_EXCEEDED'], ['b', 'QUOTA_EXCEEDED']])
 })

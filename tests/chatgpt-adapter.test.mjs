@@ -20,8 +20,9 @@ import { KEY_PROVIDERS } from '../providers/key/index.js'
 import { createRuntimeProviders } from '../providers/runtime/index.js'
 import { accountIdFor } from '../core/ids.js'
 import { openState, upsertDiscovered } from '../store/state.js'
-import { createChatgptProvider, createCodexVersionSource, buildCodexBundle, parseCodexBundle, CODEX_ROUTE, CODEX_ROUTE_NAME, CODEX_DIST_TAGS_URL, RETRY_POLICY } from '../providers/chatgpt/index.js'
+import { createChatgptProvider, createCodexVersionSource, buildCodexBundle, parseCodexBundle, ChatgptWireError, CODEX_ROUTE, CODEX_ROUTE_NAME, CODEX_DIST_TAGS_URL, RETRY_POLICY } from '../providers/chatgpt/index.js'
 import { PLUGIN_VERSION } from '../providers/chatgpt/wire.js'
+import { AUTH_COOLDOWN_MS } from '../core/selection.js'
 
 // 防线：哪一处忘了注入 fetch，都在这里失败，而不是真的连到 OpenAI。
 globalThis.fetch = () => { throw new Error('测试里不许真的联网') }
@@ -558,26 +559,26 @@ test('响应头里的额度进读数：变化明显（≥1 个百分点）就写
   assert.equal(inventory.accounts[0].windows[0].usedPercent, 100)
 })
 
-test('出内容之前失败：常规池照自动切换换号（只有用量的空回答也算出内容之前）；用量上限冷却到真实的重置时刻；出内容之后不换号、不重发；关掉自动切换就不换', async (t) => {
+test('出内容之前失败：只有用量的空回答也算出内容之前（不换号，主人 2026-12-05）；常规池撞上用量上限照自动切换换号、冷却到真实的重置时刻；出内容之后不换号、不重发；关掉自动切换就不换', async (t) => {
   const h = await harness(t)
   const a = await login(h, WHO_A)
   const b = await login(h, WHO_B)
   // 第一个号是当前号；第二个登录进来时不动当前号。
   assert.equal(chatgptOf(await h.api.inventory()).pools[0].current, a.accountId)
-  // 打开这一家的自动切换（缺省是关，主人 2026-12-05；关着的样子见下一条）。
+  // 打开这一家的自动切换（缺省是关，主人 2026-12-05；关着的样子见下一条）。只有额度用尽换号（别的失败见上面那张表）。
   await h.api.setAutoSwitch({ provider: 'chatgpt', enabled: true })
   const seen = []
 
-  // a 回一个只有用量、没有内容的空回答：用量块不算内容，不提交，这一步换到 b；调用方只看到 b 的块（一个用量块）。
+  // a 回一个只有用量、没有内容的空回答：用量块不算内容，不提交、不交出，这一步算出内容之前失败；
+  // 空回答不是额度用尽，不换号，EMPTY_RESPONSE 原样交给 DSH（由它的重试策略再试），也不记冷却。
   h.openai.state.responses.push(({ who }) => { seen.push(who.userId); return sse(emptyTurn) })
-  h.openai.state.responses.push(({ who }) => { seen.push(who.userId); return sse(textTurn('hello from b')) })
-  const switched = await collect(h.adapter.stream(request({ sessionId: 'sess-2' })))
-  assert.equal(switched.error, undefined)
-  assert.deepEqual(seen, ['user-a', 'user-b'])
-  assert.deepEqual(assemble(switched.chunks).content, [{ type: 'text', text: 'hello from b' }])
-  assert.equal(switched.chunks.filter((chunk) => chunk.type === 'usage').length, 1)
-  assert.equal(h.calls.filter((name) => name === 'commit').length, 1)
-  h.api.clearCooldown({ provider: 'chatgpt', accountId: a.accountId })
+  const empty = await collect(h.adapter.stream(request({ sessionId: 'sess-2' })))
+  assert.equal(empty.error.code, 'EMPTY_RESPONSE')
+  assert.deepEqual(empty.chunks, [])
+  assert.deepEqual(seen, ['user-a'])
+  assert.equal(h.calls.filter((name) => name === 'commit').length, 0)
+  assert.equal(h.calls.filter((name) => name === 'failBeforeOutput').length, 1)
+  assert.deepEqual(h.native.cooldowns(), [])
 
   // a 撞上用量上限（429 usage_limit_reached）：换到 b；a 的冷却到真实的重置时刻（不截到 120 秒）。
   const resetsAt = resetIn(7200)
@@ -585,7 +586,9 @@ test('出内容之前失败：常规池照自动切换换号（只有用量的�
   h.openai.state.responses.push(({ who }) => { seen.push(who.userId); return sse(textTurn('b again')) })
   const limited = await collect(h.adapter.stream(request({ sessionId: 'sess-3' })))
   assert.equal(limited.error, undefined)
-  assert.deepEqual(seen.slice(2), ['user-a', 'user-b'])
+  assert.deepEqual(seen.slice(1), ['user-a', 'user-b'])
+  assert.equal(limited.chunks.filter((chunk) => chunk.type === 'usage').length, 1, '调用方只看到 b 的那一个用量块')
+  assert.equal(h.calls.filter((name) => name === 'commit').length, 1)
   const accounts = chatgptOf(await h.api.inventory()).accounts
   const until = Date.parse(accounts.find((entry) => entry.accountId === a.accountId).cooldownUntil)
   assert.ok(Math.abs(until - resetsAt * 1000) < 5000, `冷却到 ${new Date(until).toISOString()}`)
@@ -596,10 +599,10 @@ test('出内容之前失败：常规池照自动切换换号（只有用量的�
   const broken = await collect(h.adapter.stream(request({ sessionId: 'sess-3' })))
   assert.deepEqual(broken.chunks.map((chunk) => chunk.type), ['block-start', 'text-delta'])
   assert.equal(broken.error.code, 'SERVER')
-  assert.deepEqual(seen.slice(4), ['user-b'])
+  assert.deepEqual(seen.slice(3), ['user-b'])
   assert.equal(h.calls.filter((name) => name === 'failAfterOutput').length, 1)
 
-  // 关掉这一家的自动切换：出内容之前的失败直接抛，不换号（冷却照记）。
+  // 关掉这一家的自动切换：出内容之前的失败直接抛，不换号（限流本来就不换号、不记冷却）。
   await h.api.setAutoSwitch({ provider: 'chatgpt', enabled: false })
   h.api.clearCooldown({ provider: 'chatgpt', accountId: a.accountId })
   h.api.clearCooldown({ provider: 'chatgpt', accountId: b.accountId })
@@ -612,20 +615,114 @@ test('出内容之前失败：常规池照自动切换换号（只有用量的�
   assert.equal(h.native.stats().bindings, 0)
 })
 
-test('自动切换缺省是关（主人 2026-12-05）：没设过开关时，常规池出内容前的失败只记冷却，这一步不换号，原样交给 DSH', async (t) => {
+test('自动切换缺省是关（主人 2026-12-05）：没设过开关时，常规池出内容前撞上用量上限只记冷却，这一步不换号，原样交给 DSH', async (t) => {
   const h = await harness(t)
   const a = await login(h, WHO_A)
   await login(h, WHO_B)
   assert.equal(chatgptOf(await h.api.inventory()).autoSwitch, false)
   const seen = []
-  h.openai.state.responses.push(({ who }) => { seen.push(who.userId); return Response.json({ error: { code: 'rate_limit_exceeded', message: 'Rate limit reached. Please try again in 20s.' } }, { status: 429 }) })
+  h.openai.state.responses.push(({ who }) => { seen.push(who.userId); return Response.json({ error: { type: 'usage_limit_reached', message: 'The usage limit has been reached', plan_type: 'plus', resets_at: resetIn(7200) } }, { status: 429 }) })
   const requestsBefore = responsesCalls(h).length
   const noSwitch = await collect(h.adapter.stream(request({ sessionId: 'sess-default' })))
-  assert.equal(noSwitch.error.code, 'RATE_LIMIT')
+  assert.equal(noSwitch.error.code, 'ACCOUNT_QUOTA')
   assert.deepEqual(seen, ['user-a'])
   assert.equal(responsesCalls(h).length, requestsBefore + 1)
-  assert.deepEqual(h.native.cooldowns().map((entry) => [entry.accountId, entry.reason]), [[a.accountId, 'RATE_LIMIT']])
+  assert.deepEqual(h.native.cooldowns().map((entry) => [entry.accountId, entry.reason]), [[a.accountId, 'QUOTA_EXCEEDED']])
   assert.equal(h.native.stats().bindings, 0)
+})
+
+// ── 主人 2026-12-05：「换号一直都是明确额度错误」「自动切换默认是关，但是可以打开」 ─────────────────────
+//
+// 常规池出内容之前的每一类失败，自动切换开、关两种：只有明确的额度用尽、开着时，这一次请求换到池里另一个账号重发；
+// 别的失败都只发给当前账号、原样交给 DSH（码与适配器今天给的一样）。限速、服务端、超时、空回答、断流、连不上不记冷却
+// （DSH 对同一步的重试仍落在这个号上）；登录类照旧记冷却、标出来给人看。
+/** 永远不出一个字节的响应体：等这条路由的空闲时限。 */
+const stalled = () => new Response(new ReadableStream({ pull: () => new Promise(() => {}) }, { highWaterMark: 0 }), { headers: { 'content-type': 'text/event-stream' } })
+const CHATGPT_FAILURES = [
+  { name: '限流（429 rate_limit_exceeded）', reply: () => Response.json({ error: { code: 'rate_limit_exceeded', message: 'Rate limit reached. Please try again in 20s.' } }, { status: 429 }), code: 'RATE_LIMIT', retryAfterMs: 20_000 },
+  { name: '服务端错误（503）', reply: () => new Response('busy', { status: 503 }), code: 'SERVER' },
+  { name: '空闲超时', reply: stalled, code: 'TIMEOUT' },
+  { name: '只有用量的空回答', reply: () => sse(emptyTurn), code: 'EMPTY_RESPONSE' },
+  { name: '流在终止事件之前就断了', reply: () => sse([created]), code: 'STREAM_CLOSED' },
+  { name: '连不上', reply: () => { throw new TypeError('fetch failed') }, code: 'TRANSPORT' },
+  // 401：适配器自己先强制刷新一次、在同一个号上重发一次（不是换号），再 401 才算登录失效。
+  { name: '登录失效（刷新之后仍 401）', reply: () => Response.json({ detail: 'Unauthorized' }, { status: 401 }), attempts: 2, code: 'AUTH', cools: 'AUTH', needsLogin: true },
+  // 凭据一层报出的凭据类失败（假的凭据来源）：一个请求都没发出去。
+  { name: '凭据一层：缺凭据', token: 'MISSING_CREDENTIAL', code: 'MISSING_CREDENTIAL', cools: 'MISSING_CREDENTIAL' },
+  { name: '凭据一层：凭据无效', token: 'INVALID_CREDENTIAL', code: 'INVALID_CREDENTIAL', cools: 'INVALID_CREDENTIAL' },
+]
+
+for (const row of CHATGPT_FAILURES) {
+  for (const on of [true, false]) {
+    test(`常规池只有明确的额度用尽才换号——出内容之前「${row.name}」，自动切换${on ? '开' : '关'}：只发给当前账号、原样交给 DSH，${row.cools === undefined ? '不记冷却' : '登录类照旧记冷却'}`, async (t) => {
+      const h = await harness(t)
+      const a = await login(h, WHO_A)
+      await login(h, WHO_B)
+      assert.equal(chatgptOf(await h.api.inventory()).pools[0].current, a.accountId)
+      await h.api.setAutoSwitch({ provider: 'chatgpt', enabled: on })
+      // 登录失效要晚于登录时的那次读数，面板才标「需要重新登录」。
+      h.clock.now += 1000
+      const authOf = (/** @type {string} */ accountId, /** @type {any} */ accessor) => {
+        if (row.token === undefined || accountId !== a.accountId) return h.chatgpt.authOf(accountId, accessor)
+        const refuse = async () => { throw new ChatgptWireError('假的凭据来源：' + row.token, row.token) }
+        return { get: refuse, refresh: refuse }
+      }
+      const adapter = h.chatgpt.createAdapter({ host: hostOf(h.native, h.calls), logger: { warn: () => {} }, idleTimeoutMs: 100, authOf })
+      const seen = []
+      const attempts = row.attempts ?? (row.token === undefined ? 1 : 0)
+      for (let n = 0; n < attempts; n++) h.openai.state.responses.push(({ who }) => { seen.push(who.userId); return row.reply() })
+      // 换了号才会用到的那一个回答：没人取走，就是没有换号重发。
+      h.openai.state.responses.push(({ who }) => { seen.push(who.userId); return sse(textTurn('hello from ' + who.userId)) })
+      const failed = await collect(adapter.stream(request({ sessionId: 'sess-rule' })))
+      assert.equal(failed.error?.code, row.code, '交给 DSH 的码与适配器今天给的一样')
+      assert.equal(failed.error.failure.code, row.code)
+      if (row.retryAfterMs !== undefined) assert.equal(failed.error.failure.providerRetryAfterMs, row.retryAfterMs)
+      assert.deepEqual(failed.chunks, [])
+      assert.deepEqual(seen, Array(attempts).fill('user-a'), '只发给了当前账号')
+      assert.equal(h.openai.state.responses.length, 1, '没有换到池里另一个账号重发')
+      assert.equal(h.calls.filter((name) => name === 'failBeforeOutput').length, 1)
+      assert.equal(h.native.stats().bindings, 0)
+      const cooling = h.native.cooldowns().map((entry) => [entry.accountId, entry.reason, entry.untilMs])
+      if (row.cools === undefined) assert.deepEqual(cooling, [], '不记冷却')
+      else assert.deepEqual(cooling, [[a.accountId, row.cools, h.clock.now + AUTH_COOLDOWN_MS]], '登录类照旧记冷却')
+      const card = chatgptOf(await h.api.inventory()).accounts.find((entry) => entry.accountId === a.accountId)
+      assert.equal(card.needsLogin, row.needsLogin === true)
+      // 当前号不变。下一次请求（也就是 DSH 对同一步的重试）：没记冷却就还是这个号。
+      // 在冷却的号被之后的请求跳过（换号的池照旧，见 README「ChatGPT 原生接入」）。
+      assert.equal(chatgptOf(await h.api.inventory()).pools[0].current, a.accountId)
+      const next = await collect(adapter.stream(request({ sessionId: 'sess-rule' })))
+      assert.equal(next.error, undefined)
+      assert.equal(seen.at(-1), row.cools === undefined ? 'user-a' : 'user-b')
+    })
+  }
+}
+
+test('常规池明确的额度用尽（429 usage_limit_reached），自动切换开：这一次换到池里另一个账号重发、额度冷却照记；关：不换，原样交给 DSH', async (t) => {
+  for (const on of [true, false]) {
+    const h = await harness(t)
+    const a = await login(h, WHO_A)
+    await login(h, WHO_B)
+    await h.api.setAutoSwitch({ provider: 'chatgpt', enabled: on })
+    const seen = []
+    const resetsAt = resetIn(7200)
+    h.openai.state.responses.push(({ who }) => { seen.push(who.userId); return Response.json({ error: { type: 'usage_limit_reached', message: 'The usage limit has been reached', plan_type: 'plus', resets_at: resetsAt } }, { status: 429 }) })
+    h.openai.state.responses.push(({ who }) => { seen.push(who.userId); return sse(textTurn('hello from ' + who.userId)) })
+    const result = await collect(h.adapter.stream(request({ sessionId: 'sess-quota' })))
+    if (on) {
+      assert.equal(result.error, undefined)
+      assert.deepEqual(seen, ['user-a', 'user-b'])
+      assert.deepEqual(assemble(result.chunks).content, [{ type: 'text', text: 'hello from user-b' }])
+    } else {
+      assert.equal(result.error.code, 'ACCOUNT_QUOTA')
+      assert.deepEqual(seen, ['user-a'])
+      assert.equal(h.openai.state.responses.length, 1)
+    }
+    const cooling = h.native.cooldowns()
+    assert.deepEqual(cooling.map((entry) => [entry.accountId, entry.reason]), [[a.accountId, 'QUOTA_EXCEEDED']])
+    assert.ok(Math.abs(cooling[0].untilMs - resetsAt * 1000) < 5000, '冷却到真实的重置时刻')
+    assert.equal(chatgptOf(await h.api.inventory()).pools[0].current, a.accountId, '当前号不变')
+    assert.equal(h.native.stats().bindings, 0)
+  }
 })
 
 test('401：强制刷新一次、用新令牌重发；刷新也被拒就以 AUTH 失败，并把账号标成需要重新登录', async (t) => {
@@ -757,9 +854,10 @@ test('leader 接口：查池的当前账号、设为当前（记切号）、看�
   const external = await h.api.acquire({ provider: 'chatgpt', model: MODEL, pool: 'codex' })
   assert.deepEqual([external.pool, external.rotation, external.accountId], ['codex', 'auto', b.accountId])
   // 它自己开的绑定照常能记失败、提交、放掉；放掉之后再放一次也没事，再记失败就找不到了。
-  // （这家开着自动切换才换号：缺省是关，主人 2026-12-05。）
+  // （只为明确的额度用尽、这家开着自动切换才换号：缺省是关，主人 2026-12-05。服务端错误不换。）
   await h.api.setAutoSwitch({ provider: 'chatgpt', enabled: true })
-  assert.equal(h.api.failBeforeOutput(external.bindingId, { code: 'SERVER', message: 'busy' }).action, 'switch')
+  assert.equal(h.api.failBeforeOutput(external.bindingId, { code: 'SERVER', message: 'busy' }).action, 'throw')
+  assert.equal(h.api.failBeforeOutput(external.bindingId, { code: 'ACCOUNT_QUOTA', message: 'usage limit' }).action, 'switch')
   h.api.commit(external.bindingId)
   h.api.release(external.bindingId)
   h.api.release(external.bindingId)

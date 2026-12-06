@@ -2,7 +2,8 @@
 // 本机起一个真的 HTTP 服务充当 OpenAI 的令牌接口与 ChatGPT 订阅后端（解开 zstd 请求体、核对身份头），慢慢地发一段很长的 SSE，
 // 客户端走开以后它也不停，直到连接被关掉；响应头里带 x-codex-* 额度与 X-Models-Etag。
 // 跑一千多个回合，大部分中途放弃，其中一种是拿了块就走开、既不 return() 也不取消（只能靠空闲时限收场）；
-// 另有两种在一个生成器里先后开两个上游：401 → 强制刷新 → 重发，和出内容之前连接被服务端掐断 → 换到池里另一个号。
+// 另有两种在一个生成器里先后开两个上游：401 → 强制刷新 → 重发，和出内容之前明确的额度用尽（429 usage_limit_reached）→ 换到池里另一个号
+// （只有额度用尽换号，主人 2026-12-05）。
 // 两个账号都在常规池里；每个回合带自己的会话 id（比游标上限多）；令牌一直处在提前刷新的区间里，后台刷新几乎每一步都在跑
 // （refresh token 一次性）；prepareCall 与 stream 都带同一个长期信号。
 // 有两种是「大回合」：历史一百多 KB（不好压缩，压缩后仍有几十 KB），回答几十 KB；一种读完，一种读几块就 break。
@@ -116,7 +117,7 @@ function startOpenAI() {
     attempts: new Uint8Array(TURNS),
     closedAt: new Float64Array(TURNS),
     /** @type {Map<number, () => void>} */ seen: new Map(),
-    models: 0, refreshes: 0, reused: 0, unauthorized: 0, expired: 0, cut: 0,
+    models: 0, refreshes: 0, reused: 0, unauthorized: 0, expired: 0, limited: 0,
     /** @type {string[]} */ problems: [],
     /** 每个账号收到的推理请求数。 @type {Record<string, number>} */ byAccount: {},
   }
@@ -177,9 +178,13 @@ function startOpenAI() {
       const big = mode === 'big' || mode === 'big-break'
       if (big && (raw.length > BIG_HISTORY_BYTES || JSON.stringify(body.input).length < BIG_HISTORY_BYTES)) records.problems.push(`回合 ${turn}：大回合的历史没带全，或没有压缩`)
       if (request.headers.originator !== 'forge_subscription' || request.headers['content-encoding'] !== 'zstd' || 'instructions' in body || body.store !== false) records.problems.push(`回合 ${turn}：请求头或体不对`)
-      // 一个生成器里的第一个上游：401（适配器强制刷新后重发），或在响应头之前掐断连接（适配器换到池里另一个号）。
+      // 一个生成器里的第一个上游：401（适配器强制刷新后重发），或明确的额度用尽（适配器换到池里另一个号）。
       if (mode === 'auth-retry' && attempt === 1) { records.expired++; response.writeHead(401, { 'content-type': 'application/json' }).end('{"detail":"token expired"}'); return }
-      if (mode === 'switch' && attempt === 1) { records.cut++; request.socket.destroy(); return }
+      if (mode === 'switch' && attempt === 1) {
+        records.limited++
+        response.writeHead(429, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { type: 'usage_limit_reached', message: 'The usage limit has been reached', resets_at: Math.floor(Date.now() / 1000) + 3600 } }))
+        return
+      }
       records.served[turn] = 1
       let stoppedByServer = false
       /** @type {NodeJS.Timeout | undefined} */
@@ -253,16 +258,22 @@ test('压力：经适配器跑一千多个回合（大部分中途放弃，另�
     credentials: () => ({ resolve: async (name) => (secrets[name] === undefined ? undefined : { value: secrets[name] }), set: async (name, value) => { secrets[name] = value }, unset: async (name) => { delete secrets[name] } }),
     accountsDir: join(dir, 'accounts'), llm: () => undefined, fetch: async () => { throw new Error('unused') }, config: normalizeConfig({}).value,
   })
-  // 出内容前连接被掐断要换号（switch 那一种回合）：打开这一家的自动切换（缺省是关，主人 2026-12-05）。
+  // 出内容前额度用尽要换号（switch 那一种回合）：打开这一家的自动切换（缺省是关，主人 2026-12-05）。
   await service.api.setAutoSwitch({ provider: 'chatgpt', enabled: true })
-  const counts = { acquire: 0, release: 0, quota: 0 }
+  const counts = { acquire: 0, release: 0, quota: 0, cleared: 0 }
   const native = service.native
   const host = {
     accounts: async (provider, pool) => native.accounts(provider, pool),
     accessor: async (provider, id) => native.accessor(provider, id),
     usableModels: async (provider, models, pool) => native.usableModels(provider, models, pool),
     acquire: async (request) => { counts.acquire++; return native.acquire(request) },
-    failBeforeOutput: async (id, error) => native.failBeforeOutput(id, error),
+    // 额度用尽换号会给前一个号记额度冷却（到重置时刻）：在同一个同步段里当场清掉、记下条数，两个号在并发的回合里就一直都在池里
+    // （不清的话，下一个 switch 回合先落到另一个号上撞额度，就没有号可换了）。条数在最后核对。
+    failBeforeOutput: async (id, error) => {
+      const decision = native.failBeforeOutput(id, error)
+      if (decision.cooldown?.reason === 'QUOTA_EXCEEDED') counts.cleared += service.api.clearCooldown({ provider: 'chatgpt', accountId: decision.cooldown.accountId }).cleared
+      return decision
+    },
     failAfterOutput: async (id, error) => native.failAfterOutput(id, error),
     commit: async (id) => native.commit(id),
     release: async (id) => { counts.release++; return native.release(id) },
@@ -430,7 +441,7 @@ test('压力：经适配器跑一千多个回合（大部分中途放弃，另�
   dropLatencies.sort((a, b) => a - b)
   const quotaReading = state.readings.get().readings['chatgpt:' + ids[0]]
   t.diagnostic(`回合 ${TURNS}，并发 ${CONCURRENCY}，用时 ${((performance.now() - started) / 1000).toFixed(1)} 秒；各模式完成数 ${JSON.stringify(outcome)}`)
-  t.diagnostic(`目录请求 ${records.models} 次；令牌刷新 ${records.refreshes} 次（重用作废的 refresh token ${records.reused} 次）；回 401 让它刷新重发 ${records.expired} 次（令牌对不上的 401 ${records.unauthorized} 次）；掐断 ${records.cut} 次；各账号推理请求 ${JSON.stringify(records.byAccount)}；响应头额度交出 ${counts.quota} 次`)
+  t.diagnostic(`目录请求 ${records.models} 次；令牌刷新 ${records.refreshes} 次（重用作废的 refresh token ${records.reused} 次）；回 401 让它刷新重发 ${records.expired} 次（令牌对不上的 401 ${records.unauthorized} 次）；额度用尽换号 ${records.limited} 次（当场清掉的额度冷却 ${counts.cleared} 条）；各账号推理请求 ${JSON.stringify(records.byAccount)}；响应头额度交出 ${counts.quota} 次`)
   t.diagnostic(`被放弃的 ${latencies.length} 个请求：连接关闭延迟 p50 ${latencies[Math.floor(latencies.length / 2)]?.toFixed(2)} ms，p99 ${latencies[Math.floor(latencies.length * 0.99)]?.toFixed(2)} ms，最大 ${latencies.at(-1)?.toFixed(2)} ms；被丢下的 ${dropLatencies.length} 个：空闲时限 ${IDLE_TIMEOUT_MS} ms 之后关闭，最大 ${dropLatencies.at(-1)?.toFixed(0)} ms`)
   t.diagnostic(`内部表：${CHECKPOINT} 回合 ${JSON.stringify(sizesAtCheckpoint)}，${TURNS} 回合 ${JSON.stringify(sizesAtEnd)}`)
   const memoryLimit = MEMORY_NOISE_BYTES + MEMORY_PER_TURN_BYTES * (TURNS - CHECKPOINT)
@@ -449,9 +460,10 @@ test('压力：经适配器跑一千多个回合（大部分中途放弃，另�
   assert.deepEqual(sharedListeners, [0, 0], '共用的长期信号上没有残留监听')
   assert.deepEqual([counts.acquire, counts.release], [TURNS, TURNS], '每次选号都释放了（包括被丢下的）')
   assert.equal(records.models, 1, '目录只用一个账号读（不替池里别的号去读），一千多步只读了一次')
-  assert.equal(native.cooldowns().length, 0, '消费方走开、401 后刷新成功、连接被掐断换号，都不留冷却')
-  // 出内容之前被掐断的回合都换到了另一个号：两个账号都收到过请求。
-  assert.equal(records.cut, outcome.switch)
+  assert.equal(native.cooldowns().length, 0, '消费方走开、401 后刷新成功都不留冷却；额度用尽换号记下的冷却由上面的选号外壳当场清掉')
+  // 出内容之前撞上额度的回合都换到了另一个号：两个账号都收到过请求；每一次都记了一条额度冷却（当场清掉）。
+  assert.equal(records.limited, outcome.switch)
+  assert.equal(counts.cleared, outcome.switch)
   assert.equal(records.expired, outcome['auth-retry'])
   assert.equal(records.unauthorized, 0, '没有一次带着服务端不认的令牌或对不上的账号 id')
   assert.ok(ACCOUNTS.every((account) => (records.byAccount[account.chatgptAccountId] ?? 0) >= outcome.switch), JSON.stringify(records.byAccount))

@@ -4,6 +4,9 @@
 //   - begin 一次请求一次；候选快照在 begin 时取，换号只在快照内进行，不重算。
 //   - 同一请求内同一账号至多绑定一次。
 //   - commit 表示「本次请求已经产出过内容」。commit 之后绝不换号重发（调用即抛错，属于实现错误）。
+//   - 换号一直都是明确额度错误（主人 2026-12-05）：一次请求只为 QUOTA_EXCEEDED 换到下一个账号，而且要这家开着 autoSwitch。
+//     登录类失败照记冷却（面板据此标出这个号），这一次不换号；限流、服务端、超时、空回答、断流既不换号也不记冷却
+//     （记了，之后的请求——连同 DSH 对同一步的重试——就落到别的号上，等于为它们换了号）。
 //   - autoSwitch 关闭时：只记冷却、把失败原样抛回，不换下一个账号。不给 autoSwitch 就是关（和设置的缺省一样，主人 2026-12-05）。
 //   - 没有数据的账号放行（未知 ≠ 不可用），只是排在有读数的账号后面。
 //   - 冷却与会话游标由本引擎跨请求持有，变化时通过 onChange 交给调用方落盘。
@@ -38,7 +41,6 @@ export const MAX_CURSORS = 500
 export const DEFAULT_QUOTA_COOLDOWN_MS = 5 * MINUTE
 /** 凭据类失败只冷却一小时：一次网络抖动被误判成 AUTH 时，不至于把这个号停掉一整天。 */
 export const AUTH_COOLDOWN_MS = 60 * MINUTE
-export const TRANSIENT_COOLDOWN_MS = MINUTE
 /** 防御上游给出离谱的 retry-after；真实的周额度重置最长七天。 */
 export const DEFAULT_MAX_COOLDOWN_MS = 8 * 24 * 60 * MINUTE
 
@@ -88,7 +90,9 @@ export function normalizeFailureCode(code, message) {
 }
 
 /**
- * 失败码 → 处置。action=switch 表示「这个账号暂时不能用，可以换号」；action=throw 表示与账号无关，不换号也不冷却。
+ * 失败码 → 处置。action=switch 表示失败落在这个账号上；action=throw 表示与账号无关，不换号也不冷却。
+ * 落在账号上的失败里，真换号的只有 QUOTA_EXCEEDED（onFailureBeforeOutput 决定，要开着 autoSwitch）；
+ * cooldownMs 为 null 的不记冷却：限流、服务端、超时、空回答、断流都是这样（主人 2026-12-05「换号一直都是明确额度错误」）。
  * @param {unknown} code
  * @param {string} provider
  * @param {number | null | undefined} [retryAfterMs]
@@ -100,16 +104,15 @@ export function classifyFailure(code, provider, retryAfterMs, message) {
   const retry = Number.isFinite(retryAfterMs) && Number(retryAfterMs) > 0 ? Number(retryAfterMs) : undefined
   switch (reason) {
     case FAILURE.QUOTA_EXCEEDED:
-    case FAILURE.RATE_LIMIT:
       return { action: 'switch', reason, cooldownMs: retry ?? DEFAULT_QUOTA_COOLDOWN_MS, scope: MODEL_SCOPED_QUOTA_PROVIDERS.has(provider) ? 'member' : 'account' }
     case FAILURE.AUTH:
     case FAILURE.INVALID_CREDENTIAL:
     case FAILURE.MISSING_CREDENTIAL:
       return { action: 'switch', reason, cooldownMs: retry ?? AUTH_COOLDOWN_MS, scope: 'account' }
+    case FAILURE.RATE_LIMIT:
     case FAILURE.SERVER:
     case FAILURE.TIMEOUT:
     case FAILURE.EMPTY_RESPONSE:
-      return { action: 'switch', reason, cooldownMs: retry ?? TRANSIENT_COOLDOWN_MS, scope: 'member' }
     case FAILURE.TRANSPORT:
       return { action: 'switch', reason, cooldownMs: null, scope: null }
     default:
@@ -463,6 +466,8 @@ export function createSelector(options = {}) {
 
     /**
      * 请求在产出任何内容之前失败。返回 switch（带下一个账号）或 throw（调用方把原失败抛回）。
+     * 只有 QUOTA_EXCEEDED、这家开着 autoSwitch、快照里还有没试过也不在冷却的号时才 switch；别的落在账号上的失败
+     * 一律 throw（suppressed），登录类照记冷却，限流、服务端、超时、空回答、断流不记（classifyFailure 不给冷却时长）。
      * rotation none 的绑定一律 throw（suppressed），不看 autoSwitch；只为额度与登录类失败记冷却。
      * @param {string} bindingId
      * @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error
@@ -478,7 +483,7 @@ export function createSelector(options = {}) {
         return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown: kept, suppressed: true }
       }
       const cooldown = record(bindingRecord, classification, true)
-      if (!autoSwitch(bindingRecord.provider)) return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown, suppressed: true }
+      if (classification.reason !== FAILURE.QUOTA_EXCEEDED || !autoSwitch(bindingRecord.provider)) return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown, suppressed: true }
       const next = bindingRecord.snapshot.find((accountId) => !bindingRecord.tried.has(accountId) && !isCooling(bindingRecord.provider, accountId, bindingRecord.model))
       if (next === undefined) {
         return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown, earliestRecoveryMs: earliestRecovery(bindingRecord.provider, bindingRecord.model, bindingRecord.snapshot) }
@@ -489,7 +494,8 @@ export function createSelector(options = {}) {
     },
 
     /**
-     * 请求在已经产出内容之后失败：只按需记冷却，绝不换号重发。rotation none 的绑定只为额度与登录类失败记冷却。
+     * 请求在已经产出内容之后失败：只按需记冷却，绝不换号重发。只为额度与登录类失败记冷却（别的类 classifyFailure 不给冷却时长；
+     * rotation none 的绑定另有 PINNED_COOLDOWN_REASONS 把着）。
      * @param {string} bindingId
      * @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error
      */
@@ -538,7 +544,7 @@ export function createSelector(options = {}) {
     },
 
     /**
-     * 在选号之外记录一次失败（例如只观察宿主的失败事件、请求不是本引擎发起的）。
+     * 在选号之外记录一次失败（例如只观察宿主的失败事件、请求不是本引擎发起的）。同出内容之后：只为额度与登录类失败记冷却，别的返回 null。
      * target.pool 是不换号的池时什么也不记（返回 null）：这种池的冷却只由它自己的请求记，外面的观察者碰不到。
      * @param {{ provider: string, accountId: string, model: string, pool?: string | null }} target
      * @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error

@@ -16,8 +16,9 @@ import { KEY_PROVIDERS } from '../providers/key/index.js'
 import { DEFAULT_SLOT } from '../providers/runtime/index.js'
 import { accountIdFor } from '../core/ids.js'
 import { openState, upsertDiscovered } from '../store/state.js'
-import { createGrokProvider, parseBundle, buildBundle, GROK_ROUTE, GROK_ROUTE_NAME, RETRY_POLICY } from '../providers/grok/index.js'
+import { createGrokProvider, parseBundle, buildBundle, GrokWireError, GROK_ROUTE, GROK_ROUTE_NAME, RETRY_POLICY } from '../providers/grok/index.js'
 import { FALLBACK_MODELS, cents, parseBilling, parseModelPage, parseModelRow, parseUser, proxyHeaders, usableRow } from '../providers/grok/catalog.js'
+import { AUTH_COOLDOWN_MS } from '../core/selection.js'
 
 const PROXY = 'https://cli-chat-proxy.grok.com/v1'
 const AUTH = 'https://auth.x.ai'
@@ -442,14 +443,14 @@ test('路由：完整的工具往返，推理只在它的工具调用都还在�
   assert.equal(h.calls.filter((c) => c === 'release').length, 3)
 })
 
-test('路由：出内容之前 429 换下一个账号并记冷却；出内容之后的失败不换号、不重发', async (t) => {
+test('路由：出内容之前额度用尽（402）换下一个账号并记冷却；出内容之后的失败不换号、不重发', async (t) => {
   const h = await harness(t)
   const a = await login(h, { sub: 'user-a', email: 'a@example.com' })
   const b = await login(h, { sub: 'user-b', email: 'b@example.com' })
-  // 打开这一家的自动切换（缺省是关，主人 2026-12-05；关着的样子见下一条）。
+  // 打开这一家的自动切换（缺省是关，主人 2026-12-05；关着的样子见下一条）。只有额度用尽换号（别的失败见上面那张表）。
   await h.api.setAutoSwitch({ provider: 'grok', enabled: true })
   const seen = []
-  h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return Response.json({ error: { message: 'Rate limit reached', type: 'rate_limit_error' } }, { status: 429, headers: { 'retry-after': '30' } }) })
+  h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return Response.json({ error: 'You have run out of credits' }, { status: 402, headers: { 'retry-after': '30' } }) })
   h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return sse(textTurn('hello from b')) })
   const switched = await collect(h.adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], sessionId: 'sess-2' }))
   assert.equal(switched.error, undefined)
@@ -460,7 +461,7 @@ test('路由：出内容之前 429 换下一个账号并记冷却；出内容之
   assert.equal(accounts.find((x) => x.accountId === a.accountId).cooldownUntil, new Date(h.clock.now + 30_000).toISOString())
   assert.equal(accounts.find((x) => x.accountId === b.accountId).cooldownUntil, null)
 
-  // 出了第一段文字之后流里报限流：原样抛给 DSH，不换号、不重发；冷却照记。
+  // 出了第一段文字之后流里报限流：原样抛给 DSH，不换号、不重发；记进选号服务，但限流不记冷却。
   h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return sse([created, { type: 'response.output_text.delta', item_id: 'm', output_index: 0, delta: 'Hel' }, { type: 'error', code: 'rate_limit_exceeded', message: 'Rate limit reached for requests' }]) })
   const broken = await collect(h.adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], sessionId: 'sess-2' }))
   assert.deepEqual(broken.chunks.map((c) => c.type), ['block-start', 'text-delta'])
@@ -468,6 +469,15 @@ test('路由：出内容之前 429 换下一个账号并记冷却；出内容之
   assert.deepEqual(broken.error.failure.code, 'RATE_LIMIT')
   assert.deepEqual(seen, ['user-a', 'user-b', 'user-b'])
   assert.equal(h.calls.filter((c) => c === 'failAfterOutput').length, 1)
+  assert.deepEqual(h.native.cooldowns().map((entry) => entry.accountId), [a.accountId])
+
+  // 出了第一段文字之后流里报额度用尽：同样原样抛给 DSH、不换号不重发；额度冷却照记。
+  h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return sse([created, { type: 'response.output_text.delta', item_id: 'm', output_index: 0, delta: 'Hel' }, { type: 'error', code: 'quota_exceeded', message: 'You have run out of credits' }]) })
+  const spent = await collect(h.adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], sessionId: 'sess-2' }))
+  assert.deepEqual(spent.chunks.map((c) => c.type), ['block-start', 'text-delta'])
+  assert.equal(spent.error.code, 'ACCOUNT_QUOTA')
+  assert.deepEqual(seen, ['user-a', 'user-b', 'user-b', 'user-b'])
+  assert.equal(h.calls.filter((c) => c === 'failAfterOutput').length, 2)
 
   // 两个账号都在冷却：RATE_LIMIT 带等待时间，DSH 会等。
   const pool = await collect(h.adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], sessionId: 'sess-2' }))
@@ -475,19 +485,108 @@ test('路由：出内容之前 429 换下一个账号并记冷却；出内容之
   assert.ok(pool.error.failure.providerRetryAfterMs > 0 && pool.error.failure.providerRetryAfterMs <= 120_000)
 })
 
-test('路由：自动切换缺省是关（主人 2026-12-05）：没设过开关时，出内容之前的 429 只记冷却，这一步不换号，原样交给 DSH', async (t) => {
+test('路由：自动切换缺省是关（主人 2026-12-05）：没设过开关时，出内容之前的额度用尽只记冷却，这一步不换号，原样交给 DSH', async (t) => {
   const h = await harness(t)
   const a = await login(h, { sub: 'user-a', email: 'a@example.com' })
   await login(h, { sub: 'user-b', email: 'b@example.com' })
   assert.equal((await h.api.inventory()).providers.find((p) => p.id === 'grok').autoSwitch, false)
   const seen = []
-  h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return Response.json({ error: { message: 'Rate limit reached', type: 'rate_limit_error' } }, { status: 429, headers: { 'retry-after': '30' } }) })
+  h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return Response.json({ error: { message: 'Usage limit reached for your subscription', type: 'usage_limit_reached' } }, { status: 429, headers: { 'retry-after': '30' } }) })
   const failed = await collect(h.adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], sessionId: 'sess-default' }))
-  assert.equal(failed.error.code, 'RATE_LIMIT')
+  assert.equal(failed.error.code, 'ACCOUNT_QUOTA')
   assert.deepEqual(failed.chunks, [])
   assert.deepEqual(seen, ['user-a'])
   const accounts = (await h.api.inventory()).providers.find((p) => p.id === 'grok').accounts
   assert.equal(accounts.find((x) => x.accountId === a.accountId).cooldownUntil, new Date(h.clock.now + 30_000).toISOString())
+})
+
+// ── 主人 2026-12-05：「换号一直都是明确额度错误」「自动切换默认是关，但是可以打开」 ─────────────────────
+//
+// 出内容之前的每一类失败，自动切换开、关两种：只有明确的额度用尽、开着时，这一次请求换到另一个账号重发；
+// 别的失败都只发给当前账号、原样交给 DSH（码与适配器今天给的一样）。限速、服务端、超时、空回答、断流、连不上不记冷却
+// （DSH 对同一步的重试仍落在这个号上）；登录类照旧记冷却、标出来给人看。
+/** 永远不出一个字节的响应体：等这条路由的空闲时限。 */
+const stalled = () => new Response(new ReadableStream({ pull: () => new Promise(() => {}) }, { highWaterMark: 0 }), { headers: { 'content-type': 'text/event-stream' } })
+const GROK_FAILURES = [
+  { name: '限流（429）', reply: () => Response.json({ error: { message: 'Rate limit reached', type: 'rate_limit_error' } }, { status: 429, headers: { 'retry-after': '30' } }), code: 'RATE_LIMIT', retryAfterMs: 30_000 },
+  { name: '服务端错误（503）', reply: () => new Response('busy', { status: 503 }), code: 'SERVER' },
+  { name: '空闲超时', reply: stalled, code: 'TIMEOUT' },
+  { name: '空回答（没有文字也没有工具调用）', reply: () => sse([created, { type: 'response.completed', response: { id: 'resp_e', status: 'completed', model: 'grok-4.6', output: [] } }]), code: 'EMPTY_RESPONSE' },
+  { name: '流在终止事件之前就结束', reply: () => sse([created]), code: 'STREAM_CLOSED' },
+  { name: '连不上', reply: () => { throw new TypeError('fetch failed') }, code: 'TRANSPORT' },
+  // 401：适配器自己先强制刷新一次、在同一个号上重发一次（不是换号），再 401 才算登录失效。
+  { name: '登录失效（刷新之后仍 401）', reply: () => Response.json({ error: 'Invalid or expired credentials' }, { status: 401 }), attempts: 2, code: 'AUTH', cools: 'AUTH', needsLogin: true },
+  // 令牌一层报出的凭据类失败（假的令牌管理）：一个请求都没发出去。
+  { name: '令牌一层：缺凭据', token: 'MISSING_CREDENTIAL', code: 'MISSING_CREDENTIAL', cools: 'MISSING_CREDENTIAL' },
+  { name: '令牌一层：凭据无效', token: 'INVALID_CREDENTIAL', code: 'INVALID_CREDENTIAL', cools: 'INVALID_CREDENTIAL' },
+]
+
+for (const row of GROK_FAILURES) {
+  for (const on of [true, false]) {
+    test(`路由：只有明确的额度用尽才换号——出内容之前「${row.name}」，自动切换${on ? '开' : '关'}：只发给当前账号、原样交给 DSH，${row.cools === undefined ? '不记冷却' : '登录类照旧记冷却'}`, async (t) => {
+      const h = await harness(t)
+      const a = await login(h, { sub: 'user-a', email: 'a@example.com' })
+      await login(h, { sub: 'user-b', email: 'b@example.com' })
+      await h.api.setAutoSwitch({ provider: 'grok', enabled: on })
+      // 登录失效要晚于登录时的那次读数，面板才标「需要重新登录」。
+      h.clock.now += 1000
+      const real = h.grok.tokens
+      const tokens = {
+        getValid: async (accountId, accessor, opts) => {
+          if (row.token !== undefined && accountId === a.accountId) throw new GrokWireError('假的令牌管理：' + row.token, row.token)
+          return real.getValid(accountId, accessor, opts)
+        },
+        forceRefresh: (...args) => real.forceRefresh(...args),
+      }
+      const adapter = h.grok.createAdapter({ host: hostOf(h.native, h.calls), idleTimeoutMs: 100, tokens })
+      const seen = []
+      for (let n = 0; n < (row.attempts ?? (row.token === undefined ? 1 : 0)); n++) h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return row.reply() })
+      // 换了号才会用到的那一个回答：没人取走，就是没有换号重发。
+      h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return sse(textTurn('hello from ' + who.sub)) })
+      const failed = await collect(adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], sessionId: 'sess-rule' }))
+      assert.equal(failed.error?.code, row.code, '交给 DSH 的码与适配器今天给的一样')
+      assert.equal(failed.error.failure.code, row.code)
+      if (row.retryAfterMs !== undefined) assert.equal(failed.error.failure.providerRetryAfterMs, row.retryAfterMs)
+      assert.deepEqual(failed.chunks, [])
+      assert.deepEqual(seen, Array(row.attempts ?? (row.token === undefined ? 1 : 0)).fill('user-a'), '只发给了当前账号')
+      assert.equal(h.xai.state.responses.length, 1, '没有换到另一个账号重发')
+      assert.equal(h.calls.filter((c) => c === 'failBeforeOutput').length, 1)
+      assert.equal(h.native.stats().bindings, 0)
+      const cooling = h.native.cooldowns().map((entry) => [entry.accountId, entry.reason, entry.untilMs])
+      if (row.cools === undefined) assert.deepEqual(cooling, [], '不记冷却')
+      else assert.deepEqual(cooling, [[a.accountId, row.cools, h.clock.now + AUTH_COOLDOWN_MS]], '登录类照旧记冷却')
+      const card = (await h.api.inventory()).providers.find((p) => p.id === 'grok').accounts.find((x) => x.accountId === a.accountId)
+      assert.equal(card.needsLogin, row.needsLogin === true)
+      // 下一次请求（也就是 DSH 对同一步的重试）：没记冷却就还是这个号。在冷却的号被之后的请求跳过（换号的池照旧，见 README「Grok 原生接入」）。
+      const next = await collect(adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], sessionId: 'sess-rule' }))
+      assert.equal(next.error, undefined)
+      assert.equal(seen.at(-1), row.cools === undefined ? 'user-a' : 'user-b')
+    })
+  }
+}
+
+test('路由：明确的额度用尽（402），自动切换开：这一次换到另一个账号重发、额度冷却照记；关：不换，原样交给 DSH', async (t) => {
+  for (const on of [true, false]) {
+    const h = await harness(t)
+    const a = await login(h, { sub: 'user-a', email: 'a@example.com' })
+    await login(h, { sub: 'user-b', email: 'b@example.com' })
+    await h.api.setAutoSwitch({ provider: 'grok', enabled: on })
+    const seen = []
+    h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return Response.json({ error: 'You have run out of credits' }, { status: 402, headers: { 'retry-after': '90' } }) })
+    h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return sse(textTurn('hello from ' + who.sub)) })
+    const result = await collect(h.adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], sessionId: 'sess-quota' }))
+    if (on) {
+      assert.equal(result.error, undefined)
+      assert.deepEqual(seen, ['user-a', 'user-b'])
+      assert.deepEqual(assemble(result.chunks).content, [{ type: 'text', text: 'hello from user-b' }])
+    } else {
+      assert.equal(result.error.code, 'ACCOUNT_QUOTA')
+      assert.deepEqual(seen, ['user-a'])
+      assert.equal(h.xai.state.responses.length, 1)
+    }
+    assert.deepEqual(h.native.cooldowns().map((entry) => [entry.accountId, entry.reason, entry.untilMs]), [[a.accountId, 'QUOTA_EXCEEDED', h.clock.now + 90_000]])
+    assert.equal(h.native.stats().bindings, 0)
+  }
 })
 
 test('路由：401 先强制刷新一次再重发；再 401 才以 AUTH 失败并标成需要重新登录', async (t) => {
@@ -937,8 +1036,6 @@ test('任何地方都不出现令牌：盘点、路由的响应、状态文件�
   const h = await harness(t)
   const a = await login(h, { sub: 'user-a', email: 'a@example.com' })
   await login(h, { sub: 'user-b', email: 'b@example.com' })
-  // 登录失效的那个号要换到另一个号上继续（自动切换缺省是关，主人 2026-12-05；这里打开）。
-  await h.api.setAutoSwitch({ provider: 'grok', enabled: true })
   // 走几遍会产生错误与轮换的路径。
   const { ref, bundle } = storedBundle(h, a.accountId)
   h.secrets[ref] = buildBundle({ ...bundle, expiresAt: h.clock.now + 1000 })
@@ -956,9 +1053,14 @@ test('任何地方都不出现令牌：盘点、路由的响应、状态文件�
   h.secrets[dead.ref] = buildBundle({ ...dead.bundle, expiresAt: h.clock.now + 1000 })
   h.grok.forget(a.accountId)
   await h.api.refresh({ accountId: a.accountId }).catch((error) => errors.push(error))
-  h.xai.state.responses.push(() => sse(textTurn('fine')))
+  // a 的登录已失效：这一步以 AUTH 原样交给 DSH，不换号（只有明确的额度用尽才换号，主人 2026-12-05），a 记登录类冷却；
+  // 下一步落到 b 上（换号的池里，登录类冷却中的号照旧被之后的请求跳过）。
   const afterDead = await collect(h.adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')] }))
-  assert.equal(afterDead.error, undefined)
+  assert.equal(afterDead.error?.code, 'AUTH')
+  errors.push(afterDead.error)
+  h.xai.state.responses.push(() => sse(textTurn('fine')))
+  const onB = await collect(h.adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')] }))
+  assert.equal(onB.error, undefined)
   assert.ok(errors.length >= 2)
 
   const table = routeTable(h.api)

@@ -230,21 +230,23 @@ test('失败场景：SIWC 已经出过内容之后失败 —— 只为额度与�
   expectShape(attempt(selector, records, SIWC), { code: 'POOL_EXHAUSTED', excluded: [{ accountId: 's1', reason: 'COOLDOWN' }] }, '下一次')
 })
 
-test('失败场景：常规池照旧跟着 autoSwitch —— 开着在池里换号（不进 SIWC），关着只记冷却原样抛回', () => {
+test('失败场景：常规池照旧跟着 autoSwitch —— 开着时额度用尽在池里换号（不进 SIWC），关着只记冷却原样抛回', () => {
   const records = edit(chatgptAccounts(), { c1: { pinned: false } })
   const on = createSelector({ now: () => T0, autoSwitch: () => true })
   const first = attempt(on, records, CODEX)
   assert.deepEqual(on.begin({ provider: 'chatgpt', model: 'm', candidates: candidatesOf(records, 'chatgpt'), pool: 'codex' }).candidates, ['c1', 'c2'])
   const switched = on.onFailureBeforeOutput(first.bindingId, { code: 'ACCOUNT_QUOTA' })
   assert.deepEqual([switched.action, switched.accountId], ['switch', 'c2'])
-  const exhausted = on.onFailureBeforeOutput(first.bindingId, { code: 'SERVER' })
-  assert.equal(exhausted.action, 'throw', '池里换完了就抛，不换进 SIWC')
-  assert.equal(on.cooldowns().length, 2)
+  // 主人 2026-12-05「换号一直都是明确额度错误」：c2 上的服务端错误不换号、不记冷却。
+  assert.deepEqual(on.onFailureBeforeOutput(first.bindingId, { code: 'SERVER' }), { action: 'throw', code: 'SERVER', cooldown: null, suppressed: true })
+  const exhausted = on.onFailureBeforeOutput(first.bindingId, { code: 'ACCOUNT_QUOTA' })
+  assert.deepEqual([exhausted.action, 'accountId' in exhausted], ['throw', false], '池里换完了就抛，不换进 SIWC')
+  assert.deepEqual(on.cooldowns().map((entry) => [entry.accountId, entry.reason]), [['c1', 'QUOTA_EXCEEDED'], ['c2', 'QUOTA_EXCEEDED']])
 
   const off = createSelector({ now: () => T0, autoSwitch: (provider) => provider !== 'chatgpt' })
   const binding = attempt(off, records, CODEX)
-  const suppressed = off.onFailureBeforeOutput(binding.bindingId, { code: 'SERVER' })
-  assert.deepEqual([suppressed.action, suppressed.suppressed, suppressed.cooldown.reason], ['throw', true, 'SERVER'])
+  const suppressed = off.onFailureBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA' })
+  assert.deepEqual([suppressed.action, suppressed.suppressed, suppressed.cooldown.reason], ['throw', true, 'QUOTA_EXCEEDED'])
 })
 
 test('失败场景：对外的 reportFailure 碰不到 SIWC 池的冷却；常规池与没有池的供应商照旧记', () => {
@@ -437,7 +439,7 @@ test('池的名字：chatgpt 两个池各一条路由；路由名归到 chatgpt�
 
 // ── 没有池的供应商与旧的状态文件 ─────────────────────────────────────────
 
-test('现有供应商不变：候选不写池和写 pool:null 完全一样，缺省 auto、照旧换号与粘住会话', () => {
+test('现有供应商不变：候选不写池和写 pool:null 完全一样，缺省 auto、照旧（为额度用尽）换号与粘住会话', () => {
   const trace = (withPool) => {
     const selector = createSelector({ now: () => T0, autoSwitch: () => true })
     const candidates = [{ accountId: 'g1', windows: [{ kind: '5h', usedPercent: 10 }] }, { accountId: 'g2', windows: [{ kind: '5h', usedPercent: 20 }] }]
@@ -445,7 +447,7 @@ test('现有供应商不变：候选不写池和写 pool:null 完全一样，缺
     const log = []
     const first = selector.begin({ provider: 'grok', model: 'm', sessionId: 's', candidates })
     log.push(first.accountId, first.candidates, first.rotation, first.pool)
-    log.push(selector.onFailureBeforeOutput(first.bindingId, { code: 'RATE_LIMIT', retryAfterMs: MIN }))
+    log.push(selector.onFailureBeforeOutput(first.bindingId, { code: 'ACCOUNT_QUOTA', retryAfterMs: MIN }))
     selector.commit(first.bindingId)
     selector.release(first.bindingId)
     log.push(selector.begin({ provider: 'grok', model: 'm', sessionId: 's', candidates }).accountId)
