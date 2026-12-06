@@ -200,7 +200,7 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 - 怎样认额度用尽：只读 DSH 的适配器交来的失败原文，加旁观到的状态码与 `retry-after`（`providers/kimi/failures.js`）。状态码是 429、403 或在流里报的，并且正文的 `type` 或 `code` 是 `exceeded_current_quota_error`，或原文是「You've reached your 5-hour / weekly (7-day) / monthly usage limit」「Your credit balance is insufficient」。DSH 自己的码分不出：429 额度是 `RATE_LIMIT`，403 额度是 `AUTH`，流里报的是 `PI_AI_ERROR`。这几句是照公开的说明拼的样本，Kimi 真实额度用尽时回什么还没在真 key 上看过；认不出的额度错当成别的失败，不换 key，原样交给 DSH。
 - 开着、出内容之前额度用尽：这把 key 记额度冷却（照 `retry-after`，没给就 5 分钟），池的当前 key 换成下一把能用的，记一条 `by:'auto'`、`reason:'quota-exhausted'` 的切号记录，所有会话的下一步一起换；这一次请求在同一次调用里用新 key 重发，DSH 看不见（一个请求，没有重试）。几个请求同时撞上同一把用尽的 key 时，都跟上池换好的那一把，当前 key 只换一次、切号只记一条（在真 DSH 里看过十个会话同时撞上：十轮都在第二把上完成，上游正好 20 个请求）。
 - 开着、池里没有下一把能用的：不换。最早恢复在 120 秒以内时交带等待的 `RATE_LIMIT`，DSH 静等后重试，等的这段时间不打上游；更久就交 `ACCOUNT_QUOTA`，这一轮结束。消息里照带上游原文。
-- 关着（缺省）：这把 key 照样记额度冷却，当前 key 不动，这一次不换，交 `ACCOUNT_QUOTA`（DSH 不重试），消息写明自动切换关着、去哪里换当前 key；冷却期间之后的请求也照实失败，不落到别的 key 上。
+- 关着（缺省）：这把 key 照样记额度冷却，当前 key 不动，这一次不换，交 `ACCOUNT_QUOTA`（DSH 不重试），消息照面板上的叫法写明「主动换号」关着、去「订阅与余额」的 Kimi 页换当前 key 或打开「主动换号」；冷却期间之后的请求也照实失败，不落到别的 key 上。
 - 出内容之后额度用尽：从不重发，失败原样交给 DSH；开着时池的当前 key 照样换。
 - 开着、当前 key 因额度不能用（新鲜读数显示用尽，或还在额度冷却里，比如关着时用尽、之后才打开开关）：请求跳过它、落到下一把，当前 key 不动、不记切号。关着时以 `ACCOUNT_QUOTA` 结束。落到的那一把（排序里第一把不在额度冷却里的）若因被拒、取不到在冷却，就照实以 `AUTH` 或 `MISSING_CREDENTIAL` 失败，不跳过它去再下一把：一次 401 不会让之后的请求挪到别的 key 上。
 

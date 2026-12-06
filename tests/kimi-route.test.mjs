@@ -578,6 +578,8 @@ test('路由：关着自动切换、额度用尽——attempt 只一次，抛 AC
   assert.ok(out.thrown instanceof KimiRouteError)
   assert.equal(codeOf(out.thrown), 'ACCOUNT_QUOTA')
   assert.ok(String(/** @type {Error} */ (out.thrown).message).includes("You've reached your 5-hour usage limit"))
+  // 用面板上的叫法「主动换号」，指到 Kimi 页
+  assert.match(String(/** @type {Error} */ (out.thrown).message), /「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」/)
   assert.equal(Object.getOwnPropertyDescriptor(out.thrown, 'failure')?.value.code, 'ACCOUNT_QUOTA')
   assert.equal(Object.getOwnPropertyDescriptor(out.thrown, 'failure')?.value.providerRetryAfterMs, undefined)
   assert.deepEqual(out.chunks, [])
@@ -803,7 +805,7 @@ test('路由：选号失败的映射——没有当前 key、额度冷却（关�
   const B = 'bbbbbbbbbbbb'
   const cases = [
     ['没有当前 key', selectionError('POOL_EXHAUSTED', { rotation: 'none', reason: 'NO_CURRENT_ACCOUNT', excluded: [], cooling: [] }), 'MISSING_CREDENTIAL', undefined, /还没有设为当前的 key.*设为当前/],
-    ['额度冷却、关着', selectionError('POOL_EXHAUSTED', { rotation: 'none', excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'AUTH' }], earliestRecoveryMs: NOW + 30_000 }), 'ACCOUNT_QUOTA', undefined, /最早 30 秒后恢复.*自动切换关着/],
+    ['额度冷却、关着', selectionError('POOL_EXHAUSTED', { rotation: 'none', excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'AUTH' }], earliestRecoveryMs: NOW + 30_000 }), 'ACCOUNT_QUOTA', undefined, /最早 30 秒后恢复.*「主动换号」关着.*「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」/],
     ['额度冷却、开着、120 秒内', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'COOLDOWN' }, { accountId: B, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'QUOTA_EXCEEDED' }], earliestRecoveryMs: NOW + 90_000 }), 'RATE_LIMIT', 90_000, /最早 90 秒后恢复/],
     ['额度冷却、开着、更久', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }], earliestRecoveryMs: NOW + 300_000 }), 'ACCOUNT_QUOTA', undefined, /最早 300 秒后恢复/],
     // 开着、当前 key 只因额度不能用、排在下一把的 B 被拒或取不到（号池不跳过 B，reason NEXT_KEY_BLOCKED）：照 B 的原因说，不说「额度都用完了」

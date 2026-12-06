@@ -177,7 +177,7 @@ export function createKimiAdapter(options) {
       if (wait <= RETRY_AFTER_CAP_MS) return new KimiRouteError(text, 'RATE_LIMIT', { providerRetryAfterMs: wait })
       return new KimiRouteError(text, 'ACCOUNT_QUOTA')
     }
-    return new KimiRouteError('forge-kimi 当前 key 额度用完（' + original + '）；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换', 'ACCOUNT_QUOTA')
+    return new KimiRouteError('forge-kimi 当前 key 额度用完（' + original + '）；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」', 'ACCOUNT_QUOTA')
   }
 
   /**
@@ -212,7 +212,7 @@ export function createKimiAdapter(options) {
       return new KimiRouteError('forge-kimi 当前 key 额度用完，排在下一把 key 被拒（HTTP 401）' + minutes + '：在「订阅与余额」里换掉那把 key，或等当前 key 的额度恢复', 'AUTH')
     }
     if (quota && onlyCurrent) {
-      return new KimiRouteError('forge-kimi 当前 key 的额度用完了' + after + '；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换', 'ACCOUNT_QUOTA')
+      return new KimiRouteError('forge-kimi 当前 key 的额度用完了' + after + '；「主动换号」关着，不换别的 key：在「订阅与余额」的 Kimi 页换当前 key，或打开「主动换号」', 'ACCOUNT_QUOTA')
     }
     if (quota) {
       if (wait !== undefined && wait <= RETRY_AFTER_CAP_MS) return new KimiRouteError('forge-kimi 的 key 额度都用完了' + after, 'RATE_LIMIT', { providerRetryAfterMs: wait })
