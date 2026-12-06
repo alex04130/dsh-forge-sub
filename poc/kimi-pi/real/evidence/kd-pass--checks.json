@@ -1,0 +1,63 @@
+{
+  "run": "kd-pass-20261206-075619-1868685",
+  "verdict": "holds",
+  "reason": "13 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "P 两条路由的两轮都正常结束，上游各收到 3 个请求（forge-kimi 的三个都带 A）"
+    },
+    {
+      "ok": true,
+      "name": "P 会话事件逐字段相同（会话 id、时间、uuid、取样时刻、路由名换成占位之后）"
+    },
+    {
+      "ok": true,
+      "name": "P 不换路由名时的差别全都只是路由名本身（kimi-coding ↔ forge-kimi）"
+    },
+    {
+      "ok": true,
+      "name": "P 上游收到的 3 个请求体逐字段相同（含第 2、3 次里回放的 reasoning_content 与工具调用）"
+    },
+    {
+      "ok": true,
+      "name": "P 请求头只差 authorization（user-agent、content-length 都相同）"
+    },
+    {
+      "ok": true,
+      "name": "kd-reuse-pass：forge-kimi 三次尝试前后进程里活着的 PiAiAdapter 只多 1 个（同一个实例，没有按请求建）"
+    },
+    {
+      "ok": true,
+      "name": "R1 第 1 轮用 A、两轮之间 setCurrent B、第 2 轮用 B：发给 B 的请求照样回放第 1 轮的 reasoning_content 与工具调用；DSH 存下的回放状态里没有 key 的痕迹"
+    },
+    {
+      "ok": true,
+      "name": "A-destroy 两条路由的结局（码与消息）相同、DSH 重试次数相同、上游请求数相同；forge-kimi 自己没有重发（上游请求数不比自带路由多）"
+    },
+    {
+      "ok": true,
+      "name": "A-destroy 会话事件逐字段相同（占位之后）"
+    },
+    {
+      "ok": true,
+      "name": "A-sse-quota 两条路由的结局（码与消息）相同、DSH 重试次数相同、上游请求数相同；forge-kimi 自己没有重发（上游请求数不比自带路由多）"
+    },
+    {
+      "ok": true,
+      "name": "A-sse-quota 会话事件逐字段相同（占位之后）"
+    },
+    {
+      "ok": true,
+      "name": "A-sse-quota forge-kimi 认出出内容后的额度用尽：当前 key 换成 B（切号一条 by:auto），这一次没有重发（上游只有 A 一个）"
+    },
+    {
+      "ok": true,
+      "name": "整个实验里 describe() 没有 forge-kimi 的告警（内层拒绝计数为 0）"
+    }
+  ],
+  "notes": [
+    "R1 第 2 轮发给 B 的请求体与 P 里第 3 个（一直是 A）的差别：[]",
+    "A-destroy：两条路由 DSH 各重试 5 / 5 次，上游 6 / 6 个；forge-kimi 结束时当前 key A"
+  ]
+}

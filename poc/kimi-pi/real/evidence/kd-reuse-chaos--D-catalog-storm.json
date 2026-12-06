@@ -1,0 +1,51 @@
+{
+  "audit": {
+    "section": "D",
+    "problems": [],
+    "problemCount": 0,
+    "strays": [],
+    "upstream": 60,
+    "refused": {
+      "p2": {},
+      "p3": {}
+    },
+    "catalogSummary": [
+      [
+        "image:100",
+        43
+      ],
+      [
+        "p2.list:6",
+        43
+      ],
+      [
+        "p3.resolve:kimi-for-coding",
+        42
+      ],
+      [
+        "resolve:kimi-for-coding",
+        43
+      ],
+      [
+        "prepare:kimi-for-coding",
+        43
+      ],
+      [
+        "list:6",
+        43
+      ],
+      [
+        "llm.list:6",
+        43
+      ]
+    ],
+    "badCatalog": [],
+    "wrongText": [],
+    "rotations": 3
+  },
+  "rotations": [
+    "A=A",
+    "current:B",
+    "A=A2"
+  ]
+}

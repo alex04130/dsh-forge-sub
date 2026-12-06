@@ -1,0 +1,32 @@
+{
+  "run": "kd-contract-20261206-075812-1869287",
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "R-high：两条路由都完成，请求体逐字段相同（含 reasoning_effort=high），头只差 authorization"
+    },
+    {
+      "ok": true,
+      "name": "R-max：两条路由都完成，请求体逐字段相同（含 reasoning_effort=max），头只差 authorization"
+    },
+    {
+      "ok": true,
+      "name": "R-medium（模型不支持）：两条路由的结局相同（消息里的路由名换成占位之后），都是 UNSUPPORTED_REASONING_EFFORT，上游都没收到请求"
+    },
+    {
+      "ok": true,
+      "name": "H：DSH 的 llm-pi-ai/request-headers 挂钩只作用在 kimi-coding 上（x-kd-hook: kimi-coding）；forge-kimi 的请求没有这个头（本模块不接 prepareHeaders），两边 user-agent 相同"
+    },
+    {
+      "ok": true,
+      "name": "两条路由的请求都带 x-stainless-retry-count: 0；上游各只收到一个请求"
+    },
+    {
+      "ok": true,
+      "name": "整个实验里 describe() 没有 forge-kimi 的告警（内层拒绝计数为 0）"
+    }
+  ],
+  "notes": []
+}

@@ -1,0 +1,26 @@
+{
+  "builtin": {
+    "turnEnd": {
+      "kind": "error",
+      "error": {
+        "message": "provider \"kimi-coding\" model \"kimi-for-coding\" does not support reasoning effort \"medium\"",
+        "code": "UNSUPPORTED_REASONING_EFFORT"
+      }
+    },
+    "upstream": 0,
+    "reasoningEffortOnWire": null
+  },
+  "forge": {
+    "turnEnd": {
+      "kind": "error",
+      "error": {
+        "message": "provider \"forge-kimi\" model \"kimi-for-coding\" does not support reasoning effort \"medium\"",
+        "code": "UNSUPPORTED_REASONING_EFFORT"
+      }
+    },
+    "upstream": 0,
+    "reasoningEffortOnWire": null
+  },
+  "bodyDiff": null,
+  "headerDiff": null
+}

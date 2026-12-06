@@ -1,0 +1,33 @@
+{
+  "builtin": {
+    "retry": {
+      "code": "TIMEOUT",
+      "message": "pi-ai stream idle timeout after 300000ms",
+      "retry": 1
+    },
+    "upstream": [
+      {
+        "key": "BUILTIN",
+        "outcome": "stalled-after-first+client-closed",
+        "clientClosedEarly": true
+      }
+    ],
+    "firstEndMs": 300107
+  },
+  "forge": {
+    "retry": {
+      "code": "TIMEOUT",
+      "message": "pi-ai stream idle timeout after 300000ms",
+      "retry": 1
+    },
+    "upstream": [
+      {
+        "key": "A",
+        "outcome": "stalled-after-first+client-closed",
+        "clientClosedEarly": true
+      }
+    ],
+    "firstEndMs": 300125
+  },
+  "eventDiff": []
+}

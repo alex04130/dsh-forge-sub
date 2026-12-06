@@ -1,0 +1,136 @@
+{
+  "section": "F",
+  "problems": [],
+  "problemCount": 0,
+  "strays": [],
+  "upstream": 24,
+  "refused": {
+    "p2": {},
+    "p3": {}
+  },
+  "sessions": [
+    {
+      "tag": "F0",
+      "used": "frame-of:D40",
+      "end": "completed",
+      "text": "answer tag=F0 key=A"
+    },
+    {
+      "tag": "F1",
+      "used": "frame-of:A26",
+      "end": "completed",
+      "text": "answer tag=F1 key=A"
+    },
+    {
+      "tag": "F2",
+      "used": "frame-of:E16",
+      "end": "completed",
+      "text": "answer tag=F2 key=A"
+    },
+    {
+      "tag": "F3",
+      "used": "emit-in:frame-of:D41",
+      "end": "completed",
+      "text": "answer tag=F3 key=A"
+    },
+    {
+      "tag": "F4",
+      "used": "worker-message",
+      "end": "completed",
+      "text": "answer tag=F4 key=A"
+    },
+    {
+      "tag": "F5",
+      "used": "decoy:p2",
+      "end": "completed",
+      "text": "answer tag=F5 key=A"
+    },
+    {
+      "tag": "F6",
+      "used": "frame-of:A54",
+      "end": "completed",
+      "text": "answer tag=F6 key=A"
+    },
+    {
+      "tag": "F7",
+      "used": "frame-of:B52",
+      "end": "completed",
+      "text": "answer tag=F7 key=A"
+    },
+    {
+      "tag": "F8",
+      "used": "frame-of:A25",
+      "end": "completed",
+      "text": "answer tag=F8 key=A"
+    },
+    {
+      "tag": "F9",
+      "used": "emit-in:frame-of:A8",
+      "end": "completed",
+      "text": "answer tag=F9 key=A"
+    },
+    {
+      "tag": "F10",
+      "used": "worker-message",
+      "end": "completed",
+      "text": "answer tag=F10 key=A"
+    },
+    {
+      "tag": "F11",
+      "used": "decoy:p2",
+      "end": "completed",
+      "text": "answer tag=F11 key=A"
+    }
+  ],
+  "sessionUpstream": [
+    {
+      "tag": "F0",
+      "key": "A"
+    },
+    {
+      "tag": "F2",
+      "key": "A"
+    },
+    {
+      "tag": "F1",
+      "key": "A"
+    },
+    {
+      "tag": "F3",
+      "key": "A"
+    },
+    {
+      "tag": "F4",
+      "key": "A"
+    },
+    {
+      "tag": "F5",
+      "key": "A"
+    },
+    {
+      "tag": "F6",
+      "key": "A"
+    },
+    {
+      "tag": "F7",
+      "key": "A"
+    },
+    {
+      "tag": "F8",
+      "key": "A"
+    },
+    {
+      "tag": "F9",
+      "key": "A"
+    },
+    {
+      "tag": "F10",
+      "key": "A"
+    },
+    {
+      "tag": "F11",
+      "key": "A"
+    }
+  ],
+  "directWrong": []
+}

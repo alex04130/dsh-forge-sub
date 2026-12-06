@@ -1,0 +1,26 @@
+{
+  "run": "kd-new-20261206-075908-1870036",
+  "verdict": "holds",
+  "reason": "4 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "kd-images（预期是【推断】）：历史里带一张图的会话换到 forge-kimi 说一句——请求发出（上游一个请求、带 A），请求里没有 image_url（图换成了文字引用），这一轮完成、不以 UNSUPPORTED_CONTENT 失败"
+    },
+    {
+      "ok": true,
+      "name": "kd-unload：卸掉之前 forge-kimi 的最后一轮完成；卸掉后 forge-kimi 不在登记的适配器里、不在选择器里，本模块的进程内服务也撤了"
+    },
+    {
+      "ok": true,
+      "name": "kd-unload：kimi-coding 照旧——在选择器里、6 个模型，卸掉之后一轮正常完成、用它自己的 key"
+    },
+    {
+      "ok": true,
+      "name": "kd-unload（【推断】的那一半，照实记下）：卸掉前后到假上游都没有还开着的请求；卸掉之后活着的 PiAiAdapter 个数、活动资源见证据"
+    }
+  ],
+  "notes": [
+    "卸载前后：活着的 PiAiAdapter 2 → 2 → 再过 6 秒 2；到假上游的连接再过 6 秒 0；到假上游的连接 2 → 1；活动资源 {\"TCPServerWrap\":2,\"FSEventWrap\":8,\"TCPSocketWrap\":2,\"Timeout\":1} → {\"TCPServerWrap\":2,\"FSEventWrap\":8,\"TCPSocketWrap\":1,\"Timeout\":1}"
+  ]
+}

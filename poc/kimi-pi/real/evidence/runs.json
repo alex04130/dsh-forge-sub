@@ -1,0 +1,489 @@
+[
+  {
+    "run": "kd-cancel-20261206-075812-1869318",
+    "id": "kd-cancel",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "12/12",
+    "durationMs": 20500,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-cancel/real/kd-cancel.mjs --port 3239 --timeout 300\"",
+    "notes": [],
+    "evidence": [
+      "R1-after-first.json",
+      "R2-before-headers.json",
+      "R3-llm.json",
+      "cancel-C1-forge-kimi.json",
+      "cancel-C1-kimi-coding.json",
+      "cancel-C2-forge-kimi.json",
+      "cancel-C2-kimi-coding.json",
+      "cancel-C3-forge-before-switch.json",
+      "cancel-C4-forge-after-switch.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-contract-20261206-075812-1869287",
+    "id": "kd-contract",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "6/6",
+    "durationMs": 3550,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-contract/real/kd-contract.mjs --port 3240 --timeout 200\"",
+    "notes": [],
+    "evidence": [
+      "header-hook.json",
+      "reasoning-high.json",
+      "reasoning-max.json",
+      "reasoning-medium.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-identity-20261206-075812-1869292",
+    "id": "kd-identity",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "12/12",
+    "durationMs": 6154,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-identity/real/kd-identity.mjs --port 3233 --timeout 260\"",
+    "notes": [
+      "forge-kimi 第一个请求体与自带路由的差别（取样时刻换成占位后）：[]"
+    ],
+    "evidence": [
+      "d-builtin-untouched.json",
+      "d-models.json",
+      "kd-identity.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-inner-contract-20261206-075833-1869556",
+    "id": "kd-inner-contract",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "21/21",
+    "durationMs": 6212,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-inner-contract/real/kd-inner-contract.mjs --port 3241 --timeout 240\"",
+    "notes": [
+      "契约 21 条，过 21 条；每条各载一次内层（21 次，都 ok：true）"
+    ],
+    "evidence": [
+      "contract.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-load-20261206-075619-1868670",
+    "id": "kd-load",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "7/7",
+    "durationMs": 11381,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-load/real/kd-load.mjs --port 3230 --timeout 150\"",
+    "notes": [
+      "活着的 PiAiAdapter：开始时 [2,1,1]，用之前 [1,1]，第一轮后 2，第二轮后 2；安装根 /usr/local/lib/node_modules/@deepseek-ai/dsh"
+    ],
+    "evidence": [
+      "kd-load.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-multiprocess-20261206-075923-1870236",
+    "id": "kd-multiprocess",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "2/2",
+    "durationMs": 6228,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-multiprocess/real/kd-multiprocess.mjs --port 3233 --timeout 240\"",
+    "notes": [
+      "两个进程都写过之后 accounts.json 的切号记录：[\"leader:null→A\",\"auto:A→B\"]；主进程结束时当前 key B"
+    ],
+    "evidence": [
+      "kd-multiprocess.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-new-20261206-075908-1870036",
+    "id": "kd-new",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "4/4",
+    "durationMs": 14597,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-new/real/kd-new.mjs --port 3248 --timeout 200\"",
+    "notes": [
+      "卸载前后：活着的 PiAiAdapter 2 → 2 → 再过 6 秒 2；到假上游的连接再过 6 秒 0；到假上游的连接 2 → 1；活动资源 {\"TCPServerWrap\":2,\"FSEventWrap\":8,\"TCPSocketWrap\":2,\"Timeout\":1} → {\"TCPServerWrap\":2,\"FSEventWrap\":8,\"TCPSocketWrap\":1,\"Timeout\":1}"
+    ],
+    "evidence": [
+      "kd-images.json",
+      "kd-unload.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-pass-20261206-075619-1868685",
+    "id": "kd-pass",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "13/13",
+    "durationMs": 38180,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-pass/real/kd-pass.mjs --port 3234 --timeout 400\"",
+    "notes": [
+      "R1 第 2 轮发给 B 的请求体与 P 里第 3 个（一直是 A）的差别：[]",
+      "A-destroy：两条路由 DSH 各重试 5 / 5 次，上游 6 / 6 个；forge-kimi 结束时当前 key A"
+    ],
+    "evidence": [
+      "pass-diff.json",
+      "replay-R1.json"
+    ],
+    "skippedLargeEvidence": [
+      {
+        "file": "after-destroy.json",
+        "size": 169789,
+        "why": "session events with system prompt"
+      },
+      {
+        "file": "after-sse-quota.json",
+        "size": 148436,
+        "why": "session events with system prompt"
+      },
+      {
+        "file": "pass-events-builtin.json",
+        "size": 84545,
+        "why": "session events with system prompt"
+      },
+      {
+        "file": "pass-events-forge.json",
+        "size": 84545,
+        "why": "session events with system prompt"
+      }
+    ]
+  },
+  {
+    "run": "kd-reuse-chaos-20261206-075049-1866566",
+    "id": "kd-reuse-chaos",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "10/10",
+    "durationMs": 329571,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-reuse-chaos/real/kd-reuse-chaos.mjs --port 3238 --timeout 420\"",
+    "notes": [],
+    "evidence": [
+      "A-foreign-drive.json",
+      "B-cancel-and-upstream-chaos.json",
+      "D-catalog-storm.json",
+      "E-callback-faults.json",
+      "F-sessions-from-foreign-frames.json",
+      "final.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-reuse-concurrent-20261206-075049-1866594",
+    "id": "kd-reuse-concurrent",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "12/12",
+    "durationMs": 171543,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-reuse-concurrent/real/kd-reuse-concurrent.mjs --port 3236 --timeout 600\"",
+    "notes": [],
+    "evidence": [
+      "final.json",
+      "keys-adapter-and-p2-N64.json",
+      "keys-llm-N128.json",
+      "keys-llm-N32.json",
+      "keys-llm-N8.json",
+      "keys-sessions-N2.json",
+      "keys-sessions-N32.json",
+      "keys-sessions-N8.json",
+      "observation-llm.json",
+      "observation-p2.json",
+      "observation-sessions.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-reuse-gap-20261206-075844-1869734",
+    "id": "kd-reuse-gap",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "3/3",
+    "durationMs": 23745,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-reuse-gap/real/kd-reuse-gap.mjs --port 3245 --timeout 200\"",
+    "notes": [
+      "空隙：gap-open (first resolve of B)，gap-abort，gap-abort，gap-abort，gap-return，gap-return，flip back to B，flip to A；次序分布 [[\"A:aborted\",8],[\"A:ABORTED\",1],[\"A→B:aborted\",4],[\"A→B:?\",2],[\"B:stop\",16],[\"A→B:stop\",11]]；自动切号 2 条；拍到别人家的帧 63 个"
+    ],
+    "evidence": [
+      "switch-gap.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-reuse-gen-20261206-075844-1869764",
+    "id": "kd-reuse-gen",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "6/6",
+    "durationMs": 3498,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-reuse-gen/real/kd-reuse-gen.mjs --port 3246 --timeout 180\"",
+    "notes": [],
+    "evidence": [
+      "kd-reuse-gen.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-reuse-one-20261206-075833-1869569",
+    "id": "kd-reuse-one",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "6/6",
+    "durationMs": 11367,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-reuse-one/real/kd-reuse-one.mjs --port 3242 --timeout 240\"",
+    "notes": [],
+    "evidence": [
+      "kd-reuse-one.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-reuse-refusals-20261206-075833-1869546",
+    "id": "kd-reuse-refusals",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "14/14",
+    "durationMs": 3473,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-reuse-refusals/real/kd-reuse-refusals.mjs --port 3243 --timeout 200\"",
+    "notes": [],
+    "evidence": [
+      "kd-reuse-refusals.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-reuse-switch-20261206-075844-1869744",
+    "id": "kd-reuse-switch",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "6/6",
+    "durationMs": 10973,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-reuse-switch/real/kd-reuse-switch.mjs --port 3244 --timeout 300\"",
+    "notes": [],
+    "evidence": [
+      "W1.json",
+      "W2.json",
+      "W3.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-reuse-wiring-20261206-075908-1870014",
+    "id": "kd-reuse-wiring",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "8/8",
+    "durationMs": 3452,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-reuse-wiring/real/kd-reuse-wiring.mjs --port 3247 --timeout 200\"",
+    "notes": [],
+    "evidence": [
+      "kd-reuse-wiring.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-switch-20261206-075619-1868656",
+    "id": "kd-switch",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "25/25",
+    "durationMs": 113109,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-switch/real/kd-switch.mjs --port 3237 --timeout 600\"",
+    "notes": [
+      "对照 builtin-q429-5h：码 RATE_LIMIT，DSH 重试 5 次，上游 6 个（forge-kimi 关着时是 ACCOUNT_QUOTA、上游 1 个）"
+    ],
+    "evidence": [
+      "case-after-401-key-replaced.json",
+      "case-after-401-next-turn-off.json",
+      "case-after-401-next-turn-on.json",
+      "case-after-401-value-restored.json",
+      "case-both-exhausted-retry-after-30.json",
+      "case-both-exhausted.json",
+      "case-builtin-n401-invalid-key.json",
+      "case-builtin-n403-terminated.json",
+      "case-builtin-n429-concurrency.json",
+      "case-builtin-n429-overloaded.json",
+      "case-builtin-q429-5h.json",
+      "case-off-q429-5h-next-turn.json",
+      "case-off-q429-5h.json",
+      "case-on-n401-invalid-key.json",
+      "case-on-n403-terminated.json",
+      "case-on-n429-concurrency.json",
+      "case-on-n429-overloaded.json",
+      "case-on-q403-monthly.json",
+      "case-on-q403-weekly.json",
+      "case-on-q429-5h.json",
+      "case-on-q429-credit.json",
+      "case-on-x1-sse-quota.json",
+      "case-on-x2-429-no-envelope.json",
+      "case-on-x3-429-plain-text.json",
+      "case-reading-exhausted-off.json",
+      "case-reading-exhausted-on.json",
+      "summary.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-title-20261206-075908-1870015",
+    "id": "kd-title",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "2/2",
+    "durationMs": 6778,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-title/real/kd-title.mjs --port 3249 --timeout 200\"",
+    "notes": [
+      "两个请求在上游重叠（并发）；会话标题：null"
+    ],
+    "evidence": [
+      "title-off.json",
+      "title-on.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-unload-nosession-20261206-075923-1870237",
+    "id": "kd-unload-nosession",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "1/1",
+    "durationMs": 16659,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-unload-nosession/real/kd-unload-nosession.mjs --port 3230 --timeout 120\"",
+    "notes": [
+      "没有会话用过 forge-kimi：卸掉后 1 秒活着的 PiAiAdapter 1 个，再过 6 秒 1 个；到假上游的连接 0"
+    ],
+    "evidence": [
+      "kd-unload-nosession.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "kd-watchdog-20261206-075049-1866576",
+    "id": "kd-watchdog",
+    "moduleCommit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "verdict": "holds",
+    "checks": "6/6",
+    "durationMs": 304056,
+    "leftoverProcesses": [],
+    "command": "\"node <home>/.dsh/forge/seams/run.mjs <scratch>/copy-kd-watchdog/real/kd-watchdog.mjs --port 3235 --timeout 600\"",
+    "notes": [],
+    "evidence": [
+      "summary.json",
+      "watchdog-after-first.json",
+      "watchdog-after-headers.json"
+    ],
+    "skippedLargeEvidence": []
+  },
+  {
+    "run": "standalone",
+    "id": "kd-reuse-standalone",
+    "module": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "phases": [
+      {
+        "file": "cold-acf.json",
+        "phase": "cold",
+        "asyncContextFrame": true,
+        "holds": true,
+        "error": null
+      },
+      {
+        "file": "cold-asynchooks.json",
+        "phase": "cold",
+        "asyncContextFrame": false,
+        "holds": true,
+        "error": null
+      },
+      {
+        "file": "mem-per-request-acf.json",
+        "phase": "mem",
+        "asyncContextFrame": true,
+        "holds": true,
+        "error": null
+      },
+      {
+        "file": "mem-pool-acf.json",
+        "phase": "mem",
+        "asyncContextFrame": true,
+        "holds": true,
+        "error": null
+      },
+      {
+        "file": "mem-pool-asynchooks.json",
+        "phase": "mem",
+        "asyncContextFrame": false,
+        "holds": true,
+        "error": null
+      },
+      {
+        "file": "pump-acf.json",
+        "phase": "pump",
+        "asyncContextFrame": true,
+        "holds": true,
+        "error": null
+      },
+      {
+        "file": "pump-asynchooks.json",
+        "phase": "pump",
+        "asyncContextFrame": false,
+        "holds": true,
+        "error": null
+      },
+      {
+        "file": "r-generators-standalone-acf.json",
+        "phase": null,
+        "asyncContextFrame": true,
+        "holds": null,
+        "error": null
+      },
+      {
+        "file": "r-generators-standalone-asynchooks.json",
+        "phase": null,
+        "asyncContextFrame": false,
+        "holds": null,
+        "error": null
+      },
+      {
+        "file": "stale-acf.json",
+        "phase": "stale",
+        "asyncContextFrame": true,
+        "holds": true,
+        "error": null
+      },
+      {
+        "file": "stale-asynchooks.json",
+        "phase": "stale",
+        "asyncContextFrame": false,
+        "holds": true,
+        "error": null
+      }
+    ]
+  }
+]

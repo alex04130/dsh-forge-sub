@@ -1,0 +1,124 @@
+{
+  "label": "llm-N8",
+  "n": 8,
+  "ms": 116,
+  "gateTimedOut": false,
+  "inOrder": false,
+  "upstream": [
+    {
+      "n": 43,
+      "tag": "L8-r0",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 44,
+      "tag": "L8-r1",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 45,
+      "tag": "L8-r2",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 46,
+      "tag": "L8-r3",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 47,
+      "tag": "L8-r4",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 48,
+      "tag": "L8-r5",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 49,
+      "tag": "L8-r6",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 50,
+      "tag": "L8-r7",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    }
+  ],
+  "results": [
+    {
+      "tag": "L8-r0",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L8-r0 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r1",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L8-r1 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r2",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L8-r2 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r3",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L8-r3 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r4",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L8-r4 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r5",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L8-r5 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r6",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L8-r6 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r7",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L8-r7 key=B",
+      "thrown": null
+    }
+  ],
+  "p2RefusedDelta": {}
+}

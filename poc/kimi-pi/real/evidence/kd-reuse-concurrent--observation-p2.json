@@ -1,0 +1,67 @@
+{
+  "gateTimedOut": false,
+  "wrong": [],
+  "refusedDelta": {},
+  "sample": [
+    {
+      "tag": "P0-concurrency",
+      "observed": [
+        {
+          "status": 429,
+          "retryAfter": "9000"
+        }
+      ],
+      "own": "9000"
+    },
+    {
+      "tag": "P1-ok",
+      "observed": [
+        {
+          "status": 200,
+          "retryAfter": "9001"
+        }
+      ],
+      "own": "9001"
+    },
+    {
+      "tag": "P2-concurrency",
+      "observed": [
+        {
+          "status": 429,
+          "retryAfter": "9002"
+        }
+      ],
+      "own": "9002"
+    },
+    {
+      "tag": "P3-concurrency",
+      "observed": [
+        {
+          "status": 429,
+          "retryAfter": "9003"
+        }
+      ],
+      "own": "9003"
+    },
+    {
+      "tag": "P4-concurrency",
+      "observed": [
+        {
+          "status": 429,
+          "retryAfter": "9004"
+        }
+      ],
+      "own": "9004"
+    },
+    {
+      "tag": "P5-concurrency",
+      "observed": [
+        {
+          "status": 429,
+          "retryAfter": "9005"
+        }
+      ],
+      "own": "9005"
+    }
+  ]
+}

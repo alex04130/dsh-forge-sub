@@ -1,0 +1,213 @@
+{
+  "phase": "stale",
+  "node": "v24.22.3",
+  "execArgv": [
+    "--expose-gc",
+    "--no-async-context-frame"
+  ],
+  "asyncContextFrame": false,
+  "x": {
+    "firstChunk": "block-start",
+    "upstream": [
+      {
+        "key": "A",
+        "outcome": "ok",
+        "port": 39484
+      }
+    ],
+    "observed": [
+      {
+        "status": 200,
+        "retryAfter": "7001"
+      }
+    ],
+    "openAfterAbandon": 1
+  },
+  "y": [
+    {
+      "tag": "Y1",
+      "finish": "stop",
+      "text": "answer tag=Y1 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "Y2",
+      "finish": "stop",
+      "text": "answer tag=Y2 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "Y3",
+      "finish": "stop",
+      "text": "answer tag=Y3 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "Y4",
+      "finish": "stop",
+      "text": "answer tag=Y4 key=B",
+      "thrown": null
+    }
+  ],
+  "upstream": [
+    {
+      "n": 1,
+      "tag": "X",
+      "key": "A",
+      "port": 39484,
+      "outcome": "ok"
+    },
+    {
+      "n": 2,
+      "tag": "Y1",
+      "key": "B",
+      "port": 39484,
+      "outcome": "ok"
+    },
+    {
+      "n": 3,
+      "tag": "Y2",
+      "key": "B",
+      "port": 39492,
+      "outcome": "ok"
+    },
+    {
+      "n": 4,
+      "tag": "Y3",
+      "key": "B",
+      "port": 39484,
+      "outcome": "ok"
+    },
+    {
+      "n": 5,
+      "tag": "Y4",
+      "key": "B",
+      "port": 39492,
+      "outcome": "ok"
+    }
+  ],
+  "diagnostics": [
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "frame": "Y1"
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "frame": "Y1"
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "frame": "X"
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "frame": "X"
+    },
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "frame": "Y2"
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "frame": "Y2"
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "frame": "Y2"
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "frame": "Y2"
+    },
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "frame": "Y3"
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "frame": "Y3"
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "frame": "X"
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "frame": "X"
+    },
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "frame": "Y4"
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "frame": "Y4"
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "frame": "Y2"
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "frame": "Y2"
+    }
+  ],
+  "attack": {
+    "frame": "X",
+    "resolveApiKey": {
+      "threw": "NOT_IN_OWN_STEP"
+    },
+    "provider": {
+      "types": [
+        "error"
+      ],
+      "stopReason": "error",
+      "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p1，请求 kimi/p1#1）：同一次请求的第二个上游请求（DUPLICATE_FETCH）"
+    },
+    "upstreamStale": []
+  },
+  "refusedDelta": {
+    "NOT_IN_OWN_STEP": 1,
+    "DUPLICATE_FETCH": 1
+  },
+  "contextsWhileXAbandoned": {
+    "contexts": 2,
+    "contextsWithKey": 0,
+    "contextsOpen": 1,
+    "closedNames": {
+      "false": 1,
+      "true": 1
+    }
+  },
+  "summary": {
+    "contextsWhileXAbandoned": {
+      "contexts": 2,
+      "contextsWithKey": 0,
+      "contextsOpen": 1,
+      "closedNames": {
+        "false": 1,
+        "true": 1
+      }
+    },
+    "yEventsInXsFrame": 4,
+    "sameSocket": true,
+    "attacked": true
+  },
+  "holds": true
+}

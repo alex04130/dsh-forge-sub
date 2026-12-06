@@ -1,0 +1,196 @@
+{
+  "tests": [
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：一句文字——块的种类依次含 block-start、text-delta、block-end、usage、finish{stop}，文字对；observe 收到一次 200；上游恰好一个请求，带这把 key",
+      "ok": true,
+      "ms": 142
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 q429-5h——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 130
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 q403-weekly——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 129
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 q429-credit——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 126
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 q403-monthly——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 129
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 x1-sse-quota——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 140
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 x2-429-no-envelope——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 128
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 x3-429-plain-text——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 131
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 n429-concurrency——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 126
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 n429-overloaded——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 127
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 n401-invalid-key——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 127
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出内容前的失败 n403-terminated——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求",
+      "ok": true,
+      "ms": 127
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：attempt(key) 只用这把 key——每次尝试上游恰好一个请求、authorization 是给的那把，可重试的失败也不另发（没有 SDK 重试）",
+      "ok": true,
+      "ms": 128
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：停住时中止——交来 finish{aborted}（码 ABORTED，之前至多一块 usage）或抛 ABORTED；上游恰好一个请求",
+      "ok": true,
+      "ms": 133
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：目录——listModels 回夹具 dsh-models.json 的六个模型，provider 都是 forge-kimi，只收文字；resolveModel 同样；不需要 key，上游一个请求也没有",
+      "ok": true,
+      "ms": 126
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出第一块内容之后失败 destroy——内容块照常，然后 usage 与 finish{error}，与夹具逐块相同；observe 收到一次 200；上游恰好一个请求",
+      "ok": true,
+      "ms": 146
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：出第一块内容之后失败 sse-quota——内容块照常，然后 usage 与 finish{error}，与夹具逐块相同；observe 收到一次 200；上游恰好一个请求",
+      "ok": true,
+      "ms": 150
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：几次尝试同时在跑、交错着取块——各用各的 key（各拿到给自己那把排的回答），observe 各收各的回应",
+      "ok": true,
+      "ms": 158
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：同一时刻很多次尝试（4 把 key、各 4 次，一起取）——每次尝试都拿到自己那把 key 的回答与回应",
+      "ok": true,
+      "ms": 149
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：先建的后用、倒着用——建好 A、B 两次尝试与它们的流，先把 B 取完再取 A：各用各的 key，observe 各收各的",
+      "ok": true,
+      "ms": 127
+    },
+    {
+      "name": "真内层（DSH 的 PiAiAdapter，经 loadDshPi）：一次尝试的回应别的尝试看不到——A 回 429（retry-after 30）之后 B 回 200，A 的 observe 里只有自己的，B 的里没有 A 的；半路丢下的尝试之后也收不到别人的",
+      "ok": true,
+      "ms": 141
+    }
+  ],
+  "loads": [
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    },
+    {
+      "ok": true,
+      "warnings": []
+    }
+  ],
+  "upstreamRequests": 44
+}

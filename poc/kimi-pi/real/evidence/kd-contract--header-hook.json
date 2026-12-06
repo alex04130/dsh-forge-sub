@@ -1,0 +1,63 @@
+{
+  "kimi-coding": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "xKdHook": "kimi-coding",
+    "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+    "retryCount": "0",
+    "headerNames": [
+      "host",
+      "connection",
+      "accept",
+      "x-stainless-retry-count",
+      "x-stainless-lang",
+      "x-stainless-package-version",
+      "x-stainless-os",
+      "x-stainless-arch",
+      "x-stainless-runtime",
+      "x-stainless-runtime-version",
+      "authorization",
+      "user-agent",
+      "x-kd-hook",
+      "content-type",
+      "accept-language",
+      "sec-fetch-mode",
+      "accept-encoding",
+      "content-length"
+    ]
+  },
+  "forge-kimi": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "xKdHook": null,
+    "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+    "retryCount": "0",
+    "headerNames": [
+      "host",
+      "connection",
+      "accept",
+      "x-stainless-retry-count",
+      "x-stainless-lang",
+      "x-stainless-package-version",
+      "x-stainless-os",
+      "x-stainless-arch",
+      "x-stainless-runtime",
+      "x-stainless-runtime-version",
+      "authorization",
+      "user-agent",
+      "content-type",
+      "accept-language",
+      "sec-fetch-mode",
+      "accept-encoding",
+      "content-length"
+    ]
+  },
+  "listenerCalls": [
+    {
+      "provider": "kimi-coding",
+      "model": "kimi-for-coding"
+    }
+  ]
+}

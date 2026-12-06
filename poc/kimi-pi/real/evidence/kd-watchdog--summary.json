@@ -1,0 +1,168 @@
+{
+  "currentAfter": "A",
+  "cases": [
+    {
+      "route": "kimi-coding",
+      "stall": "after-headers",
+      "firstEndMs": 300117,
+      "retry": {
+        "code": "TIMEOUT",
+        "message": "pi-ai stream idle timeout after 300000ms",
+        "retry": 1
+      },
+      "retryDelayMs": 519.9404542126917,
+      "turnEnd": {
+        "kind": "aborted",
+        "reason": {
+          "kind": "user"
+        }
+      },
+      "upstream": [
+        {
+          "key": "BUILTIN",
+          "outcome": "stalled-after-headers+client-closed",
+          "clientClosedEarly": true
+        }
+      ]
+    },
+    {
+      "route": "kimi-coding",
+      "stall": "after-first",
+      "firstEndMs": 300107,
+      "retry": {
+        "code": "TIMEOUT",
+        "message": "pi-ai stream idle timeout after 300000ms",
+        "retry": 1
+      },
+      "retryDelayMs": 475.35305177910465,
+      "turnEnd": {
+        "kind": "aborted",
+        "reason": {
+          "kind": "user"
+        }
+      },
+      "upstream": [
+        {
+          "key": "BUILTIN",
+          "outcome": "stalled-after-first+client-closed",
+          "clientClosedEarly": true
+        }
+      ]
+    },
+    {
+      "route": "forge-kimi",
+      "stall": "after-headers",
+      "firstEndMs": 300123,
+      "retry": {
+        "code": "TIMEOUT",
+        "message": "pi-ai stream idle timeout after 300000ms",
+        "retry": 1
+      },
+      "retryDelayMs": 547.6459984701227,
+      "turnEnd": {
+        "kind": "aborted",
+        "reason": {
+          "kind": "user"
+        }
+      },
+      "upstream": [
+        {
+          "key": "A",
+          "outcome": "stalled-after-headers+client-closed",
+          "clientClosedEarly": true
+        }
+      ]
+    },
+    {
+      "route": "forge-kimi",
+      "stall": "after-first",
+      "firstEndMs": 300125,
+      "retry": {
+        "code": "TIMEOUT",
+        "message": "pi-ai stream idle timeout after 300000ms",
+        "retry": 1
+      },
+      "retryDelayMs": 508.27631800688664,
+      "turnEnd": {
+        "kind": "aborted",
+        "reason": {
+          "kind": "user"
+        }
+      },
+      "upstream": [
+        {
+          "key": "A",
+          "outcome": "stalled-after-first+client-closed",
+          "clientClosedEarly": true
+        }
+      ]
+    }
+  ],
+  "after-headers": {
+    "builtin": {
+      "retry": {
+        "code": "TIMEOUT",
+        "message": "pi-ai stream idle timeout after 300000ms",
+        "retry": 1
+      },
+      "upstream": [
+        {
+          "key": "BUILTIN",
+          "outcome": "stalled-after-headers+client-closed",
+          "clientClosedEarly": true
+        }
+      ],
+      "firstEndMs": 300117
+    },
+    "forge": {
+      "retry": {
+        "code": "TIMEOUT",
+        "message": "pi-ai stream idle timeout after 300000ms",
+        "retry": 1
+      },
+      "upstream": [
+        {
+          "key": "A",
+          "outcome": "stalled-after-headers+client-closed",
+          "clientClosedEarly": true
+        }
+      ],
+      "firstEndMs": 300123
+    },
+    "eventDiff": []
+  },
+  "after-first": {
+    "builtin": {
+      "retry": {
+        "code": "TIMEOUT",
+        "message": "pi-ai stream idle timeout after 300000ms",
+        "retry": 1
+      },
+      "upstream": [
+        {
+          "key": "BUILTIN",
+          "outcome": "stalled-after-first+client-closed",
+          "clientClosedEarly": true
+        }
+      ],
+      "firstEndMs": 300107
+    },
+    "forge": {
+      "retry": {
+        "code": "TIMEOUT",
+        "message": "pi-ai stream idle timeout after 300000ms",
+        "retry": 1
+      },
+      "upstream": [
+        {
+          "key": "A",
+          "outcome": "stalled-after-first+client-closed",
+          "clientClosedEarly": true
+        }
+      ],
+      "firstEndMs": 300125
+    },
+    "eventDiff": []
+  },
+  "warnings": []
+}

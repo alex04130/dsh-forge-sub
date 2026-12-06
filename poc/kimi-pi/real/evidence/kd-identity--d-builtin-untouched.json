@@ -1,0 +1,588 @@
+{
+  "withModule": {
+    "inPicker": true,
+    "pickerGroupName": "kimi-coding",
+    "providerName": "kimi-coding",
+    "pickerModels": [
+      "k3",
+      "k3-256k",
+      "k3.1-pro",
+      "k3.1-pro-highspeed",
+      "kimi-for-coding",
+      "kimi-for-coding-highspeed"
+    ],
+    "listModels": [
+      {
+        "id": "k3",
+        "name": "Kimi K3",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      },
+      {
+        "id": "k3-256k",
+        "name": "Kimi K3-256K",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      },
+      {
+        "id": "k3.1-pro",
+        "name": "Kimi K3.1 Pro",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      },
+      {
+        "id": "k3.1-pro-highspeed",
+        "name": "Kimi K3.1 Pro Highspeed",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      },
+      {
+        "id": "kimi-for-coding",
+        "name": "kimi-for-coding",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      },
+      {
+        "id": "kimi-for-coding-highspeed",
+        "name": "Kimi For Coding HighSpeed",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      }
+    ],
+    "modelInfos": {
+      "k3": {
+        "provider": "kimi-coding",
+        "id": "k3",
+        "name": "Kimi K3",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 1048576
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      },
+      "k3-256k": {
+        "provider": "kimi-coding",
+        "id": "k3-256k",
+        "name": "Kimi K3-256K",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 262144
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      },
+      "k3.1-pro": {
+        "provider": "kimi-coding",
+        "id": "k3.1-pro",
+        "name": "Kimi K3.1 Pro",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 1048576
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      },
+      "k3.1-pro-highspeed": {
+        "provider": "kimi-coding",
+        "id": "k3.1-pro-highspeed",
+        "name": "Kimi K3.1 Pro Highspeed",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 1048576
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      },
+      "kimi-for-coding": {
+        "provider": "kimi-coding",
+        "id": "kimi-for-coding",
+        "name": "kimi-for-coding",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 1048576
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      },
+      "kimi-for-coding-highspeed": {
+        "provider": "kimi-coding",
+        "id": "kimi-for-coding-highspeed",
+        "name": "Kimi For Coding HighSpeed",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 262144
+        },
+        "systemPromptUpdate": "in-history",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "minimal",
+              "name": "Minimal"
+            },
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "medium",
+              "name": "Medium"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "withoutModule": {
+    "inPicker": true,
+    "pickerGroupName": "kimi-coding",
+    "providerName": "kimi-coding",
+    "pickerModels": [
+      "k3",
+      "k3-256k",
+      "k3.1-pro",
+      "k3.1-pro-highspeed",
+      "kimi-for-coding",
+      "kimi-for-coding-highspeed"
+    ],
+    "listModels": [
+      {
+        "id": "k3",
+        "name": "Kimi K3",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      },
+      {
+        "id": "k3-256k",
+        "name": "Kimi K3-256K",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      },
+      {
+        "id": "k3.1-pro",
+        "name": "Kimi K3.1 Pro",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      },
+      {
+        "id": "k3.1-pro-highspeed",
+        "name": "Kimi K3.1 Pro Highspeed",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      },
+      {
+        "id": "kimi-for-coding",
+        "name": "kimi-for-coding",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      },
+      {
+        "id": "kimi-for-coding-highspeed",
+        "name": "Kimi For Coding HighSpeed",
+        "inputModalities": [
+          "text",
+          "image"
+        ]
+      }
+    ],
+    "modelInfos": {
+      "k3": {
+        "provider": "kimi-coding",
+        "id": "k3",
+        "name": "Kimi K3",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 1048576
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      },
+      "k3-256k": {
+        "provider": "kimi-coding",
+        "id": "k3-256k",
+        "name": "Kimi K3-256K",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 262144
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      },
+      "k3.1-pro": {
+        "provider": "kimi-coding",
+        "id": "k3.1-pro",
+        "name": "Kimi K3.1 Pro",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 1048576
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      },
+      "k3.1-pro-highspeed": {
+        "provider": "kimi-coding",
+        "id": "k3.1-pro-highspeed",
+        "name": "Kimi K3.1 Pro Highspeed",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 1048576
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      },
+      "kimi-for-coding": {
+        "provider": "kimi-coding",
+        "id": "kimi-for-coding",
+        "name": "kimi-for-coding",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 1048576
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      },
+      "kimi-for-coding-highspeed": {
+        "provider": "kimi-coding",
+        "id": "kimi-for-coding-highspeed",
+        "name": "Kimi For Coding HighSpeed",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 262144
+        },
+        "systemPromptUpdate": "in-history",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "minimal",
+              "name": "Minimal"
+            },
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "medium",
+              "name": "Medium"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "peerProviders": [
+    "seams-fake",
+    "deepseek-official",
+    "deepseek-account",
+    "kimi-coding"
+  ],
+  "peerTurn": {
+    "kind": "completed"
+  },
+  "peerError": null,
+  "peerRequests": 1,
+  "headerDiff": [
+    {
+      "header": "user-agent",
+      "a": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams",
+      "b": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/kdnomodule"
+    }
+  ],
+  "sameOrder": true,
+  "peerHeadersVerbatim": [
+    [
+      "host",
+      "127.0.0.1:3231"
+    ],
+    [
+      "connection",
+      "keep-alive"
+    ],
+    [
+      "accept",
+      "application/json"
+    ],
+    [
+      "x-stainless-retry-count",
+      "0"
+    ],
+    [
+      "x-stainless-lang",
+      "js"
+    ],
+    [
+      "x-stainless-package-version",
+      "7.59.0"
+    ],
+    [
+      "x-stainless-os",
+      "Linux"
+    ],
+    [
+      "x-stainless-arch",
+      "x64"
+    ],
+    [
+      "x-stainless-runtime",
+      "node"
+    ],
+    [
+      "x-stainless-runtime-version",
+      "v24.22.3"
+    ],
+    [
+      "authorization",
+      "Bearer <BUILTIN>"
+    ],
+    [
+      "user-agent",
+      "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/kdnomodule"
+    ],
+    [
+      "content-type",
+      "application/json"
+    ],
+    [
+      "accept-language",
+      "*"
+    ],
+    [
+      "sec-fetch-mode",
+      "cors"
+    ],
+    [
+      "accept-encoding",
+      "gzip, deflate"
+    ],
+    [
+      "content-length",
+      "42023"
+    ]
+  ],
+  "unexpectedHeaderDiffs": []
+}

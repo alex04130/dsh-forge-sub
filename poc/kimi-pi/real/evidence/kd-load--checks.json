@@ -1,0 +1,38 @@
+{
+  "run": "kd-load-20261206-075619-1868670",
+  "verdict": "holds",
+  "reason": "7 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "本模块的 package.json：两个可选 peer、确切版本（与 DSH 装着的相同），没有 dependencies；副本里没有 node_modules"
+    },
+    {
+      "ok": true,
+      "name": "DSH 进程里从插件目录按名字解析 @deepseek-ai/dsh-llm-pi-ai：落在从 process.argv[1] 找到的安装根的 node_modules 下，不在插件目录下（插件目录里没有 node_modules）"
+    },
+    {
+      "ok": true,
+      "name": "插件自己的载入：describe() 的告警里没有 forge-kimi 那一句（没有「载入中」「不可用」、自查告警、拒绝计数）；日志里没有 forge-kimi 的告警行"
+    },
+    {
+      "ok": true,
+      "name": "同一个 DSH 进程里再调一次副本里的 loadDshPi：ok，版本是 DSH 装着的两个，没有告警（位置判定 3a、3b 与版本核对都过），载入自查（第 5、6 条与 S2–S6）过，计数全 0、实例还没建"
+    },
+    {
+      "ok": true,
+      "name": "DSH 自带 kimi-coding 登记的适配器是按安装路径 import 的 PiAiAdapter 的实例；forge-kimi 登记着"
+    },
+    {
+      "ok": true,
+      "name": "正式内层第一次用到才建：forge-kimi 用之前（数稳之后）活着的 PiAiAdapter 只有 1 个（就是自带 kimi-coding 那一个），第一轮之后 2 个，第二轮之后还是 2 个；两轮都完成、上游都是 A"
+    },
+    {
+      "ok": true,
+      "name": "kd-fetch-ua：本模块读额度两把 key 各一次，线上 user-agent 是 node，没有 deepseek-harness、也没有本插件的名字"
+    }
+  ],
+  "notes": [
+    "活着的 PiAiAdapter：开始时 [2,1,1]，用之前 [1,1]，第一轮后 2，第二轮后 2；安装根 /usr/local/lib/node_modules/@deepseek-ai/dsh"
+  ]
+}

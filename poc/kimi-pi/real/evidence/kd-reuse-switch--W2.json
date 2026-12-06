@@ -1,0 +1,124 @@
+{
+  "gate": {
+    "aTimedOut": false,
+    "bTimedOut": false
+  },
+  "results": [
+    {
+      "tag": "W2-0",
+      "end": "completed",
+      "text": "answer tag=W2-0 key=B",
+      "llmRetry": 0
+    },
+    {
+      "tag": "W2-1",
+      "end": "completed",
+      "text": "answer tag=W2-1 key=B",
+      "llmRetry": 0
+    },
+    {
+      "tag": "W2-2",
+      "end": "completed",
+      "text": "answer tag=W2-2 key=B",
+      "llmRetry": 0
+    },
+    {
+      "tag": "W2-3",
+      "end": "completed",
+      "text": "answer tag=W2-3 key=B",
+      "llmRetry": 0
+    },
+    {
+      "tag": "W2-4",
+      "end": "completed",
+      "text": "answer tag=W2-4 key=B",
+      "llmRetry": 0
+    },
+    {
+      "tag": "W2-5",
+      "end": "completed",
+      "text": "answer tag=W2-5 key=B",
+      "llmRetry": 0
+    },
+    {
+      "tag": "W2-6",
+      "end": "completed",
+      "text": "answer tag=W2-6 key=B",
+      "llmRetry": 0
+    },
+    {
+      "tag": "W2-7",
+      "end": "completed",
+      "text": "answer tag=W2-7 key=B",
+      "llmRetry": 0
+    },
+    {
+      "tag": "W2-8",
+      "end": "completed",
+      "text": "answer tag=W2-8 key=B",
+      "llmRetry": 0
+    },
+    {
+      "tag": "W2-9",
+      "end": "completed",
+      "text": "answer tag=W2-9 key=B",
+      "llmRetry": 0
+    }
+  ],
+  "perTag": {
+    "W2-0": [
+      "A",
+      "B"
+    ],
+    "W2-1": [
+      "A",
+      "B"
+    ],
+    "W2-2": [
+      "A",
+      "B"
+    ],
+    "W2-3": [
+      "A",
+      "B"
+    ],
+    "W2-4": [
+      "A",
+      "B"
+    ],
+    "W2-5": [
+      "A",
+      "B"
+    ],
+    "W2-6": [
+      "A",
+      "B"
+    ],
+    "W2-7": [
+      "A",
+      "B"
+    ],
+    "W2-8": [
+      "A",
+      "B"
+    ],
+    "W2-9": [
+      "A",
+      "B"
+    ]
+  },
+  "upstream": 20,
+  "autoSwitches": [
+    {
+      "at": 1796543932192,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    }
+  ],
+  "current": "B",
+  "live": 2
+}

@@ -1,0 +1,184 @@
+{
+  "label": "both-exhausted",
+  "route": "forge-kimi",
+  "autoSwitch": true,
+  "sessionId": "session-2f5fae55-d628-4d25-83f4-ea67338a9fed",
+  "turnEnd": {
+    "kind": "error",
+    "error": {
+      "message": "forge-kimi 的 key 额度都用完了，最早 300 秒后恢复（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）",
+      "code": "ACCOUNT_QUOTA"
+    }
+  },
+  "upstream": [
+    {
+      "n": 16,
+      "key": "A",
+      "outcome": "http-429",
+      "gapMs": null,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    },
+    {
+      "n": 17,
+      "key": "B",
+      "outcome": "http-429",
+      "gapMs": 2,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    }
+  ],
+  "currentAfter": "B",
+  "autoSwitchRecords": [
+    {
+      "at": 1796543782171,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    }
+  ],
+  "cooldowns": [
+    {
+      "key": "A",
+      "reason": "QUOTA_EXCEEDED",
+      "untilInMs": 299997,
+      "scope": "account",
+      "model": null
+    },
+    {
+      "key": "B",
+      "reason": "QUOTA_EXCEEDED",
+      "untilInMs": 299999,
+      "scope": "account",
+      "model": null
+    }
+  ],
+  "accounts": [
+    {
+      "key": "A",
+      "needsLogin": false,
+      "enabled": true,
+      "pinned": false,
+      "cooldownUntil": "2026-12-06T08:01:22.171Z",
+      "cooldowns": [
+        {
+          "model": null,
+          "until": "2026-12-06T08:01:22.171Z",
+          "reason": "QUOTA_EXCEEDED"
+        }
+      ],
+      "quotaError": null,
+      "quotaErrorCode": null
+    },
+    {
+      "key": "B",
+      "needsLogin": false,
+      "enabled": true,
+      "pinned": true,
+      "cooldownUntil": "2026-12-06T08:01:22.173Z",
+      "cooldowns": [
+        {
+          "model": null,
+          "until": "2026-12-06T08:01:22.173Z",
+          "reason": "QUOTA_EXCEEDED"
+        }
+      ],
+      "quotaError": null,
+      "quotaErrorCode": null
+    }
+  ],
+  "dsh": {
+    "agentRequests": 1,
+    "requestErrors": [
+      {
+        "message": "forge-kimi 的 key 额度都用完了，最早 300 秒后恢复（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）",
+        "code": "ACCOUNT_QUOTA"
+      }
+    ],
+    "end": {
+      "kind": "error",
+      "error": {
+        "message": "forge-kimi 的 key 额度都用完了，最早 300 秒后恢复（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）",
+        "code": "ACCOUNT_QUOTA"
+      }
+    },
+    "llmRetry": [],
+    "assistantAttempts": 1,
+    "requestHeaders": 1,
+    "text": ""
+  },
+  "events": [
+    {
+      "seq": 4,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 5,
+      "type": "turn/start"
+    },
+    {
+      "seq": 6,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 7,
+      "type": "step/start"
+    },
+    {
+      "seq": 8,
+      "type": "system/message"
+    },
+    {
+      "seq": 9,
+      "type": "user/message"
+    },
+    {
+      "seq": 10,
+      "type": "user/message"
+    },
+    {
+      "seq": 11,
+      "type": "user/message"
+    },
+    {
+      "seq": 12,
+      "type": "user/message"
+    },
+    {
+      "seq": 13,
+      "type": "request/header",
+      "config": {
+        "provider": "forge-kimi",
+        "model": "kimi-for-coding"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "request/context"
+    },
+    {
+      "seq": 15,
+      "type": "session/title"
+    },
+    {
+      "seq": 16,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 17,
+      "type": "step/end"
+    },
+    {
+      "seq": 18,
+      "type": "turn/end",
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi 的 key 额度都用完了，最早 300 秒后恢复（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）",
+          "code": "ACCOUNT_QUOTA"
+        }
+      }
+    }
+  ]
+}

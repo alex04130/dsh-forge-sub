@@ -1,0 +1,25 @@
+{
+  "label": "C1-kimi-coding",
+  "route": "kimi-coding",
+  "turnEnd": {
+    "kind": "aborted",
+    "reason": {
+      "kind": "user"
+    }
+  },
+  "upstream": [
+    {
+      "n": 1,
+      "key": "BUILTIN",
+      "outcome": "stalled-before-headers+client-closed",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 4
+    }
+  ],
+  "target": {
+    "key": "BUILTIN",
+    "clientClosedEarly": true,
+    "closedAfterCancelMs": 4
+  },
+  "currentAfter": null
+}

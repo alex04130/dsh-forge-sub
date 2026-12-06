@@ -1,0 +1,68 @@
+{
+  "beforeTurn": {
+    "end": {
+      "kind": "completed"
+    },
+    "upstream": [
+      "A"
+    ]
+  },
+  "before": {
+    "providers": [
+      "kimi-coding",
+      "forge-kimi"
+    ],
+    "livePiAiAdapter": 2,
+    "openUpstreamSockets": 2,
+    "upstreamOpenRequests": 0,
+    "activeResources": {
+      "TCPServerWrap": 2,
+      "FSEventWrap": 8,
+      "TCPSocketWrap": 2,
+      "Timeout": 1
+    },
+    "warnings": []
+  },
+  "entry": {
+    "id": "include:forge-subscription",
+    "disabledBefore": false
+  },
+  "after": {
+    "unloadError": null,
+    "disabledAfter": true,
+    "providers": [
+      "kimi-coding"
+    ],
+    "forgeInPicker": false,
+    "forgeRegistered": false,
+    "builtin": {
+      "inPicker": true,
+      "models": 6,
+      "turn": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "BUILTIN"
+      ]
+    },
+    "forgeSubscriptionService": "gone",
+    "livePiAiAdapter": 2,
+    "openUpstreamSockets": 1,
+    "upstreamOpenRequests": 0,
+    "activeResources": {
+      "TCPServerWrap": 2,
+      "FSEventWrap": 8,
+      "TCPSocketWrap": 1,
+      "Timeout": 1
+    }
+  },
+  "afterIdle": {
+    "livePiAiAdapter": 2,
+    "openUpstreamSockets": 0,
+    "activeResources": {
+      "TCPServerWrap": 2,
+      "FSEventWrap": 8,
+      "Timeout": 1
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "end": {
+    "kind": "completed"
+  },
+  "text": "[{\"type\":\"text\",\"text\":\"main answer key=B\"}]",
+  "upstream": [
+    {
+      "key": "A",
+      "title": false,
+      "outcome": "http-429"
+    },
+    {
+      "key": "A",
+      "title": true,
+      "outcome": "http-429"
+    },
+    {
+      "key": "B",
+      "title": true,
+      "outcome": "ok"
+    },
+    {
+      "key": "B",
+      "title": false,
+      "outcome": "ok"
+    }
+  ],
+  "current": "B",
+  "autoSwitches": [
+    {
+      "at": 1796543952977,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    }
+  ],
+  "warnings": [],
+  "sessionTitle": null
+}

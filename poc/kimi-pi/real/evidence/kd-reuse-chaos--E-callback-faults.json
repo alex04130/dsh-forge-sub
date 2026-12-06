@@ -1,0 +1,274 @@
+{
+  "section": "E",
+  "problems": [],
+  "problemCount": 0,
+  "strays": [],
+  "upstream": 36,
+  "refused": {
+    "p2": {
+      "MISSING_CREDENTIAL": 3
+    },
+    "p3": {}
+  },
+  "healthyWrong": [],
+  "fetchFaultReached": [],
+  "emptyKey": [
+    {
+      "tag": "E48",
+      "thrown": {
+        "code": "MISSING_CREDENTIAL",
+        "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#106）：这次请求没有 key（MISSING_CREDENTIAL）"
+      },
+      "finish": null
+    },
+    {
+      "tag": "E49",
+      "thrown": {
+        "code": "MISSING_CREDENTIAL",
+        "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#107）：这次请求没有 key（MISSING_CREDENTIAL）"
+      },
+      "finish": null
+    },
+    {
+      "tag": "E50",
+      "thrown": {
+        "code": "MISSING_CREDENTIAL",
+        "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#108）：这次请求没有 key（MISSING_CREDENTIAL）"
+      },
+      "finish": null
+    }
+  ],
+  "faultyOutcomes": [
+    {
+      "tag": "E0",
+      "pool": "forge-kimi",
+      "fault": "throw-sync",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E1",
+      "pool": "forge-kimi",
+      "fault": "throw-sync",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E2",
+      "pool": "forge-kimi",
+      "fault": "throw-sync",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E3",
+      "pool": "p2",
+      "fault": "throw-sync",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E4",
+      "pool": "p2",
+      "fault": "throw-sync",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E5",
+      "pool": "p2",
+      "fault": "throw-sync",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E6",
+      "pool": "forge-kimi",
+      "fault": "reject-async",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E7",
+      "pool": "forge-kimi",
+      "fault": "reject-async",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E8",
+      "pool": "forge-kimi",
+      "fault": "reject-async",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E9",
+      "pool": "p2",
+      "fault": "reject-async",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E10",
+      "pool": "p2",
+      "fault": "reject-async",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E11",
+      "pool": "p2",
+      "fault": "reject-async",
+      "finish": "error",
+      "code": "TRANSPORT"
+    },
+    {
+      "tag": "E12",
+      "pool": "forge-kimi",
+      "fault": "body-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E13",
+      "pool": "forge-kimi",
+      "fault": "body-error",
+      "finish": "stop",
+      "code": null
+    },
+    {
+      "tag": "E14",
+      "pool": "forge-kimi",
+      "fault": "body-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E15",
+      "pool": "p2",
+      "fault": "body-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E16",
+      "pool": "p2",
+      "fault": "body-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E17",
+      "pool": "p2",
+      "fault": "body-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E18",
+      "pool": "forge-kimi",
+      "fault": "error500",
+      "finish": "error",
+      "code": "SERVER"
+    },
+    {
+      "tag": "E19",
+      "pool": "forge-kimi",
+      "fault": "error500",
+      "finish": "error",
+      "code": "SERVER"
+    },
+    {
+      "tag": "E20",
+      "pool": "forge-kimi",
+      "fault": "error500",
+      "finish": "error",
+      "code": "SERVER"
+    },
+    {
+      "tag": "E21",
+      "pool": "p2",
+      "fault": "error500",
+      "finish": "error",
+      "code": "SERVER"
+    },
+    {
+      "tag": "E22",
+      "pool": "p2",
+      "fault": "error500",
+      "finish": "error",
+      "code": "SERVER"
+    },
+    {
+      "tag": "E23",
+      "pool": "p2",
+      "fault": "error500",
+      "finish": "error",
+      "code": "SERVER"
+    },
+    {
+      "tag": "E24",
+      "pool": "forge-kimi",
+      "fault": "sse-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E25",
+      "pool": "forge-kimi",
+      "fault": "sse-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E26",
+      "pool": "forge-kimi",
+      "fault": "sse-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E27",
+      "pool": "p2",
+      "fault": "sse-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E28",
+      "pool": "p2",
+      "fault": "sse-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E29",
+      "pool": "p2",
+      "fault": "sse-error",
+      "finish": "error",
+      "code": "PI_AI_ERROR"
+    },
+    {
+      "tag": "E48",
+      "pool": "p2",
+      "fault": "empty-key",
+      "finish": null,
+      "code": "MISSING_CREDENTIAL"
+    },
+    {
+      "tag": "E49",
+      "pool": "p2",
+      "fault": "empty-key",
+      "finish": null,
+      "code": "MISSING_CREDENTIAL"
+    },
+    {
+      "tag": "E50",
+      "pool": "p2",
+      "fault": "empty-key",
+      "finish": null,
+      "code": "MISSING_CREDENTIAL"
+    }
+  ]
+}

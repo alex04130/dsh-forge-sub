@@ -1,0 +1,35 @@
+{
+  "end": {
+    "kind": "completed"
+  },
+  "text": "answer tag=W1 key=B",
+  "upstream": [
+    {
+      "tag": "W1",
+      "key": "A",
+      "outcome": "http-429"
+    },
+    {
+      "tag": "W1",
+      "key": "B",
+      "outcome": "ok"
+    }
+  ],
+  "dsh": {
+    "llmRetry": 0,
+    "agentRequests": 1
+  },
+  "current": "B",
+  "autoSwitches": [
+    {
+      "at": 1796543930948,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    }
+  ],
+  "live": 2
+}

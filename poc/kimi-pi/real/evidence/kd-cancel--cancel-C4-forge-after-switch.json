@@ -1,0 +1,32 @@
+{
+  "label": "C4-forge-after-switch",
+  "route": "forge-kimi",
+  "turnEnd": {
+    "kind": "aborted",
+    "reason": {
+      "kind": "user"
+    }
+  },
+  "upstream": [
+    {
+      "n": 6,
+      "key": "A",
+      "outcome": "http-429",
+      "clientClosedEarly": false,
+      "closedAfterCancelMs": -304
+    },
+    {
+      "n": 7,
+      "key": "B",
+      "outcome": "stalled-before-headers+client-closed",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 8
+    }
+  ],
+  "target": {
+    "key": "B",
+    "clientClosedEarly": true,
+    "closedAfterCancelMs": 8
+  },
+  "currentAfter": "B"
+}

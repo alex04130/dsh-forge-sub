@@ -1,0 +1,280 @@
+{
+  "liveBefore": 1,
+  "liveAfterSequential": 2,
+  "parallelGate": {
+    "timedOut": false,
+    "answered": [
+      "par-3",
+      "par-0",
+      "par-1",
+      "par-2"
+    ]
+  },
+  "turns": [
+    {
+      "tag": "seq-1",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=seq-1 key=A"
+    },
+    {
+      "tag": "seq-2",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=seq-2 key=B"
+    },
+    {
+      "tag": "seq-3",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=seq-3 key=A"
+    },
+    {
+      "tag": "seq-4",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=seq-4 key=B"
+    },
+    {
+      "tag": "seq-5",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=seq-5 key=A"
+    },
+    {
+      "tag": "seq-6",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=seq-6 key=B"
+    },
+    {
+      "tag": "seq-7",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=seq-7 key=A"
+    },
+    {
+      "tag": "seq-8",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=seq-8 key=B"
+    },
+    {
+      "tag": "par-0",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=par-0 key=A"
+    },
+    {
+      "tag": "par-1",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=par-1 key=A"
+    },
+    {
+      "tag": "par-2",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=par-2 key=B"
+    },
+    {
+      "tag": "par-3",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=par-3 key=B"
+    }
+  ],
+  "upstream": [
+    {
+      "n": 1,
+      "tag": "seq-1",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 2,
+      "tag": "seq-2",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 3,
+      "tag": "seq-3",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 4,
+      "tag": "seq-4",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 5,
+      "tag": "seq-5",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 6,
+      "tag": "seq-6",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 7,
+      "tag": "seq-7",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 8,
+      "tag": "seq-8",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 9,
+      "tag": "par-1",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 10,
+      "tag": "par-0",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 11,
+      "tag": "par-3",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 12,
+      "tag": "par-2",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    }
+  ],
+  "liveAfterParallel": 2,
+  "rotation": {
+    "upstream": [
+      {
+        "tag": "rot-1",
+        "key": "A2"
+      },
+      {
+        "tag": "rot-2",
+        "key": "A"
+      }
+    ],
+    "ends": [
+      "completed",
+      "completed"
+    ],
+    "live": 2
+  },
+  "catalog": {
+    "infos": [
+      {
+        "id": "kimi-for-coding",
+        "provider": "forge-kimi",
+        "inputModalities": [
+          "text"
+        ]
+      },
+      {
+        "id": "kimi-for-coding",
+        "provider": "forge-kimi",
+        "inputModalities": [
+          "text"
+        ]
+      },
+      {
+        "id": "kimi-for-coding",
+        "provider": "forge-kimi",
+        "inputModalities": [
+          "text"
+        ]
+      },
+      {
+        "id": "kimi-for-coding",
+        "provider": "forge-kimi",
+        "inputModalities": [
+          "text"
+        ]
+      },
+      {
+        "id": "kimi-for-coding",
+        "provider": "forge-kimi",
+        "inputModalities": [
+          "text"
+        ]
+      }
+    ],
+    "forge": {
+      "listModels": [
+        {
+          "id": "k3",
+          "name": "Kimi K3",
+          "inputModalities": [
+            "text"
+          ]
+        },
+        {
+          "id": "k3-256k",
+          "name": "Kimi K3-256K",
+          "inputModalities": [
+            "text"
+          ]
+        },
+        {
+          "id": "k3.1-pro",
+          "name": "Kimi K3.1 Pro",
+          "inputModalities": [
+            "text"
+          ]
+        },
+        {
+          "id": "k3.1-pro-highspeed",
+          "name": "Kimi K3.1 Pro Highspeed",
+          "inputModalities": [
+            "text"
+          ]
+        },
+        {
+          "id": "kimi-for-coding",
+          "name": "kimi-for-coding",
+          "inputModalities": [
+            "text"
+          ]
+        },
+        {
+          "id": "kimi-for-coding-highspeed",
+          "name": "Kimi For Coding HighSpeed",
+          "inputModalities": [
+            "text"
+          ]
+        }
+      ],
+      "inPicker": true
+    },
+    "live": 2,
+    "upstreamDuringCatalog": 0
+  },
+  "warnings": []
+}

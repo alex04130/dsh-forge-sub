@@ -1,0 +1,40 @@
+{
+  "run": "kd-reuse-wiring-20261206-075908-1870014",
+  "verdict": "holds",
+  "reason": "8 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "W 前提：Y（选 B）经口子一在飞，停在第一块之后；拍到了 Y 的帧；Y 的 observe 收到一次 200"
+    },
+    {
+      "ok": true,
+      "name": "W 七种「写错的外层在 Y 的活帧里推」（同步、定时器、微任务、setImmediate、分离 promise、EventEmitter、worker 消息）：resolveApiKey 都抛 NOT_IN_OWN_STEP，X 一个都没到上游"
+    },
+    {
+      "ok": true,
+      "name": "W 对照：X0 没有环境上下文 → NO_REQUEST_CONTEXT；X8 环境是目录上下文 → NOT_A_STREAM_CONTEXT；X9 环境是已关的上下文 → CONTEXT_CLOSED；三个上游都是 0"
+    },
+    {
+      "ok": true,
+      "name": "W 对照 XOK：经包装、每一次 next() 都在 Y 的帧里推：上游是 A，拿到自己的回答，观察只有自己的一次"
+    },
+    {
+      "ok": true,
+      "name": "W 拒绝计数恰好是引出的：NOT_IN_OWN_STEP 7、NO_REQUEST_CONTEXT 1、NOT_A_STREAM_CONTEXT 1、CONTEXT_CLOSED 1；Y 的观察没被碰（这段时间里 Y 的 observe 一次没收到）"
+    },
+    {
+      "ok": true,
+      "name": "G4 只在第一次 next() 经包装、之后每一次 next() 直接推实例的生成器（在 Y 的活帧里）：照旧带 A、拿到自己的回答、拒绝计数不动——照实记下「这一种测不出」（4.3：只靠口子一是唯一入口与评审守）"
+    },
+    {
+      "ok": true,
+      "name": "Y 放行后照常完成：回答是自己的、带 B，observe 只收到自己的一次；实验自建的池开着的 stream 上下文回到 0、只建过 1 个实例"
+    },
+    {
+      "ok": true,
+      "name": "本模块的正式内层没被碰：describe() 没有 forge-kimi 的告警"
+    }
+  ],
+  "notes": []
+}

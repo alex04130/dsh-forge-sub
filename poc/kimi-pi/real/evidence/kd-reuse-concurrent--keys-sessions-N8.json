@@ -1,0 +1,124 @@
+{
+  "label": "sessions-N8",
+  "n": 8,
+  "ms": 246,
+  "gateTimedOut": false,
+  "inOrder": false,
+  "upstream": [
+    {
+      "n": 3,
+      "tag": "K8-s1",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 4,
+      "tag": "K8-s2",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 5,
+      "tag": "K8-s3",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 6,
+      "tag": "K8-s0",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 7,
+      "tag": "K8-s5",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 8,
+      "tag": "K8-s7",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 9,
+      "tag": "K8-s6",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 10,
+      "tag": "K8-s4",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    }
+  ],
+  "results": [
+    {
+      "tag": "K8-s0",
+      "want": "A",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s0 key=A"
+    },
+    {
+      "tag": "K8-s1",
+      "want": "A",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s1 key=A"
+    },
+    {
+      "tag": "K8-s2",
+      "want": "A",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s2 key=A"
+    },
+    {
+      "tag": "K8-s3",
+      "want": "A",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s3 key=A"
+    },
+    {
+      "tag": "K8-s4",
+      "want": "B",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s4 key=B"
+    },
+    {
+      "tag": "K8-s5",
+      "want": "B",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s5 key=B"
+    },
+    {
+      "tag": "K8-s6",
+      "want": "B",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s6 key=B"
+    },
+    {
+      "tag": "K8-s7",
+      "want": "B",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s7 key=B"
+    }
+  ],
+  "p2RefusedDelta": {}
+}

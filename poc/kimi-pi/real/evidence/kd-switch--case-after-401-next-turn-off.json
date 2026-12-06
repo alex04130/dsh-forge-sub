@@ -1,0 +1,145 @@
+{
+  "label": "after-401-next-turn-off",
+  "route": "forge-kimi",
+  "autoSwitch": false,
+  "sessionId": "session-494dc859-94a0-4c9e-ba6e-95af9db22824",
+  "turnEnd": {
+    "kind": "error",
+    "error": {
+      "message": "forge-kimi 的当前 key 被拒（HTTP 401），60 分钟内不再用它：在「订阅与余额」里换掉这把 key，或把别的设为当前",
+      "code": "AUTH"
+    }
+  },
+  "upstream": [],
+  "currentAfter": "A",
+  "autoSwitchRecords": [],
+  "cooldowns": [
+    {
+      "key": "A",
+      "reason": "AUTH",
+      "untilInMs": 3599918,
+      "scope": "account",
+      "model": null
+    }
+  ],
+  "accounts": [
+    {
+      "key": "A",
+      "needsLogin": true,
+      "enabled": true,
+      "pinned": true,
+      "cooldownUntil": "2026-12-06T08:57:55.671Z",
+      "cooldowns": [
+        {
+          "model": null,
+          "until": "2026-12-06T08:57:55.671Z",
+          "reason": "AUTH"
+        }
+      ],
+      "quotaError": "Kimi：key 被拒（HTTP 401）",
+      "quotaErrorCode": "QUOTA_AUTH_REQUIRED"
+    },
+    {
+      "key": "B",
+      "needsLogin": false,
+      "enabled": true,
+      "pinned": false,
+      "cooldownUntil": null,
+      "quotaError": null,
+      "quotaErrorCode": null
+    }
+  ],
+  "dsh": {
+    "agentRequests": 1,
+    "requestErrors": [
+      {
+        "message": "forge-kimi 的当前 key 被拒（HTTP 401），60 分钟内不再用它：在「订阅与余额」里换掉这把 key，或把别的设为当前",
+        "code": "AUTH"
+      }
+    ],
+    "end": {
+      "kind": "error",
+      "error": {
+        "message": "forge-kimi 的当前 key 被拒（HTTP 401），60 分钟内不再用它：在「订阅与余额」里换掉这把 key，或把别的设为当前",
+        "code": "AUTH"
+      }
+    },
+    "llmRetry": [],
+    "assistantAttempts": 1,
+    "requestHeaders": 1,
+    "text": ""
+  },
+  "events": [
+    {
+      "seq": 4,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 5,
+      "type": "turn/start"
+    },
+    {
+      "seq": 6,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 7,
+      "type": "step/start"
+    },
+    {
+      "seq": 8,
+      "type": "system/message"
+    },
+    {
+      "seq": 9,
+      "type": "user/message"
+    },
+    {
+      "seq": 10,
+      "type": "user/message"
+    },
+    {
+      "seq": 11,
+      "type": "user/message"
+    },
+    {
+      "seq": 12,
+      "type": "user/message"
+    },
+    {
+      "seq": 13,
+      "type": "request/header",
+      "config": {
+        "provider": "forge-kimi",
+        "model": "kimi-for-coding"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "request/context"
+    },
+    {
+      "seq": 15,
+      "type": "session/title"
+    },
+    {
+      "seq": 16,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 17,
+      "type": "step/end"
+    },
+    {
+      "seq": 18,
+      "type": "turn/end",
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi 的当前 key 被拒（HTTP 401），60 分钟内不再用它：在「订阅与余额」里换掉这把 key，或把别的设为当前",
+          "code": "AUTH"
+        }
+      }
+    }
+  ]
+}

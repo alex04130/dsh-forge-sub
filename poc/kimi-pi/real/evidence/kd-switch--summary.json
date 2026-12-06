@@ -1,0 +1,560 @@
+{
+  "cases": {
+    "on-q429-5h": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "B",
+      "autoSwitch": 1
+    },
+    "on-q403-weekly": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "B",
+      "autoSwitch": 1
+    },
+    "on-q429-credit": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "B",
+      "autoSwitch": 1
+    },
+    "on-q403-monthly": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "B",
+      "autoSwitch": 1
+    },
+    "on-x1-sse-quota": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "B",
+      "autoSwitch": 1
+    },
+    "on-x2-429-no-envelope": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "B",
+      "autoSwitch": 1
+    },
+    "on-x3-429-plain-text": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "B",
+      "autoSwitch": 1
+    },
+    "off-q429-5h": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi 当前 key 额度用完（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+          "code": "ACCOUNT_QUOTA"
+        }
+      },
+      "upstream": [
+        "A"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "off-q429-5h-next-turn": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+          "code": "ACCOUNT_QUOTA"
+        }
+      },
+      "upstream": [],
+      "llmRetry": 0,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "both-exhausted": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi 的 key 额度都用完了，最早 300 秒后恢复（429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}）",
+          "code": "ACCOUNT_QUOTA"
+        }
+      },
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "B",
+      "autoSwitch": 1
+    },
+    "both-exhausted-retry-after-30": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A",
+        "B",
+        "B"
+      ],
+      "llmRetry": 1,
+      "currentAfter": "B",
+      "autoSwitch": 1
+    },
+    "on-n429-concurrency": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A"
+      ],
+      "llmRetry": 5,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "builtin-n429-concurrency": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN"
+      ],
+      "llmRetry": 5,
+      "currentAfter": null,
+      "autoSwitch": null
+    },
+    "on-n429-overloaded": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "A",
+        "A",
+        "A",
+        "A",
+        "A",
+        "A"
+      ],
+      "llmRetry": 5,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "builtin-n429-overloaded": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN"
+      ],
+      "llmRetry": 5,
+      "currentAfter": null,
+      "autoSwitch": null
+    },
+    "on-n401-invalid-key": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [
+        "A"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "builtin-n401-invalid-key": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [
+        "BUILTIN"
+      ],
+      "llmRetry": 0,
+      "currentAfter": null,
+      "autoSwitch": null
+    },
+    "after-401-next-turn-on": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi 的当前 key 被拒（HTTP 401），60 分钟内不再用它：在「订阅与余额」里换掉这把 key，或把别的设为当前",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [],
+      "llmRetry": 0,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "after-401-next-turn-off": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi 的当前 key 被拒（HTTP 401），60 分钟内不再用它：在「订阅与余额」里换掉这把 key，或把别的设为当前",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [],
+      "llmRetry": 0,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "after-401-key-replaced": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A3"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "after-401-value-restored": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "A"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "on-n403-terminated": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "403: {\"message\":\"Kimi For Coding is currently only available for Coding Agents\",\"type\":\"access_terminated_error\"}",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [
+        "A"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "builtin-n403-terminated": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "403: {\"message\":\"Kimi For Coding is currently only available for Coding Agents\",\"type\":\"access_terminated_error\"}",
+          "code": "AUTH"
+        }
+      },
+      "upstream": [
+        "BUILTIN"
+      ],
+      "llmRetry": 0,
+      "currentAfter": null,
+      "autoSwitch": null
+    },
+    "reading-exhausted-on": {
+      "end": {
+        "kind": "completed"
+      },
+      "upstream": [
+        "B"
+      ],
+      "llmRetry": 0,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "reading-exhausted-off": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi 当前 key 的额度用完了；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+          "code": "ACCOUNT_QUOTA"
+        }
+      },
+      "upstream": [],
+      "llmRetry": 0,
+      "currentAfter": "A",
+      "autoSwitch": 0
+    },
+    "builtin-q429-5h": {
+      "end": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      },
+      "upstream": [
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN",
+        "BUILTIN"
+      ],
+      "llmRetry": 5,
+      "currentAfter": null,
+      "autoSwitch": null
+    }
+  },
+  "retryAfter30": {
+    "gapMs": 30005,
+    "totalMs": 30040,
+    "llmRetry": [
+      {
+        "retry": 1,
+        "delayMs": 29998,
+        "code": "RATE_LIMIT",
+        "providerRetryAfterMs": 29998
+      }
+    ]
+  },
+  "switchesFile": [
+    {
+      "at": 1796543781700,
+      "by": "leader",
+      "provider": "kimi",
+      "pool": "key",
+      "from": null,
+      "to": "A"
+    },
+    {
+      "at": 1796543781785,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    },
+    {
+      "at": 1796543781795,
+      "by": "leader",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "B",
+      "to": "A"
+    },
+    {
+      "at": 1796543781829,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    },
+    {
+      "at": 1796543781839,
+      "by": "leader",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "B",
+      "to": "A"
+    },
+    {
+      "at": 1796543781877,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    },
+    {
+      "at": 1796543781887,
+      "by": "leader",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "B",
+      "to": "A"
+    },
+    {
+      "at": 1796543781924,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    },
+    {
+      "at": 1796543781934,
+      "by": "leader",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "B",
+      "to": "A"
+    },
+    {
+      "at": 1796543781991,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    },
+    {
+      "at": 1796543782003,
+      "by": "leader",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "B",
+      "to": "A"
+    },
+    {
+      "at": 1796543782038,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    },
+    {
+      "at": 1796543782044,
+      "by": "leader",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "B",
+      "to": "A"
+    },
+    {
+      "at": 1796543782065,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    },
+    {
+      "at": 1796543782070,
+      "by": "leader",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "B",
+      "to": "A"
+    },
+    {
+      "at": 1796543782171,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    },
+    {
+      "at": 1796543782176,
+      "by": "leader",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "B",
+      "to": "A"
+    },
+    {
+      "at": 1796543782204,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    },
+    {
+      "at": 1796543812216,
+      "by": "leader",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "B",
+      "to": "A"
+    }
+  ],
+  "warnings": [],
+  "redirect": {
+    "redirected": 48,
+    "passed": 21,
+    "inputKinds": {
+      "string": 48
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "run": "kd-reuse-gap-20261206-075844-1869734",
+  "verdict": "holds",
+  "reason": "3 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "换号空隙里（A 已关、B 未建的那一刻）同步与经别人家的帧起 16 个新请求、翻号 A→B、中止三个、return() 两个、20 个 listModels，另 10 个按时刻扫 abort：每个标签的上游请求只有 A、A→B、B 三种次序（至多 2 个、同一把 key 至多一次），没有不属于任何请求的上游请求；完成的都拿到自己的回答、来自 B"
+    },
+    {
+      "ok": true,
+      "name": "listModels 在空隙里从别人家的帧里调 20 次，都回 6 个（目录调用不发上游请求）；拒绝计数 0（describe() 没有 forge-kimi 的告警）"
+    },
+    {
+      "ok": true,
+      "name": "扫时刻的 abort：被 abort 的请求要么在 A 上就结束、要么根本没发 B、要么发的 B 带的就是 B（没有一个把 A 带到第二次尝试上）"
+    }
+  ],
+  "notes": [
+    "空隙：gap-open (first resolve of B)，gap-abort，gap-abort，gap-abort，gap-return，gap-return，flip back to B，flip to A；次序分布 [[\"A:aborted\",8],[\"A:ABORTED\",1],[\"A→B:aborted\",4],[\"A→B:?\",2],[\"B:stop\",16],[\"A→B:stop\",11]]；自动切号 2 条；拍到别人家的帧 63 个"
+  ]
+}

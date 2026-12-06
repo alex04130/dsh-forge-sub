@@ -1,0 +1,275 @@
+{
+  "label": "builtin-n429-overloaded",
+  "route": "kimi-coding",
+  "autoSwitch": true,
+  "sessionId": "session-63dd8f3f-60ce-4f50-93c0-2d5168c1ee2e",
+  "turnEnd": {
+    "kind": "error",
+    "error": {
+      "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+      "code": "RATE_LIMIT"
+    }
+  },
+  "upstream": [
+    {
+      "n": 39,
+      "key": "BUILTIN",
+      "outcome": "http-429",
+      "gapMs": null,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    },
+    {
+      "n": 40,
+      "key": "BUILTIN",
+      "outcome": "http-429",
+      "gapMs": 486,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    },
+    {
+      "n": 41,
+      "key": "BUILTIN",
+      "outcome": "http-429",
+      "gapMs": 992,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    },
+    {
+      "n": 42,
+      "key": "BUILTIN",
+      "outcome": "http-429",
+      "gapMs": 1972,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    },
+    {
+      "n": 43,
+      "key": "BUILTIN",
+      "outcome": "http-429",
+      "gapMs": 4392,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    },
+    {
+      "n": 44,
+      "key": "BUILTIN",
+      "outcome": "http-429",
+      "gapMs": 8334,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    }
+  ],
+  "currentAfter": null,
+  "autoSwitchRecords": null,
+  "cooldowns": null,
+  "accounts": null,
+  "dsh": {
+    "agentRequests": 6,
+    "requestErrors": [
+      {
+        "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+        "code": "RATE_LIMIT"
+      }
+    ],
+    "end": {
+      "kind": "error",
+      "error": {
+        "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+        "code": "RATE_LIMIT"
+      }
+    },
+    "llmRetry": [
+      {
+        "retry": 1,
+        "delayMs": 471.63467536038854,
+        "code": "RATE_LIMIT",
+        "providerRetryAfterMs": null
+      },
+      {
+        "retry": 2,
+        "delayMs": 974.7428922792848,
+        "code": "RATE_LIMIT",
+        "providerRetryAfterMs": null
+      },
+      {
+        "retry": 3,
+        "delayMs": 1957.737850755133,
+        "code": "RATE_LIMIT",
+        "providerRetryAfterMs": null
+      },
+      {
+        "retry": 4,
+        "delayMs": 4374.915462253678,
+        "code": "RATE_LIMIT",
+        "providerRetryAfterMs": null
+      },
+      {
+        "retry": 5,
+        "delayMs": 8318.332131169835,
+        "code": "RATE_LIMIT",
+        "providerRetryAfterMs": null
+      }
+    ],
+    "assistantAttempts": 6,
+    "requestHeaders": 1,
+    "text": ""
+  },
+  "events": [
+    {
+      "seq": 4,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 5,
+      "type": "turn/start"
+    },
+    {
+      "seq": 6,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 7,
+      "type": "step/start"
+    },
+    {
+      "seq": 8,
+      "type": "system/message"
+    },
+    {
+      "seq": 9,
+      "type": "user/message"
+    },
+    {
+      "seq": 10,
+      "type": "user/message"
+    },
+    {
+      "seq": 11,
+      "type": "user/message"
+    },
+    {
+      "seq": 12,
+      "type": "user/message"
+    },
+    {
+      "seq": 13,
+      "type": "request/header",
+      "config": {
+        "provider": "kimi-coding",
+        "model": "kimi-for-coding"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "request/context"
+    },
+    {
+      "seq": 15,
+      "type": "session/title"
+    },
+    {
+      "seq": 16,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 17,
+      "type": "llm/retry",
+      "retry": {
+        "provider": "kimi-coding",
+        "retry": 1,
+        "code": "RATE_LIMIT",
+        "delayMs": 471.63467536038854
+      }
+    },
+    {
+      "seq": 18,
+      "type": "llm/retry-started"
+    },
+    {
+      "seq": 19,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 20,
+      "type": "llm/retry",
+      "retry": {
+        "provider": "kimi-coding",
+        "retry": 2,
+        "code": "RATE_LIMIT",
+        "delayMs": 974.7428922792848
+      }
+    },
+    {
+      "seq": 21,
+      "type": "llm/retry-started"
+    },
+    {
+      "seq": 22,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 23,
+      "type": "llm/retry",
+      "retry": {
+        "provider": "kimi-coding",
+        "retry": 3,
+        "code": "RATE_LIMIT",
+        "delayMs": 1957.737850755133
+      }
+    },
+    {
+      "seq": 24,
+      "type": "llm/retry-started"
+    },
+    {
+      "seq": 25,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 26,
+      "type": "llm/retry",
+      "retry": {
+        "provider": "kimi-coding",
+        "retry": 4,
+        "code": "RATE_LIMIT",
+        "delayMs": 4374.915462253678
+      }
+    },
+    {
+      "seq": 27,
+      "type": "llm/retry-started"
+    },
+    {
+      "seq": 28,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 29,
+      "type": "llm/retry",
+      "retry": {
+        "provider": "kimi-coding",
+        "retry": 5,
+        "code": "RATE_LIMIT",
+        "delayMs": 8318.332131169835
+      }
+    },
+    {
+      "seq": 30,
+      "type": "llm/retry-started"
+    },
+    {
+      "seq": 31,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 32,
+      "type": "step/end"
+    },
+    {
+      "seq": 33,
+      "type": "turn/end",
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "429: {\"message\":\"The engine is currently overloaded, please try again later\",\"type\":\"engine_overloaded_error\"}",
+          "code": "RATE_LIMIT"
+        }
+      }
+    }
+  ]
+}

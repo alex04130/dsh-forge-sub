@@ -1,0 +1,58 @@
+{
+  "run": "kd-identity-20261206-075812-1869292",
+  "verdict": "holds",
+  "reason": "12 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "自带 kimi-coding 一轮正常结束，上游收到恰好一个请求，用的是进程环境里那把编的 key"
+    },
+    {
+      "ok": true,
+      "name": "d-key-per-request：三轮都正常结束，上游各收到一个请求，key 依次是 A、B、A（第 2、3 轮是同一个会话，换 key 只经 setCurrent）"
+    },
+    {
+      "ok": true,
+      "name": "d-identity：forge-kimi 每个请求的头（17 个）名字、顺序与自带路由那一次相同；新会话第一轮的两个请求值也逐个相同、只差 authorization（含 user-agent、content-length）；同一会话第二轮的那个另差 content-length（正文带了上一轮的历史）"
+    },
+    {
+      "ok": true,
+      "name": "d-identity：线上 user-agent 是 DSH 自己的名字 deepseek-harness/<版本> (+url) dsh-profile/<profile>，两条路由完全相同"
+    },
+    {
+      "ok": true,
+      "name": "取不到 key：这一轮以 MISSING_CREDENTIAL 结束，上游 0 个请求，没换到 B，进程环境里有 KIMI_API_KEY 也没被拿来用；当前 key 仍是 A"
+    },
+    {
+      "ok": true,
+      "name": "取不到 key 之后的下一轮（A 因「取不到」在冷却）：同样 MISSING_CREDENTIAL、上游 0 个、不落到 B；撤掉包装、清掉冷却后下一轮又用 A"
+    },
+    {
+      "ok": true,
+      "name": "d-models：forge-kimi 列 6 个模型，id 与名字与 kimi-coding 的逐项相同；forge-kimi 的输入模态都只有文字"
+    },
+    {
+      "ok": true,
+      "name": "d-models：每个模型的信息（上下文、推理档位、systemPromptUpdate、toolUpdate…）除 provider 与 inputModalities 外逐项相同"
+    },
+    {
+      "ok": true,
+      "name": "d-models：选择器里 forge-kimi 这一组在，显示名是「forge-kimi」，6 个模型；kimi-coding 的照旧"
+    },
+    {
+      "ok": true,
+      "name": "d-builtin-untouched：本模块在时 kimi-coding 有适配器、在选择器里、6 个模型；与不装本模块的进程相比，显示名、选择器模型、listModels、每个模型的信息逐项相同；那边没有 forge-kimi"
+    },
+    {
+      "ok": true,
+      "name": "d-builtin-untouched：两边的 kimi-coding 一轮都正常结束、用它自己的 key；上游收到的头除 content-length 与 user-agent 末尾的 profile 名外逐个相同、顺序相同"
+    },
+    {
+      "ok": true,
+      "name": "整个实验里 describe() 没有 forge-kimi 的告警（内层拒绝计数为 0）"
+    }
+  ],
+  "notes": [
+    "forge-kimi 第一个请求体与自带路由的差别（取样时刻换成占位后）：[]"
+  ]
+}

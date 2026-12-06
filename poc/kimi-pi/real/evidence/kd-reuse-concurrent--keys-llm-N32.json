@@ -1,0 +1,460 @@
+{
+  "label": "llm-N32",
+  "n": 32,
+  "ms": 490,
+  "gateTimedOut": false,
+  "inOrder": false,
+  "upstream": [
+    {
+      "n": 51,
+      "tag": "L32-r0",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 52,
+      "tag": "L32-r1",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 53,
+      "tag": "L32-r2",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 54,
+      "tag": "L32-r3",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 55,
+      "tag": "L32-r4",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 56,
+      "tag": "L32-r5",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 57,
+      "tag": "L32-r6",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 58,
+      "tag": "L32-r7",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 59,
+      "tag": "L32-r8",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 60,
+      "tag": "L32-r9",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 61,
+      "tag": "L32-r10",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 62,
+      "tag": "L32-r11",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 63,
+      "tag": "L32-r12",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 64,
+      "tag": "L32-r13",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 65,
+      "tag": "L32-r14",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 66,
+      "tag": "L32-r15",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 67,
+      "tag": "L32-r16",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 68,
+      "tag": "L32-r17",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 69,
+      "tag": "L32-r18",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 70,
+      "tag": "L32-r19",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 71,
+      "tag": "L32-r20",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 72,
+      "tag": "L32-r21",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 73,
+      "tag": "L32-r22",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 74,
+      "tag": "L32-r23",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 75,
+      "tag": "L32-r24",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 76,
+      "tag": "L32-r25",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 77,
+      "tag": "L32-r26",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 78,
+      "tag": "L32-r27",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 79,
+      "tag": "L32-r28",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 80,
+      "tag": "L32-r29",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 81,
+      "tag": "L32-r30",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 82,
+      "tag": "L32-r31",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    }
+  ],
+  "results": [
+    {
+      "tag": "L32-r0",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r0 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r1",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r1 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r2",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r2 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r3",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r3 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r4",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r4 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r5",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r5 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r6",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r6 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r7",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r7 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r8",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r8 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r9",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r9 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r10",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r10 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r11",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r11 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r12",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r12 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r13",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r13 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r14",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r14 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r15",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L32-r15 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r16",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r16 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r17",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r17 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r18",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r18 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r19",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r19 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r20",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r20 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r21",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r21 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r22",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r22 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r23",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r23 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r24",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r24 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r25",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r25 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r26",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r26 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r27",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r27 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r28",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r28 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r29",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r29 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r30",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r30 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L32-r31",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L32-r31 key=B",
+      "thrown": null
+    }
+  ],
+  "p2RefusedDelta": {}
+}

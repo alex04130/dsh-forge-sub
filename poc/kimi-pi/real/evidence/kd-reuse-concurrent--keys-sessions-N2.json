@@ -1,0 +1,40 @@
+{
+  "label": "sessions-N2",
+  "n": 2,
+  "ms": 98,
+  "gateTimedOut": false,
+  "inOrder": false,
+  "upstream": [
+    {
+      "n": 1,
+      "tag": "K2-s0",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 2,
+      "tag": "K2-s1",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    }
+  ],
+  "results": [
+    {
+      "tag": "K2-s0",
+      "want": "A",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K2-s0 key=A"
+    },
+    {
+      "tag": "K2-s1",
+      "want": "B",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K2-s1 key=B"
+    }
+  ],
+  "p2RefusedDelta": {}
+}

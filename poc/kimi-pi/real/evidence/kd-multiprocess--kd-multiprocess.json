@@ -1,0 +1,64 @@
+{
+  "peerReady": {
+    "startCurrent": "A",
+    "autoSwitch": null
+  },
+  "main": {
+    "end": {
+      "kind": "completed"
+    },
+    "upstream": [
+      "A",
+      "B"
+    ],
+    "current": "B",
+    "autoSwitches": [
+      {
+        "at": 1796543968280,
+        "by": "auto",
+        "provider": "kimi",
+        "pool": "key",
+        "from": "A",
+        "to": "B",
+        "reason": "quota-exhausted"
+      }
+    ]
+  },
+  "peer": {
+    "startCurrent": "A",
+    "autoSwitch": null,
+    "go": {
+      "mainCurrent": "B"
+    },
+    "currentAfterMainSwitched": "A",
+    "turn": {
+      "kind": "completed"
+    },
+    "currentAfterTurn": "A"
+  },
+  "peerUpstream": [
+    "A"
+  ],
+  "accountsFile": {
+    "switches": [
+      {
+        "at": 1796543965846,
+        "by": "leader",
+        "provider": "kimi",
+        "pool": "key",
+        "from": null,
+        "to": "A"
+      },
+      {
+        "at": 1796543968280,
+        "by": "auto",
+        "provider": "kimi",
+        "pool": "key",
+        "from": "A",
+        "to": "B",
+        "reason": "quota-exhausted"
+      }
+    ]
+  },
+  "mainCurrentAtEnd": "B"
+}

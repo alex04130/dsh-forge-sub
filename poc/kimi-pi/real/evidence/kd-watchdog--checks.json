@@ -1,0 +1,32 @@
+{
+  "run": "kd-watchdog-20261206-075049-1866576",
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "W-after-headers：两条路由第一次尝试都以 TIMEOUT「pi-ai stream idle timeout after 300000ms」结束（DSH 记 llm/retry），码、消息与第几次重试相同（等多久有抖动，不比）；第一个上游请求都被客户端断开；forge-kimi 的上游都是 A"
+    },
+    {
+      "ok": true,
+      "name": "W-after-headers：到 llm/retry 为止的会话事件逐字段相同（占位之后）"
+    },
+    {
+      "ok": true,
+      "name": "W-after-first：两条路由第一次尝试都以 TIMEOUT「pi-ai stream idle timeout after 300000ms」结束（DSH 记 llm/retry），码、消息与第几次重试相同（等多久有抖动，不比）；第一个上游请求都被客户端断开；forge-kimi 的上游都是 A"
+    },
+    {
+      "ok": true,
+      "name": "W-after-first：到 llm/retry 为止的会话事件逐字段相同（占位之后）"
+    },
+    {
+      "ok": true,
+      "name": "forge-kimi 不换 key：当前 key 仍是 A（开着自动切换）"
+    },
+    {
+      "ok": true,
+      "name": "整个实验里 describe() 没有 forge-kimi 的告警（内层拒绝计数为 0）"
+    }
+  ],
+  "notes": []
+}

@@ -1,0 +1,48 @@
+{
+  "run": "kd-reuse-chaos-20261206-075049-1866566",
+  "verdict": "holds",
+  "reason": "10 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "A 90 个请求（三个池）每一步 next() 都从别人家的上下文里调（别的活请求的帧、诱饵、两池诱饵套叠、定时器/微任务/setImmediate/分离 promise/EventEmitter/worker、中途停、同一刻两次 next）：上游每个请求的 key 都是它那次的 key，p2/p3 的观察都是自己的，回答都是自己的；p2/p3 拒绝计数不动"
+    },
+    {
+      "ok": true,
+      "name": "B 90 个请求：return()/throw() 在任意一步、abort 在任意时刻，都从别人家的上下文里发；上游停住/出头后断/出第一块后断/流里报错/500/慢的 ok：每个请求至多一个上游请求、带的是它那次的 key（forge-kimi 在 A、B 里），p2/p3 记下的观察要么没有、要么是自己的；abort-before-start 的一个都没到上游；p2/p3 拒绝计数不动"
+    },
+    {
+      "ok": true,
+      "name": "B 被客户端提前断开的上游连接只属于被取消或停住的请求；没被取消的正常请求都完成、拿到自己的回答"
+    },
+    {
+      "ok": true,
+      "name": "D 300 个目录调用（从别人家的上下文里发）与 60 个 stream 同时，当前 key 在 A/B 间轮转、A 的值在 A/A2 间换：上游只收到 60 个 stream 请求（目录调用一个也没发），forge-kimi 的带的是 A、A2、B 之一，p2/p3 的带的是自己给的 key、观察是自己的；回答都是自己的"
+    },
+    {
+      "ok": true,
+      "name": "D listModels 都回 6 个，resolveModel / prepareCall 都回 kimi-for-coding，imageRequestTarget 照常；p2/p3 拒绝计数不动"
+    },
+    {
+      "ok": true,
+      "name": "E 回调里抛错（fetch 同步抛/异步拒/正文中途出错、上游 500、流里报错）与同一把 key 上的健康请求同时：健康的都完成、拿自己的回答（p2 的观察也是自己的）；出错的只坏它自己；fetch 抛错的没到上游；每个请求至多一个上游请求"
+    },
+    {
+      "ok": true,
+      "name": "E p2 上给空 key（外层写错）：三次都以 MISSING_CREDENTIAL 被拒、没到上游；p2 的拒绝计数恰好只多这三次 MISSING_CREDENTIAL，p3 不动"
+    },
+    {
+      "ok": true,
+      "name": "F 12 个真会话的回合从别人家的活帧（同步/定时器/分离 promise/EventEmitter/worker 消息/诱饵）里发起、与 24 个直接请求同时：会话都完成、拿到自己的回答，上游各一个请求、都带 A；直接请求的 key、回答、p2/p3 的观察都是自己的；p2/p3 拒绝计数不动"
+    },
+    {
+      "ok": true,
+      "name": "非空验：调 next()/return()/throw()（与 F 段发起会话）的那一刻，环境是别人开着的 stream 上下文（别人还在飞的请求的帧，或带另一把 key 的诱饵）共 715 次，不少于 100"
+    },
+    {
+      "ok": true,
+      "name": "全程：forge-kimi 的拒绝计数 0（describe() 没有 forge-kimi 的告警）；p2、p3 各只建过 1 个实例，开着的 stream 上下文都回到 0，拒绝计数只有 E 段空 key 的 3 次 MISSING_CREDENTIAL"
+    }
+  ],
+  "notes": []
+}

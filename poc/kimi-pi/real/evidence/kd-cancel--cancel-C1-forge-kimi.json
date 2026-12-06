@@ -1,0 +1,25 @@
+{
+  "label": "C1-forge-kimi",
+  "route": "forge-kimi",
+  "turnEnd": {
+    "kind": "aborted",
+    "reason": {
+      "kind": "user"
+    }
+  },
+  "upstream": [
+    {
+      "n": 3,
+      "key": "A",
+      "outcome": "stalled-before-headers+client-closed",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 7
+    }
+  ],
+  "target": {
+    "key": "A",
+    "clientClosedEarly": true,
+    "closedAfterCancelMs": 7
+  },
+  "currentAfter": "A"
+}

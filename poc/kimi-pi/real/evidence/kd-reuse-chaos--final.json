@@ -1,0 +1,30 @@
+{
+  "p2": {
+    "constructions": 1,
+    "openStreamContexts": 0,
+    "refused": {
+      "MISSING_CREDENTIAL": 3
+    },
+    "replayDegraded": 0,
+    "replayDegradeNoContext": 0
+  },
+  "p3": {
+    "constructions": 1,
+    "openStreamContexts": 0,
+    "refused": {},
+    "replayDegraded": 0,
+    "replayDegradeNoContext": 0
+  },
+  "warnings": [],
+  "liveBefore": 2,
+  "liveAll": 6,
+  "liveP2": 1,
+  "liveP3": 1,
+  "redirect": {
+    "redirected": 112,
+    "passed": 182,
+    "inputKinds": {
+      "string": 112
+    }
+  }
+}

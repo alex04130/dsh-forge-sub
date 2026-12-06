@@ -1,0 +1,75 @@
+{
+  "phase": "mem",
+  "node": "v24.22.3",
+  "execArgv": [
+    "--expose-gc"
+  ],
+  "asyncContextFrame": true,
+  "result": {
+    "mode": "per-request",
+    "n": 3000,
+    "totalMs": 42452,
+    "wrongAnswers": 0,
+    "thrown": 0,
+    "perRequestInners": 6100,
+    "points": [
+      {
+        "label": "after-warmup-100",
+        "heapUsedMB": 19.96,
+        "externalMB": 4.27,
+        "rssMB": 112.6,
+        "livePiAiAdapter": 0,
+        "liveDshPiInner": 1,
+        "upstream": {
+          "requests": 100,
+          "keyMismatch": 0,
+          "clientClosedEarly": 0
+        }
+      },
+      {
+        "label": "after-3000-sequential",
+        "heapUsedMB": 20.14,
+        "externalMB": 4.27,
+        "rssMB": 286.1,
+        "livePiAiAdapter": 0,
+        "liveDshPiInner": 1,
+        "ms": 18653,
+        "upstream": {
+          "requests": 3000,
+          "keyMismatch": 0,
+          "clientClosedEarly": 0
+        }
+      },
+      {
+        "label": "after-3000-overlapping",
+        "heapUsedMB": 174.93,
+        "externalMB": 4.46,
+        "rssMB": 958.3,
+        "livePiAiAdapter": 0,
+        "liveDshPiInner": 1,
+        "ms": 13324,
+        "upstream": {
+          "requests": 3000,
+          "keyMismatch": 0,
+          "clientClosedEarly": 0
+        }
+      },
+      {
+        "label": "after-6s-idle",
+        "heapUsedMB": 22.86,
+        "externalMB": 4.46,
+        "rssMB": 191.8,
+        "livePiAiAdapter": 0,
+        "liveDshPiInner": 1
+      }
+    ],
+    "idleSnapshot": {
+      "contexts": 0,
+      "contextsWithKey": 0,
+      "contextsOpen": 0,
+      "closedNames": {}
+    },
+    "sharedStats": null
+  },
+  "holds": true
+}

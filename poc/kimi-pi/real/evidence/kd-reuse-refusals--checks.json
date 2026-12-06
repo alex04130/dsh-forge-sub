@@ -1,0 +1,64 @@
+{
+  "run": "kd-reuse-refusals-20261206-075833-1869546",
+  "verdict": "holds",
+  "reason": "14 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "前提：经口子一正常走一次，上游一个请求、带给的 key（C），实例建了 1 个，拒绝计数 0"
+    },
+    {
+      "ok": true,
+      "name": "L1 在任何上下文之外直接迭代实例：抛 NO_REQUEST_CONTEXT，上游 0 个（进程环境里有 KIMI_API_KEY 也没被用）；拒绝计数恰好 +1 NO_REQUEST_CONTEXT"
+    },
+    {
+      "ok": true,
+      "name": "L1b 在一个 stream 上下文的帧里建、在外面迭代：同样 NO_REQUEST_CONTEXT、上游 0 个（建的时候在哪不算，调 next() 的时候在哪才算）"
+    },
+    {
+      "ok": true,
+      "name": "L2 上下文之外调实例的 listModels：抛 NO_REQUEST_CONTEXT，不是空列表、不是别的 key"
+    },
+    {
+      "ok": true,
+      "name": "L3 绕过 resolveApiKey、在上下文之外直接调 profile 里的提供方并塞一把 key：旁观 fetch 拒绝发出（NO_REQUEST_CONTEXT），上游 0 个"
+    },
+    {
+      "ok": true,
+      "name": "L4 已关的上下文的帧里：要 key 抛 CONTEXT_CLOSED，直接调提供方时旁观 fetch 也拒 CONTEXT_CLOSED，上游 0 个"
+    },
+    {
+      "ok": true,
+      "name": "L5 目录上下文里（实例 resolveModel 兑现之后、回结果之前）：要 key 抛 NOT_A_STREAM_CONTEXT，发请求被旁观 fetch 拒 NOT_A_STREAM_CONTEXT，上游 0 个；resolveModel 照样给出模型"
+    },
+    {
+      "ok": true,
+      "name": "L6 在还没交 key 的 stream 上下文（选的是 D）的帧里带另一把 key 直接调提供方：旁观 fetch 核对 authorization 不符，拒绝发出（KEY_MISMATCH），上游 0 个"
+    },
+    {
+      "ok": true,
+      "name": "L7 在一个活的 stream 上下文的帧里不经包装迭代实例：resolveApiKey 抛 NOT_IN_OWN_STEP（收紧后的预期），上游 0 个"
+    },
+    {
+      "ok": true,
+      "name": "L8 在活的 stream 上下文的帧里问别的路由名的 key：CONTEXT_MISMATCH，上游 0 个"
+    },
+    {
+      "ok": true,
+      "name": "L9 外层没进上下文（把池的实例本身登记给 DSH）：DSH 的这一轮以 {code:\"NO_REQUEST_CONTEXT\"} 结束，上游 0 个请求；这个池的拒绝计数只涨 NO_REQUEST_CONTEXT"
+    },
+    {
+      "ok": true,
+      "name": "S 子类的 stream() 同步抛错：原样抛出（同一个错误对象），开着的 stream 上下文回到之前的数，在那一刻的帧里要 key → CONTEXT_CLOSED；上游 0 个"
+    },
+    {
+      "ok": true,
+      "name": "整个实验：实验自建的池只建过 1 个实例；拒绝计数恰好是各段引出的总和；每一次拒绝各记了一行日志；开着的 stream 上下文是 0"
+    },
+    {
+      "ok": true,
+      "name": "本模块的正式内层没被碰：describe() 里没有 forge-kimi 的告警"
+    }
+  ],
+  "notes": []
+}

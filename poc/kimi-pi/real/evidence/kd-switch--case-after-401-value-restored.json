@@ -1,0 +1,150 @@
+{
+  "label": "after-401-value-restored",
+  "route": "forge-kimi",
+  "autoSwitch": true,
+  "sessionId": "session-3a0e20dc-8b2b-4426-8f51-60e77b9713d4",
+  "turnEnd": {
+    "kind": "completed"
+  },
+  "upstream": [
+    {
+      "n": 48,
+      "key": "A",
+      "outcome": "ok",
+      "gapMs": null,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    }
+  ],
+  "currentAfter": "A",
+  "autoSwitchRecords": [],
+  "cooldowns": [],
+  "accounts": [
+    {
+      "key": "A",
+      "needsLogin": false,
+      "enabled": true,
+      "pinned": true,
+      "cooldownUntil": null,
+      "quotaError": null,
+      "quotaErrorCode": null
+    },
+    {
+      "key": "B",
+      "needsLogin": false,
+      "enabled": true,
+      "pinned": false,
+      "cooldownUntil": null,
+      "quotaError": null,
+      "quotaErrorCode": null
+    }
+  ],
+  "dsh": {
+    "agentRequests": 1,
+    "requestErrors": [],
+    "end": {
+      "kind": "completed"
+    },
+    "llmRetry": [],
+    "assistantAttempts": 0,
+    "requestHeaders": 1,
+    "text": "answer from A"
+  },
+  "events": [
+    {
+      "seq": 4,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 5,
+      "type": "turn/start"
+    },
+    {
+      "seq": 6,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 7,
+      "type": "step/start"
+    },
+    {
+      "seq": 8,
+      "type": "system/message"
+    },
+    {
+      "seq": 9,
+      "type": "user/message"
+    },
+    {
+      "seq": 10,
+      "type": "user/message"
+    },
+    {
+      "seq": 11,
+      "type": "user/message"
+    },
+    {
+      "seq": 12,
+      "type": "user/message"
+    },
+    {
+      "seq": 13,
+      "type": "request/header",
+      "config": {
+        "provider": "forge-kimi",
+        "model": "kimi-for-coding"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "request/context"
+    },
+    {
+      "seq": 15,
+      "type": "session/title"
+    },
+    {
+      "seq": 16,
+      "type": "assistant/message",
+      "message": {
+        "content": [
+          {
+            "type": "text",
+            "text": "answer from A"
+          }
+        ],
+        "source": {
+          "kind": "model",
+          "provider": "forge-kimi",
+          "model": "kimi-for-coding",
+          "replayState": {
+            "response": {
+              "kind": "pi-ai",
+              "version": 2,
+              "api": "openai-completions",
+              "provider": "forge-kimi",
+              "model": "kimi-for-coding",
+              "responseId": "chatcmpl-real-48",
+              "stopReason": "stop"
+            },
+            "blocks": [
+              {
+                "type": "text"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "seq": 17,
+      "type": "step/end"
+    },
+    {
+      "seq": 18,
+      "type": "turn/end",
+      "reason": {
+        "kind": "completed"
+      }
+    }
+  ]
+}

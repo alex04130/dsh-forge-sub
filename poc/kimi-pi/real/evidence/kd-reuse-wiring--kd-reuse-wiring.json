@@ -1,0 +1,147 @@
+{
+  "rows": [
+    {
+      "name": "X0 bypass, no ambient context",
+      "tag": "X0",
+      "result": {
+        "thrown": "NO_REQUEST_CONTEXT"
+      },
+      "upstream": []
+    },
+    {
+      "name": "bypass, first next() via frame-sync in Y's frame",
+      "tag": "X1",
+      "result": {
+        "thrown": "NOT_IN_OWN_STEP"
+      },
+      "upstream": []
+    },
+    {
+      "name": "bypass, first next() via frame-timer in Y's frame",
+      "tag": "X2",
+      "result": {
+        "thrown": "NOT_IN_OWN_STEP"
+      },
+      "upstream": []
+    },
+    {
+      "name": "bypass, first next() via frame-microtask in Y's frame",
+      "tag": "X3",
+      "result": {
+        "thrown": "NOT_IN_OWN_STEP"
+      },
+      "upstream": []
+    },
+    {
+      "name": "bypass, first next() via frame-immediate in Y's frame",
+      "tag": "X4",
+      "result": {
+        "thrown": "NOT_IN_OWN_STEP"
+      },
+      "upstream": []
+    },
+    {
+      "name": "bypass, first next() via frame-detached in Y's frame",
+      "tag": "X5",
+      "result": {
+        "thrown": "NOT_IN_OWN_STEP"
+      },
+      "upstream": []
+    },
+    {
+      "name": "bypass, first next() via frame-emitter in Y's frame",
+      "tag": "X6",
+      "result": {
+        "thrown": "NOT_IN_OWN_STEP"
+      },
+      "upstream": []
+    },
+    {
+      "name": "bypass, first next() via worker-message in Y's frame",
+      "tag": "X7",
+      "result": {
+        "thrown": "NOT_IN_OWN_STEP"
+      },
+      "upstream": []
+    },
+    {
+      "name": "bypass, ambient = catalog context",
+      "tag": "X8",
+      "result": {
+        "thrown": "NOT_A_STREAM_CONTEXT"
+      },
+      "upstream": []
+    },
+    {
+      "name": "bypass, ambient = closed context",
+      "tag": "X9",
+      "result": {
+        "thrown": "CONTEXT_CLOSED"
+      },
+      "upstream": []
+    },
+    {
+      "name": "correct wrapper (streamIn), every next() in Y's frame",
+      "tag": "XOK",
+      "result": {
+        "text": "answer tag=XOK key=A",
+        "observed": [
+          {
+            "status": 200,
+            "retryAfter": null
+          }
+        ]
+      },
+      "upstream": [
+        "A"
+      ]
+    }
+  ],
+  "guardDelta": {
+    "NO_REQUEST_CONTEXT": 1,
+    "NOT_IN_OWN_STEP": 7,
+    "NOT_A_STREAM_CONTEXT": 1,
+    "CONTEXT_CLOSED": 1
+  },
+  "yObservedDuringW": [],
+  "G4": {
+    "upstream": [
+      "A"
+    ],
+    "text": "answer tag=G4 key=A",
+    "observed": [
+      {
+        "status": 200,
+        "retryAfter": null
+      }
+    ],
+    "refusedDelta": {},
+    "openAfter": 1
+  },
+  "y": {
+    "text": "answer tag=Y key=B",
+    "finish": "stop",
+    "observed": [
+      {
+        "status": 200,
+        "retryAfter": null
+      }
+    ],
+    "upstream": [
+      "B"
+    ]
+  },
+  "stats": {
+    "constructions": 1,
+    "openStreamContexts": 0,
+    "refused": {
+      "NO_REQUEST_CONTEXT": 1,
+      "NOT_IN_OWN_STEP": 7,
+      "NOT_A_STREAM_CONTEXT": 1,
+      "CONTEXT_CLOSED": 1
+    },
+    "replayDegraded": 0,
+    "replayDegradeNoContext": 0
+  },
+  "formalWarnings": []
+}

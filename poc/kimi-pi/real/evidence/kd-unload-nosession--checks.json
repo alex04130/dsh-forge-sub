@@ -1,0 +1,14 @@
+{
+  "run": "kd-unload-nosession-20261206-075923-1870237",
+  "verdict": "holds",
+  "reason": "1 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "前提：直接经 llm 服务用一次 forge-kimi，完成；之前活着的 PiAiAdapter 1 个（自带 kimi-coding 的），之后 2 个；卸掉之后 forge-kimi 不在了"
+    }
+  ],
+  "notes": [
+    "没有会话用过 forge-kimi：卸掉后 1 秒活着的 PiAiAdapter 1 个，再过 6 秒 1 个；到假上游的连接 0"
+  ]
+}

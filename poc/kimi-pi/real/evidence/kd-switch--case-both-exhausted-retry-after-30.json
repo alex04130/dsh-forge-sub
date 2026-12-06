@@ -1,0 +1,199 @@
+{
+  "label": "both-exhausted-retry-after-30",
+  "route": "forge-kimi",
+  "autoSwitch": true,
+  "sessionId": "session-6640185f-9e75-4af5-9fb5-61f71c446e90",
+  "turnEnd": {
+    "kind": "completed"
+  },
+  "upstream": [
+    {
+      "n": 18,
+      "key": "A",
+      "outcome": "http-429",
+      "gapMs": null,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    },
+    {
+      "n": 19,
+      "key": "B",
+      "outcome": "http-429",
+      "gapMs": 3,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    },
+    {
+      "n": 20,
+      "key": "B",
+      "outcome": "ok",
+      "gapMs": 30005,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    }
+  ],
+  "currentAfter": "B",
+  "autoSwitchRecords": [
+    {
+      "at": 1796543782204,
+      "by": "auto",
+      "provider": "kimi",
+      "pool": "key",
+      "from": "A",
+      "to": "B",
+      "reason": "quota-exhausted"
+    }
+  ],
+  "cooldowns": [],
+  "accounts": [
+    {
+      "key": "A",
+      "needsLogin": false,
+      "enabled": true,
+      "pinned": false,
+      "cooldownUntil": null,
+      "quotaError": null,
+      "quotaErrorCode": null
+    },
+    {
+      "key": "B",
+      "needsLogin": false,
+      "enabled": true,
+      "pinned": true,
+      "cooldownUntil": null,
+      "quotaError": null,
+      "quotaErrorCode": null
+    }
+  ],
+  "dsh": {
+    "agentRequests": 2,
+    "requestErrors": [],
+    "end": {
+      "kind": "completed"
+    },
+    "llmRetry": [
+      {
+        "retry": 1,
+        "delayMs": 29998,
+        "code": "RATE_LIMIT",
+        "providerRetryAfterMs": 29998
+      }
+    ],
+    "assistantAttempts": 1,
+    "requestHeaders": 1,
+    "text": "answer from B"
+  },
+  "events": [
+    {
+      "seq": 4,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 5,
+      "type": "turn/start"
+    },
+    {
+      "seq": 6,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 7,
+      "type": "step/start"
+    },
+    {
+      "seq": 8,
+      "type": "system/message"
+    },
+    {
+      "seq": 9,
+      "type": "user/message"
+    },
+    {
+      "seq": 10,
+      "type": "user/message"
+    },
+    {
+      "seq": 11,
+      "type": "user/message"
+    },
+    {
+      "seq": 12,
+      "type": "user/message"
+    },
+    {
+      "seq": 13,
+      "type": "request/header",
+      "config": {
+        "provider": "forge-kimi",
+        "model": "kimi-for-coding"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "request/context"
+    },
+    {
+      "seq": 15,
+      "type": "session/title"
+    },
+    {
+      "seq": 16,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 17,
+      "type": "llm/retry",
+      "retry": {
+        "provider": "forge-kimi",
+        "retry": 1,
+        "code": "RATE_LIMIT",
+        "delayMs": 29998
+      }
+    },
+    {
+      "seq": 18,
+      "type": "llm/retry-started"
+    },
+    {
+      "seq": 19,
+      "type": "assistant/message",
+      "message": {
+        "content": [
+          {
+            "type": "text",
+            "text": "answer from B"
+          }
+        ],
+        "source": {
+          "kind": "model",
+          "provider": "forge-kimi",
+          "model": "kimi-for-coding",
+          "replayState": {
+            "response": {
+              "kind": "pi-ai",
+              "version": 2,
+              "api": "openai-completions",
+              "provider": "forge-kimi",
+              "model": "kimi-for-coding",
+              "responseId": "chatcmpl-real-20",
+              "stopReason": "stop"
+            },
+            "blocks": [
+              {
+                "type": "text"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "seq": 20,
+      "type": "step/end"
+    },
+    {
+      "seq": 21,
+      "type": "turn/end",
+      "reason": {
+        "kind": "completed"
+      }
+    }
+  ]
+}

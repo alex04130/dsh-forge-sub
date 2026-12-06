@@ -1,0 +1,18 @@
+{
+  "run": "kd-multiprocess-20261206-075923-1870236",
+  "verdict": "holds",
+  "reason": "2 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "前提：两个进程都起来了；第二个进程起来时看到的当前 key 是 A；主进程这一轮 A 额度用尽后在 B 上完成，主进程的当前 key 换成 B，记了一条 by:auto 的切号"
+    },
+    {
+      "ok": true,
+      "name": "已知缺口（方案预期「不成立」，这里看到的正是它）：主进程切到 B 之后，第二个进程的当前 key 仍是 A，它的下一轮上游带的是 A"
+    }
+  ],
+  "notes": [
+    "两个进程都写过之后 accounts.json 的切号记录：[\"leader:null→A\",\"auto:A→B\"]；主进程结束时当前 key B"
+  ]
+}

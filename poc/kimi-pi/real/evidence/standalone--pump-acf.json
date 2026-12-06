@@ -1,0 +1,58 @@
+{
+  "phase": "pump",
+  "node": "v24.22.3",
+  "execArgv": [],
+  "asyncContextFrame": true,
+  "rows": [
+    {
+      "tag": "R1",
+      "keyLabel": "B",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=R1 key=B",
+      "observed": [
+        {
+          "status": 200,
+          "retryAfter": "8001"
+        }
+      ]
+    },
+    {
+      "tag": "R2",
+      "keyLabel": "B",
+      "finish": "error",
+      "failure": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p1，请求 kimi/p1#1）：同一次请求的第二个上游请求（DUPLICATE_FETCH）",
+      "thrown": null,
+      "text": "",
+      "observed": []
+    },
+    {
+      "tag": "R3",
+      "keyLabel": "A",
+      "finish": "error",
+      "failure": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p1，请求 kimi/p1#1）：同一次请求的第二个上游请求（DUPLICATE_FETCH）",
+      "thrown": null,
+      "text": "",
+      "observed": []
+    }
+  ],
+  "upstream": [
+    {
+      "tag": "R1",
+      "key": "B",
+      "retryAfter": "8001",
+      "outcome": "ok"
+    }
+  ],
+  "stats": {
+    "constructions": 1,
+    "openStreamContexts": 0,
+    "refused": {
+      "DUPLICATE_FETCH": 2
+    },
+    "replayDegraded": 0,
+    "replayDegradeNoContext": 0
+  },
+  "holds": true
+}

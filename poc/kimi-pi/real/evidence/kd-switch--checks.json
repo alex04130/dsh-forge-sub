@@ -1,0 +1,110 @@
+{
+  "run": "kd-switch-20261206-075619-1868656",
+  "verdict": "holds",
+  "reason": "25 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "1 q429-5h（开着）：这一轮完成、回答来自 B；上游依次 A、B 各一次；DSH 只见一次模型请求，没有 llm/retry、assistant/attempt、request-error；当前 key 换成 B；切号记录一条 {by:'auto', reason:'quota-exhausted'} A→B"
+    },
+    {
+      "ok": true,
+      "name": "1 q403-weekly（开着）：这一轮完成、回答来自 B；上游依次 A、B 各一次；DSH 只见一次模型请求，没有 llm/retry、assistant/attempt、request-error；当前 key 换成 B；切号记录一条 {by:'auto', reason:'quota-exhausted'} A→B"
+    },
+    {
+      "ok": true,
+      "name": "1 q429-credit（开着）：这一轮完成、回答来自 B；上游依次 A、B 各一次；DSH 只见一次模型请求，没有 llm/retry、assistant/attempt、request-error；当前 key 换成 B；切号记录一条 {by:'auto', reason:'quota-exhausted'} A→B"
+    },
+    {
+      "ok": true,
+      "name": "1 q403-monthly（开着）：这一轮完成、回答来自 B；上游依次 A、B 各一次；DSH 只见一次模型请求，没有 llm/retry、assistant/attempt、request-error；当前 key 换成 B；切号记录一条 {by:'auto', reason:'quota-exhausted'} A→B"
+    },
+    {
+      "ok": true,
+      "name": "1 x1-sse-quota（开着）：这一轮完成、回答来自 B；上游依次 A、B 各一次；DSH 只见一次模型请求，没有 llm/retry、assistant/attempt、request-error；当前 key 换成 B；切号记录一条 {by:'auto', reason:'quota-exhausted'} A→B"
+    },
+    {
+      "ok": true,
+      "name": "1 x2-429-no-envelope（开着）：这一轮完成、回答来自 B；上游依次 A、B 各一次；DSH 只见一次模型请求，没有 llm/retry、assistant/attempt、request-error；当前 key 换成 B；切号记录一条 {by:'auto', reason:'quota-exhausted'} A→B"
+    },
+    {
+      "ok": true,
+      "name": "1 x3-429-plain-text（开着）：这一轮完成、回答来自 B；上游依次 A、B 各一次；DSH 只见一次模型请求，没有 llm/retry、assistant/attempt、request-error；当前 key 换成 B；切号记录一条 {by:'auto', reason:'quota-exhausted'} A→B"
+    },
+    {
+      "ok": true,
+      "name": "2 关着（缺省）、A 回 429 额度：这一轮以 ACCOUNT_QUOTA 结束，上游只有 A 一个请求，DSH 不重试（没有 llm/retry）；当前 key 仍是 A，没有切号记录；A 记了额度冷却"
+    },
+    {
+      "ok": true,
+      "name": "2 关着、下一轮（A 还在额度冷却）：不落到 B，以 ACCOUNT_QUOTA 结束，上游 0 个，DSH 不重试；当前 key 仍是 A"
+    },
+    {
+      "ok": true,
+      "name": "3 两把都用尽（开着、不带 retry-after）：A、B 各一次，然后以 ACCOUNT_QUOTA 结束；上游共 2 个，DSH 不重试；当前 key 换到 B（切号一条）"
+    },
+    {
+      "ok": true,
+      "name": "3 两把都用尽、样本带 retry-after 30（开着）：第一次 A、B 各一次后交 RATE_LIMIT（等约 30 秒），DSH 照办；等的这段时间上游 0 个请求；再试那一次成功，这一轮完成"
+    },
+    {
+      "ok": true,
+      "name": "4 n429-concurrency（开着）：不换 key，原样交给 DSH：RATE_LIMIT，DSH 在 A 上重试 5 次、上游 6 个请求都是 A；B 没用过；当前 key 仍是 A；没有切号记录、没有冷却"
+    },
+    {
+      "ok": true,
+      "name": "4 n429-concurrency：与自带 kimi-coding 同一个样本、同一个策略比——结局（码与消息）逐字相同、DSH 重试次数相同、上游请求数相同；DSH 收到的失败（agent/request-error）逐字相同"
+    },
+    {
+      "ok": true,
+      "name": "4 n429-overloaded（开着）：不换 key，原样交给 DSH：RATE_LIMIT，DSH 在 A 上重试 5 次、上游 6 个请求都是 A；B 没用过；当前 key 仍是 A；没有切号记录、没有冷却"
+    },
+    {
+      "ok": true,
+      "name": "4 n429-overloaded：与自带 kimi-coding 同一个样本、同一个策略比——结局（码与消息）逐字相同、DSH 重试次数相同、上游请求数相同；DSH 收到的失败（agent/request-error）逐字相同"
+    },
+    {
+      "ok": true,
+      "name": "4 n401（开着）：一个请求，以 AUTH 结束；B 没用过；当前 key 仍是 A；盘点里 A 标成要更换 key（needsLogin），A 有一小时的 AUTH 冷却"
+    },
+    {
+      "ok": true,
+      "name": "4 n401-invalid-key：与自带 kimi-coding 同一个样本、同一个策略比——结局（码与消息）逐字相同、DSH 重试次数相同、上游请求数相同；DSH 收到的失败（agent/request-error）逐字相同"
+    },
+    {
+      "ok": true,
+      "name": "5 401 之后的下一轮（开着）：不落到 B，以 AUTH 结束，上游 0 个；当前 key 仍是 A；A 仍标着要更换 key"
+    },
+    {
+      "ok": true,
+      "name": "5 401 之后的下一轮（关着）：不落到 B，以 AUTH 结束，上游 0 个；当前 key 仍是 A；A 仍标着要更换 key"
+    },
+    {
+      "ok": true,
+      "name": "5 给 A 换一个值之后（面板的填 key）：下一轮又用 A——上游收到 A 的新值，这一轮完成；当前 key 仍是 A"
+    },
+    {
+      "ok": true,
+      "name": "4 n403-terminated（开着）：一个请求，以 AUTH 结束；B 没用过；当前 key 仍是 A；什么都不标（没有冷却、不标要更换 key）"
+    },
+    {
+      "ok": true,
+      "name": "4 n403-terminated：与自带 kimi-coding 同一个样本、同一个策略比——结局（码与消息）逐字相同、DSH 重试次数相同、上游请求数相同；DSH 收到的失败（agent/request-error）逐字相同"
+    },
+    {
+      "ok": true,
+      "name": "6 当前 key A 的读数显示用尽（开着，先 refresh）：落到 B，这一轮完成，上游只有 B；当前 key 仍是 A，没有切号记录"
+    },
+    {
+      "ok": true,
+      "name": "6 当前 key A 的读数显示用尽（关着）：以 ACCOUNT_QUOTA 结束，上游 0 个；当前 key 仍是 A"
+    },
+    {
+      "ok": true,
+      "name": "整个实验里 describe() 没有 forge-kimi 的告警（内层拒绝计数为 0）"
+    }
+  ],
+  "notes": [
+    "对照 builtin-q429-5h：码 RATE_LIMIT，DSH 重试 5 次，上游 6 个（forge-kimi 关着时是 ACCOUNT_QUOTA、上游 1 个）"
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "atCancel": [
+    {
+      "tag": "R3-1",
+      "key": "A",
+      "outcome": "holding-after-first",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    },
+    {
+      "tag": "R3-0",
+      "key": "A",
+      "outcome": "holding-after-first",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    },
+    {
+      "tag": "R3-2",
+      "key": "A",
+      "outcome": "holding-after-first",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    },
+    {
+      "tag": "R3-3",
+      "key": "A",
+      "outcome": "holding-after-first+client-closed",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 2
+    },
+    {
+      "tag": "R3-4",
+      "key": "B",
+      "outcome": "holding-after-first",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    },
+    {
+      "tag": "R3-5",
+      "key": "B",
+      "outcome": "holding-after-first",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    },
+    {
+      "tag": "R3-6",
+      "key": "B",
+      "outcome": "holding-after-first",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    },
+    {
+      "tag": "R3-7",
+      "key": "B",
+      "outcome": "holding-after-first",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    }
+  ],
+  "results": [
+    {
+      "tag": "R3-0",
+      "want": "A",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=R3-0 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "R3-1",
+      "want": "A",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=R3-1 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "R3-2",
+      "want": "A",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=R3-2 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "R3-3",
+      "want": "A",
+      "finish": {
+        "kind": "aborted",
+        "failure": {
+          "message": "Request was aborted",
+          "code": "ABORTED"
+        }
+      },
+      "text": "answer tag=",
+      "thrown": null
+    },
+    {
+      "tag": "R3-4",
+      "want": "B",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=R3-4 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "R3-5",
+      "want": "B",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=R3-5 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "R3-6",
+      "want": "B",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=R3-6 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "R3-7",
+      "want": "B",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=R3-7 key=B",
+      "thrown": null
+    }
+  ]
+}

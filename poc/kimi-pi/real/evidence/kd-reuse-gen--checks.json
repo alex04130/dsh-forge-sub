@@ -1,0 +1,32 @@
+{
+  "run": "kd-reuse-gen-20261206-075844-1869764",
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "G1 经口子一建与迭代：resolveApiKey 交出的、提供方收到的、旁观 fetch 放行的都是这次尝试自己的 key，四个点的帧都是它自己的；回应只进它自己的 observe；上游一个请求带它的 key"
+    },
+    {
+      "ok": true,
+      "name": "G2 在一个 stream 上下文（诱饵 D1）的帧里建、在外面迭代：resolveApiKey 在第一次 next() 里看到「没有」→ NO_REQUEST_CONTEXT；没有 fetch，上游 0 个"
+    },
+    {
+      "ok": true,
+      "name": "G3–G5 不经包装、第一次 next() 在别人开着的 stream 上下文（诱饵 D1）的帧里推（之后在 D2 的帧里 / 在外面 / 排着的第二次在 D2 的帧里）：第一次都被拒为 NOT_IN_OWN_STEP，上游 0 个；之后的 next() 只是生成器已结束（没有再要 key）"
+    },
+    {
+      "ok": true,
+      "name": "G6 目录上下文在实例 resolveModel 的 .then 回调里看得见：那里要 key 被拒为 NOT_A_STREAM_CONTEXT；resolveModel 照样给出模型，上游 0 个"
+    },
+    {
+      "ok": true,
+      "name": "G7 经包装、四个请求同时（交错着推 next()，上游等齐了乱序回）：每一个都按 resolveApiKey → 提供方 → 旁观 fetch → 回应走完，每个点的 key 与帧都是它自己的；整段没有一点的帧是「没有」；回应各进各的 observe；拒绝计数 0"
+    },
+    {
+      "ok": true,
+      "name": "整个实验：实验自建的池只建过 1 个实例，开着的 stream 上下文 0；本模块的正式内层没被碰（describe() 没有 forge-kimi 的告警）"
+    }
+  ],
+  "notes": []
+}

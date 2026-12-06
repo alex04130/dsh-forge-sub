@@ -1,0 +1,31 @@
+{
+  "phase": "cold",
+  "node": "v24.22.3",
+  "execArgv": [],
+  "asyncContextFrame": true,
+  "ms": 155,
+  "result": {
+    "gateTimedOut": false,
+    "upstream": 64,
+    "keyMismatch": [],
+    "wrong": [],
+    "obsWrong": [],
+    "stats": {
+      "p1": {
+        "constructions": 1,
+        "openStreamContexts": 0,
+        "refused": {},
+        "replayDegraded": 0,
+        "replayDegradeNoContext": 0
+      },
+      "p2": {
+        "constructions": 1,
+        "openStreamContexts": 0,
+        "refused": {},
+        "replayDegraded": 0,
+        "replayDegradeNoContext": 0
+      }
+    }
+  },
+  "holds": true
+}

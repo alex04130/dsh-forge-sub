@@ -1,0 +1,216 @@
+{
+  "cases": {
+    "L1-stream-outside": {
+      "result": {
+        "chunks": [],
+        "thrown": {
+          "code": "NO_REQUEST_CONTEXT",
+          "message": "forge-kimi 的内层拒绝了（池 kimi/p2）：在任何一次请求之外要 key（NO_REQUEST_CONTEXT）"
+        },
+        "types": [],
+        "text": "",
+        "finish": null
+      },
+      "upstream": [],
+      "refusedDelta": {
+        "NO_REQUEST_CONTEXT": 1
+      },
+      "expected": {
+        "NO_REQUEST_CONTEXT": 1
+      }
+    },
+    "L1b-created-in-context-iterated-outside": {
+      "result": {
+        "chunks": [],
+        "thrown": {
+          "code": "NO_REQUEST_CONTEXT",
+          "message": "forge-kimi 的内层拒绝了（池 kimi/p2）：在任何一次请求之外要 key（NO_REQUEST_CONTEXT）"
+        },
+        "types": [],
+        "text": "",
+        "finish": null
+      },
+      "upstream": [],
+      "refusedDelta": {
+        "NO_REQUEST_CONTEXT": 1
+      },
+      "expected": {
+        "NO_REQUEST_CONTEXT": 1
+      }
+    },
+    "L2-listModels-outside": {
+      "result": {
+        "thrown": "NO_REQUEST_CONTEXT"
+      },
+      "upstream": [],
+      "refusedDelta": {
+        "NO_REQUEST_CONTEXT": 1
+      },
+      "expected": {
+        "NO_REQUEST_CONTEXT": 1
+      }
+    },
+    "L3-provider-direct-no-context": {
+      "result": {
+        "types": [
+          "error"
+        ],
+        "stopReason": "error",
+        "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p2）：在任何一次请求之外发上游请求（NO_REQUEST_CONTEXT）"
+      },
+      "upstream": [],
+      "refusedDelta": {
+        "NO_REQUEST_CONTEXT": 1
+      },
+      "expected": {
+        "NO_REQUEST_CONTEXT": 1
+      }
+    },
+    "L4-closed-context": {
+      "result": {
+        "key": "CONTEXT_CLOSED",
+        "provider": {
+          "types": [
+            "error"
+          ],
+          "stopReason": "error",
+          "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#3）：请求已经结束之后发上游请求（CONTEXT_CLOSED）"
+        }
+      },
+      "upstream": [],
+      "refusedDelta": {
+        "CONTEXT_CLOSED": 2
+      },
+      "expected": {
+        "CONTEXT_CLOSED": 2
+      }
+    },
+    "L5-catalog-context": {
+      "result": {
+        "info": {
+          "id": "kimi-for-coding",
+          "provider": "forge-kimi"
+        },
+        "key": "NOT_A_STREAM_CONTEXT",
+        "provider": {
+          "types": [
+            "error"
+          ],
+          "stopReason": "error",
+          "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#4）：在目录调用里发上游请求（NOT_A_STREAM_CONTEXT）"
+        }
+      },
+      "upstream": [],
+      "refusedDelta": {
+        "NOT_A_STREAM_CONTEXT": 2
+      },
+      "expected": {
+        "NOT_A_STREAM_CONTEXT": 2
+      }
+    },
+    "L6-key-mismatch": {
+      "result": {
+        "types": [
+          "error"
+        ],
+        "stopReason": "error",
+        "errorMessage": "Connection error.: forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#5）：上游请求带的不是这次请求交出去的 key（KEY_MISMATCH）"
+      },
+      "upstream": [],
+      "refusedDelta": {
+        "KEY_MISMATCH": 1
+      },
+      "expected": {
+        "KEY_MISMATCH": 1
+      }
+    },
+    "L7-not-in-own-step": {
+      "result": {
+        "chunks": [],
+        "thrown": {
+          "code": "NOT_IN_OWN_STEP",
+          "message": "forge-kimi 的内层拒绝了（池 kimi/p2，请求 kimi/p2#6）：不在这次请求自己的那一步里要 key（NOT_IN_OWN_STEP）"
+        },
+        "types": [],
+        "text": "",
+        "finish": null
+      },
+      "upstream": [],
+      "refusedDelta": {
+        "NOT_IN_OWN_STEP": 1
+      },
+      "expected": {
+        "NOT_IN_OWN_STEP": 1
+      }
+    },
+    "L8-other-route": {
+      "result": "CONTEXT_MISMATCH",
+      "upstream": [],
+      "refusedDelta": {
+        "CONTEXT_MISMATCH": 1
+      },
+      "expected": {
+        "CONTEXT_MISMATCH": 1
+      }
+    },
+    "L9-session-bypass": {
+      "endReason": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi 的内层拒绝了（池 kimi/p3）：在任何一次请求之外要 key（NO_REQUEST_CONTEXT）",
+          "code": "NO_REQUEST_CONTEXT"
+        }
+      },
+      "upstream": [],
+      "refusedDelta": {
+        "NO_REQUEST_CONTEXT": 1
+      }
+    },
+    "S": {
+      "thrownIsSame": true,
+      "thrown": "kd-reuse-refusals S: stream() threw synchronously",
+      "openBefore": 0,
+      "openAfter": 0,
+      "keyInThatFrame": "CONTEXT_CLOSED",
+      "upstream": 0,
+      "refusedDelta": {
+        "CONTEXT_CLOSED": 1
+      }
+    }
+  },
+  "kimiApiKeyInProcessEnv": true,
+  "warm": {
+    "types": [
+      "block-start",
+      "text-delta",
+      "text-delta",
+      "block-end",
+      "usage",
+      "finish"
+    ],
+    "text": "answer tag=warm key=C",
+    "upstream": [
+      {
+        "tag": "warm",
+        "key": "C"
+      }
+    ],
+    "constructions": 1
+  },
+  "stats": {
+    "constructions": 1,
+    "openStreamContexts": 0,
+    "refused": {
+      "NO_REQUEST_CONTEXT": 4,
+      "CONTEXT_CLOSED": 3,
+      "NOT_A_STREAM_CONTEXT": 2,
+      "KEY_MISMATCH": 1,
+      "NOT_IN_OWN_STEP": 1,
+      "CONTEXT_MISMATCH": 1
+    },
+    "replayDegraded": 0,
+    "replayDegradeNoContext": 0
+  },
+  "warnedLines": 12,
+  "formalWarnings": []
+}

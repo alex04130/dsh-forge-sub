@@ -1,0 +1,192 @@
+{
+  "eventDiff": [],
+  "routeNameDiff": [
+    {
+      "path": "$[3].data.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[13].data.header.config.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[14].data.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[16].data.message.source.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[16].data.message.source.replayState.response.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[16].data.stream[10].chunk.replayState.response.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[21].data.message.source.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[21].data.message.source.replayState.response.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[21].data.stream[4].chunk.replayState.response.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[29].data.message.source.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[29].data.message.source.replayState.response.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    },
+    {
+      "path": "$[29].data.stream[7].chunk.replayState.response.provider",
+      "a": "kimi-coding",
+      "b": "forge-kimi"
+    }
+  ],
+  "bodyDiffs": [
+    {
+      "request": 1,
+      "diffs": []
+    },
+    {
+      "request": 2,
+      "diffs": []
+    },
+    {
+      "request": 3,
+      "diffs": []
+    }
+  ],
+  "headerDiffs": [
+    [
+      {
+        "header": "authorization"
+      }
+    ],
+    [
+      {
+        "header": "authorization"
+      }
+    ],
+    [
+      {
+        "header": "authorization"
+      }
+    ]
+  ],
+  "thirdRequestHistory": {
+    "builtin": [
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "assistant",
+        "content": "Calling the echo tool now.",
+        "reasoning_content": "The user wants an echo. I will call the tool.",
+        "tool_calls": [
+          {
+            "id": "call_kd_echo_1",
+            "type": "function",
+            "function": {
+              "name": "kd_echo",
+              "arguments": "{\"text\":\"hello from kd\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": "echo: hello from kd",
+        "tool_call_id": "call_kd_echo_1"
+      },
+      {
+        "role": "assistant",
+        "content": "Done: echo returned.",
+        "reasoning_content": ""
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      }
+    ],
+    "forge": [
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      },
+      {
+        "role": "assistant",
+        "content": "Calling the echo tool now.",
+        "reasoning_content": "The user wants an echo. I will call the tool.",
+        "tool_calls": [
+          {
+            "id": "call_kd_echo_1",
+            "type": "function",
+            "function": {
+              "name": "kd_echo",
+              "arguments": "{\"text\":\"hello from kd\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": "echo: hello from kd",
+        "tool_call_id": "call_kd_echo_1"
+      },
+      {
+        "role": "assistant",
+        "content": "Done: echo returned.",
+        "reasoning_content": ""
+      },
+      {
+        "role": "user",
+        "content": "[parts]"
+      }
+    ]
+  }
+}

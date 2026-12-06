@@ -1,0 +1,119 @@
+{
+  "label": "builtin-n401-invalid-key",
+  "route": "kimi-coding",
+  "autoSwitch": true,
+  "sessionId": "session-9353101d-5583-44b3-9004-3f280bb1071f",
+  "turnEnd": {
+    "kind": "error",
+    "error": {
+      "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+      "code": "AUTH"
+    }
+  },
+  "upstream": [
+    {
+      "n": 46,
+      "key": "BUILTIN",
+      "outcome": "http-401",
+      "gapMs": null,
+      "userAgent": "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/seams"
+    }
+  ],
+  "currentAfter": null,
+  "autoSwitchRecords": null,
+  "cooldowns": null,
+  "accounts": null,
+  "dsh": {
+    "agentRequests": 1,
+    "requestErrors": [
+      {
+        "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+        "code": "AUTH"
+      }
+    ],
+    "end": {
+      "kind": "error",
+      "error": {
+        "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+        "code": "AUTH"
+      }
+    },
+    "llmRetry": [],
+    "assistantAttempts": 1,
+    "requestHeaders": 1,
+    "text": ""
+  },
+  "events": [
+    {
+      "seq": 4,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 5,
+      "type": "turn/start"
+    },
+    {
+      "seq": 6,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 7,
+      "type": "step/start"
+    },
+    {
+      "seq": 8,
+      "type": "system/message"
+    },
+    {
+      "seq": 9,
+      "type": "user/message"
+    },
+    {
+      "seq": 10,
+      "type": "user/message"
+    },
+    {
+      "seq": 11,
+      "type": "user/message"
+    },
+    {
+      "seq": 12,
+      "type": "user/message"
+    },
+    {
+      "seq": 13,
+      "type": "request/header",
+      "config": {
+        "provider": "kimi-coding",
+        "model": "kimi-for-coding"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "request/context"
+    },
+    {
+      "seq": 15,
+      "type": "session/title"
+    },
+    {
+      "seq": 16,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 17,
+      "type": "step/end"
+    },
+    {
+      "seq": 18,
+      "type": "turn/end",
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "401: {\"message\":\"Invalid Authentication\",\"type\":\"invalid_authentication_error\"}",
+          "code": "AUTH"
+        }
+      }
+    }
+  ]
+}

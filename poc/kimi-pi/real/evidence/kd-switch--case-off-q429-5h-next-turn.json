@@ -1,0 +1,145 @@
+{
+  "label": "off-q429-5h-next-turn",
+  "route": "forge-kimi",
+  "autoSwitch": false,
+  "sessionId": "session-2ce35cc5-6085-41f1-945c-d7dde8d3a8ec",
+  "turnEnd": {
+    "kind": "error",
+    "error": {
+      "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+      "code": "ACCOUNT_QUOTA"
+    }
+  },
+  "upstream": [],
+  "currentAfter": "A",
+  "autoSwitchRecords": [],
+  "cooldowns": [
+    {
+      "key": "A",
+      "reason": "QUOTA_EXCEEDED",
+      "untilInMs": 29962,
+      "scope": "account",
+      "model": null
+    }
+  ],
+  "accounts": [
+    {
+      "key": "A",
+      "needsLogin": false,
+      "enabled": true,
+      "pinned": true,
+      "cooldownUntil": "2026-12-06T07:56:52.098Z",
+      "cooldowns": [
+        {
+          "model": null,
+          "until": "2026-12-06T07:56:52.098Z",
+          "reason": "QUOTA_EXCEEDED"
+        }
+      ],
+      "quotaError": null,
+      "quotaErrorCode": null
+    },
+    {
+      "key": "B",
+      "needsLogin": false,
+      "enabled": true,
+      "pinned": false,
+      "cooldownUntil": null,
+      "quotaError": null,
+      "quotaErrorCode": null
+    }
+  ],
+  "dsh": {
+    "agentRequests": 1,
+    "requestErrors": [
+      {
+        "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+        "code": "ACCOUNT_QUOTA"
+      }
+    ],
+    "end": {
+      "kind": "error",
+      "error": {
+        "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+        "code": "ACCOUNT_QUOTA"
+      }
+    },
+    "llmRetry": [],
+    "assistantAttempts": 1,
+    "requestHeaders": 1,
+    "text": ""
+  },
+  "events": [
+    {
+      "seq": 4,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 5,
+      "type": "turn/start"
+    },
+    {
+      "seq": 6,
+      "type": "agent/inbox/spliced"
+    },
+    {
+      "seq": 7,
+      "type": "step/start"
+    },
+    {
+      "seq": 8,
+      "type": "system/message"
+    },
+    {
+      "seq": 9,
+      "type": "user/message"
+    },
+    {
+      "seq": 10,
+      "type": "user/message"
+    },
+    {
+      "seq": 11,
+      "type": "user/message"
+    },
+    {
+      "seq": 12,
+      "type": "user/message"
+    },
+    {
+      "seq": 13,
+      "type": "request/header",
+      "config": {
+        "provider": "forge-kimi",
+        "model": "kimi-for-coding"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "request/context"
+    },
+    {
+      "seq": 15,
+      "type": "session/title"
+    },
+    {
+      "seq": 16,
+      "type": "assistant/attempt"
+    },
+    {
+      "seq": 17,
+      "type": "step/end"
+    },
+    {
+      "seq": 18,
+      "type": "turn/end",
+      "reason": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi 当前 key 的额度用完了，最早 30 秒后恢复；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换",
+          "code": "ACCOUNT_QUOTA"
+        }
+      }
+    }
+  ]
+}

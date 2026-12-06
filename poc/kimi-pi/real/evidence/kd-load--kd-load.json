@@ -1,0 +1,180 @@
+{
+  "liveAtStart": {
+    "seq": [
+      2,
+      1,
+      1
+    ],
+    "value": 1
+  },
+  "module": {
+    "commit": "d8ee2536eaa7f07d5a8b72dbd087e65f3ee93a8f",
+    "peerDependencies": {
+      "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2",
+      "@earendil-works/pi-ai": "1.6.0"
+    },
+    "peerDependenciesMeta": {
+      "@deepseek-ai/dsh-llm-pi-ai": {
+        "optional": true
+      },
+      "@earendil-works/pi-ai": {
+        "optional": true
+      }
+    },
+    "dependencies": null,
+    "hasNodeModules": false
+  },
+  "installedVersions": {
+    "dshPi": "0.2.3-alpha.2",
+    "piAi": "1.6.0"
+  },
+  "plainResolution": {
+    "@deepseek-ai/dsh-llm-pi-ai": {
+      "resolved": "/usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js"
+    },
+    "@earendil-works/pi-ai/providers/kimi-coding": {
+      "error": "ERR_PACKAGE_PATH_NOT_EXPORTED"
+    }
+  },
+  "describeWarnings": [],
+  "logLines": [],
+  "ownLoad": {
+    "ok": true,
+    "versions": {
+      "dshPi": "0.2.3-alpha.2",
+      "piAi": "1.6.0"
+    },
+    "warnings": [],
+    "stats": {
+      "constructions": 0,
+      "openStreamContexts": 0,
+      "refused": {},
+      "replayDegraded": 0,
+      "replayDegradeNoContext": 0
+    }
+  },
+  "ownLoadLogged": [],
+  "builtin": {
+    "registered": true,
+    "instanceOfInstalledClass": true,
+    "className": "PiAiAdapter"
+  },
+  "forgeKimiRegistered": true,
+  "install": {
+    "entry": "/usr/local/bin/dsh",
+    "root": "/usr/local/lib/node_modules/@deepseek-ai/dsh"
+  },
+  "liveBeforeUse": {
+    "seq": [
+      1,
+      1
+    ],
+    "value": 1
+  },
+  "liveAfterFirstUse": 2,
+  "liveAfterSecondUse": 2,
+  "turns": [
+    {
+      "kind": "completed"
+    },
+    {
+      "kind": "completed"
+    }
+  ],
+  "upstreamKeys": [
+    "A",
+    "A"
+  ],
+  "warningsAfterUse": [],
+  "fetchUa": {
+    "refreshed": {
+      "refreshed": 2,
+      "failures": []
+    },
+    "reads": [
+      {
+        "keyLabel": "A",
+        "url": "/coding/v1/usages",
+        "headersVerbatim": [
+          [
+            "host",
+            "127.0.0.1:3231"
+          ],
+          [
+            "connection",
+            "keep-alive"
+          ],
+          [
+            "authorization",
+            "Bearer <A>"
+          ],
+          [
+            "accept",
+            "application/json"
+          ],
+          [
+            "accept-language",
+            "*"
+          ],
+          [
+            "sec-fetch-mode",
+            "cors"
+          ],
+          [
+            "user-agent",
+            "node"
+          ],
+          [
+            "accept-encoding",
+            "gzip, deflate"
+          ]
+        ]
+      },
+      {
+        "keyLabel": "B",
+        "url": "/coding/v1/usages",
+        "headersVerbatim": [
+          [
+            "host",
+            "127.0.0.1:3231"
+          ],
+          [
+            "connection",
+            "keep-alive"
+          ],
+          [
+            "authorization",
+            "Bearer <B>"
+          ],
+          [
+            "accept",
+            "application/json"
+          ],
+          [
+            "accept-language",
+            "*"
+          ],
+          [
+            "sec-fetch-mode",
+            "cors"
+          ],
+          [
+            "user-agent",
+            "node"
+          ],
+          [
+            "accept-encoding",
+            "gzip, deflate"
+          ]
+        ]
+      }
+    ],
+    "redirect": {
+      "redirected": 6,
+      "passed": 0,
+      "inputKinds": {
+        "string": 6
+      }
+    }
+  }
+}

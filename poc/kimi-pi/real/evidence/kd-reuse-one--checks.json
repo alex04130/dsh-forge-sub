@@ -1,0 +1,32 @@
+{
+  "run": "kd-reuse-one-20261206-075833-1869569",
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "checks": [
+    {
+      "ok": true,
+      "name": "O 12 轮（8 轮依次 + 4 轮同时）都正常结束，每个会话收到的是自己那一轮的回答（tag 对得上）"
+    },
+    {
+      "ok": true,
+      "name": "O 上游 12 个请求，每个带的正是它那一轮开始时的当前 key（依次 A、B 交替；同时的 4 个里两个 A、两个 B，等齐了才乱序回）"
+    },
+    {
+      "ok": true,
+      "name": "O 正式内层只建了一个实例：第一次用之前活着的 PiAiAdapter 是 1 个（自带 kimi-coding 的），依次 8 轮之后、同时 4 轮之后都是 2 个"
+    },
+    {
+      "ok": true,
+      "name": "O 两轮之间经凭据服务换了 A 的值：下一轮上游收到的是新值（A2），撤掉后再下一轮又是原值（A）；实例没有重建（活着的还是 2 个）"
+    },
+    {
+      "ok": true,
+      "name": "C resolveModel 经同一个实例（DSH 的 resolveModelInfo 五次、目录快照一次）：都给出 kimi-for-coding、只收文字；活着的实例还是 2 个；目录调用一个上游请求也没发"
+    },
+    {
+      "ok": true,
+      "name": "拒绝计数 0：describe() 里没有 forge-kimi 的告警"
+    }
+  ],
+  "notes": []
+}

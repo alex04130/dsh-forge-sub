@@ -1,0 +1,226 @@
+{
+  "G1": {
+    "trace": [
+      {
+        "point": "resolveApiKey",
+        "frame": "G1",
+        "key": "G1"
+      },
+      {
+        "point": "provider",
+        "frame": "G1",
+        "key": "G1"
+      },
+      {
+        "point": "fetch",
+        "frame": "G1",
+        "key": "G1"
+      },
+      {
+        "point": "response",
+        "frame": "G1",
+        "key": "G1"
+      }
+    ],
+    "text": "answer tag=G1",
+    "observed": [
+      {
+        "status": 200,
+        "retryAfter": null
+      }
+    ],
+    "upstream": [
+      "G1"
+    ]
+  },
+  "G2": {
+    "result": "NO_REQUEST_CONTEXT",
+    "upstream": 0,
+    "refusedDelta": {
+      "NO_REQUEST_CONTEXT": 1
+    },
+    "trace": [
+      {
+        "point": "resolveApiKey",
+        "frame": null,
+        "key": "threw:NO_REQUEST_CONTEXT"
+      }
+    ]
+  },
+  "G3": {
+    "result": {
+      "first": "NOT_IN_OWN_STEP",
+      "later": "NEXT_RESOLVED"
+    },
+    "upstream": 0,
+    "refusedDelta": {
+      "NOT_IN_OWN_STEP": 1
+    },
+    "trace": [
+      {
+        "point": "resolveApiKey",
+        "frame": null,
+        "key": "threw:NOT_IN_OWN_STEP"
+      }
+    ]
+  },
+  "G4": {
+    "result": {
+      "first": "NOT_IN_OWN_STEP",
+      "later": "NEXT_RESOLVED"
+    },
+    "upstream": 0,
+    "refusedDelta": {
+      "NOT_IN_OWN_STEP": 1
+    },
+    "trace": [
+      {
+        "point": "resolveApiKey",
+        "frame": null,
+        "key": "threw:NOT_IN_OWN_STEP"
+      }
+    ]
+  },
+  "G5": {
+    "result": {
+      "first": "NOT_IN_OWN_STEP",
+      "queued": "NEXT_RESOLVED"
+    },
+    "upstream": 0,
+    "refusedDelta": {
+      "NOT_IN_OWN_STEP": 1
+    },
+    "trace": [
+      {
+        "point": "resolveApiKey",
+        "frame": null,
+        "key": "threw:NOT_IN_OWN_STEP"
+      }
+    ]
+  },
+  "G6": {
+    "result": {
+      "info": {
+        "id": "kimi-for-coding",
+        "provider": "forge-kimi"
+      },
+      "inCatalog": "NOT_A_STREAM_CONTEXT"
+    },
+    "upstream": 0,
+    "refusedDelta": {
+      "NOT_A_STREAM_CONTEXT": 1
+    },
+    "trace": []
+  },
+  "G7": {
+    "trace": [
+      {
+        "point": "resolveApiKey",
+        "frame": "G7-a",
+        "key": "G7-a"
+      },
+      {
+        "point": "resolveApiKey",
+        "frame": "G7-b",
+        "key": "G7-b"
+      },
+      {
+        "point": "resolveApiKey",
+        "frame": "G7-c",
+        "key": "G7-c"
+      },
+      {
+        "point": "resolveApiKey",
+        "frame": "G7-d",
+        "key": "G7-d"
+      },
+      {
+        "point": "provider",
+        "frame": "G7-a",
+        "key": "G7-a"
+      },
+      {
+        "point": "provider",
+        "frame": "G7-b",
+        "key": "G7-b"
+      },
+      {
+        "point": "provider",
+        "frame": "G7-c",
+        "key": "G7-c"
+      },
+      {
+        "point": "provider",
+        "frame": "G7-d",
+        "key": "G7-d"
+      },
+      {
+        "point": "fetch",
+        "frame": "G7-a",
+        "key": "G7-a"
+      },
+      {
+        "point": "fetch",
+        "frame": "G7-b",
+        "key": "G7-b"
+      },
+      {
+        "point": "fetch",
+        "frame": "G7-c",
+        "key": "G7-c"
+      },
+      {
+        "point": "fetch",
+        "frame": "G7-d",
+        "key": "G7-d"
+      },
+      {
+        "point": "response",
+        "frame": "G7-b",
+        "key": "G7-b"
+      },
+      {
+        "point": "response",
+        "frame": "G7-d",
+        "key": "G7-d"
+      },
+      {
+        "point": "response",
+        "frame": "G7-c",
+        "key": "G7-c"
+      },
+      {
+        "point": "response",
+        "frame": "G7-a",
+        "key": "G7-a"
+      }
+    ],
+    "gateTimedOut": false,
+    "texts": {
+      "G7-a": "answer tag=G7-a",
+      "G7-b": "answer tag=G7-b",
+      "G7-c": "answer tag=G7-c",
+      "G7-d": "answer tag=G7-d"
+    },
+    "observed": {
+      "G7-a": 1,
+      "G7-b": 1,
+      "G7-c": 1,
+      "G7-d": 1
+    },
+    "noneFrame": 0,
+    "refusedDelta": {}
+  },
+  "stats": {
+    "constructions": 1,
+    "openStreamContexts": 0,
+    "refused": {
+      "NO_REQUEST_CONTEXT": 1,
+      "NOT_IN_OWN_STEP": 3,
+      "NOT_A_STREAM_CONTEXT": 1
+    },
+    "replayDegraded": 0,
+    "replayDegradeNoContext": 0
+  },
+  "formalWarnings": []
+}
