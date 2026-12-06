@@ -8,7 +8,7 @@
 //   key 被拒、取不到：冷却一小时，照实失败。别的：不冷却、不换，照实失败。
 // 失败归类用和真的同一份 keyFailureKind（纯函数）。另有几个只给测试用的控制方法（setKey、removeKey、setCurrent、cooldownOf、authLost）。
 import { ServiceError, ERROR_CODES } from '../../core/errors.js'
-import { AUTH_COOLDOWN_MS, DEFAULT_QUOTA_COOLDOWN_MS, EXCLUSION, FAILURE, NO_CURRENT_ACCOUNT } from '../../core/selection.js'
+import { AUTH_COOLDOWN_MS, DEFAULT_QUOTA_COOLDOWN_MS, EXCLUSION, FAILURE, NO_CURRENT_ACCOUNT, ROTATION } from '../../core/selection.js'
 import { CREDENTIAL_FAILURES, keyFailureKind } from '../../host/key-pool.js'
 
 /** @import { KeyPool, KeyFailure } from '../../types/state.js' */
@@ -66,17 +66,20 @@ export class MemoryKeyPool {
   }
 
   /**
-   * 选不出 key：同真的那样带 excluded（候选里被排除的与原因）、cooling（池里冷却中的 key 与原因，登记的先后）、earliestRecoveryMs。
-   * @param {string} message @param {Array<{ accountId: string, reason: string }>} excluded @param {string[]} candidates @param {string} [reason]
+   * 选不出 key：同真的那样带 excluded（候选里被排除的与原因）、cooling（池里冷却中的 key 与原因，登记的先后）、earliestRecoveryMs；
+   * 只按当前 key 选的（没有当前 key、关着自动切换、当前 key 因被拒或取不到在冷却）同真的那样带 rotation: 'none'。
+   * @param {string} message @param {Array<{ accountId: string, reason: string }>} excluded @param {string[]} candidates
+   * @param {{ reason?: string, onlyCurrent?: boolean }} [extra]
    */
-  #exhausted(message, excluded, candidates, reason) {
+  #exhausted(message, excluded, candidates, extra = {}) {
     const cooling = this.#keys.flatMap((entry) => {
       const cooled = this.#coolingEntry(entry.accountId)
       return cooled === null ? [] : [{ accountId: entry.accountId, reason: cooled.reason }]
     })
     const earliestRecoveryMs = this.#earliest(candidates)
     return new ServiceError(ERROR_CODES.POOL_EXHAUSTED, message, {
-      ...(reason === undefined ? {} : { reason }), excluded, ...(earliestRecoveryMs === undefined ? {} : { earliestRecoveryMs }), cooling,
+      ...(extra.onlyCurrent === true ? { rotation: ROTATION.none } : {}),
+      ...(extra.reason === undefined ? {} : { reason: extra.reason }), excluded, ...(earliestRecoveryMs === undefined ? {} : { earliestRecoveryMs }), cooling,
     })
   }
 
@@ -101,11 +104,11 @@ export class MemoryKeyPool {
   /** @param {{ model: string, purpose?: string }} req */
   acquire = async (req) => {
     const current = this.#keys.find((entry) => entry.enabled && entry.accountId === this.#current)
-    if (current === undefined) throw this.#exhausted('还没有设为当前的 key', [], [], NO_CURRENT_ACCOUNT)
+    if (current === undefined) throw this.#exhausted('还没有设为当前的 key', [], [], { reason: NO_CURRENT_ACCOUNT, onlyCurrent: true })
     const held = this.#coolingEntry(current.accountId)
     // 关着自动切换、或当前 key 因被拒、取不到在冷却：只看当前 key。
     if (held !== null && (!this.#autoSwitch() || CREDENTIAL_FAILURES.includes(held.reason))) {
-      throw this.#exhausted('当前 key 此刻不能用', [{ accountId: current.accountId, reason: EXCLUSION.coolingDown }], [current.accountId])
+      throw this.#exhausted('当前 key 此刻不能用', [{ accountId: current.accountId, reason: EXCLUSION.coolingDown }], [current.accountId], { onlyCurrent: true })
     }
     const usable = this.#ordered().filter((entry) => !this.#cooling(entry.accountId))
     if (usable.length === 0) {

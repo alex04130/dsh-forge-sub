@@ -120,6 +120,8 @@ export function run(name, make) {
     const error = await rejection(h.pool.acquire({ model: MODEL }))
     assert.equal(error?.code, 'POOL_EXHAUSTED')
     assert.equal(error.details?.reason, undefined)
+    // 只按当前 key 选（rotation none）：路由（providers/kimi/adapter.js）据此认出「关着」，额度冷却给 ACCOUNT_QUOTA 而不是可重试的 RATE_LIMIT。
+    assert.equal(error.details?.rotation, 'none')
     assert.deepEqual(error.details?.cooling, [{ accountId: h.ids[0], reason: 'QUOTA_EXCEEDED' }])
     assert.deepEqual(excludedOf(error.details), [[h.ids[0], 'COOLDOWN']])
     assert.equal(error.details?.earliestRecoveryMs, h.now + 30 * MINUTE)
@@ -167,6 +169,8 @@ export function run(name, make) {
     assert.deepEqual(exhausted.details?.cooling, [{ accountId: quota.ids[0], reason: 'QUOTA_EXCEEDED' }, { accountId: quota.ids[1], reason: 'QUOTA_EXCEEDED' }])
     assert.deepEqual(excludedOf(exhausted.details), [[quota.ids[0], 'COOLDOWN'], [quota.ids[1], 'COOLDOWN']].sort())
     assert.equal(exhausted.details?.earliestRecoveryMs, quota.now + 10 * MINUTE)
+    // 开着、当前 key 只因额度不能用：照池的声明选（没有 rotation none），路由据此照「开着」映射。
+    assert.equal(exhausted.details?.rotation, undefined)
 
     const mixed = await make(t, { keys: 2, current: 0, autoSwitch: true })
     const binding = await mixed.pool.acquire({ model: MODEL })

@@ -1,18 +1,34 @@
 // @ts-check
 // forge-kimi 的发送一侧（kimi-key-route-plan 第 5 节）：端口 KimiInner 的契约对假内层 ScriptedKimiInner 跑；失败夹具本身干净；
-// 失败的认法（providers/kimi/failures.js）对夹具里的 13 段与几种写法。
+// 失败的认法（providers/kimi/failures.js）对夹具里的 13 段与几种写法；路由（providers/kimi/adapter.js）对假内层与假号池（MemoryKeyPool），
+// 或真的号池（CredentialKeyPool 包 AutoSwitch，临时状态目录、假凭据库）；换号空隙那一条的内层是真的 DshPiInner 接假的 DSH 模块与罐头 fetch。
 // 没有一样东西连 Kimi：内层是假的，key 都是编的（sk-kimi-FAKE-…），这个文件里 globalThis.fetch 一调就抛。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdir, readFile } from 'node:fs/promises'
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { run as runInnerContract } from './contracts/kimi-inner.contract.js'
 import { ScriptedKimiInner } from './fakes/scripted-kimi-inner.js'
+import { MemoryKeyPool } from './fakes/memory-key-pool.js'
+import { createFakeDshPi, jsonSpec, lastUserText, textSpec, upstreamResponse } from './fakes/fake-dsh-pi.js'
 import DSH_FAILURES from './fixtures/kimi/dsh-failures.json' with { type: 'json' }
 import { classifyKimiFailure, parseRetryAfter, toKeyFailure } from '../providers/kimi/failures.js'
-import { keyFailureKind } from '../host/key-pool.js'
+import { KIMI_ROUTE, KimiRouteError, createKimiAdapter, kimiCatalog, kimiStatus } from '../providers/kimi/adapter.js'
+import { DshPiInner } from '../providers/kimi/dsh-pi.js'
+import { RETRY_POLICY } from '../providers/retry-policy.js'
+import { CredentialKeyPool, keyFailureKind } from '../host/key-pool.js'
+import { AutoSwitch } from '../host/auto-switch.js'
+import { createSelector, currentOfPool } from '../core/selection.js'
+import { ServiceError } from '../core/errors.js'
+import { accountIdFor, poolOf } from '../core/ids.js'
+import { KEY_PROVIDERS } from '../providers/key/index.js'
+import { openState, pinAccount } from '../store/state.js'
 
 /** @import { KimiStep, KimiInnerHarness } from './contracts/kimi-inner.contract.js' */
-/** @import { InnerChunk, Observed } from '../types/kimi-route.js' */
+/** @import { InnerChunk, Observed, KimiInner, KimiInnerState, KimiInnerStats } from '../types/kimi-route.js' */
+/** @import { KeyPool } from '../types/state.js' */
 
 globalThis.fetch = () => { throw new Error('测试里不许真的联网') }
 
@@ -322,4 +338,771 @@ test('号池收到的照真的 keyFailureKind 归类：额度用尽是 quota、k
   const terminated = DSH_FAILURES.beforeOutput['n403-terminated']
   assert.equal(keyFailureKind(failureOf(terminated), 'kimi').kind, 'credential')
   assert.equal(toKeyFailure(classifySample(terminated)), null)
+})
+
+// ── 路由：providers/kimi/adapter.js（3.3–3.7、4.5；第 5 节「路由」） ──
+
+const MODEL = 'kimi-for-coding'
+const QUOTA_BODY = { error: { message: "You've reached your 5-hour usage limit", type: 'exceeded_current_quota_error' } }
+const ZERO_USAGE = Object.freeze({ inputTokens: 0, outputTokens: 0, totalTokens: 0 })
+/** 交给路由的一个请求（DSH 的 GenerateOptions 那种）：最后一句话是「tag:<标签>」。 @param {string} tag @param {Record<string, unknown>} [extra] */
+const request = (tag, extra = {}) => ({ provider: KIMI_ROUTE, model: MODEL, messages: [{ role: 'user', content: [{ type: 'text', text: 'tag:' + tag }] }], ...extra })
+/** 请求里的标签。 @param {unknown} options */
+const tagOf = (options) => {
+  const messages = /** @type {{ messages?: Array<{ content?: Array<{ text?: unknown }> }> }} */ (options)?.messages ?? []
+  return String(messages.at(-1)?.content?.[0]?.text ?? '').replace(/^tag:/, '')
+}
+/** @param {InnerChunk[]} chunks */
+const textOf = (chunks) => chunks.filter((chunk) => chunk.type === 'text-delta').map((chunk) => String(chunk.text)).join('')
+/** @param {unknown} error */
+const codeOf = (error) => (typeof error === 'object' && error !== null ? /** @type {{ code?: unknown }} */ (error).code ?? null : null)
+/** @param {number} ms */
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+/** 等到 pred 成立。 @param {() => boolean} pred @param {string} what */
+async function waitUntil(pred, what, timeoutMs = 5_000) {
+  const deadline = Date.now() + timeoutMs
+  while (!pred()) {
+    if (Date.now() > deadline) throw new Error(timeoutMs + ' ms 内没等到' + what)
+    await sleep(2)
+  }
+}
+/** 可复现的随机数（mulberry32）。 @param {number} seed */
+function seeded(seed) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** 取完一次 stream()：交出的块与抛出的错误（没抛是 null）。 @param {AsyncIterable<InnerChunk>} iterable */
+async function collect(iterable) {
+  /** @type {InnerChunk[]} */
+  const chunks = []
+  try {
+    for await (const chunk of iterable) chunks.push(chunk)
+  } catch (error) {
+    return { chunks, thrown: /** @type {unknown} */ (error) }
+  }
+  return { chunks, thrown: /** @type {unknown} */ (null) }
+}
+
+/** 能用的内层（载入自查过了的那种结果）。 @param {KimiInner} inner @param {Partial<KimiInnerStats>} [stats] @param {string[]} [warnings] @returns {KimiInnerState} */
+function readyState(inner, stats = {}, warnings = []) {
+  return {
+    ok: true, inner, versions: { dshPi: '0.2.3-alpha.2', piAi: '1.6.0' }, warnings,
+    stats: () => ({ constructions: 1, openStreamContexts: 0, refused: {}, replayDegraded: 0, replayDegradeNoContext: 0, ...stats }),
+  }
+}
+
+/** 号池的每一次调用记下来（方法与参数），行为照原样。 @param {KeyPool} pool */
+function spyPool(pool) {
+  /** @type {Array<[string, ...unknown[]]>} */
+  const log = []
+  /** @type {KeyPool} */
+  const spied = {
+    accounts: () => { log.push(['accounts']); return pool.accounts() },
+    usableModels: (models) => { log.push(['usableModels', models]); return pool.usableModels(models) },
+    acquire: (req) => { log.push(['acquire', req]); return pool.acquire(req) },
+    resolveKey: (accountId) => { log.push(['resolveKey', accountId]); return pool.resolveKey(accountId) },
+    failBeforeOutput: (bindingId, f) => { log.push(['failBeforeOutput', f]); return pool.failBeforeOutput(bindingId, f) },
+    failAfterOutput: (bindingId, f) => { log.push(['failAfterOutput', f]); return pool.failAfterOutput(bindingId, f) },
+    commit: (bindingId) => { log.push(['commit']); return pool.commit(bindingId) },
+    release: (bindingId) => { log.push(['release', bindingId]); return pool.release(bindingId) },
+    reportAuthLost: (accountId, message) => { log.push(['reportAuthLost', accountId, message]); return pool.reportAuthLost(accountId, message) },
+  }
+  return { pool: spied, log }
+}
+/** 号池的失败方法被调过的那几次。 @param {Array<[string, ...unknown[]]>} log */
+const failureCalls = (log) => log.filter(([method]) => method === 'failBeforeOutput' || method === 'failAfterOutput' || method === 'reportAuthLost')
+
+/**
+ * 假号池（MemoryKeyPool，记下每次调用）加假内层（ScriptedKimiInner）上的路由。key 依次叫 A、B、C……
+ * @param {{ keys?: number, current?: number | null, autoSwitch?: boolean, inner?: KimiInner }} [options]
+ */
+function memoryRoute(options = {}) {
+  const count = options.keys ?? 2
+  const ids = Array.from({ length: count }, (_, index) => 'm' + String(index).padStart(11, '0'))
+  const keys = ids.map((_, index) => keyOf(String.fromCharCode(65 + index)))
+  const memory = new MemoryKeyPool({
+    keys: ids.map((accountId, index) => ({ accountId, key: keys[index] })),
+    current: options.current === null ? null : ids[options.current ?? 0],
+    autoSwitch: () => options.autoSwitch ?? true,
+    now: () => NOW,
+  })
+  const { pool, log } = spyPool(memory)
+  /** @type {Map<string, KimiStep[]>} */
+  const queues = new Map()
+  const scripted = new ScriptedKimiInner({ answers: (apiKey) => queues.get(apiKey)?.shift() })
+  /** @type {string[]} */
+  const warnings = []
+  const adapter = createKimiAdapter({ pool, inner: async () => readyState(options.inner ?? scripted), now: () => NOW, logger: { warn: (...args) => { warnings.push(args.map(String).join(' ')) } } })
+  return {
+    memory, pool, log, scripted, adapter, ids, keys, warnings,
+    /** @param {string} apiKey @param {KimiStep} step */
+    answer: (apiKey, step) => { queues.set(apiKey, [...(queues.get(apiKey) ?? []), step]) },
+    current: async () => (await memory.accounts()).find((entry) => entry.current)?.accountId ?? null,
+  }
+}
+
+/**
+ * 只交给定块的内层：夹具里没有的样子（PI_AI_ERROR 的非额度、SERVER）用它。
+ * @param {(apiKey: string) => { observed: Observed | null, chunks: InnerChunk[] }} answer
+ */
+function chunkInner(answer) {
+  /** @type {Array<{ apiKey: string, options: unknown, yielded: InnerChunk[] }>} */
+  const attempts = []
+  /** @type {KimiInner} */
+  const inner = {
+    attempt: (apiKey, observe) => ({
+      stream: (options) => (async function* () {
+        const { observed, chunks } = answer(apiKey)
+        attempts.push({ apiKey, options, yielded: chunks })
+        if (observed !== null) observe(observed)
+        for (const chunk of chunks) yield chunk
+      })(),
+    }),
+    listModels: async () => [],
+    resolveModel: async (provider, model) => ({ provider, id: model, name: model, inputModalities: ['text'] }),
+  }
+  return { inner, attempts }
+}
+
+/**
+ * 真的号池：临时状态目录里登记几把 Kimi key（引用名照 KIMI_CODING_API_KEY…），假凭据库，真的选号引擎，外面包 AutoSwitch（同 tests/key-pool.test.mjs）。
+ * onResolve：凭据库每次 resolve 时先同步调它（换号空隙那一条在这里动手）。
+ * @param {import('node:test').TestContext} t
+ * @param {{ keys: number, current: number, autoSwitch: boolean, onResolve?: (ref: string) => void }} setup
+ */
+async function realPool(t, setup) {
+  const dir = await mkdtemp(join(tmpdir(), 'fsub-kimi-route-'))
+  const refs = KEY_PROVIDERS.kimi.credentialRefs.slice(0, setup.keys)
+  const ids = refs.map((ref) => accountIdFor('kimi', 'ref:' + ref))
+  const accounts = refs.map((ref, index) => ({
+    provider: 'kimi', accountId: ids[index], identity: 'ref:' + ref, label: 'Kimi ' + (index + 1),
+    enabled: true, pinned: setup.current === index, multiplier: 1, source: { kind: 'credential-ref', ref }, createdAt: index + 1,
+  }))
+  await writeFile(join(dir, 'accounts.json'), JSON.stringify({ version: 1, accounts, removed: [] }) + '\n')
+  const state = await openState({ stateDir: dir, now: () => NOW })
+  t.after(async () => { await state.flush(); await rm(dir, { recursive: true, force: true }) })
+  /** @type {Record<string, string>} */
+  const secrets = Object.fromEntries(refs.map((ref, index) => [ref, keyOf(String.fromCharCode(65 + index))]))
+  const selector = createSelector({ now: () => NOW, autoSwitch: () => setup.autoSwitch })
+  const candidates = () => state.accounts.get().accounts.filter((account) => account.provider === 'kimi')
+    .map((account) => ({ accountId: account.accountId, enabled: account.enabled, pinned: account.pinned, multiplier: account.multiplier, pool: poolOf(account), windows: [] }))
+  const inner = new CredentialKeyPool({
+    provider: 'kimi', pool: 'key', selector, autoSwitch: () => setup.autoSwitch,
+    accounts: () => state.accounts.get().accounts, candidates,
+    credentials: () => ({ resolve: async (ref) => { setup.onResolve?.(ref); return secrets[ref] === undefined ? undefined : { value: secrets[ref] } } }),
+    allowlist: () => ({}), limits: () => ({}), isModelEnabled: () => true, reportAuthLost: async () => {},
+  })
+  const auto = new AutoSwitch({
+    inner, provider: 'kimi', pool: 'key', enabled: () => setup.autoSwitch, accounts: state.accounts, candidates,
+    cooldowns: () => selector.cooldowns(), allowlist: () => ({}), limits: () => ({}), now: () => NOW,
+  })
+  return {
+    auto, ids, refs, state, selector,
+    keys: refs.map((ref) => /** @type {string} */ (secrets[ref])),
+    current: () => currentOfPool(state.accounts.get().accounts, 'kimi', 'key')?.accountId ?? null,
+    switches: () => (state.accounts.get().switches ?? []).map(({ at: _at, ...entry }) => entry),
+    /** @param {number} index */
+    setCurrent: (index) => state.accounts.update((file) => pinAccount(file, { provider: 'kimi', accountId: ids[index] }, { by: 'panel', at: NOW })),
+  }
+}
+
+test('路由：每次请求的 key 跟着池的当前 key 走——当前 key 依次 A、B、A，attempt 收到的 key 跟着变；同一个 sessionId 也一样', async () => {
+  const h = memoryRoute({ keys: 2, current: 0 })
+  for (const key of [h.keys[0], h.keys[1], h.keys[0]]) h.answer(key, { text: 'hi' })
+  for (const index of [0, 1, 0]) {
+    h.memory.setCurrent(h.ids[index])
+    const out = await collect(h.adapter.stream(request('same', { sessionId: 'session-1' })))
+    assert.equal(out.thrown, null)
+    assert.equal(textOf(out.chunks), 'hi')
+  }
+  assert.deepEqual(h.scripted.attempts.map((entry) => entry.apiKey), [h.keys[0], h.keys[1], h.keys[0]])
+  // 选号不交会话：acquire 只收到 model
+  assert.deepEqual(h.log.filter(([method]) => method === 'acquire').map(([, req]) => req), [{ model: MODEL }, { model: MODEL }, { model: MODEL }])
+})
+
+const QUOTA_SAMPLES = /** @type {const} */ (['q429-5h', 'q403-weekly', 'q429-credit', 'q403-monthly', 'x1-sse-quota', 'x2-429-no-envelope', 'x3-429-plain-text'])
+
+test('路由：开着自动切换、七种额度用尽、池里有 B——同一次 stream() 里 attempt 两次（A、B）；交出的只有 B 的块，A 的 usage 与 finish 一块也没交；号池收到 ACCOUNT_QUOTA（q429-5h 带 retryAfterMs 30000）', async () => {
+  for (const sample of QUOTA_SAMPLES) {
+    const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true })
+    h.answer(h.keys[0], { failure: sample })
+    h.answer(h.keys[1], { text: 'from B' })
+    const out = await collect(h.adapter.stream(request(sample)))
+    assert.equal(out.thrown, null, sample)
+    assert.deepEqual(h.scripted.attempts.map((entry) => entry.apiKey), [h.keys[0], h.keys[1]], sample)
+    const [first, second] = h.scripted.attempts
+    assert.ok(first !== undefined && second !== undefined)
+    assert.equal(out.chunks.length, second.yielded.length, sample)
+    for (const [index, chunk] of out.chunks.entries()) assert.equal(chunk, second.yielded[index], sample + '：交出的是 B 那次尝试交来的同一个对象')
+    for (const chunk of first.yielded) assert.ok(!out.chunks.includes(chunk), sample + '：A 的块不交')
+    assert.equal(textOf(out.chunks), 'from B')
+    const expected = sample === 'q429-5h' ? { code: 'ACCOUNT_QUOTA', message: 'Kimi：明确的额度用尽', retryAfterMs: 30_000 } : { code: 'ACCOUNT_QUOTA', message: 'Kimi：明确的额度用尽' }
+    assert.deepEqual(failureCalls(h.log), [['failBeforeOutput', expected]], sample)
+    assert.equal(h.log.filter(([method]) => method === 'release').length, 1, sample)
+  }
+})
+
+test('路由：十个同时撞上（真的号池包 AutoSwitch，三把 key，当前 A，开着）——十次都交出 B 的文字、没有一块 A 的；attempt 共 20 次，每次 stream() 恰好 A、B 各一次；当前 key 是 B；切号记录恰好一条', async (t) => {
+  const h = await realPool(t, { keys: 3, current: 0, autoSwitch: true })
+  const [keyA, keyB] = h.keys
+  const scripted = new ScriptedKimiInner({ answers: (apiKey) => (apiKey === keyA ? { failure: 'q429-5h' } : apiKey === keyB ? { text: 'from B' } : undefined) })
+  const adapter = createKimiAdapter({ pool: h.auto, inner: async () => readyState(scripted), now: () => NOW })
+  const requests = Array.from({ length: 10 }, (_, index) => request('ten-' + index))
+  const outcomes = await Promise.all(requests.map((options) => collect(adapter.stream(options))))
+  for (const [index, out] of outcomes.entries()) {
+    assert.equal(out.thrown, null, String(index))
+    assert.equal(textOf(out.chunks), 'from B', String(index))
+    const mine = scripted.attempts.filter((entry) => entry.options === requests[index])
+    assert.deepEqual(mine.map((entry) => entry.apiKey), [keyA, keyB], String(index))
+    const [onA, onB] = mine
+    assert.ok(onA !== undefined && onB !== undefined)
+    for (const chunk of out.chunks) assert.ok(onB.yielded.includes(chunk) && !onA.yielded.includes(chunk), String(index))
+  }
+  assert.equal(scripted.attempts.length, 20)
+  assert.equal(h.current(), h.ids[1])
+  assert.deepEqual(h.switches(), [{ by: 'auto', provider: 'kimi', pool: 'key', from: h.ids[0], to: h.ids[1], reason: 'quota-exhausted' }])
+  assert.equal(h.selector.stats().bindings, 0, '十个绑定都放掉了')
+})
+
+test('路由：关着自动切换、额度用尽——attempt 只一次，抛 ACCOUNT_QUOTA，消息里带原文；当前 key 不动，不重发', async () => {
+  const h = memoryRoute({ keys: 2, current: 0, autoSwitch: false })
+  h.answer(h.keys[0], { failure: 'q429-5h' })
+  const out = await collect(h.adapter.stream(request('off')))
+  assert.ok(out.thrown instanceof KimiRouteError)
+  assert.equal(codeOf(out.thrown), 'ACCOUNT_QUOTA')
+  assert.ok(String(/** @type {Error} */ (out.thrown).message).includes("You've reached your 5-hour usage limit"))
+  assert.equal(Object.getOwnPropertyDescriptor(out.thrown, 'failure')?.value.code, 'ACCOUNT_QUOTA')
+  assert.equal(Object.getOwnPropertyDescriptor(out.thrown, 'failure')?.value.providerRetryAfterMs, undefined)
+  assert.deepEqual(out.chunks, [])
+  assert.deepEqual(h.scripted.attempts.map((entry) => entry.apiKey), [h.keys[0]])
+  assert.equal(await h.current(), h.ids[0])
+  assert.equal(h.log.filter(([method]) => method === 'release').length, 1)
+  // 下一次请求：当前 key 在额度冷却、关着 → 选号照实失败，ACCOUNT_QUOTA（不改成可重试的 RATE_LIMIT），attempt 不调
+  const again = await collect(h.adapter.stream(request('off-again')))
+  assert.equal(codeOf(again.thrown), 'ACCOUNT_QUOTA')
+  assert.equal(h.scripted.attempts.length, 1)
+})
+
+test('路由：开着、两把都用尽——A、B 各一次；最早恢复在 120 秒内抛带 providerRetryAfterMs 的 RATE_LIMIT，更久抛 ACCOUNT_QUOTA；紧接着再调一次，两把都在冷却：attempt 一次也不调，抛同样映射的码', async () => {
+  for (const [sample, code, wait] of /** @type {const} */ ([['q429-5h', 'RATE_LIMIT', 30_000], ['q429-credit', 'ACCOUNT_QUOTA', undefined]])) {
+    const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true })
+    h.answer(h.keys[0], { failure: sample })
+    h.answer(h.keys[1], { failure: sample })
+    const out = await collect(h.adapter.stream(request('both')))
+    assert.deepEqual(h.scripted.attempts.map((entry) => entry.apiKey), [h.keys[0], h.keys[1]], sample)
+    assert.equal(codeOf(out.thrown), code, sample)
+    const failure = Object.getOwnPropertyDescriptor(out.thrown, 'failure')?.value
+    assert.equal(failure?.providerRetryAfterMs, wait, sample)
+    assert.ok(String(failure?.message).includes(sample === 'q429-5h' ? "You've reached your 5-hour usage limit" : 'Your credit balance is insufficient'), sample + '：原文照带')
+    assert.deepEqual(out.chunks, [], sample)
+    const again = await collect(h.adapter.stream(request('both-again')))
+    assert.equal(h.scripted.attempts.length, 2, sample + '：两把都在冷却，attempt 不调')
+    assert.equal(codeOf(again.thrown), code, sample)
+    assert.equal(Object.getOwnPropertyDescriptor(again.thrown, 'failure')?.value.providerRetryAfterMs, wait, sample)
+    // 第二次在选号时就失败了：没有绑定，也就没有要放掉的
+    assert.deepEqual(h.log.filter(([method]) => method === 'acquire' || method === 'release').map(([method]) => method), ['acquire', 'release', 'acquire'], sample)
+  }
+})
+
+test('路由：别的失败（限并发、上游忙、401、403、PI_AI_ERROR 非额度、SERVER）——交出的两块就是内层交来的那两个对象；attempt 一次；当前 key 不动；只有 401 调了 failBeforeOutput({code:AUTH}) 与 reportAuthLost；每次都放掉了绑定', async () => {
+  for (const sample of /** @type {const} */ (['n429-concurrency', 'n429-overloaded', 'n401-invalid-key', 'n403-terminated'])) {
+    const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true })
+    h.answer(h.keys[0], { failure: sample })
+    const out = await collect(h.adapter.stream(request(sample)))
+    assert.equal(out.thrown, null, sample)
+    const [only] = h.scripted.attempts
+    assert.equal(h.scripted.attempts.length, 1, sample)
+    assert.ok(only !== undefined)
+    assert.equal(out.chunks.length, 2, sample)
+    assert.equal(out.chunks[0], only.yielded[0], sample)
+    assert.equal(out.chunks[1], only.yielded[1], sample)
+    assert.equal(await h.current(), h.ids[0], sample)
+    const expected = sample === 'n401-invalid-key'
+      ? [['failBeforeOutput', { code: 'AUTH', message: 'Kimi：key 被拒（HTTP 401）' }], ['reportAuthLost', h.ids[0], 'Kimi：key 被拒（HTTP 401）']]
+      : []
+    assert.deepEqual(failureCalls(h.log), expected, sample)
+    assert.equal(h.log.filter(([method]) => method === 'release').length, 1, sample)
+    if (sample === 'n401-invalid-key') assert.deepEqual(h.memory.authLost(), { [h.ids[0]]: 'Kimi：key 被拒（HTTP 401）' })
+  }
+  const extra = {
+    'pi-ai-other': { observed: { status: 200, retryAfter: null }, failure: { message: 'The engine is currently overloaded, please try again later', code: 'PI_AI_ERROR' } },
+    server: { observed: { status: 500, retryAfter: '3' }, failure: { message: '500: {"error":{"message":"internal error","type":"server_error"}}', code: 'SERVER' } },
+  }
+  for (const [name, spec] of Object.entries(extra)) {
+    /** @type {InnerChunk[]} */
+    const chunks = [{ type: 'usage', usage: { ...ZERO_USAGE } }, { type: 'finish', reason: { kind: 'error', failure: spec.failure } }]
+    const fake = chunkInner(() => ({ observed: spec.observed, chunks }))
+    const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true, inner: fake.inner })
+    const out = await collect(h.adapter.stream(request(name)))
+    assert.equal(out.thrown, null, name)
+    assert.equal(fake.attempts.length, 1, name)
+    assert.equal(out.chunks[0], chunks[0], name)
+    assert.equal(out.chunks[1], chunks[1], name)
+    assert.equal(out.chunks.length, 2, name)
+    assert.deepEqual(failureCalls(h.log), [], name)
+    assert.equal(await h.current(), h.ids[0], name)
+    assert.equal(h.log.filter(([method]) => method === 'release').length, 1, name)
+  }
+})
+
+test('路由：出内容后（断连接、流里报额度）——块原样交出，不重发；commit 恰好一次，在第一个内容块交出之前；流里报额度时 failAfterOutput 收到 ACCOUNT_QUOTA，断连接时号池的失败方法一个都没被调', async () => {
+  for (const sample of /** @type {const} */ (['destroy', 'sse-quota'])) {
+    const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true })
+    h.answer(h.keys[0], { failureAfterFirst: sample })
+    /** @type {string[]} */
+    const order = []
+    const iterator = h.adapter.stream(request(sample))
+    /** @type {InnerChunk[]} */
+    const chunks = []
+    const commit = h.pool.commit
+    h.pool.commit = (bindingId) => { order.push('commit'); return commit(bindingId) }
+    for (;;) {
+      const result = await iterator.next()
+      if (result.done === true) break
+      order.push('yield:' + result.value.type)
+      chunks.push(result.value)
+    }
+    const [only] = h.scripted.attempts
+    assert.equal(h.scripted.attempts.length, 1, sample)
+    assert.ok(only !== undefined)
+    assert.deepEqual(chunks, only.yielded, sample)
+    for (const [index, chunk] of chunks.entries()) assert.equal(chunk, only.yielded[index], sample)
+    assert.deepEqual(order, ['commit', 'yield:block-start', 'yield:text-delta', 'yield:usage', 'yield:finish'], sample)
+    const expected = sample === 'sse-quota' ? [['failAfterOutput', { code: 'ACCOUNT_QUOTA', message: 'Kimi：明确的额度用尽' }]] : []
+    assert.deepEqual(failureCalls(h.log), expected, sample)
+    assert.equal(h.log.filter(([method]) => method === 'release').length, 1, sample)
+  }
+})
+
+test('路由：内层抛出的（看门狗的 TIMEOUT、内层的拒绝码 NOT_IN_OWN_STEP、DUPLICATE_FETCH）原样抛出同一个对象，不告诉号池，绑定放掉', async () => {
+  for (const [code, message] of [['TIMEOUT', 'pi-ai stream idle timeout after 1500ms'], ['NOT_IN_OWN_STEP', 'forge-kimi 的内层拒绝了（NOT_IN_OWN_STEP）'], ['DUPLICATE_FETCH', 'forge-kimi 的内层拒绝了（DUPLICATE_FETCH）']]) {
+    const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true })
+    h.answer(h.keys[0], { throw: { code, message } })
+    const out = await collect(h.adapter.stream(request(code)))
+    assert.equal(out.thrown, h.scripted.attempts[0]?.thrown, code + '：同一个对象')
+    assert.equal(codeOf(out.thrown), code)
+    assert.deepEqual(failureCalls(h.log), [], code)
+    assert.equal(h.log.filter(([method]) => method === 'release').length, 1, code)
+    assert.equal(h.scripted.attempts.length, 1, code)
+  }
+})
+
+test('路由：按停止——换下一把之前 signal 已中止：抛 ABORTED，B 的 attempt 没被调；停住时中止：交出内层的 usage 与 finish{aborted}（同一个对象）', async () => {
+  const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true })
+  const controller = new AbortController()
+  // A 回额度用尽的那一刻（内层调 observe 时）中止：路由在换 B 之前看 signal
+  /** @type {KimiInner} */
+  const aborting = {
+    attempt: (apiKey, observe) => h.scripted.attempt(apiKey, (seen) => { observe(seen); if (apiKey === h.keys[0]) controller.abort('用户按了停止') }),
+    listModels: (provider) => h.scripted.listModels(provider),
+    resolveModel: (provider, model, signal) => h.scripted.resolveModel(provider, model, signal),
+  }
+  const stopping = createKimiAdapter({ pool: h.pool, inner: async () => readyState(aborting), now: () => NOW })
+  h.answer(h.keys[0], { failure: 'q429-5h' })
+  h.answer(h.keys[1], { text: 'never' })
+  const out = await collect(stopping.stream(request('stop', { signal: controller.signal })))
+  assert.equal(codeOf(out.thrown), 'ABORTED')
+  assert.deepEqual(h.scripted.attempts.map((entry) => entry.apiKey), [h.keys[0]])
+  assert.deepEqual(out.chunks, [])
+  assert.equal(h.log.filter(([method]) => method === 'release').length, 1)
+  // 停住时中止
+  const s = memoryRoute({ keys: 2, current: 0, autoSwitch: true })
+  s.answer(s.keys[0], { stall: true })
+  const stall = new AbortController()
+  const pending = collect(s.adapter.stream(request('stall', { signal: stall.signal })))
+  await waitUntil(() => s.scripted.requests.length === 1, '请求发出')
+  stall.abort('用户按了停止')
+  const stopped = await pending
+  assert.equal(stopped.thrown, null)
+  assert.deepEqual(stopped.chunks.map((chunk) => [chunk.type, chunk.reason?.kind ?? null]), [['usage', null], ['finish', 'aborted']])
+  assert.equal(stopped.chunks[1], s.scripted.attempts[0]?.yielded[1])
+  assert.deepEqual(failureCalls(s.log), [])
+  // 请求还没开始就已中止：不选号
+  const early = new AbortController()
+  early.abort()
+  assert.equal(codeOf((await collect(s.adapter.stream(request('early', { signal: early.signal })))).thrown), 'ABORTED')
+  assert.equal(s.log.filter(([method]) => method === 'acquire').length, 1)
+})
+
+test('路由：取不到 key——attempt 一次也不调；号池收到 MISSING_CREDENTIAL；抛的错误有自有的 code 与 failure，里面既没有 key 也没有引用名', async () => {
+  const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true })
+  h.memory.setKey(h.ids[0], null)
+  const out = await collect(h.adapter.stream(request('missing')))
+  assert.equal(h.scripted.attempts.length, 0)
+  assert.deepEqual(failureCalls(h.log), [['failBeforeOutput', { code: 'MISSING_CREDENTIAL', message: 'Kimi：取不到当前 key' }]])
+  const error = /** @type {Error} */ (out.thrown)
+  assert.equal(Object.getOwnPropertyDescriptor(error, 'code')?.value, 'MISSING_CREDENTIAL')
+  assert.equal(Object.getOwnPropertyDescriptor(error, 'code')?.writable, false)
+  assert.deepEqual(Object.getOwnPropertyDescriptor(error, 'failure')?.value, { message: 'forge-kimi：取不到当前 key（它可能刚被删掉）', code: 'MISSING_CREDENTIAL' })
+  const text = error.message + JSON.stringify(Object.getOwnPropertyDescriptor(error, 'failure')?.value)
+  assert.ok(!/sk-kimi/.test(text) && !/KIMI_CODING_API_KEY/.test(text))
+  assert.equal(h.log.filter(([method]) => method === 'release').length, 1)
+  // 真的号池：凭据库里没有这把的值，同样
+  const t2 = memoryRoute({ keys: 1, current: 0, autoSwitch: true })
+  t2.memory.setKey(t2.ids[0], '')
+  assert.equal(codeOf((await collect(t2.adapter.stream(request('empty')))).thrown), 'MISSING_CREDENTIAL')
+})
+
+test('路由：块是纯数据——每块 JSON 来回一趟与原来相等；外层没给任何块加属性', async () => {
+  const h = memoryRoute({ keys: 1, current: 0 })
+  h.answer(h.keys[0], { text: 'plain data' })
+  /** @type {Array<string[]>} */
+  const keysBefore = []
+  const out = await collect(h.adapter.stream(request('plain')))
+  for (const chunk of h.scripted.attempts[0]?.yielded ?? []) keysBefore.push(Object.getOwnPropertyNames(chunk))
+  assert.ok(out.chunks.length >= 5)
+  for (const [index, chunk] of out.chunks.entries()) {
+    assert.deepEqual(JSON.parse(JSON.stringify(chunk)), chunk)
+    assert.deepEqual(Object.getOwnPropertyNames(chunk), keysBefore[index])
+    assert.equal(Object.getOwnPropertySymbols(chunk).length, 0)
+  }
+})
+
+test('路由：回放（R1）——options 原样交给内层（同一个对象），外层不碰 replayState', async () => {
+  const h = memoryRoute({ keys: 1, current: 0 })
+  h.answer(h.keys[0], { text: 'replayed' })
+  const replayState = { response: { kind: 'pi-ai', version: 2, api: 'openai-completions', provider: KIMI_ROUTE, model: MODEL, stopReason: 'stop' }, blocks: [{ type: 'thinking', thinking: 'earlier', signature: null }] }
+  const options = request('replay', { messages: [{ role: 'assistant', content: [{ type: 'text', text: 'before' }], source: { replayState } }, { role: 'user', content: [{ type: 'text', text: 'tag:replay' }] }] })
+  const before = structuredClone(options)
+  await collect(h.adapter.stream(options))
+  assert.equal(h.scripted.attempts[0]?.options, options)
+  assert.deepEqual(options, before)
+})
+
+/** 号池选号时抛的错误（同 core/selection 与 host/key-pool 拼的那样）。 @param {string} code @param {Record<string, unknown>} [details] */
+const selectionError = (code, details = {}) => new ServiceError(/** @type {any} */ (code), '号池说：' + code, details)
+
+test('路由：选号失败的映射——没有当前 key、额度冷却（关着 / 开着 120 秒内 / 开着更久）、新鲜读数显示用尽、被拒、取不到、认不出、MODEL_NO_ALLOWED_ACCOUNT、UNKNOWN_MODEL', async () => {
+  const A = 'aaaaaaaaaaaa'
+  const B = 'bbbbbbbbbbbb'
+  const cases = [
+    ['没有当前 key', selectionError('POOL_EXHAUSTED', { rotation: 'none', reason: 'NO_CURRENT_ACCOUNT', excluded: [], cooling: [] }), 'MISSING_CREDENTIAL', undefined, /还没有设为当前的 key.*设为当前/],
+    ['额度冷却、关着', selectionError('POOL_EXHAUSTED', { rotation: 'none', excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'AUTH' }], earliestRecoveryMs: NOW + 30_000 }), 'ACCOUNT_QUOTA', undefined, /最早 30 秒后恢复.*自动切换关着/],
+    ['额度冷却、开着、120 秒内', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'COOLDOWN' }, { accountId: B, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'QUOTA_EXCEEDED' }], earliestRecoveryMs: NOW + 90_000 }), 'RATE_LIMIT', 90_000, /最早 90 秒后恢复/],
+    ['额度冷却、开着、更久', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }], earliestRecoveryMs: NOW + 300_000 }), 'ACCOUNT_QUOTA', undefined, /最早 300 秒后恢复/],
+    ['额度冷却、开着、一把额度一把被拒（当前 key 只因额度不能用）', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'COOLDOWN' }, { accountId: B, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'AUTH' }], earliestRecoveryMs: NOW + 20_000 }), 'RATE_LIMIT', 20_000, /额度都用完了/],
+    ['新鲜读数显示用尽、关着', selectionError('POOL_EXHAUSTED', { rotation: 'none', excluded: [{ accountId: A, reason: 'QUOTA_EXHAUSTED:5h' }], cooling: [] }), 'ACCOUNT_QUOTA', undefined, /额度用完了/],
+    ['新鲜读数显示用尽、开着', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'QUOTA_EXHAUSTED:5h' }], cooling: [] }), 'ACCOUNT_QUOTA', undefined, /额度都用完了/],
+    ['被拒、关着', selectionError('POOL_EXHAUSTED', { rotation: 'none', excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'AUTH' }], earliestRecoveryMs: NOW + 3_600_000 }), 'AUTH', undefined, /被拒（HTTP 401），60 分钟内不再用它.*换掉这把 key/],
+    ['被拒、开着（当前 key 因被拒在冷却时号池只按当前 key 选）', selectionError('POOL_EXHAUSTED', { rotation: 'none', excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'INVALID_CREDENTIAL' }], earliestRecoveryMs: NOW + 3_600_000 }), 'AUTH', undefined, /被拒/],
+    ['被拒、没有 rotation', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'AUTH' }] }), 'AUTH', undefined, /被拒/],
+    ['取不到', selectionError('POOL_EXHAUSTED', { rotation: 'none', excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'MISSING_CREDENTIAL' }], earliestRecoveryMs: NOW + 3_600_000 }), 'MISSING_CREDENTIAL', undefined, /取不到当前 key.*重新填这把 key/],
+    ['认不出', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'DISABLED' }, { accountId: B, reason: 'WEIRD' }], cooling: [] }), 'UNKNOWN', undefined, /没有可用的 key（号池说：POOL_EXHAUSTED）/],
+    ['MODEL_NO_ALLOWED_ACCOUNT', selectionError('MODEL_NO_ALLOWED_ACCOUNT', {}), 'MISSING_CREDENTIAL', undefined, /号池说：MODEL_NO_ALLOWED_ACCOUNT/],
+    ['UNKNOWN_MODEL', selectionError('UNKNOWN_MODEL', {}), 'UNKNOWN_MODEL', undefined, /号池说：UNKNOWN_MODEL/],
+    ['号池出错', new Error('服务没就绪'), 'UNKNOWN', undefined, /号池选号时出错（服务没就绪）/],
+  ]
+  for (const [name, error, code, wait, words] of /** @type {Array<[string, Error, string, number | undefined, RegExp]>} */ (cases)) {
+    let attempted = 0
+    /** @type {KeyPool} */
+    const pool = {
+      accounts: async () => [], usableModels: async () => [], acquire: async () => { throw error },
+      resolveKey: async () => { attempted += 1; return 'x' },
+      failBeforeOutput: async () => ({ action: 'throw', code: 'x' }), failAfterOutput: async () => {}, commit: async () => {}, release: async () => {}, reportAuthLost: async () => {},
+    }
+    const adapter = createKimiAdapter({ pool, inner: async () => readyState(new ScriptedKimiInner({ answers: () => undefined })), now: () => NOW })
+    const out = await collect(adapter.stream(request(name)))
+    assert.ok(out.thrown instanceof KimiRouteError, name)
+    assert.equal(codeOf(out.thrown), code, name)
+    const failure = Object.getOwnPropertyDescriptor(out.thrown, 'failure')?.value
+    assert.equal(failure?.providerRetryAfterMs, wait, name)
+    assert.match(String(failure?.message), words, name)
+    assert.equal(attempted, 0, name)
+  }
+})
+
+test('路由：目录与名字——providerInfo 的名字是 forge-kimi；重试策略就是 providers/retry-policy.js 的；listModels 是目录 ∩ usableModels、只收文字，号池没有可用的模型时是 []', async () => {
+  const h = memoryRoute({ keys: 2, current: 0 })
+  assert.deepEqual(h.adapter.providerInfo(KIMI_ROUTE), { id: KIMI_ROUTE, name: 'forge-kimi' })
+  assert.equal(h.adapter.providerRetryPolicy(KIMI_ROUTE), RETRY_POLICY)
+  assert.equal(h.adapter.imageRequestPricing(KIMI_ROUTE, MODEL), undefined)
+  assert.deepEqual(h.adapter.imageRequestTarget(KIMI_ROUTE, MODEL, { width: 10, height: 20, bytes: 30 }), { width: 10, height: 20, maxImageBytes: 30, imageTargetBytes: 30 })
+  const listed = await h.adapter.listModels(KIMI_ROUTE)
+  assert.equal(listed.length, 6)
+  for (const model of listed) {
+    assert.equal(model.provider, KIMI_ROUTE)
+    assert.deepEqual(model.inputModalities, ['text'])
+  }
+  assert.deepEqual(h.log.filter(([method]) => method === 'usableModels').map(([, models]) => models), [listed.map((model) => model.id)])
+  // 号池只放行其中两个
+  /** @type {KeyPool} */
+  const narrow = { ...h.pool, usableModels: async (models) => models.filter((id) => id === 'k3' || id === MODEL) }
+  const some = createKimiAdapter({ pool: narrow, inner: async () => readyState(h.scripted), now: () => NOW })
+  assert.deepEqual((await some.listModels(KIMI_ROUTE)).map((model) => model.id).sort(), ['k3', MODEL].sort())
+  // 没有启用的 key：空
+  h.memory.removeKey(h.ids[0])
+  h.memory.removeKey(h.ids[1])
+  assert.deepEqual(await h.adapter.listModels(KIMI_ROUTE), [])
+  // resolveModel 交给内层
+  assert.deepEqual(await some.resolveModel(KIMI_ROUTE, MODEL), await h.scripted.resolveModel(KIMI_ROUTE, MODEL))
+  const prepared = await some.prepareCall(KIMI_ROUTE, MODEL)
+  assert.equal(prepared.model.id, MODEL)
+  assert.equal(typeof prepared.stream, 'function')
+})
+
+test('路由：内层不可用——listModels 回 []，stream 与 resolveModel 抛 NO_ADAPTER、消息带原因，号池碰都不碰；卸载之后同样（能用的内层也是）', async () => {
+  const h = memoryRoute({ keys: 2, current: 0 })
+  const reason = '载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND Cannot find package）'
+  const broken = createKimiAdapter({ pool: h.pool, inner: async () => ({ ok: false, reason }), now: () => NOW })
+  assert.deepEqual(await broken.listModels(KIMI_ROUTE), [])
+  const out = await collect(broken.stream(request('broken')))
+  assert.equal(codeOf(out.thrown), 'NO_ADAPTER')
+  assert.equal(String(/** @type {Error} */ (out.thrown).message), 'forge-kimi 不可用：' + reason)
+  await assert.rejects(broken.resolveModel(KIMI_ROUTE, MODEL), (/** @type {any} */ error) => error.code === 'NO_ADAPTER' && error.message.includes(reason))
+  assert.equal(h.log.length, 0, '号池碰都不碰')
+  // 载入本身出错（promise 被拒）也是不可用，不抛别的
+  const rejected = createKimiAdapter({ pool: h.pool, inner: () => Promise.reject(new Error('坏了')), now: () => NOW })
+  assert.deepEqual(await rejected.listModels(KIMI_ROUTE), [])
+  assert.equal(codeOf((await collect(rejected.stream(request('rejected')))).thrown), 'NO_ADAPTER')
+  // 卸载之后
+  h.answer(h.keys[0], { text: 'before dispose' })
+  assert.equal(textOf((await collect(h.adapter.stream(request('alive')))).chunks), 'before dispose')
+  h.adapter.dispose()
+  assert.deepEqual(await h.adapter.listModels(KIMI_ROUTE), [])
+  const gone = await collect(h.adapter.stream(request('gone')))
+  assert.equal(codeOf(gone.thrown), 'NO_ADAPTER')
+  await assert.rejects(h.adapter.resolveModel(KIMI_ROUTE, MODEL), { code: 'NO_ADAPTER' })
+  assert.equal(h.log.filter(([method]) => method === 'acquire').length, 1)
+})
+
+test('路由：号池的调用失败——决定怎样走的（出内容前额度用尽交给号池、commit）抛 UNKNOWN 写明哪一步；只记一笔的（放掉选号）写一行日志，不顶替结果', async () => {
+  const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true })
+  h.answer(h.keys[0], { failure: 'q429-5h' })
+  h.pool.failBeforeOutput = async () => { throw new Error('没有这个绑定：m-1') }
+  const out = await collect(h.adapter.stream(request('pool-broken')))
+  assert.equal(codeOf(out.thrown), 'UNKNOWN')
+  assert.match(String(/** @type {Error} */ (out.thrown).message), /forge-kimi：号池记额度用尽时出错（没有这个绑定：m-1）/)
+  const c = memoryRoute({ keys: 1, current: 0 })
+  c.answer(c.keys[0], { text: 'x' })
+  c.pool.commit = async () => { throw new Error('服务没就绪') }
+  c.pool.release = async () => { throw new Error('放不掉') }
+  const committed = await collect(c.adapter.stream(request('commit-broken')))
+  assert.equal(codeOf(committed.thrown), 'UNKNOWN')
+  assert.match(String(/** @type {Error} */ (committed.thrown).message), /号池记开始出内容时出错（服务没就绪）/)
+  assert.deepEqual(committed.chunks, [])
+  assert.ok(c.warnings.some((line) => line.includes('号池放掉选号时出错（放不掉）')))
+})
+
+test('kimiStatus 与 kimiCatalog（插件入口给 describe() 与面板「模型」页的）：载入中、不可用写原因、可用时告警与拒绝计数合成一句、都没有是 null；目录不可用写「forge-kimi 不可用：…」', async () => {
+  const scripted = new ScriptedKimiInner({ answers: () => undefined })
+  assert.equal(kimiStatus(null), 'forge-kimi 载入中')
+  assert.equal(kimiStatus({ ok: false, reason: '载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND）' }), 'forge-kimi 不可用：载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND）')
+  assert.equal(kimiStatus(readyState(scripted)), null)
+  assert.equal(kimiStatus(readyState(scripted, { refused: { NOT_IN_OWN_STEP: 0 } })), null)
+  const warned = kimiStatus(readyState(scripted, { refused: { NOT_IN_OWN_STEP: 2, DUPLICATE_FETCH: 1 } }, ['DSH 的 pi 包是 0.2.4，forge-kimi 只在 0.2.3-alpha.2 上验过']))
+  assert.equal(warned, 'DSH 的 pi 包是 0.2.4，forge-kimi 只在 0.2.3-alpha.2 上验过；forge-kimi 的内层拒绝过请求：NOT_IN_OWN_STEP 2 次、DUPLICATE_FETCH 1 次（本插件的缺陷，请报告）')
+  const catalog = await kimiCatalog(readyState(scripted))
+  assert.ok('models' in catalog)
+  assert.deepEqual(catalog.models.map((model) => model.id).sort(), (await scripted.listModels(KIMI_ROUTE)).map((model) => model.id).sort())
+  assert.ok(catalog.models.every((model) => typeof model.label === 'string' && model.label !== ''))
+  assert.deepEqual(await kimiCatalog({ ok: false, reason: '载入自查不过：S1' }), { error: 'forge-kimi 不可用：载入自查不过：S1' })
+})
+
+/**
+ * 等 ms 毫秒；signal 中止就以 AbortError 拒（同 fetch 被中止时）。
+ * @param {number} ms @param {AbortSignal | null | undefined} signal @returns {Promise<void>}
+ */
+function pause(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const abort = () => { clearTimeout(timer); reject(new DOMException('This operation was aborted', 'AbortError')) }
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve() }, ms)
+    if (signal?.aborted === true) abort()
+    else signal?.addEventListener('abort', abort, { once: true })
+  })
+}
+
+test('路由：换号空隙（kb-switch 的单测版；真的号池包 AutoSwitch，内层是 DshPiInner 接假的 DSH 模块，开着）——A 撞额度、在 A 已关 B 未建的那一刻起新请求、翻当前 key、从别人家的帧里中止与 return()、起 20 个 listModels，另 10 个按时刻扫中止：每个标签的第 k 个上游请求带的是那次 stream() 第 k 次尝试的 key，没有多出尝试数，观察都是自己的，拒绝 0、上下文全关', async (t) => {
+  const random = seeded(20261206)
+  /** @param {readonly string[]} list */
+  const pick = (list) => /** @type {string} */ (list[Math.floor(random() * list.length)])
+  /** @type {(ref: string) => void} */
+  let onResolve = () => {}
+  const h = await realPool(t, { keys: 2, current: 0, autoSwitch: true, onResolve: (ref) => onResolve(ref) })
+  const [keyA] = h.keys
+  /** 每个标签一个序号；retry-after 由它与这个标签的第几个上游请求定，独一无二。 @type {Map<string, number>} */
+  const tagIndex = new Map()
+  /** @param {string} tag @param {number} n */
+  const uniq = (tag, n) => String(1000 + (tagIndex.get(tag) ?? 0) * 10 + n)
+  /** 罐头 fetch 收到的请求，按到达的先后；frame 是它被调那一刻的环境（别的请求从这里「从别人家的帧里」发起）。 @type {Array<{ tag: string, n: number, key: string, frame: (fn: () => any) => any }>} */
+  const canned = []
+  /** @type {Map<string, number>} */
+  const perTag = new Map()
+  /** @type {Map<string, AbortController>} */
+  const controllers = new Map()
+  /** 扫时刻的中止：标签 → 罐头 fetch 收到它的 A 请求之后多久中止。 @type {Map<string, number | string>} */
+  const sweep = new Map()
+  /** @param {any} _url @param {RequestInit | undefined} init */
+  const upstream = async (_url, init) => {
+    const key = (new Headers(init?.headers).get('Authorization') ?? '').replace(/^Bearer /, '')
+    const tag = lastUserText(init).replace(/^tag:/, '')
+    const n = (perTag.get(tag) ?? 0) + 1
+    perTag.set(tag, n)
+    canned.push({ tag, n, key, frame: AsyncLocalStorage.snapshot() })
+    const signal = init?.signal
+    if (key === keyA) {
+      const offset = sweep.get(tag)
+      if (offset !== undefined) {
+        const fire = () => controllers.get(tag)?.abort('换号空隙：扫时刻的中止')
+        if (offset === 'sync') fire()
+        else if (offset === 'microtask') queueMicrotask(fire)
+        else if (offset === 'immediate') setImmediate(fire)
+        else setTimeout(fire, Number(offset))
+      }
+      await pause(Math.floor(random() * 10), signal)
+      return upstreamResponse(jsonSpec(429, QUOTA_BODY, uniq(tag, n)), signal)
+    }
+    await pause(5 + Math.floor(random() * 35), signal)
+    return upstreamResponse(textSpec('answer ' + tag, { retryAfter: uniq(tag, n) }), signal)
+  }
+  const fake = createFakeDshPi()
+  /** @type {string[]} */
+  const warnings = []
+  const dshInner = new DshPiInner({
+    ...fake.parts, pool: 'kimi/key', route: KIMI_ROUTE, fetch: () => upstream, baseUrl: 'http://127.0.0.1:9/coding/v1',
+    logger: { warn: (...args) => { warnings.push(args.map(String).join(' ')) } },
+  })
+  /** 每次尝试：属于哪个标签（stream 时定）、用的哪把 key、observe 收到的。 @type {Map<string, Array<{ key: string, observed: Observed[] }>>} */
+  const attempts = new Map()
+  /** @type {KimiInner} */
+  const recording = {
+    attempt: (apiKey, observe) => {
+      /** @type {{ key: string, observed: Observed[] }} */
+      const record = { key: apiKey, observed: [] }
+      const real = dshInner.attempt(apiKey, (seen) => { record.observed.push(seen); observe(seen) })
+      return {
+        stream: (options) => {
+          const tag = tagOf(options)
+          attempts.set(tag, [...(attempts.get(tag) ?? []), record])
+          return real.stream(options)
+        },
+      }
+    },
+    listModels: (provider) => dshInner.listModels(provider),
+    resolveModel: (provider, model, signal) => dshInner.resolveModel(provider, model, signal),
+  }
+  const adapter = createKimiAdapter({ pool: h.auto, inner: async () => ({ ...readyState(recording), stats: () => dshInner.stats() }), now: () => NOW })
+
+  /** 一个别人家的帧（罐头 fetch 收到某个请求那一刻的环境）；还没有就是 null。 */
+  const foreign = () => (canned.length === 0 ? null : /** @type {{ frame: (fn: () => any) => any }} */ (canned[Math.floor(random() * canned.length)]).frame)
+  const MODES = Object.freeze(['direct', 'frame', 'timer', 'immediate', 'microtask'])
+  /**
+   * 照一种方式调 fn：直接调、在别人家的帧里同步调、在那个帧里排的定时器 / setImmediate / 微任务里调。fn 同步抛的变成被拒。
+   * @param {string} mode @param {() => any} fn @returns {Promise<any>}
+   */
+  const callIn = (mode, fn) => {
+    const call = async () => fn()
+    const frame = foreign()
+    /** @param {() => Promise<any>} go */
+    const inFrame = (go) => (frame === null ? go() : frame(go))
+    if (mode === 'direct') return call()
+    if (mode === 'frame') return inFrame(call)
+    if (mode === 'timer') return inFrame(() => new Promise((resolve) => { setTimeout(() => resolve(call()), 0) }))
+    if (mode === 'immediate') return inFrame(() => new Promise((resolve) => { setImmediate(() => resolve(call())) }))
+    return inFrame(() => new Promise((resolve) => { queueMicrotask(() => resolve(call())) }))
+  }
+  /** @type {Map<string, { chunks: InnerChunk[], thrown: unknown }>} */
+  const results = new Map()
+  /** @type {Map<string, AsyncGenerator<InnerChunk, void, undefined>>} */
+  const iterators = new Map()
+  /** 一个请求：每一次 next() 照 modes 轮着换方式调。 @param {string} tag @param {string[]} modes */
+  const drive = async (tag, modes) => {
+    tagIndex.set(tag, tagIndex.size + 1)
+    const controller = new AbortController()
+    controllers.set(tag, controller)
+    const iterator = adapter.stream(request(tag, { signal: controller.signal }))
+    iterators.set(tag, iterator)
+    /** @type {InnerChunk[]} */
+    const chunks = []
+    /** @type {unknown} */
+    let thrown = null
+    try {
+      for (let step = 0; ; step += 1) {
+        const result = await callIn(/** @type {string} */ (modes[step % modes.length]), () => iterator.next())
+        if (result.done === true) break
+        chunks.push(result.value)
+      }
+    } catch (error) {
+      thrown = error
+    }
+    results.set(tag, { chunks, thrown })
+  }
+
+  // 第一次去凭据库取 B 的值：就是「A 的上下文已关、B 的还没建」的那一刻
+  let gapOpened = false
+  /** @type {Promise<unknown>[]} */
+  const gapLaunched = []
+  /** @type {Array<number | string>} */
+  const catalog = []
+  onResolve = (ref) => {
+    if (ref !== h.refs[1] || gapOpened) return
+    gapOpened = true
+    for (let i = 0; i < 8; i += 1) gapLaunched.push(drive('G' + i, [pick(MODES), pick(MODES)]))
+    void h.setCurrent(0)
+    setTimeout(() => { void h.setCurrent(1) }, 3)
+    for (let i = 0; i < 8; i += 1) {
+      setImmediate(() => {
+        const go = () => { gapLaunched.push(drive('H' + i, [pick(MODES)])) }
+        const frame = foreign()
+        if (frame === null) go()
+        else frame(go)
+      })
+    }
+    for (const tag of ['W2', 'W5', 'W9']) void callIn(pick(MODES), () => controllers.get(tag)?.abort('换号空隙：从别人家的帧里中止'))
+    for (const tag of ['W3', 'W7']) void callIn(pick(MODES), () => iterators.get(tag)?.return(undefined)).catch(() => {})
+    for (let i = 0; i < 20; i += 1) {
+      gapLaunched.push(callIn(pick(MODES), () => adapter.listModels(KIMI_ROUTE)).then((models) => { catalog.push(models.length) }, (error) => { catalog.push('error:' + String(codeOf(error))) }))
+    }
+  }
+
+  const OFFSETS = Object.freeze(['sync', 'microtask', 'immediate', 1, 2, 3, 5, 8, 12, 20])
+  /** @type {Promise<void>[]} */
+  const wave = []
+  for (let i = 0; i < 16; i += 1) wave.push(drive('W' + i, [pick(MODES), pick(MODES)]))
+  OFFSETS.forEach((offset, i) => {
+    sweep.set('S' + i, offset)
+    wave.push(drive('S' + i, [pick(MODES)]))
+  })
+  await Promise.all(wave)
+  await waitUntil(() => gapLaunched.length >= 36, '空隙里起的 16 个请求与 20 个 listModels')
+  await Promise.all(gapLaunched)
+  await sleep(30)
+
+  assert.ok(gapOpened, '空隙开过')
+  assert.equal(results.size, 42)
+  /** @type {unknown[]} */
+  const problems = []
+  for (const record of canned) {
+    const attempt = attempts.get(record.tag)?.[record.n - 1]
+    if (attempt === undefined) problems.push({ kind: '上游请求没有对应的尝试', tag: record.tag, n: record.n })
+    else if (attempt.key !== record.key) problems.push({ kind: '上游请求带的不是这次尝试的 key', tag: record.tag, n: record.n })
+  }
+  for (const [tag, list] of attempts) {
+    const sent = canned.filter((record) => record.tag === tag).length
+    if (sent > list.length) problems.push({ kind: '上游请求多于尝试', tag, sent, attempts: list.length })
+    list.forEach((attempt, k) => {
+      if (attempt.observed.length > 1 || attempt.observed.some((seen) => seen.retryAfter !== uniq(tag, k + 1))) problems.push({ kind: '观察不是自己的', tag, k, observed: attempt.observed })
+    })
+  }
+  assert.deepEqual(problems, [])
+  assert.equal(catalog.length, 20)
+  assert.ok(catalog.every((count) => count === 6), JSON.stringify(catalog))
+  const stats = dshInner.stats()
+  assert.deepEqual(stats.refused, {}, warnings.join('\n'))
+  assert.equal(stats.openStreamContexts, 0)
+  assert.equal(stats.constructions, 1)
+  assert.equal(h.selector.stats().bindings, 0, '每一个请求都放掉了选号')
+  // 不是空验：确实有请求在 A 上撞了额度、在 B 上完成，扫时刻的中止里有在 A 上就结束的，也有发过 B 才结束的
+  const switched = [...attempts.values()].filter((list) => list.length === 2 && list[0]?.key === keyA && list[1]?.key !== keyA)
+  assert.ok(switched.length >= 10, '换过 key 的请求 ' + switched.length + ' 个')
+  const completed = [...results.entries()].filter(([, out]) => out.thrown === null && /^answer /.test(textOf(out.chunks)))
+  assert.ok(completed.length >= 20, '在 B 上完成的 ' + completed.length + ' 个')
+  for (const [tag, out] of completed) assert.equal(textOf(out.chunks), 'answer ' + tag)
+  assert.ok(canned.length > results.size, '上游请求 ' + canned.length + ' 个')
 })

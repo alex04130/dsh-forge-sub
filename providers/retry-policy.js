@@ -5,7 +5,7 @@
 // 那两处是已在跑的代码，不为引用这个文件去改它们，以后重构时再并成一处；在那之前由测试核对三处逐项相同（tests/retry-policy.test.mjs）。
 // normal 模式：只重试这几类暂时性失败；maxDelayMs 放到 120 秒，服务端 120 秒以内的等待才会被照办（更长的 DSH 会直接放弃）。
 // 额度用尽（ACCOUNT_QUOTA）不重试；不用 always 模式（那样额度用尽也无限重试，回合永不以错误结束）。
-// 两层相乘的上界：每步上游至多 (maxRetries + 1) × 可用 key 数 次。
+// Kimi 号池：非额度的失败每步至多 maxRetries + 1 次、都在当前 key 上；额度用尽每次 stream() 每把 key 至多一次。
 
 /** DSH 照办的最长等待：服务端给的等待在这之内，DSH 静等后重试；更长的直接放弃。 */
 export const RETRY_AFTER_CAP_MS = 120_000

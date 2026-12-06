@@ -337,3 +337,65 @@ test('只有明确的额度用尽才换号：开着、快照里的号都试过�
   assert.deepEqual([last.action, 'accountId' in last, last.earliestRecoveryMs], ['throw', false, now + 2 * MIN])
   assert.deepEqual(selector.cooldowns().map((entry) => [entry.accountId, entry.reason]), [['a', 'QUOTA_EXCEEDED'], ['b', 'QUOTA_EXCEEDED']])
 })
+
+// ── 跟上（kimi-key-route-plan 第 6 节第三处）：onFailureBeforeOutput 的 options.prefer ─────────────────────
+// key 池在池的当前 key 已经被别人换走时把它作 prefer 传进来；Grok、ChatGPT 不传，行为同上面各条。
+
+test('跟上：prefer 在这个绑定的快照里、这一次没试过、不在冷却、也不是出错的那一个 → 换到它，不去快照里的下一个', () => {
+  const now = 1_000_000
+  const selector = createSelector({ now: () => now, autoSwitch: () => true })
+  const binding = selector.begin({ provider: 'kimi', model: 'm', candidates: [acct('a', 10), acct('b', 20), acct('c', 30)] })
+  assert.deepEqual(binding.candidates, ['a', 'b', 'c'])
+  const decision = selector.onFailureBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', retryAfterMs: 2 * MIN }, { prefer: 'c' })
+  assert.deepEqual([decision.action, decision.accountId, decision.code], ['switch', 'c', 'QUOTA_EXCEEDED'])
+  assert.deepEqual([decision.cooldown.accountId, decision.cooldown.untilMs], ['a', now + 2 * MIN])
+  // 跟上之后 c 也用尽：b 还没试过，照快照的顺序换到 b；三个都试过就照实抛回（带最早恢复时刻）。
+  assert.equal(selector.onFailureBeforeOutput(binding.bindingId, { code: 'QUOTA' }).accountId, 'b')
+  const last = selector.onFailureBeforeOutput(binding.bindingId, { code: 'QUOTA' }, { prefer: 'a' })
+  assert.deepEqual([last.action, 'accountId' in last, last.earliestRecoveryMs], ['throw', false, now + 2 * MIN])
+})
+
+test('跟上：prefer 已经试过、在冷却、不在快照里、就是出错的那一个、或没给 → 照快照的顺序，同不给', () => {
+  const now = 1_000_000
+  const fresh = () => {
+    const selector = createSelector({ now: () => now, autoSwitch: () => true })
+    const binding = selector.begin({ provider: 'kimi', model: 'm', candidates: [acct('a', 10), acct('b', 20), acct('c', 30)] })
+    return { selector, binding }
+  }
+  // 已经试过：a → b 之后 b 用尽，prefer a（试过）→ c
+  {
+    const { selector, binding } = fresh()
+    assert.equal(selector.onFailureBeforeOutput(binding.bindingId, { code: 'QUOTA' }).accountId, 'b')
+    assert.equal(selector.onFailureBeforeOutput(binding.bindingId, { code: 'QUOTA' }, { prefer: 'a' }).accountId, 'c')
+  }
+  // 在冷却：c 被人报过额度用尽，prefer c → b
+  {
+    const { selector, binding } = fresh()
+    selector.reportFailure({ provider: 'kimi', accountId: 'c', model: 'm' }, { code: 'ACCOUNT_QUOTA', retryAfterMs: MIN })
+    assert.equal(selector.onFailureBeforeOutput(binding.bindingId, { code: 'QUOTA' }, { prefer: 'c' }).accountId, 'b')
+  }
+  // 不在快照里、就是出错的那一个、没给、不是字符串
+  for (const options of [{ prefer: 'z' }, { prefer: 'a' }, {}, undefined, { prefer: /** @type {any} */ (7) }]) {
+    const { selector, binding } = fresh()
+    assert.equal(selector.onFailureBeforeOutput(binding.bindingId, { code: 'QUOTA' }, options).accountId, 'b', JSON.stringify(options))
+  }
+})
+
+test('跟上：prefer 不改别的规矩——rotation none 的绑定照旧 throw，额度以外的失败照旧不换，关着自动切换照旧不换', () => {
+  const now = 1_000_000
+  const none = createSelector({ now: () => now, autoSwitch: () => true })
+  const pinned = none.begin({ provider: 'kimi', model: 'm', pool: 'key', rotation: 'none', candidates: [acct('a', 10, { pool: 'key', pinned: true }), acct('b', 20, { pool: 'key' })] })
+  const r1 = none.onFailureBeforeOutput(pinned.bindingId, { code: 'ACCOUNT_QUOTA' }, { prefer: 'b' })
+  assert.deepEqual([r1.action, 'accountId' in r1, r1.suppressed], ['throw', false, true])
+  const on = createSelector({ now: () => now, autoSwitch: () => true })
+  for (const code of ['RATE_LIMIT', 'AUTH', 'SERVER', 'TRANSPORT', 'CONTEXT_WINDOW_EXCEEDED']) {
+    const binding = on.begin({ provider: 'kimi', model: 'm', candidates: [acct('a', 10), acct('b', 20)] })
+    const decision = on.onFailureBeforeOutput(binding.bindingId, { code }, { prefer: 'b' })
+    assert.deepEqual([decision.action, 'accountId' in decision], ['throw', false], code)
+    on.release(binding.bindingId)
+  }
+  const off = createSelector({ now: () => now, autoSwitch: () => false })
+  const binding = off.begin({ provider: 'kimi', model: 'm', candidates: [acct('a', 10), acct('b', 20)] })
+  const r3 = off.onFailureBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA' }, { prefer: 'b' })
+  assert.deepEqual([r3.action, 'accountId' in r3, r3.suppressed], ['throw', false, true])
+})

@@ -870,9 +870,9 @@ test('路由：插件里停用的模型、allowlist 不放行任何启用账号�
   assert.deepEqual(await ids(), ['grok-4.6', 'grok-lang', 'grok-plain'])
   await h.api.accountAction('pin', { accountId: a.accountId })
   await h.api.accountAction('unpin', { accountId: a.accountId })
-  // 改名不影响目录，不通知。
+  // 改名不影响目录，不通知。改 allowlist 的两次另外通知有 key 池的 kimi（forge-kimi 也按 allowlist 列模型），Grok 的通知照旧 8 次。
   await h.api.accountAction('rename', { accountId: a.accountId, label: '主号' })
-  assert.deepEqual(h.changed, Array(8).fill('grok'))
+  assert.deepEqual(h.changed, ['grok', 'grok', 'grok', 'kimi', 'grok', 'kimi', 'grok', 'grok', 'grok', 'grok'])
 })
 
 test('账号：旧版（经官方 CLI）登记的 Grok 账号——重新登录换成原生账号并拿掉旧的；移除时不留凭据、不留旧目录', async (t) => {
@@ -1130,8 +1130,8 @@ test('插件入口：有 DSH 的模型服务时登记 forge-grok，卸载时撤�
   }
   apply(ctx, { stateDir: dir, grokClientVersion: '1.0.99' })
   assert.deepEqual(listened, [], '插件入口不听 DSH 的任何事件')
-  // 另一条是 ChatGPT 常规登录的路由（见 chatgpt-adapter.test.mjs）。
-  assert.deepEqual(registered.map((entry) => entry.routes), [[GROK_ROUTE], ['forge-chatgpt-codex']])
+  // 另两条是 ChatGPT 常规登录的路由（见 chatgpt-adapter.test.mjs）与 Kimi key 池的 forge-kimi（见 kimi-plugin.test.mjs）。
+  assert.deepEqual(registered.map((entry) => entry.routes), [[GROK_ROUTE], ['forge-chatgpt-codex'], ['forge-kimi']])
   const { routes, adapter } = registered[0]
   assert.deepEqual(routes, [GROK_ROUTE])
   assert.deepEqual(adapter.providerInfo(GROK_ROUTE), { id: GROK_ROUTE, name: GROK_ROUTE_NAME })

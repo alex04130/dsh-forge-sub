@@ -68,10 +68,14 @@ const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
  *   config: { requestTimeoutMs: number, cliTimeoutMs: number, catalogTtlMs: number },
  *   version?: string,
  *   onAccountsChanged?: (provider: string) => void,
+ *   kimiCatalog?: () => Promise<{ models: Array<{ id: string, label: string }> } | { error: string }>,
+ *   kimiStatus?: () => string | null,
  * }} deps  accountsDir：面板登录时为每个新账号建目录的地方（各家官方工具把自己的登录状态存在里面）。
  *           spawnTerminal：宿主提供的伪终端（只有 Claude 的长期 token 登录要用）；没有就不提供那种登录方式。
  *           onAccountsChanged：某家的账号（登录、移除、启停、置顶）或模型设置（启停、allowlist）变了之后调用
  *           （插件入口据此通知 DSH 重新列原生路由的模型：那份目录取决于启用了哪些账号、哪些模型）。
+ *           kimiCatalog：面板「模型」页的 Kimi 目录，由 forge-kimi 的内层给（不可用时是 { error }）；不给就照旧看 DSH 里归到 kimi 的路由。
+ *           kimiStatus：forge-kimi 此刻的状态（载入中、不可用的原因、载入自查的告警、内层的拒绝计数），进 describe() 的告警；没什么可说是 null。
  */
 export function createService(deps) {
   const now = typeof deps.now === 'function' ? deps.now : Date.now
@@ -596,6 +600,18 @@ export function createService(deps) {
   }
 
   /**
+   * Kimi 的目录：forge-kimi 的内层给的那一份（插件入口的 kimiCatalog）。它出错也是「查不到」，原因照写，不当成没有模型。
+   * @param {() => Promise<{ models: Array<{ id: string, label: string }> } | { error: string }>} source
+   */
+  async function kimiModels(source) {
+    try {
+      return await source()
+    } catch (/** @type {any} */ error) {
+      return { error: '读取模型目录失败：' + String(error?.message ?? error) }
+    }
+  }
+
+  /**
    * runtime 型的目录来自官方 runtime 自己（原生账号来自供应商自己的接口）。结果带时间缓存；失败不拿旧目录顶替。
    * 有账号池的供应商按池读（缓存键是「供应商/池」）：一个池的目录只用这个池的路由此刻能碰的账号读（core/selection 的 routeAccounts，
    * 不换号的池只用设为当前的那个）。pool 为 null 是没有池的供应商的读法（secret 型只用原生账号读）。
@@ -693,8 +709,11 @@ export function createService(deps) {
     const sources = {}
     for (const info of PROVIDERS) {
       // secret 型（原生接入）的目录来自它自己的接口；没有这种账号时，key 型照旧看 DSH 的路由。
+      // Kimi 的目录由 forge-kimi 的内层给（kimi-key-route-plan 3.7）：DSH 里归到 kimi 的路由也包括本插件自己的 forge-kimi，
+      // 而且那份是按号池过滤过的，停用的模型就看不到、启用不回来。
       const native = secretStorage(info.id) && allAccounts().some((account) => account.provider === info.id && isSecretRecord(account))
-      const result = info.kind === 'key' && !native ? await hostCatalog(info.id) : await providerCatalog(info.id)
+      const result = info.id === 'kimi' && typeof deps.kimiCatalog === 'function' ? await kimiModels(deps.kimiCatalog)
+        : info.kind === 'key' && !native ? await hostCatalog(info.id) : await providerCatalog(info.id)
       sources[info.id] = {
         catalog: 'models' in result && result.models !== undefined ? result.models : null,
         catalogError: 'error' in result ? result.error : null,
@@ -1181,8 +1200,11 @@ export function createService(deps) {
       ...(body?.limits === undefined ? {} : { limits: normalizeLimits(body.limits) }),
       ...(body?.allowlist === undefined ? {} : { allowlist: normalizeAllowlist(body.allowlist) }),
     }))
-    // allowlist 决定原生路由能列哪些模型。
-    if (body?.allowlist !== undefined) for (const provider of Object.keys(deps.runtimeProviders)) if (secretStorage(provider)) notifyAccounts(provider)
+    // allowlist 决定原生路由与 key 池路由（forge-kimi）能列哪些模型。
+    if (body?.allowlist !== undefined) {
+      for (const provider of Object.keys(deps.runtimeProviders)) if (secretStorage(provider)) notifyAccounts(provider)
+      for (const provider of Object.keys(keyPools)) notifyAccounts(provider)
+    }
     return { ok: true, limits: effectiveLimits(), allowlist: state.settings.get().allowlist }
   }
 
@@ -1514,7 +1536,18 @@ export function createService(deps) {
         autoSwitch: state.autoSwitch(info.id),
       })),
       accountActions: ACCOUNT_ACTIONS,
-      warnings: state.warnings(),
+      warnings: [...state.warnings(), ...kimiWarnings()],
+    }
+  }
+
+  /** forge-kimi 的状态那一句（插件入口的 kimiStatus；没有就是空）。读它出错也写成一句，不让 describe() 失败。 @returns {string[]} */
+  function kimiWarnings() {
+    if (typeof deps.kimiStatus !== 'function') return []
+    try {
+      const status = deps.kimiStatus()
+      return typeof status === 'string' && status !== '' ? [status] : []
+    } catch (/** @type {any} */ error) {
+      return ['forge-kimi 的状态读不到（' + String(error?.message ?? error) + '）']
     }
   }
 

@@ -6,7 +6,8 @@
 // 依赖全部写成可选：没有 connection 的 profile（headless / sdk / acp）里只是不挂 HTTP 路由，
 // 进程内服务 ctx.forgeSubscription 照常提供；必需依赖缺失会让插件永远停在 PENDING。
 // DSH 的模型服务（llm）在时，再登记原生接入的模型路由，随插件一起卸载：Grok 的 forge-grok，
-// ChatGPT 每个账号池一条（眼下只有常规登录的 forge-chatgpt-codex；SIWC 的 forge-chatgpt-siwc 以后再接）。
+// ChatGPT 每个账号池一条（眼下只有常规登录的 forge-chatgpt-codex；SIWC 的 forge-chatgpt-siwc 以后再接），
+// Kimi 的 key 池一条 forge-kimi（请求由 DSH 自带的 pi 适配器发出，见 providers/kimi/dsh-pi.js；载不到时照样登记，不列模型、写明原因）。
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +18,9 @@ import { KEY_PROVIDERS } from './providers/key/index.js'
 import { createRuntimeProviders } from './providers/runtime/index.js'
 import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/index.js'
 import { createChatgptProvider, createCodexVersionSource, CHATGPT_PROVIDER } from './providers/chatgpt/index.js'
+import { KIMI_ROUTE, createKimiAdapter, kimiCatalog, kimiStatus } from './providers/kimi/adapter.js'
+import { loadDshPi } from './providers/kimi/dsh-pi.js'
+import { RETRY_POLICY } from './providers/retry-policy.js'
 import { poolOfRoute, poolInfo } from './core/ids.js'
 import { openState, resolveStateDir, retireCodexHomeAccounts, retireKimiLoginAccounts } from './store/state.js'
 
@@ -24,6 +28,8 @@ export const name = 'forge-subscription'
 
 /** 登记给 DSH 的 ChatGPT 路由：眼下只有常规登录的池（SIWC 是实验性的，等它的登录与线上格式做完再加）。 */
 const CHATGPT_ROUTES = Object.freeze([/** @type {string} */ (poolInfo('chatgpt', 'codex')?.route)])
+/** forge-kimi 服务的那一家与池（core/ids 的 POOLS.kimi.key）。 */
+const KIMI_POOL = /** @type {{ provider: string, pool: string }} */ (poolOfRoute(KIMI_ROUTE))
 export const inject = []
 export const Config = ConfigSchema
 
@@ -44,6 +50,17 @@ export function apply(ctx, rawConfig) {
   // 宿主已经用 Config 校验过；这里再归一一次，保证拿到的是带缺省值的完整对象。
   const normalized = normalizeConfig(rawConfig)
   const config = 'value' in normalized ? normalized.value : { ...DEFAULTS, commands: { ...DEFAULTS.commands } }
+
+  // forge-kimi 的内层：加载时就开始载入 DSH 安装里的 pi 包并自查（不联网，至多 5 秒），不等它。上游请求每次现取 globalThis.fetch。
+  // loadDshPi 本身不抛；这里再接一层，免得它成为未处理的 rejection（同 ready）。
+  const kimiInner = loadDshPi({ fetch: () => globalThis.fetch, logger }).catch((error) => ({ ok: /** @type {const} */ (false), reason: '载入出错（' + String(error?.message ?? error) + '）' }))
+  /** 载入的结果（还没出来是 null）：describe() 的告警同步读它。 @type {import('./types/kimi-route.js').KimiInnerState | null} */
+  let kimiState = null
+  void kimiInner.then((state) => { kimiState = state })
+  /** forge-kimi 此刻登记着（撤掉之后不再为它发通知）。 */
+  let kimiRegistered = false
+  /** 载入的结果只记一行日志（llm 服务换代、路由重新登记时不再记）。 */
+  let kimiLogged = false
 
   // Grok 的令牌管理与目录缓存只有一份：服务层（登录、额度、面板的模型目录）与模型路由共用。
   const grok = createGrokProvider({ clientVersion: config.grokClientVersion, baseUrl: config.grokBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
@@ -67,6 +84,7 @@ export function apply(ctx, rawConfig) {
     if (ctx.get('llm') === undefined) return
     if (provider === GROK_PROVIDER) ctx.emit('llm/models-updated', GROK_ROUTE)
     if (provider === CHATGPT_PROVIDER) for (const route of chatgptRoutes) ctx.emit('llm/models-updated', route)
+    if (provider === KIMI_POOL.provider && kimiRegistered) ctx.emit('llm/models-updated', KIMI_ROUTE)
   }
 
   /** 服务就绪前的调用一律等它；打开状态失败时每次调用都如实失败，不假装有数据。 */
@@ -126,6 +144,9 @@ export function apply(ctx, rawConfig) {
       config,
       version: packageVersion(),
       onAccountsChanged,
+      // 面板「模型」页的 Kimi 目录由 forge-kimi 的内层给（不可用时写原因）；describe() 的告警带上 forge-kimi 的状态（载入中、不可用、自查告警、内层的拒绝计数）。
+      kimiCatalog: async () => kimiCatalog(await kimiInner),
+      kimiStatus: () => kimiStatus(kimiState),
     })
   })
   // 打开失败不能变成未处理的 rejection（那会让整个进程退出）；失败原因留给每次调用时抛出。
@@ -152,6 +173,28 @@ export function apply(ctx, rawConfig) {
     reportQuota: async (provider, accountId, quota) => (await ready).native.reportQuota(provider, accountId, quota),
   })
 
+  /** Kimi 的 key 池（服务的 keyPools.kimi）：先等服务就绪。 */
+  const kimiPool = async () => {
+    const pool = (await ready).keyPools[KIMI_POOL.provider]
+    if (pool === undefined) throw new Error('Kimi 的 key 池不可用')
+    return pool
+  }
+  /**
+   * forge-kimi 的路由要的 key 池（types/state.d.ts 的 KeyPool，只在进程内）：每个方法先等服务就绪，再转给 keyPools.kimi（同 nativeHost）。
+   * @type {import('./types/state.js').KeyPool}
+   */
+  const keyPoolHost = Object.freeze({
+    accounts: async () => (await kimiPool()).accounts(),
+    usableModels: async (models) => (await kimiPool()).usableModels(models),
+    acquire: async (req) => (await kimiPool()).acquire(req),
+    resolveKey: async (accountId) => (await kimiPool()).resolveKey(accountId),
+    failBeforeOutput: async (bindingId, f) => (await kimiPool()).failBeforeOutput(bindingId, f),
+    failAfterOutput: async (bindingId, f) => (await kimiPool()).failAfterOutput(bindingId, f),
+    commit: async (bindingId) => (await kimiPool()).commit(bindingId),
+    release: async (bindingId) => (await kimiPool()).release(bindingId),
+    reportAuthLost: async (accountId, message) => (await kimiPool()).reportAuthLost(accountId, message),
+  })
+
   /** 只给面板路由用的方法（不进 ctx.forgeSubscription）：同样先等服务就绪。 */
   const panel = Object.freeze({ switches: async () => (await ready).panel.switches() })
 
@@ -174,6 +217,22 @@ export function apply(ctx, rawConfig) {
         return () => { chatgptRoutes.delete(route); routed.dispose() }
       }, 'forge-subscription: dispose chatgpt adapter ' + route)
       scoped.llm.registerAdapter([route], routed)
+    }
+    // Kimi 的 key 池一条：同步登记（同 Grok），不等内层载好——内层是加载时开始的那个 promise，列模型、发请求时才等它。
+    // 载不到或自查不过时照样登记：不列模型，stream 与 resolveModel 抛 NO_ADAPTER 写明原因（主人：「查不到就是查不到」）。
+    const kimi = createKimiAdapter({ pool: keyPoolHost, inner: () => kimiInner, retryPolicy: RETRY_POLICY, now: Date.now, logger })
+    scoped.effect(() => {
+      kimiRegistered = true
+      return () => { kimiRegistered = false; kimi.dispose() }
+    }, 'forge-subscription: dispose kimi adapter')
+    scoped.llm.registerAdapter([KIMI_ROUTE], kimi)
+    if (!kimiLogged) {
+      kimiLogged = true
+      // 结果出来后记一行：不可用写原因，有告警写告警。
+      kimiInner.then((state) => {
+        if (!state.ok) logger.warn('forge-subscription: ' + kimiStatus(state))
+        else for (const warning of state.warnings) logger.warn('forge-subscription: ' + warning)
+      }).catch(() => { /* 日志失败不影响别的 */ })
     }
   })
 }

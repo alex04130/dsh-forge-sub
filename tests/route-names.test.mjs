@@ -51,7 +51,8 @@ test('插件登记给 DSH 的每条路由，选择器里的名字都是 forge-<�
   }
   apply(ctx, { stateDir: dir })
   assert.ok(registered.length > 0)
-  assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex'])
+  // forge-kimi 在测试里载不到 DSH 的 pi 包，也照样登记（不列模型）。
+  assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi'])
   for (const { routes, adapter } of registered) {
     for (const route of routes) {
       const info = adapter.providerInfo(route)

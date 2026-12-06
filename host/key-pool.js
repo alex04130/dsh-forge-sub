@@ -10,6 +10,7 @@
 // key 每次请求从 DSH 凭据库现取一次（凭据服务的约定），这里不留任何值；错误里只有账号 id，没有 key，也没有引用名。
 // 失败怎么处置（主人 2026-12-05：「非额度429不换号，没必要。换号一直都是明确额度错误」）：
 //   - 额度用尽：交给选号引擎，照今天的规则记冷却；这家开着自动切换、池里还有下一把时，这一次换那一把重发（引擎的 switch），否则照实失败。
+//     池的当前 key 已经被别人从出错的这把换走时，下一把先看它（跟上：几个请求同时撞上一把用尽的 key，都在新的当前 key 上重发）。
 //   - key 被拒、取不到（登录类）：照今天记冷却（一小时），好让面板标出来；这一次不换别的 key，照实失败。它是当前 key 时，冷却期间之后的请求也照实失败（见上）。
 //   - 别的（限速、上游忙、服务端错误、超时、连接断了、认不出的码）：不记冷却、不换 key，照实失败。
 // 换池的当前 key（全局切号）不在这里，在 host/auto-switch.js：它包在这个类外面。
@@ -183,7 +184,10 @@ export class CredentialKeyPool {
     if (binding.committed) throw new Error('已经产出内容之后不允许换 key 重发（binding ' + bindingId + '）')
     const { kind, reason } = keyFailureKind(f, provider)
     if (kind === 'quota') {
-      const decision = selector.onFailureBeforeOutput(bindingId, f)
+      // 跟上（kimi-key-route-plan 第 6 节第三处）：池的当前 key 已经被别人（别的请求、人、leader）从出错的这把换走了，
+      // 就请选号引擎先看它——这一次没试过、此刻能用就换到它，不去这个绑定自己快照里的下一把；不然照快照的顺序。
+      const current = currentOfPool(this.#members(), provider, pool)?.accountId
+      const decision = selector.onFailureBeforeOutput(bindingId, f, current !== undefined && current !== binding.accountId ? { prefer: current } : undefined)
       if (decision.action === 'switch' && 'accountId' in decision && typeof decision.accountId === 'string') {
         binding.accountId = decision.accountId
         return { action: /** @type {const} */ ('switch'), code: decision.code, accountId: decision.accountId }

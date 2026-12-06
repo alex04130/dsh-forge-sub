@@ -24,7 +24,9 @@ export const fakeKey = (tag) => 'sk-kimi-FAKE-' + tag + '-0000000000000000'
  *   secrets?: Record<string, string>,
  *   files?: { accounts?: unknown, settings?: unknown, selection?: unknown, readings?: unknown },
  *   readOnlyCredentials?: boolean,
+ *   deps?: Record<string, unknown>,
  * }} HarnessOptions
+ *   deps：另外交给 createService 的依赖（如插件入口给的 kimiCatalog、kimiStatus）。
  */
 
 /**
@@ -93,6 +95,7 @@ export async function kimiService(t, options = {}) {
       config: DEFAULTS,
       version: '0.0.0-test',
       onAccountsChanged: (provider) => { notified.push(provider) },
+      ...(options.deps ?? {}),
     })
     return { state, service, api: service.api }
   }

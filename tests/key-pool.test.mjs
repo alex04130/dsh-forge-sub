@@ -23,8 +23,9 @@ const keyOf = (index) => 'sk-kimi-FAKE-contract-' + index + '-0000000000'
 /**
  * 搭一个真的 key 池：临时状态目录里登记几把 Kimi key（引用名照 KIMI_CODING_API_KEY…），假的凭据库，真的选号引擎。
  * exhausted：这几把的新鲜读数显示 5 小时窗口用尽（候选里带 exhausted 的窗口，同 host/service.js 的 candidatesFor 算好的那样）。
+ * usedPercent：第几把的 5 小时窗口用了百分之几（每次选号时现读，测试中途改它就是「读数变了」）。
  * @param {import('node:test').TestContext} t
- * @param {import('./contracts/key-pool.contract.js').KeyPoolSetup & { allowlist?: Record<string, string[]>, disabledModels?: string[], exhausted?: number[] }} setup
+ * @param {import('./contracts/key-pool.contract.js').KeyPoolSetup & { allowlist?: Record<string, string[]>, disabledModels?: string[], exhausted?: number[], usedPercent?: Record<number, number> }} setup
  */
 async function credentialPool(t, setup) {
   const dir = await mkdtemp(join(tmpdir(), 'fsub-keypool-'))
@@ -44,10 +45,13 @@ async function credentialPool(t, setup) {
   const authLost = []
   const selector = createSelector({ now: () => NOW, autoSwitch: () => setup.autoSwitch })
   const used = new Set((setup.exhausted ?? []).map((index) => ids[index]))
+  /** @param {string} accountId */
+  const reading = (accountId) => setup.usedPercent?.[ids.indexOf(accountId)]
   const candidates = () => state.accounts.get().accounts.filter((account) => account.provider === 'kimi')
     .map((account) => ({
       accountId: account.accountId, enabled: account.enabled, pinned: account.pinned, multiplier: account.multiplier, pool: poolOf(account),
-      windows: used.has(account.accountId) ? [{ kind: '5h', usedPercent: 100, resetsAtMs: NOW + 60 * 60_000, exhausted: true }] : [],
+      windows: used.has(account.accountId) ? [{ kind: '5h', usedPercent: 100, resetsAtMs: NOW + 60 * 60_000, exhausted: true }]
+        : reading(account.accountId) !== undefined ? [{ kind: '5h', usedPercent: /** @type {number} */ (reading(account.accountId)), resetsAtMs: NOW + 60 * 60_000, exhausted: false }] : [],
     }))
   const pool = new CredentialKeyPool({
     provider: 'kimi',
@@ -178,7 +182,7 @@ test('CredentialKeyPool：只认这一家、这个池的 key 账号；凭据服�
 /**
  * 真的 key 池外面包一层 AutoSwitch。这家的自动切换开关由 setup.autoSwitch 定（选号引擎与 AutoSwitch 读的是同一个开关）。
  * @param {import('node:test').TestContext} t
- * @param {import('./contracts/key-pool.contract.js').KeyPoolSetup & { allowlist?: Record<string, string[]> }} setup
+ * @param {import('./contracts/key-pool.contract.js').KeyPoolSetup & { allowlist?: Record<string, string[]>, usedPercent?: Record<number, number> }} setup
  * @param {{ failWrites?: boolean }} [options] failWrites：账号登记的写盘失败（内存里照样改了）
  */
 async function autoPool(t, setup, options = {}) {
@@ -246,15 +250,50 @@ test('全局切号：十个绑定同时撞上同一把用尽的 key，只换一�
   assert.deepEqual(h.switched, ['kimi'])
 })
 
-test('全局切号：写之前当前 key 已经被换过（人刚设了别的）→ 不动；这一次照样换下一把重发', async (t) => {
+test('全局切号：写之前当前 key 已经被换过（人刚设了别的）→ 不动；这一次跟上人设的那一把重发（不是快照里的下一把）', async (t) => {
   const h = await autoPool(t, { keys: 3, current: 0, autoSwitch: true })
   const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
   await h.state.accounts.update((file) => pinAccount(file, { provider: 'kimi', accountId: h.ids[2] }, { by: 'panel', at: NOW }))
   const decision = await h.auto.failBeforeOutput(binding.bindingId, QUOTA)
-  assert.equal(decision.action, 'switch')
+  assert.deepEqual(decision, { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: h.ids[2] })
   assert.equal(h.current(), h.ids[2])
   assert.deepEqual(h.switches().map((entry) => entry.by), ['panel'])
   assert.deepEqual(h.switched, [])
+})
+
+// ── 跟上（kimi-key-route-plan 第 6 节第三处）：出内容前额度用尽、池的当前 key 已经被别人从出错的那把换走 → 这一次跟上它 ──
+
+test('跟上：两个请求的排序不同（读数在两次选号之间变了）——先失败的把当前 key 换到 B，后失败的跟上到 B（不去它自己快照里的 C）；两个都在 B 上，切号记录一条', async (t) => {
+  /** @type {Record<number, number>} */
+  const usedPercent = { 1: 10, 2: 50 }
+  const h = await autoPool(t, { keys: 3, current: 0, autoSwitch: true, usedPercent })
+  const first = await h.auto.acquire({ model: 'kimi-for-coding' })
+  // 读数变了：C 比 B 剩得多，后一个请求的快照是 A、C、B
+  usedPercent[1] = 50
+  usedPercent[2] = 10
+  const second = await h.auto.acquire({ model: 'kimi-for-coding' })
+  assert.deepEqual([first.accountId, second.accountId], [h.ids[0], h.ids[0]])
+  assert.deepEqual(await h.auto.failBeforeOutput(first.bindingId, QUOTA), { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: h.ids[1] })
+  assert.equal(h.current(), h.ids[1])
+  assert.deepEqual(await h.auto.failBeforeOutput(second.bindingId, QUOTA), { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: h.ids[1] })
+  assert.equal(h.current(), h.ids[1])
+  assert.deepEqual(h.switches(), [{ by: 'auto', provider: 'kimi', pool: 'key', from: h.ids[0], to: h.ids[1], reason: 'quota-exhausted' }])
+  assert.deepEqual(h.switched, ['kimi'])
+})
+
+test('跟上：池已换到的那一把这一次已经试过（不在冷却）→ 不跟，照快照的顺序换；当前 key 不动', async (t) => {
+  const h = await autoPool(t, { keys: 4, current: 0, autoSwitch: true })
+  const binding = await h.auto.acquire({ model: 'kimi-for-coding' })
+  // A 用尽 → B（当前 key 换到 B），B 用尽 → C（当前 key 换到 C）
+  assert.deepEqual(await h.auto.failBeforeOutput(binding.bindingId, QUOTA), { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: h.ids[1] })
+  assert.deepEqual(await h.auto.failBeforeOutput(binding.bindingId, QUOTA), { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: h.ids[2] })
+  assert.equal(h.current(), h.ids[2])
+  // 人把当前 key 设回 B，并清掉 B 的冷却：B 能用，但这一次已经试过
+  await h.state.accounts.update((file) => pinAccount(file, { provider: 'kimi', accountId: h.ids[1] }, { by: 'panel', at: NOW }))
+  h.selector.clearCooldown({ provider: 'kimi', accountId: h.ids[1] })
+  assert.deepEqual(await h.auto.failBeforeOutput(binding.bindingId, QUOTA), { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: h.ids[3] })
+  assert.equal(h.current(), h.ids[1])
+  assert.deepEqual(h.switches().map((entry) => [entry.by, entry.to]), [['auto', h.ids[1]], ['auto', h.ids[2]], ['panel', h.ids[1]]])
 })
 
 test('全局切号：池里没有当前 key → 选号照实失败（NO_CURRENT_ACCOUNT），不挑一把来用、不设当前；选中之后当前 key 被人取消了，出错的就不是当前 key → 不设当前，这一次照样换下一把', async (t) => {
