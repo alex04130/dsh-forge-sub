@@ -35,6 +35,11 @@
 | `e4/make-fixtures.mjs` | 把 `evidence/e4/*/fixture-*.json` 搬进 `fixtures/failures/<信号>.<账号>.<模型>.json`，加上 `expect`（落到方案 3.4 的哪一行、凭什么认），写 `index.json`，再搜一遍开发机路径与令牌 |
 | `fixtures/failures/` | E4 的失败夹具（B6 再搬进 `tests/fixtures/claude/`，B8 的表驱动测试用）；`index.json` 是一览 |
 | `evidence/e4/` | E4 的证据（见下面「E4 的结论」）：每次运行的 `summary.json`、`preflight.json`、`e4-index.json`、`requests.jsonl` 等；`fixture-*.json` 已搬进 `fixtures/failures/`，`upstream-records.json` 与 `requests.jsonl` 行数相同就删掉了前者 |
+| `lib/e3-common.mjs` | E3 几个 case 共用：记下子进程的 `spawnClaudeCodeProcess`（同一个沙箱里几个 query 并行时单独等某一个 CLI 退出）、带时刻的 SDK 消息摘要、停滞计时的读法（相邻两条 SDK 消息的最长间隔、哪些间隔够 5 分钟）、自己写回答用的 SSE 与非流式 JSON 片段 |
+| `cases/e3-hold.mjs` | E3（N5、P-C2）：一个沙箱一种设置（不设 / `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS=0` / 再加 `disableAutoBackground`），两个 35 分钟挂起（5.5、4.6）并行，同时依次跑 150 秒的挂起、挂起中推 user、宿主设 `CLAUDE_AUTO_BACKGROUND_TASKS=1` 的对照 |
+| `cases/e3-watchdog.mjs` | E3（N7）：上游在响应头前、`message_start` 后、第一段文字后停 6 分钟（另有带 ping 的、一直停的、重试也慢的、关掉非流式回退的），无额度头的 429（`retry-after: 5`）、529、500 各 3 次与一直失败；记 CLI 何时掐断、`api_retry`、SDK 消息的最长间隔，算桥的 5 分钟停滞计时会不会开火 |
+| `cases/e3-traffic.mjs` | E3（N8）：`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 设与不设，各两次，依次跑，按时间窗数 CLI 发出的每个请求 |
+| `evidence/e3/` | E3 的证据（见下面「E3 的结论」）；`upstream-records.json` 与 `requests.jsonl` 行数相同就删掉了前者 |
 
 只用 Node 自带的模块。SDK、`@modelcontextprotocol/sdk` 与二进制用的是已经装好的那份，在沙箱里只读可见，不复制、不安装。
 
@@ -356,6 +361,86 @@ transient-a、-b、-c 各要 6–8 分钟（CLI 自己重试 10 次，退避到�
 
 **没跑的。** 真服务端的额度头、错误正文、拒答的真实样子（03 V5 另一半，等第一次自然撞到）；`account_on_hold`（只从 wif 换 token 的错误来，Messages 上造不出）；刷新被 `invalid_grant` 拒了之后新进程会不会改用 `user_oauth` profile（E1 交来的另一半，归 G22，`other()` 口子已经有了）；刷新成功后写回账号目录；opus、haiku 上的拒答后备；base-url 路。
 
+## E3 的结论（2026-12-06）
+
+同一个台子、SDK 与二进制，全部走代理路（产品接线，CLI 以为在直连 api.anthropic.com，即 `firstParty`）、编造的 `CLAUDE_CODE_OAUTH_TOKEN`。每次运行起二进制之前都做了隔离证明（各目录的 `preflight.json`；`evidence/e3/preflight-proxy/` 是只做证明的那一次：只有 `lo`、连不上 1.1.1.1:443、解析不了 api.anthropic.com、`~/.claude` 等是空 tmpfs），收尾没有残留进程。三种设置各一个沙箱并行跑，每组上限 50 分钟（实际 35 分 27 秒）；看门狗与重试另用四个沙箱。
+
+怎么跑（位置变量同上）：
+
+```sh
+node run.mjs cases/e3-hold.mjs --way proxy --model claude-sonnet-5-5 --port 3252 --timeout 3000 --args '{"setting":"unset"}'          # 另两组 "zero"、"zero-disable"，端口各用一个
+node run.mjs cases/e3-watchdog.mjs --way proxy --model claude-sonnet-5-5 --timeout 1800 --args '{"scenarios":["pre6","start6","block6","ping6","prePersist","blockPersist"]}'
+node run.mjs cases/e3-watchdog.mjs --way proxy --model claude-sonnet-5-5 --timeout 900 --args '{"scenarios":["r429x3","r429all","o529x3","o529all","x500all"],"maxWaitMs":780000}'
+node run.mjs cases/e3-watchdog.mjs --way proxy --model claude-sonnet-5-5 --timeout 1800 --args '{"scenarios":["pingPersist","block6nf"]}'
+node run.mjs cases/e3-watchdog.mjs --way proxy --model claude-sonnet-5-5 --timeout 1200 --args '{"scenarios":["pre6slow"],"maxWaitMs":1080000}'
+node run.mjs cases/e3-traffic.mjs --way proxy --model claude-sonnet-5-5 --timeout 900 --args '{"reps":2,"holdMs":90000}'
+```
+
+| 运行 | 结论 | 证据 |
+|---|---|---|
+| `e3-hold`，不设 | 跑完（7/7）；只有 `CLAUDE_AUTO_BACKGROUND_TASKS=1` 那一个转了后台 | `evidence/e3/hold-unset/` |
+| `e3-hold`，`=0` | holds（16/16） | `evidence/e3/hold-zero/` |
+| `e3-hold`，`=0` 加 `disableAutoBackground` | holds（16/16） | `evidence/e3/hold-zero-disable/` |
+| `e3-watchdog`，停滞六种 | 跑完（6/6） | `evidence/e3/watchdog-stall/` |
+| `e3-watchdog`，429、529、500 | 跑完（5/5） | `evidence/e3/watchdog-retry/` |
+| `e3-watchdog`，`pingPersist`、`block6nf` | 跑完（2/2） | `evidence/e3/watchdog-ping/` |
+| `e3-watchdog`，`pre6slow` | 跑完；桥的 5 分钟计时会误判 | `evidence/e3/watchdog-slow/` |
+| `e3-traffic` | holds（4/4） | `evidence/e3/traffic-proxy/` |
+
+**自动转后台（N5、P-C2）。** 每个服务器 `timeout` 40 分钟（3.3：挂起回收时限 + 10 分钟）。
+
+| query | 不设 | `=0` | `=0` 加 `disableAutoBackground` |
+|---|---|---|---|
+| 挂 35 分钟，sonnet-5-5 与 sonnet-4-6 | 挂满 2100 s，CLI 没取消调用；挂起中这个 query 的 Messages 请求 0 个；交结果后下一个主请求以「held」结果结尾，同一回合 `completed`（`num_turns` 2） | 同左 | 同左 |
+| 挂 150 秒，两族 | 同上 | 同上 | 同上 |
+| 挂 150 秒、第 30 秒推 `priority:'next'` 的 user，两族 | 没转后台；推的 user 进的是交结果之后那个主请求（5.x 是文字块，4.x 在工具结果里面，同 E2） | 同左 | 同左 |
+| 挂 150 秒，宿主加 `CLAUDE_AUTO_BACKGROUND_TASKS=1` | **第 120.0 秒转了后台**：工具结果是「MCP tool "dsh/hold_f55" is still running after 120s. It was moved to the background as task … To stop it, use TaskStop …」，CLI 当场再采样一次（挂起中多一个主请求），`result` 是 `completed`（不是 `background_requested`）；第 150 秒调用结束，CLI 发 `task_notification`，**另起一个回合**再采样一次 | 没转后台，同第一行 | 没转后台，同第一行 |
+
+`terminal_reason: 'background_requested'` 一次都没出现。挂起中 SDK 每 30 秒交一条 `tool_progress`（`heartbeat: true`，35 分钟 69 条）。35 分钟的窗口里假上游收到的别的请求只有遥测（`/api/event_logging/v2/batch`，约 80–100 次）与别的 query 起来时的 settings、policy_limits、eval、bootstrap，都被拒。读二进制（【推断】，与上表一致）：`getMcpAutoBackgroundMs`（`BIN` 里的 `Te`）先看服务器的 `disableAutoBackground`，再看「非交互且没设 `CLAUDE_AUTO_BACKGROUND_TASKS` 就回 0」，再看变量（`Math.min(Math.max(0,v), Lu)`），最后才是服务端开关 `tengu_mcp_auto_background`（缺省开，120000）；`Lu = 2147483647`，只是这个毫秒数的上限，不限挂起。另有一条「为了让挂起中到达的消息送得到而转后台」的路（`isMcpCallMovableWithoutTimer`），`=0` 时关着；不设时它也没被推的 user 触发。
+
+**看门狗与停滞（N7）。** 时刻都从推 user 起算；「最长静默」是相邻两条 SDK 消息（含 `stream_event`）的最长间隔；桥的计时照 MB §5.1 把任何 SDK 消息（含 `api_retry` 与 ping）都当事件。
+
+| 情景 | CLI 做了什么 | 结局 | 最长静默 | 桥的 5 分钟计时 |
+|---|---|---|---|---|
+| `pre6` 6 分钟不回响应头 | 第 181 s 放弃这次（首字节窗口），`api_retry` 带 `no_response: {waited_ms: 181000, retry_wait_ms: 599000}`、`max_retries: 1`，重发 | 182.2 s 答完 | 181 s | 不开火 |
+| `start6` `message_start` 后停 6 分钟 | 第 180 s 字节看门狗掐断（debug：「no bytes for 180000ms」），**改发 `stream: false`**，不发 `api_retry`；先补发 `content_block_stop`、`message_stop` 的 `stream_event`，非流式的回答以一条完整的 `assistant` 到达、前面没有它的 `stream_event` | 180.4 s | 180 s | 不开火 |
+| `block6` 第一段文字后停 6 分钟 | 同上；第一次已流出的半截文字（「partial …」）留在 `stream_event` 里，`result` 只有非流式那次的文字 | 180.6 s | 180 s | 不开火 |
+| `ping6` 同上但每 15 s 一个 ping | 不掐断；SDK 把 ping 交成 `stream_event`（每 10–20 s 一条） | 360.3 s 流照常发完 | 20 s | 不开火（不算 ping 就会在 300 s 误判） |
+| `prePersist` 每次都不回响应头 | 181 s 重发后，第二次静静等 599 s | 781 s 失败：「API Error: No response from API (waited 3m, then 10m on the retry) …」 | 599.6 s | 481.5 s 开火（CLI 自己 781 s 才失败） |
+| `pre6slow` 重发那次 400 s 后才回响应头 | 同上，等到了 | **581.8 s 答完** | 400.6 s | **481.2 s 开火：误判** |
+| `blockPersist` 每次都在第一段文字后停 | 180 s 改发非流式；每个非流式请求 300 s 超时（debug「attempt n/10 … Request timed out」），`api_retry` 约每 300 s 一条；等非流式回答时 **CLI 自己每 30 s 交一个 `stream_event` ping** | 1562 s 时还在第 5 次非流式上（台子到点关掉） | 180 s（不算 ping 是 300.0 s） | 不开火 |
+| `pingPersist` 同上、每 15 s 一个 ping | 第 760 s 事件级看门狗掐断（「no chunks received for 300s」），之后同 `blockPersist` | 1562 s 时还在重试 | 30 s | 不开火 |
+| `block6nf` 同 `block6`，设 `CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK=1` | 180 s 掐断后不回退、也不重发 | 180.2 s 失败：「API Error: Stream idle timeout - no chunks received」 | 180 s | 不开火 |
+
+看门狗的数都和二进制里的缺省对得上：字节级 `firstParty` 180000（`tengu_byte_stream_idle_timeout_ms` 的缺省，首字节窗口同值）、事件级至少 300000（`FPs`）、`API_TIMEOUT_MS` 缺省 600000。真账号上这几个值可能被服务端开关与远程配置改掉（`Dp("api_timeout_ms")`、`Dp("stream_idle_timeout_ms")`）【推断】。
+
+**CLI 自己的重试（G9）。**
+
+| 情景 | 主请求 | `api_retry` 的等待 | 结局 |
+|---|---|---|---|
+| 429（无额度头，`retry-after: 5`）×3 | 4 | 5.1、6.2、5.2 s | 17.2 s 答完 |
+| 429 一直 | 11 | 前 4 次 5.2–5.7 s，之后 8.7、18.9、39.6、32.7、36.3、33.8 s（`retry-after` 只是下限） | 192.4 s：`is_error`、`terminal_reason: 'api_error'`、`api_error_status: 429`，「API Error: Server is temporarily limiting requests (not your usage limit) · …」 |
+| 529 ×3 | 4 | 0.55、1.1、2.4 s | 4.7 s 答完 |
+| 529 一直 | 11 | 0.6、1.2、2.5、4.4、9.5、17.9、37.1、33.0、34.1、33.6 s | 174.3 s 失败（529）；`max_retries` 一直是 10，没有提前停在第 3 次 |
+| 500 一直 | 11 | 同 529 的样子 | 180.2 s 失败（500） |
+
+这五种的最长静默 40 s，桥的计时都不开火。一次采样在同一个号上至多 11 个请求（HTTP 错误约 3 分钟；不回响应头 2 个请求、约 13 分钟；流中途停滞 1 个流式加至多 10 个非流式，看到 26 分钟仍在重试，照 300 s × 10 加退避推下去约 55–65 分钟【推断】）。
+
+**`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`（N8）。** 每次一个 query：调一次工具、挂 90 s、答完、关掉。
+
+| 请求（全部经代理、都在 api.anthropic.com） | 不设（×2） | 设（×2） |
+|---|---|---|
+| `CONNECT` | 11、11 | 4、4 |
+| `GET /api/claude_code/settings`、`GET /api/claude_code/policy_limits` | 各 1 | 各 1 |
+| `GET /api/claude_cli/bootstrap` | 1 | 0 |
+| `POST /api/eval/sdk-…`（特性开关） | 1 | 0 |
+| `POST /api/event_logging/v2/batch`（遥测，挂起的 90 s 里） | 8 | 0 |
+| Messages | 2 | 2 |
+
+别的主机两种下都没有。行为一样：首个 Messages 228–268 ms 对 233–236 ms，`close()` 到退出 24–26 ms 对 12–22 ms，同一回合 `completed`。设了就不拉特性开关，CLI 用内置缺省（就是台子上 E2、E3 量到的那些值，例如 `tengu_sdk_mcp_manifests` 开、字节看门狗 180 s）【推断】。
+
+**没跑的。** 真账号上的特性开关与远程配置（`tengu_mcp_auto_background`、`tengu_byte_stream_idle_timeout_ms`、`api_timeout_ms` 等）的取值；base-url 路（产品是直连，网关路的字节看门狗缺省是 5 分钟，不是 3 分钟，读二进制【推断】）；opus、haiku；流中途停滞时 CLI 非流式重试的全程（台子在 26 分钟处关掉）；`CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK=1` 下的其余情景（只跑了 `block6nf`）。
+
 ## 已经知道的坑
 
 - 跳出 `for await (const m of q)` 会调 `return()`，SDK 当场关掉 CLI：多回合一定用 `b.drain`（显式迭代器）。
@@ -365,3 +450,6 @@ transient-a、-b、-c 各要 6–8 分钟（CLI 自己重试 10 次，退避到�
 - 找请求里的一段文字要连工具结果里面一起找：4.x 一族把插话与 CLI 的提醒放进工具结果的内容里（E2）。
 - `skills: []` 时 `system/init` 的 `skills` 仍列出 CLI 自带的那些（debug 日志「31 bundled skills」），`plugins` 列出 4 个内置插件（`cc-plugin-agents-md`、`-telemetry`、`-privacy`、`-plugin-authoring`）；E0 的请求里看不到它们的文字（工具只有 DSH 的，system 是自定义的），漏不漏归 E1(d)。
 - 自定义 system 时，CLI 把环境提醒（工作目录、是不是 git 仓库、平台、shell、OS 版本，加两条关于下载文件与 `curl` 的话）、模型名、`total_tokens`、日期作为 `<system-reminder>` 放进第一条 user；system 的第一块是归属块 `x-anthropic-billing-header: cc_version=…; cc_entrypoint=sdk-ts;`。这也是 4.x 一族的样子；5.x 一族把环境、模型名、日期放进一条 `role:'system'` 消息，代理路上的归属块多五项（E2）。
+- 一个沙箱里并行跑几个 query 时，假上游按请求里的工具名（每个 query 一个独有的工具名）分辨请求属于谁；遥测一类请求没有标记，只能按时间窗归（E3）。等某一个 CLI 退出不能等「沙箱里的 claude 进程都没了」，用 `lib/e3-common.mjs` 的 `trackingSpawner` 记下子进程。
+- SDK 会把上游的 SSE `ping` 交成 `stream_event`；CLI 回退成非流式请求、等回答时，自己每 30 s 交一个 `stream_event` ping；MCP 调用挂着时每 30 s 交一条 `tool_progress`（`heartbeat: true`）。数「多久没有消息」时要想清楚这些算不算（E3）。
+- 自己写回答（`handler`）时，CLI 可能中途掐断连接：写之前看 `res.destroyed`，并给 `res` 挂 `error` 监听，免得往已关的连接上写时抛错（`lib/e3-common.mjs` 的 `sse`、`waitOrClose`；没有看到过崩，这是预防）。

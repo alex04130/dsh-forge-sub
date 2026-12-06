@@ -1,0 +1,243 @@
+{
+  "stallMs": 360000,
+  "persistMs": 1800000,
+  "pingEveryMs": 15000,
+  "maxWaitMs": 1080000,
+  "limitMs": 300000,
+  "rows": [
+    {
+      "id": "pre6slow",
+      "pushedAt": 131,
+      "endedBy": "result",
+      "endedAt": 581929,
+      "result": {
+        "t": 581929,
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "num_turns": 1,
+        "result": "late pre6slow #2",
+        "errors": null
+      },
+      "recovered": true,
+      "resultAfterMs": 581798,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 10,
+          "t": 345,
+          "stream": true,
+          "kind": "pre",
+          "closedAt": 181347,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 214,
+          "closedAfterMs": 181002,
+          "closedSincePush": 181216
+        },
+        {
+          "n": 2,
+          "seq": 24,
+          "t": 181889,
+          "stream": true,
+          "kind": "pre",
+          "closedAt": null,
+          "finished": 581903,
+          "pings": 0,
+          "sincePush": 181758,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        }
+      ],
+      "mainAttempts": 2,
+      "nonMainRequests": 0,
+      "apiRetries": [
+        {
+          "sincePush": 181228,
+          "attempt": 1,
+          "max_retries": 1,
+          "retry_delay_ms": 507,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": {
+            "waited_ms": 181000,
+            "retry_wait_ms": 599000
+          }
+        }
+      ],
+      "assistantErrors": [],
+      "sdkGapMax": {
+        "ms": 400555,
+        "fromSincePush": 181228,
+        "toSincePush": 581783
+      },
+      "bridgeTimerWouldFire": [
+        {
+          "atSincePush": 481228,
+          "gapMs": 400555
+        }
+      ],
+      "misjudge": true,
+      "ignoringPings": {
+        "gapMax": 400555,
+        "wouldFire": [
+          {
+            "atSincePush": 481228,
+            "gapMs": 400555
+          }
+        ],
+        "misjudge": true
+      },
+      "firstMainSincePush": 214,
+      "close": {
+        "closeToExitMs": 27,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 292,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 161
+        },
+        {
+          "t": 307,
+          "type": "command_lifecycle",
+          "command_uuid": "52028ae8-5d71-40c3-9c05-f0af3a23a9fa",
+          "state": "queued",
+          "sincePush": 176
+        },
+        {
+          "t": 309,
+          "type": "command_lifecycle",
+          "command_uuid": "52028ae8-5d71-40c3-9c05-f0af3a23a9fa",
+          "state": "started",
+          "sincePush": 178
+        },
+        {
+          "t": 328,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_pre6slow"
+          ],
+          "permissionMode": "default",
+          "sincePush": 197
+        },
+        {
+          "t": 331,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "52028ae8-5d71-40c3-9c05-f0af3a23a9fa"
+          ],
+          "sincePush": 200
+        },
+        {
+          "t": 181359,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 1,
+          "max_retries": 1,
+          "retry_delay_ms": 507,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": {
+            "waited_ms": 181000,
+            "retry_wait_ms": 599000
+          },
+          "sincePush": 181228
+        },
+        {
+          "t": 581914,
+          "type": "stream_event",
+          "ev": "message_start",
+          "sincePush": 581783
+        },
+        {
+          "t": 581914,
+          "type": "stream_event",
+          "ev": "content_block_start",
+          "block": "text",
+          "sincePush": 581783
+        },
+        {
+          "t": 581918,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "late pre6slow #2"
+            }
+          ],
+          "sincePush": 581787
+        },
+        {
+          "t": 581919,
+          "type": "stream_event",
+          "ev": "content_block_stop",
+          "sincePush": 581788
+        },
+        {
+          "t": 581920,
+          "type": "stream_event",
+          "ev": "message_delta",
+          "sincePush": 581789
+        },
+        {
+          "t": 581921,
+          "type": "stream_event",
+          "ev": "message_stop",
+          "sincePush": 581790
+        },
+        {
+          "t": 581922,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          },
+          "sincePush": 581791
+        },
+        {
+          "t": 581929,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 1,
+          "api_error_status": null,
+          "result": "late pre6slow #2",
+          "errors": null,
+          "duration_ms": 581617,
+          "duration_api_ms": 581585,
+          "user_message_uuids": 1,
+          "sincePush": 581798
+        }
+      ],
+      "debug": [
+        "2026-12-06T07:26:39.552Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T07:26:39.581Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T07:26:39.634Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T07:26:39.634Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T07:26:39.677Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T07:26:39.692Z [DEBUG] [startupWorkGate] open (turn_started) after 92ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T07:27:09.691Z [WARN] Slow first byte: no stream chunk 30.0s after request sent (attempt 1)",
+        "2026-12-06T07:29:40.701Z [ERROR] [first-byte] no response headers 181s after dispatch — aborting request",
+        "2026-12-06T07:29:40.703Z [ERROR] API error (attempt 1/11): undefined Connection error.",
+        "2026-12-06T07:30:11.223Z [WARN] Slow first byte: no stream chunk 30.0s after request sent (attempt 2)",
+        "2026-12-06T07:33:45.809Z [DEBUG] Plugin autoupdate: checking installed plugins",
+        "2026-12-06T07:36:21.260Z [DEBUG] [API:timing] first byte after 400044ms"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{"t":292,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":307,"type":"command_lifecycle","command_uuid":"52028ae8-5d71-40c3-9c05-f0af3a23a9fa","state":"queued"}
+{"t":309,"type":"command_lifecycle","command_uuid":"52028ae8-5d71-40c3-9c05-f0af3a23a9fa","state":"started"}
+{"t":328,"type":"system","subtype":"init","model":"claude-sonnet-5-5","tools":["mcp__dsh__scn_pre6slow"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<run>/runtime-cwd/1","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":331,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["52028ae8-5d71-40c3-9c05-f0af3a23a9fa"]}
+{"t":181359,"type":"system","subtype":"api_retry","attempt":1,"max_retries":1,"retry_delay_ms":507,"error_status":null,"error":"unknown","no_response":{"waited_ms":181000,"retry_wait_ms":599000}}
+{"t":581914,"type":"stream_event","event":"message_start"}
+{"t":581914,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":581914,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":581918,"type":"assistant","content":[{"text":"late pre6slow #2"}],"model":"claude-sonnet-5-5","stop_reason":null}
+{"t":581918,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":581920,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":581921,"type":"stream_event","event":"message_stop"}
+{"t":581922,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":581929,"type":"result","subtype":"success","is_error":false,"num_turns":1,"stop_reason":"end_turn","terminal_reason":"completed","result":"late pre6slow #2","usage":{"input_tokens":100,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":12,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":581617,"duration_api_ms":581585,"api_error_status":null}

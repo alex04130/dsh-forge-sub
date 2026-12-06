@@ -1,0 +1,164 @@
+{
+  "label": "e3-hold-unset",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "l55：调用挂满了 2100000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 2100026,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 2100720,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done l55 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "l46：调用挂满了 2100000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 2099999,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 2100777,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done l46 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "s55：调用挂满了 150000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 150001,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 150734,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done s55 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "s46：调用挂满了 150000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 150001,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 326046,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done s46 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "p55：调用挂满了 150000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 150000,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 501353,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done p55 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "p46：调用挂满了 150000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 150000,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 676670,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done p46 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "f55：调用挂满了 150000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 150003,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 821990,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done f55 #2"
+          },
+          {
+            "t": 851983,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 1,
+            "stop_reason": "end_turn",
+            "result": "done f55 #3"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "setting=unset；长挂起 2100000 ms ×2（并行），短挂起 150000 ms ×5（依次）；推 user 在调用到达后 30000 ms；服务器 timeout 2400000 ms",
+    "l55（claude-sonnet-5-5）：挂了 2100026 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done l55 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×69\"]；推的 user 首次出现在 null；关到退出 18 ms",
+    "l46（claude-sonnet-4-6）：挂了 2099999 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done l46 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×69\"]；推的 user 首次出现在 null；关到退出 36 ms",
+    "s55（claude-sonnet-5-5）：挂了 150001 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done s55 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×4\"]；推的 user 首次出现在 null；关到退出 26 ms",
+    "s46（claude-sonnet-4-6）：挂了 150001 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done s46 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×4\"]；推的 user 首次出现在 null；关到退出 23 ms",
+    "p55（claude-sonnet-5-5，挂起中推 user）：挂了 150000 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done p55 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×5\",\"command_lifecycle×1\"]；推的 user 首次出现在 {\"seq\":147,\"t\":501345,\"duringHold\":false,\"where\":[{\"role\":\"user\",\"in\":\"text-block\"}]}；关到退出 20 ms",
+    "p46（claude-sonnet-4-6，挂起中推 user）：挂了 150000 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done p46 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×4\",\"command_lifecycle×1\"]；推的 user 首次出现在 {\"seq\":179,\"t\":676661,\"duringHold\":false,\"where\":[{\"role\":\"user\",\"in\":\"tool_result(toolu_bench_0006)\"}]}；关到退出 27 ms",
+    "f55（claude-sonnet-5-5，CLAUDE_AUTO_BACKGROUND_TASKS=1）：挂了 150003 ms；挂起中主请求 1 个；转后台 true；MCP 调用被 CLI 取消 没有；主请求共 3 个；result [[\"success\",\"completed\",2,\"done f55 #2\"],[\"success\",\"completed\",1,\"done f55 #3\"]]；挂起中的 SDK 消息 [\"tool_progress×3\",\"system/background_tasks_changed×1\",\"system/task_started×1\",\"user×1\",\"system/status×1\",\"stream_event:message_start×1\",\"stream_event:content_block_start×1\",\"stream_event:content_block_delta×1\",\"assistant×1\",\"stream_event:content_block_stop×1\",\"stream_event:message_delta×1\",\"stream_event:message_stop×1\",\"result/success×1\",\"command_lifecycle×1\"]；推的 user 首次出现在 null；关到退出 37 ms",
+    "长挂起 l55 的窗口（648–2100674 ms）里假上游收到 199 个请求，Messages 12 个：{\"CONNECT api.anthropic.com:443 → tunnel-opened\":79,\"POST api.anthropic.com/v1/messages → answered:s55:call\":1,\"POST api.anthropic.com/v1/messages → answered:l46:call\":1,\"POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages\":92,\"POST api.anthropic.com/v1/messages → answered:s55:text2\":1,\"GET api.anthropic.com/api/claude_code/settings → refused:not-messages\":4,\"GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages\":4,\"POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe → refused:not-messages\":4,\"GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages\":4,\"POST api.anthropic.com/v1/messages → answered:s46:call\":1,\"POST api.anthropic.com/v1/messages → answered:s46:text2\":1,\"POST api.anthropic.com/v1/messages → answered:p55:call\":1,\"POST api.anthropic.com/v1/messages → answered:p55:text2\":1,\"POST api.anthropic.com/v1/messages → answered:p46:call\":1,\"POST api.anthropic.com/v1/messages → answered:p46:text2\":1,\"POST api.anthropic.com/v1/messages → answered:f55:call\":1,\"POST api.anthropic.com/v1/messages → answered:f55:text2\":1,\"POST api.anthropic.com/v1/messages → answered:f55:text3\":1}",
+    "长挂起 l46 的窗口（735–2100734 ms）里假上游收到 197 个请求，Messages 11 个：{\"CONNECT api.anthropic.com:443 → tunnel-opened\":78,\"POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages\":92,\"POST api.anthropic.com/v1/messages → answered:s55:text2\":1,\"GET api.anthropic.com/api/claude_code/settings → refused:not-messages\":4,\"GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages\":4,\"POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe → refused:not-messages\":4,\"GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages\":4,\"POST api.anthropic.com/v1/messages → answered:s46:call\":1,\"POST api.anthropic.com/v1/messages → answered:s46:text2\":1,\"POST api.anthropic.com/v1/messages → answered:p55:call\":1,\"POST api.anthropic.com/v1/messages → answered:p55:text2\":1,\"POST api.anthropic.com/v1/messages → answered:p46:call\":1,\"POST api.anthropic.com/v1/messages → answered:p46:text2\":1,\"POST api.anthropic.com/v1/messages → answered:f55:call\":1,\"POST api.anthropic.com/v1/messages → answered:f55:text2\":1,\"POST api.anthropic.com/v1/messages → answered:f55:text3\":1,\"POST api.anthropic.com/v1/messages → answered:l55:text2\":1}"
+  ],
+  "ms": 2125815
+}

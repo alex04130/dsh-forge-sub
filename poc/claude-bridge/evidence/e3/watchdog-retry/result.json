@@ -1,0 +1,103 @@
+{
+  "label": "e3-wd-retry",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "r429x3：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 17318,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "api_error_status": null,
+          "num_turns": 1,
+          "result": "recovered r429x3 #4",
+          "errors": null
+        }
+      }
+    },
+    {
+      "name": "r429all：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 192552,
+          "subtype": "success",
+          "is_error": true,
+          "terminal_reason": "api_error",
+          "api_error_status": 429,
+          "num_turns": 1,
+          "result": "API Error: Server is temporarily limiting requests (not your usage limit) · bench rate_limit_error (r429all #11)",
+          "errors": null
+        }
+      }
+    },
+    {
+      "name": "o529x3：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 4854,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "api_error_status": null,
+          "num_turns": 1,
+          "result": "recovered o529x3 #4",
+          "errors": null
+        }
+      }
+    },
+    {
+      "name": "o529all：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 174428,
+          "subtype": "success",
+          "is_error": true,
+          "terminal_reason": "api_error",
+          "api_error_status": 529,
+          "num_turns": 1,
+          "result": "API Error: 529 bench overloaded_error (o529all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+          "errors": null
+        }
+      }
+    },
+    {
+      "name": "x500all：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 180316,
+          "subtype": "success",
+          "is_error": true,
+          "terminal_reason": "api_error",
+          "api_error_status": 500,
+          "num_turns": 1,
+          "result": "API Error: 500 bench api_error (x500all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+          "errors": null
+        }
+      }
+    }
+  ],
+  "notes": [
+    "情景 r429x3, r429all, o529x3, o529all, x500all；停 360000 ms；持续停 1800000 ms；ping 每 15000 ms；每个情景至多等 780000 ms；桥的停滞计时按 300000 ms 算",
+    "r429x3：主请求 4 次 [[\"error 429\",true,0.5,null],[\"error 429\",true,5.7,null],[\"error 429\",true,12,null],[\"ok\",true,17.2,null]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry [[0.5,1,10,5130,429,\"rate_limit\",null],[5.7,2,10,6234,429,\"rate_limit\",null],[12,3,10,5202,429,\"rate_limit\",null]]；result [\"success\",false,\"completed\",null,\"recovered r429x3 #4\"] 在 17189 ms；SDK 消息最长间隔 6258 ms（5703–11961）；桥 300000 ms 计时会开火 []；误判 false",
+    "r429all：主请求 11 次 [[\"error 429\",true,0.3,null],[\"error 429\",true,6,null],[\"error 429\",true,11.2,null],[\"error 429\",true,16.5,null],[\"error 429\",true,22.2,null],[\"error 429\",true,31,null],[\"error 429\",true,49.9,null],[\"error 429\",true,89.5,null],[\"error 429\",true,122.3,null],[\"error 429\",true,158.6,null],[\"error 429\",true,192.4,null]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry [[0.3,1,10,5660,429,\"rate_limit\",null],[6,2,10,5197,429,\"rate_limit\",null],[11.2,3,10,5286,429,\"rate_limit\",null],[16.5,4,10,5708,429,\"rate_limit\",null],[22.2,5,10,8744,429,\"rate_limit\",null],[31,6,10,18928,429,\"rate_limit\",null],[49.9,7,10,39551,429,\"rate_limit\",null],[89.5,8,10,32735,429,\"rate_limit\",null],[122.3,9,10,36279,429,\"rate_limit\",null],[158.6,10,10,33846,429,\"rate_limit\",null]]；result [\"success\",true,\"api_error\",429,\"API Error: Server is temporarily limiting requests (not your usage limit) · bench rate_limit_error (r429all #11)\"] 在 192418 ms；SDK 消息最长间隔 39571 ms（49936–89507）；桥 300000 ms 计时会开火 []；误判 false",
+    "o529x3：主请求 4 次 [[\"error 529\",true,0.6,null],[\"error 529\",true,1.2,null],[\"error 529\",true,2.3,null],[\"ok\",true,4.7,null]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry [[0.6,1,10,553,529,\"overloaded\",null],[1.2,2,10,1113,529,\"overloaded\",null],[2.3,3,10,2383,529,\"overloaded\",null]]；result [\"success\",false,\"completed\",null,\"recovered o529x3 #4\"] 在 4713 ms；SDK 消息最长间隔 2402 ms（2296–4698）；桥 300000 ms 计时会开火 []；误判 false",
+    "o529all：主请求 11 次 [[\"error 529\",true,0.3,null],[\"error 529\",true,0.9,null],[\"error 529\",true,2.2,null],[\"error 529\",true,4.7,null],[\"error 529\",true,9.1,null],[\"error 529\",true,18.6,null],[\"error 529\",true,36.5,null],[\"error 529\",true,73.5,null],[\"error 529\",true,106.6,null],[\"error 529\",true,140.7,null],[\"error 529\",true,174.3,null]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry [[0.3,1,10,578,529,\"overloaded\",null],[0.9,2,10,1249,529,\"overloaded\",null],[2.2,3,10,2492,529,\"overloaded\",null],[4.7,4,10,4379,529,\"overloaded\",null],[9.1,5,10,9452,529,\"overloaded\",null],[18.6,6,10,17897,529,\"overloaded\",null],[36.5,7,10,37057,529,\"overloaded\",null],[73.5,8,10,33045,529,\"overloaded\",null],[106.6,9,10,34074,529,\"overloaded\",null],[140.7,10,10,33559,529,\"overloaded\",null]]；result [\"success\",true,\"api_error\",529,\"API Error: 529 bench overloaded_error (o529all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.\"] 在 174279 ms；SDK 消息最长间隔 37063 ms（36485–73548）；桥 300000 ms 计时会开火 []；误判 false",
+    "x500all：主请求 11 次 [[\"error 500\",true,0.5,null],[\"error 500\",true,1.1,null],[\"error 500\",true,2.2,null],[\"error 500\",true,4.2,null],[\"error 500\",true,9.1,null],[\"error 500\",true,17.3,null],[\"error 500\",true,34,null],[\"error 500\",true,70.6,null],[\"error 500\",true,106.2,null],[\"error 500\",true,142.9,null],[\"error 500\",true,180.1,null]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry [[0.5,1,10,524,500,\"server_error\",null],[1.1,2,10,1078,500,\"server_error\",null],[2.2,3,10,2020,500,\"server_error\",null],[4.2,4,10,4936,500,\"server_error\",null],[9.1,5,10,8191,500,\"server_error\",null],[17.4,6,10,16692,500,\"server_error\",null],[34.1,7,10,36547,500,\"server_error\",null],[70.6,8,10,35566,500,\"server_error\",null],[106.2,9,10,36636,500,\"server_error\",null],[142.9,10,10,37274,500,\"server_error\",null]]；result [\"success\",true,\"api_error\",500,\"API Error: 500 bench api_error (x500all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.\"] 在 180157 ms；SDK 消息最长间隔 37293 ms（142859–180152）；桥 300000 ms 计时会开火 []；误判 false"
+  ],
+  "ms": 192625
+}

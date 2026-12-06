@@ -1,0 +1,3163 @@
+{
+  "setting": "unset",
+  "longMs": 2100000,
+  "shortMs": 150000,
+  "pushAfterMs": 30000,
+  "serverTimeoutMs": 2400000,
+  "rows": [
+    {
+      "id": "l55",
+      "model": "claude-sonnet-5-5",
+      "setting": "unset",
+      "holdMs": 2100000,
+      "push": false,
+      "forced": false,
+      "queryAt": 119,
+      "callAt": 648,
+      "answeredAt": 2100674,
+      "heldMs": 2100026,
+      "pushedAt": null,
+      "mcpAbort": null,
+      "mainRequests": 2,
+      "mains": [
+        {
+          "seq": 25,
+          "t": 605,
+          "duringHold": false,
+          "outcome": "answered:l55:call",
+          "messages": 2,
+          "lastRole": "system",
+          "toolResults": [],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        },
+        {
+          "seq": 227,
+          "t": 2100709,
+          "duringHold": false,
+          "outcome": "answered:l55:text2",
+          "messages": 4,
+          "lastRole": "user",
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0001",
+              "is_error": null,
+              "text": "held l55 for 2100000 ms"
+            }
+          ],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        }
+      ],
+      "mainDuringHold": [],
+      "backgrounded": false,
+      "firstMainAfterAnswer": {
+        "seq": 227,
+        "t": 2100709,
+        "toolResults": [
+          {
+            "tool_use_id": "toolu_bench_0001",
+            "is_error": null,
+            "text": "held l55 for 2100000 ms"
+          }
+        ],
+        "pushHits": []
+      },
+      "pushFirstSeenIn": null,
+      "sdkDuringHold": [
+        "tool_progress×69"
+      ],
+      "taskMessages": [],
+      "results": [
+        {
+          "t": 2100720,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "num_turns": 2,
+          "stop_reason": "end_turn",
+          "result": "done l55 #2"
+        }
+      ],
+      "endedBy": "timeout",
+      "close": {
+        "closeToExitMs": 18,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "serverTimeoutApplied": null,
+      "sdkTimeline": [
+        {
+          "t": 466,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench"
+        },
+        {
+          "t": 514,
+          "type": "command_lifecycle",
+          "command_uuid": "a756cfd8-f4fb-42ec-832d-49a54adcdd06",
+          "state": "queued"
+        },
+        {
+          "t": 520,
+          "type": "command_lifecycle",
+          "command_uuid": "a756cfd8-f4fb-42ec-832d-49a54adcdd06",
+          "state": "started"
+        },
+        {
+          "t": 571,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__hold_l55"
+          ],
+          "permissionMode": "default"
+        },
+        {
+          "t": 574,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "a756cfd8-f4fb-42ec-832d-49a54adcdd06"
+          ]
+        },
+        {
+          "t": 611,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 615,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "tool_use": "mcp__dsh__hold_l55",
+              "id": "toolu_bench_0001"
+            }
+          ]
+        },
+        {
+          "t": 629,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 630,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          }
+        },
+        {
+          "t": 30655,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-0",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 30,
+          "heartbeat": true
+        },
+        {
+          "t": 60645,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-1",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 60,
+          "heartbeat": true
+        },
+        {
+          "t": 90649,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-2",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 90,
+          "heartbeat": true
+        },
+        {
+          "t": 120647,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-3",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 120,
+          "heartbeat": true
+        },
+        {
+          "t": 150650,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-4",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 150,
+          "heartbeat": true
+        },
+        {
+          "t": 180646,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-5",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 180,
+          "heartbeat": true
+        },
+        {
+          "t": 210652,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-6",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 210,
+          "heartbeat": true
+        },
+        {
+          "t": 240646,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-7",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 240,
+          "heartbeat": true
+        },
+        {
+          "t": 270649,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-8",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 270,
+          "heartbeat": true
+        },
+        {
+          "t": 300647,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-9",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 300,
+          "heartbeat": true
+        },
+        {
+          "t": 330652,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-10",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 330,
+          "heartbeat": true
+        },
+        {
+          "t": 360648,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-11",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 360,
+          "heartbeat": true
+        },
+        {
+          "t": 390648,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-12",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 390,
+          "heartbeat": true
+        },
+        {
+          "t": 420650,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-13",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 420,
+          "heartbeat": true
+        },
+        {
+          "t": 450649,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-14",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 450,
+          "heartbeat": true
+        },
+        {
+          "t": 480651,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-15",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 480,
+          "heartbeat": true
+        },
+        {
+          "t": 510648,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-16",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 510,
+          "heartbeat": true
+        },
+        {
+          "t": 540648,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-17",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 540,
+          "heartbeat": true
+        },
+        {
+          "t": 570651,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-18",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 570,
+          "heartbeat": true
+        },
+        {
+          "t": 600650,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-19",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 600,
+          "heartbeat": true
+        },
+        {
+          "t": 630653,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-20",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 630,
+          "heartbeat": true
+        },
+        {
+          "t": 660651,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-21",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 660,
+          "heartbeat": true
+        },
+        {
+          "t": 690654,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-22",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 690,
+          "heartbeat": true
+        },
+        {
+          "t": 720652,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-23",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 720,
+          "heartbeat": true
+        },
+        {
+          "t": 750656,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-24",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 750,
+          "heartbeat": true
+        },
+        {
+          "t": 780652,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-25",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 780,
+          "heartbeat": true
+        },
+        {
+          "t": 810657,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-26",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 810,
+          "heartbeat": true
+        },
+        {
+          "t": 840653,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-27",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 840,
+          "heartbeat": true
+        },
+        {
+          "t": 870658,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-28",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 870,
+          "heartbeat": true
+        },
+        {
+          "t": 900655,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-29",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 900,
+          "heartbeat": true
+        },
+        {
+          "t": 930658,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-30",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 930,
+          "heartbeat": true
+        },
+        {
+          "t": 960657,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-31",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 960,
+          "heartbeat": true
+        },
+        {
+          "t": 990659,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-32",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 990,
+          "heartbeat": true
+        },
+        {
+          "t": 1020658,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-33",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1020,
+          "heartbeat": true
+        },
+        {
+          "t": 1050658,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-34",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1050,
+          "heartbeat": true
+        },
+        {
+          "t": 1080658,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-35",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1080,
+          "heartbeat": true
+        },
+        {
+          "t": 1110661,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-36",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1110,
+          "heartbeat": true
+        },
+        {
+          "t": 1140659,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-37",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1140,
+          "heartbeat": true
+        },
+        {
+          "t": 1170662,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-38",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1170,
+          "heartbeat": true
+        },
+        {
+          "t": 1200661,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-39",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1200,
+          "heartbeat": true
+        },
+        {
+          "t": 1230662,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-40",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1230,
+          "heartbeat": true
+        },
+        {
+          "t": 1260661,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-41",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1260,
+          "heartbeat": true
+        },
+        {
+          "t": 1290661,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-42",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1290,
+          "heartbeat": true
+        },
+        {
+          "t": 1320663,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-43",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1320,
+          "heartbeat": true
+        },
+        {
+          "t": 1350663,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-44",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1350,
+          "heartbeat": true
+        },
+        {
+          "t": 1380663,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-45",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1380,
+          "heartbeat": true
+        },
+        {
+          "t": 1410664,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-46",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1410,
+          "heartbeat": true
+        },
+        {
+          "t": 1440662,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-47",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1440,
+          "heartbeat": true
+        },
+        {
+          "t": 1470666,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-48",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1470,
+          "heartbeat": true
+        },
+        {
+          "t": 1500664,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-49",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1500,
+          "heartbeat": true
+        },
+        {
+          "t": 1530665,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-50",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1530,
+          "heartbeat": true
+        },
+        {
+          "t": 1560663,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-51",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1560,
+          "heartbeat": true
+        },
+        {
+          "t": 1590666,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-52",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1590,
+          "heartbeat": true
+        },
+        {
+          "t": 1620669,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-53",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1620,
+          "heartbeat": true
+        },
+        {
+          "t": 1650666,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-54",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1650,
+          "heartbeat": true
+        },
+        {
+          "t": 1680670,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-55",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1680,
+          "heartbeat": true
+        },
+        {
+          "t": 1710667,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-56",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1710,
+          "heartbeat": true
+        },
+        {
+          "t": 1740670,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-57",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1740,
+          "heartbeat": true
+        },
+        {
+          "t": 1770671,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-58",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1770,
+          "heartbeat": true
+        },
+        {
+          "t": 1800670,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-59",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1800,
+          "heartbeat": true
+        },
+        {
+          "t": 1830670,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-60",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1830,
+          "heartbeat": true
+        },
+        {
+          "t": 1860673,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-61",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1860,
+          "heartbeat": true
+        },
+        {
+          "t": 1890671,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-62",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1890,
+          "heartbeat": true
+        },
+        {
+          "t": 1920674,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-63",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1920,
+          "heartbeat": true
+        },
+        {
+          "t": 1950673,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-64",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1950,
+          "heartbeat": true
+        },
+        {
+          "t": 1980676,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-65",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 1980,
+          "heartbeat": true
+        },
+        {
+          "t": 2010672,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-66",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 2010,
+          "heartbeat": true
+        },
+        {
+          "t": 2040674,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-67",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 2040,
+          "heartbeat": true
+        },
+        {
+          "t": 2070677,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-68",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 2070,
+          "heartbeat": true
+        },
+        {
+          "t": 2100674,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0001-heartbeat-69",
+          "tool_name": "mcp__dsh__hold_l55",
+          "elapsed_time_seconds": 2100,
+          "heartbeat": true
+        },
+        {
+          "t": 2100686,
+          "type": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0001",
+              "is_error": null,
+              "text": "held l55 for 2100000 ms"
+            }
+          ]
+        },
+        {
+          "t": 2100691,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "a756cfd8-f4fb-42ec-832d-49a54adcdd06"
+          ]
+        },
+        {
+          "t": 2100714,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 2100715,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "done l55 #2"
+            }
+          ]
+        },
+        {
+          "t": 2100716,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 2100720,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 2,
+          "api_error_status": null,
+          "result": "done l55 #2",
+          "errors": null,
+          "duration_ms": 2100197,
+          "duration_api_ms": 59,
+          "user_message_uuids": 1
+        },
+        {
+          "t": 2100722,
+          "type": "command_lifecycle",
+          "command_uuid": "a756cfd8-f4fb-42ec-832d-49a54adcdd06",
+          "state": "completed"
+        }
+      ]
+    },
+    {
+      "id": "l46",
+      "model": "claude-sonnet-4-6",
+      "setting": "unset",
+      "holdMs": 2100000,
+      "push": false,
+      "forced": false,
+      "queryAt": 130,
+      "callAt": 735,
+      "answeredAt": 2100734,
+      "heldMs": 2099999,
+      "pushedAt": null,
+      "mcpAbort": null,
+      "mainRequests": 2,
+      "mains": [
+        {
+          "seq": 30,
+          "t": 715,
+          "duringHold": false,
+          "outcome": "answered:l46:call",
+          "messages": 1,
+          "lastRole": "user",
+          "toolResults": [],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        },
+        {
+          "seq": 229,
+          "t": 2100768,
+          "duringHold": false,
+          "outcome": "answered:l46:text2",
+          "messages": 3,
+          "lastRole": "user",
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0003",
+              "is_error": null,
+              "text": "held l46 for 2100000 ms\n<system-reminder>\n<total_tokens>14999315 tokens left</total_tokens>\n</system-reminder>"
+            }
+          ],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        }
+      ],
+      "mainDuringHold": [],
+      "backgrounded": false,
+      "firstMainAfterAnswer": {
+        "seq": 229,
+        "t": 2100768,
+        "toolResults": [
+          {
+            "tool_use_id": "toolu_bench_0003",
+            "is_error": null,
+            "text": "held l46 for 2100000 ms\n<system-reminder>\n<total_tokens>14999315 tokens left</total_tokens>\n</system-reminder>"
+          }
+        ],
+        "pushHits": []
+      },
+      "pushFirstSeenIn": null,
+      "sdkDuringHold": [
+        "tool_progress×69"
+      ],
+      "taskMessages": [],
+      "results": [
+        {
+          "t": 2100777,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "num_turns": 2,
+          "stop_reason": "end_turn",
+          "result": "done l46 #2"
+        }
+      ],
+      "endedBy": "timeout",
+      "close": {
+        "closeToExitMs": 36,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "serverTimeoutApplied": null,
+      "sdkTimeline": [
+        {
+          "t": 492,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench"
+        },
+        {
+          "t": 597,
+          "type": "command_lifecycle",
+          "command_uuid": "f5686a9f-dcac-4351-8af5-10248b067b18",
+          "state": "queued"
+        },
+        {
+          "t": 608,
+          "type": "command_lifecycle",
+          "command_uuid": "f5686a9f-dcac-4351-8af5-10248b067b18",
+          "state": "started"
+        },
+        {
+          "t": 685,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-4-6",
+          "tools": [
+            "mcp__dsh__hold_l46"
+          ],
+          "permissionMode": "default"
+        },
+        {
+          "t": 688,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "f5686a9f-dcac-4351-8af5-10248b067b18"
+          ]
+        },
+        {
+          "t": 717,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 719,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "tool_use": "mcp__dsh__hold_l46",
+              "id": "toolu_bench_0003"
+            }
+          ]
+        },
+        {
+          "t": 727,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 728,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          }
+        },
+        {
+          "t": 30742,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-0",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 30,
+          "heartbeat": true
+        },
+        {
+          "t": 60736,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-1",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 60,
+          "heartbeat": true
+        },
+        {
+          "t": 90738,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-2",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 90,
+          "heartbeat": true
+        },
+        {
+          "t": 120735,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-3",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 120,
+          "heartbeat": true
+        },
+        {
+          "t": 150735,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-4",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 150,
+          "heartbeat": true
+        },
+        {
+          "t": 180735,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-5",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 180,
+          "heartbeat": true
+        },
+        {
+          "t": 210738,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-6",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 210,
+          "heartbeat": true
+        },
+        {
+          "t": 240735,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-7",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 240,
+          "heartbeat": true
+        },
+        {
+          "t": 270739,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-8",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 270,
+          "heartbeat": true
+        },
+        {
+          "t": 300736,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-9",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 300,
+          "heartbeat": true
+        },
+        {
+          "t": 330739,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-10",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 330,
+          "heartbeat": true
+        },
+        {
+          "t": 360737,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-11",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 360,
+          "heartbeat": true
+        },
+        {
+          "t": 390739,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-12",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 390,
+          "heartbeat": true
+        },
+        {
+          "t": 420737,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-13",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 420,
+          "heartbeat": true
+        },
+        {
+          "t": 450739,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-14",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 450,
+          "heartbeat": true
+        },
+        {
+          "t": 480737,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-15",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 480,
+          "heartbeat": true
+        },
+        {
+          "t": 510742,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-16",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 510,
+          "heartbeat": true
+        },
+        {
+          "t": 540739,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-17",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 540,
+          "heartbeat": true
+        },
+        {
+          "t": 570740,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-18",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 570,
+          "heartbeat": true
+        },
+        {
+          "t": 600738,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-19",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 600,
+          "heartbeat": true
+        },
+        {
+          "t": 630738,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-20",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 630,
+          "heartbeat": true
+        },
+        {
+          "t": 660740,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-21",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 660,
+          "heartbeat": true
+        },
+        {
+          "t": 690739,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-22",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 690,
+          "heartbeat": true
+        },
+        {
+          "t": 720743,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-23",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 720,
+          "heartbeat": true
+        },
+        {
+          "t": 750739,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-24",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 750,
+          "heartbeat": true
+        },
+        {
+          "t": 780742,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-25",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 780,
+          "heartbeat": true
+        },
+        {
+          "t": 810739,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-26",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 810,
+          "heartbeat": true
+        },
+        {
+          "t": 840738,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-27",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 840,
+          "heartbeat": true
+        },
+        {
+          "t": 870741,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-28",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 870,
+          "heartbeat": true
+        },
+        {
+          "t": 900740,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-29",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 900,
+          "heartbeat": true
+        },
+        {
+          "t": 930742,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-30",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 930,
+          "heartbeat": true
+        },
+        {
+          "t": 960741,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-31",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 960,
+          "heartbeat": true
+        },
+        {
+          "t": 990743,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-32",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 990,
+          "heartbeat": true
+        },
+        {
+          "t": 1020742,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-33",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1020,
+          "heartbeat": true
+        },
+        {
+          "t": 1050743,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-34",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1050,
+          "heartbeat": true
+        },
+        {
+          "t": 1080743,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-35",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1080,
+          "heartbeat": true
+        },
+        {
+          "t": 1110745,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-36",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1110,
+          "heartbeat": true
+        },
+        {
+          "t": 1140748,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-37",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1140,
+          "heartbeat": true
+        },
+        {
+          "t": 1170744,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-38",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1170,
+          "heartbeat": true
+        },
+        {
+          "t": 1200746,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-39",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1200,
+          "heartbeat": true
+        },
+        {
+          "t": 1230749,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-40",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1230,
+          "heartbeat": true
+        },
+        {
+          "t": 1260746,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-41",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1260,
+          "heartbeat": true
+        },
+        {
+          "t": 1290746,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-42",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1290,
+          "heartbeat": true
+        },
+        {
+          "t": 1320748,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-43",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1320,
+          "heartbeat": true
+        },
+        {
+          "t": 1350746,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-44",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1350,
+          "heartbeat": true
+        },
+        {
+          "t": 1380748,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-45",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1380,
+          "heartbeat": true
+        },
+        {
+          "t": 1410746,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-46",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1410,
+          "heartbeat": true
+        },
+        {
+          "t": 1440749,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-47",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1440,
+          "heartbeat": true
+        },
+        {
+          "t": 1470748,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-48",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1470,
+          "heartbeat": true
+        },
+        {
+          "t": 1500751,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-49",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1500,
+          "heartbeat": true
+        },
+        {
+          "t": 1530750,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-50",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1530,
+          "heartbeat": true
+        },
+        {
+          "t": 1560751,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-51",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1560,
+          "heartbeat": true
+        },
+        {
+          "t": 1590754,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-52",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1590,
+          "heartbeat": true
+        },
+        {
+          "t": 1620753,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-53",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1620,
+          "heartbeat": true
+        },
+        {
+          "t": 1650758,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-54",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1650,
+          "heartbeat": true
+        },
+        {
+          "t": 1680754,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-55",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1680,
+          "heartbeat": true
+        },
+        {
+          "t": 1710755,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-56",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1710,
+          "heartbeat": true
+        },
+        {
+          "t": 1740757,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-57",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1740,
+          "heartbeat": true
+        },
+        {
+          "t": 1770756,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-58",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1770,
+          "heartbeat": true
+        },
+        {
+          "t": 1800759,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-59",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1800,
+          "heartbeat": true
+        },
+        {
+          "t": 1830758,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-60",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1830,
+          "heartbeat": true
+        },
+        {
+          "t": 1860760,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-61",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1860,
+          "heartbeat": true
+        },
+        {
+          "t": 1890759,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-62",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1890,
+          "heartbeat": true
+        },
+        {
+          "t": 1920760,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-63",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1920,
+          "heartbeat": true
+        },
+        {
+          "t": 1950764,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-64",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1950,
+          "heartbeat": true
+        },
+        {
+          "t": 1980762,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-65",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 1980,
+          "heartbeat": true
+        },
+        {
+          "t": 2010765,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-66",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 2010,
+          "heartbeat": true
+        },
+        {
+          "t": 2040760,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-67",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 2040,
+          "heartbeat": true
+        },
+        {
+          "t": 2070764,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0003-heartbeat-68",
+          "tool_name": "mcp__dsh__hold_l46",
+          "elapsed_time_seconds": 2070,
+          "heartbeat": true
+        },
+        {
+          "t": 2100750,
+          "type": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0003",
+              "is_error": null,
+              "text": "held l46 for 2100000 ms"
+            }
+          ]
+        },
+        {
+          "t": 2100754,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "f5686a9f-dcac-4351-8af5-10248b067b18"
+          ]
+        },
+        {
+          "t": 2100770,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 2100771,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "done l46 #2"
+            }
+          ]
+        },
+        {
+          "t": 2100772,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 2100777,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 2,
+          "api_error_status": null,
+          "result": "done l46 #2",
+          "errors": null,
+          "duration_ms": 2100160,
+          "duration_api_ms": 38,
+          "user_message_uuids": 1
+        },
+        {
+          "t": 2100783,
+          "type": "command_lifecycle",
+          "command_uuid": "f5686a9f-dcac-4351-8af5-10248b067b18",
+          "state": "completed"
+        }
+      ]
+    },
+    {
+      "id": "s55",
+      "model": "claude-sonnet-5-5",
+      "setting": "unset",
+      "holdMs": 150000,
+      "push": false,
+      "forced": false,
+      "queryAt": 137,
+      "callAt": 676,
+      "answeredAt": 150677,
+      "heldMs": 150001,
+      "pushedAt": null,
+      "mcpAbort": null,
+      "mainRequests": 2,
+      "mains": [
+        {
+          "seq": 28,
+          "t": 650,
+          "duringHold": false,
+          "outcome": "answered:s55:call",
+          "messages": 2,
+          "lastRole": "system",
+          "toolResults": [],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        },
+        {
+          "seq": 70,
+          "t": 150725,
+          "duringHold": false,
+          "outcome": "answered:s55:text2",
+          "messages": 4,
+          "lastRole": "user",
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0002",
+              "is_error": null,
+              "text": "held s55 for 150000 ms"
+            }
+          ],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        }
+      ],
+      "mainDuringHold": [],
+      "backgrounded": false,
+      "firstMainAfterAnswer": {
+        "seq": 70,
+        "t": 150725,
+        "toolResults": [
+          {
+            "tool_use_id": "toolu_bench_0002",
+            "is_error": null,
+            "text": "held s55 for 150000 ms"
+          }
+        ],
+        "pushHits": []
+      },
+      "pushFirstSeenIn": null,
+      "sdkDuringHold": [
+        "tool_progress×4"
+      ],
+      "taskMessages": [],
+      "results": [
+        {
+          "t": 150734,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "num_turns": 2,
+          "stop_reason": "end_turn",
+          "result": "done s55 #2"
+        }
+      ],
+      "endedBy": "timeout",
+      "close": {
+        "closeToExitMs": 26,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "serverTimeoutApplied": null,
+      "sdkTimeline": [
+        {
+          "t": 548,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench"
+        },
+        {
+          "t": 603,
+          "type": "command_lifecycle",
+          "command_uuid": "92b2f510-ab3a-4cfd-91cd-e8d93227b3c7",
+          "state": "queued"
+        },
+        {
+          "t": 604,
+          "type": "command_lifecycle",
+          "command_uuid": "92b2f510-ab3a-4cfd-91cd-e8d93227b3c7",
+          "state": "started"
+        },
+        {
+          "t": 631,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__hold_s55"
+          ],
+          "permissionMode": "default"
+        },
+        {
+          "t": 634,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "92b2f510-ab3a-4cfd-91cd-e8d93227b3c7"
+          ]
+        },
+        {
+          "t": 658,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 662,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "tool_use": "mcp__dsh__hold_s55",
+              "id": "toolu_bench_0002"
+            }
+          ]
+        },
+        {
+          "t": 670,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 670,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          }
+        },
+        {
+          "t": 30689,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0002-heartbeat-0",
+          "tool_name": "mcp__dsh__hold_s55",
+          "elapsed_time_seconds": 30,
+          "heartbeat": true
+        },
+        {
+          "t": 60675,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0002-heartbeat-1",
+          "tool_name": "mcp__dsh__hold_s55",
+          "elapsed_time_seconds": 60,
+          "heartbeat": true
+        },
+        {
+          "t": 90678,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0002-heartbeat-2",
+          "tool_name": "mcp__dsh__hold_s55",
+          "elapsed_time_seconds": 90,
+          "heartbeat": true
+        },
+        {
+          "t": 120676,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0002-heartbeat-3",
+          "tool_name": "mcp__dsh__hold_s55",
+          "elapsed_time_seconds": 120,
+          "heartbeat": true
+        },
+        {
+          "t": 150684,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0002-heartbeat-4",
+          "tool_name": "mcp__dsh__hold_s55",
+          "elapsed_time_seconds": 150,
+          "heartbeat": true
+        },
+        {
+          "t": 150702,
+          "type": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0002",
+              "is_error": null,
+              "text": "held s55 for 150000 ms"
+            }
+          ]
+        },
+        {
+          "t": 150707,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "92b2f510-ab3a-4cfd-91cd-e8d93227b3c7"
+          ]
+        },
+        {
+          "t": 150727,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 150728,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "done s55 #2"
+            }
+          ]
+        },
+        {
+          "t": 150729,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 150734,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 2,
+          "api_error_status": null,
+          "result": "done s55 #2",
+          "errors": null,
+          "duration_ms": 150126,
+          "duration_api_ms": 43,
+          "user_message_uuids": 1
+        },
+        {
+          "t": 150735,
+          "type": "command_lifecycle",
+          "command_uuid": "92b2f510-ab3a-4cfd-91cd-e8d93227b3c7",
+          "state": "completed"
+        }
+      ]
+    },
+    {
+      "id": "s46",
+      "model": "claude-sonnet-4-6",
+      "setting": "unset",
+      "holdMs": 150000,
+      "push": false,
+      "forced": false,
+      "queryAt": 175731,
+      "callAt": 175998,
+      "answeredAt": 325999,
+      "heldMs": 150001,
+      "pushedAt": null,
+      "mcpAbort": null,
+      "mainRequests": 2,
+      "mains": [
+        {
+          "seq": 87,
+          "t": 175976,
+          "duringHold": false,
+          "outcome": "answered:s46:call",
+          "messages": 1,
+          "lastRole": "user",
+          "toolResults": [],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        },
+        {
+          "seq": 102,
+          "t": 326038,
+          "duringHold": false,
+          "outcome": "answered:s46:text2",
+          "messages": 3,
+          "lastRole": "user",
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0004",
+              "is_error": null,
+              "text": "held s46 for 150000 ms\n<system-reminder>\n<total_tokens>14999315 tokens left</total_tokens>\n</system-reminder>"
+            }
+          ],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        }
+      ],
+      "mainDuringHold": [],
+      "backgrounded": false,
+      "firstMainAfterAnswer": {
+        "seq": 102,
+        "t": 326038,
+        "toolResults": [
+          {
+            "tool_use_id": "toolu_bench_0004",
+            "is_error": null,
+            "text": "held s46 for 150000 ms\n<system-reminder>\n<total_tokens>14999315 tokens left</total_tokens>\n</system-reminder>"
+          }
+        ],
+        "pushHits": []
+      },
+      "pushFirstSeenIn": null,
+      "sdkDuringHold": [
+        "tool_progress×4"
+      ],
+      "taskMessages": [],
+      "results": [
+        {
+          "t": 326046,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "num_turns": 2,
+          "stop_reason": "end_turn",
+          "result": "done s46 #2"
+        }
+      ],
+      "endedBy": "timeout",
+      "close": {
+        "closeToExitMs": 23,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "serverTimeoutApplied": null,
+      "sdkTimeline": [
+        {
+          "t": 175919,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench"
+        },
+        {
+          "t": 175936,
+          "type": "command_lifecycle",
+          "command_uuid": "f3a1d6ab-0ad3-4e3f-b2e9-8b46e676e75f",
+          "state": "queued"
+        },
+        {
+          "t": 175938,
+          "type": "command_lifecycle",
+          "command_uuid": "f3a1d6ab-0ad3-4e3f-b2e9-8b46e676e75f",
+          "state": "started"
+        },
+        {
+          "t": 175958,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-4-6",
+          "tools": [
+            "mcp__dsh__hold_s46"
+          ],
+          "permissionMode": "default"
+        },
+        {
+          "t": 175961,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "f3a1d6ab-0ad3-4e3f-b2e9-8b46e676e75f"
+          ]
+        },
+        {
+          "t": 175983,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 175985,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "tool_use": "mcp__dsh__hold_s46",
+              "id": "toolu_bench_0004"
+            }
+          ]
+        },
+        {
+          "t": 175992,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 175993,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          }
+        },
+        {
+          "t": 206005,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0004-heartbeat-0",
+          "tool_name": "mcp__dsh__hold_s46",
+          "elapsed_time_seconds": 30,
+          "heartbeat": true
+        },
+        {
+          "t": 235999,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0004-heartbeat-1",
+          "tool_name": "mcp__dsh__hold_s46",
+          "elapsed_time_seconds": 60,
+          "heartbeat": true
+        },
+        {
+          "t": 266002,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0004-heartbeat-2",
+          "tool_name": "mcp__dsh__hold_s46",
+          "elapsed_time_seconds": 90,
+          "heartbeat": true
+        },
+        {
+          "t": 295997,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0004-heartbeat-3",
+          "tool_name": "mcp__dsh__hold_s46",
+          "elapsed_time_seconds": 120,
+          "heartbeat": true
+        },
+        {
+          "t": 325999,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0004-heartbeat-4",
+          "tool_name": "mcp__dsh__hold_s46",
+          "elapsed_time_seconds": 150,
+          "heartbeat": true
+        },
+        {
+          "t": 326018,
+          "type": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0004",
+              "is_error": null,
+              "text": "held s46 for 150000 ms"
+            }
+          ]
+        },
+        {
+          "t": 326023,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "f3a1d6ab-0ad3-4e3f-b2e9-8b46e676e75f"
+          ]
+        },
+        {
+          "t": 326040,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 326041,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "done s46 #2"
+            }
+          ]
+        },
+        {
+          "t": 326042,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 326046,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 2,
+          "api_error_status": null,
+          "result": "done s46 #2",
+          "errors": null,
+          "duration_ms": 150105,
+          "duration_api_ms": 38,
+          "user_message_uuids": 1
+        },
+        {
+          "t": 326048,
+          "type": "command_lifecycle",
+          "command_uuid": "f3a1d6ab-0ad3-4e3f-b2e9-8b46e676e75f",
+          "state": "completed"
+        }
+      ]
+    },
+    {
+      "id": "p55",
+      "model": "claude-sonnet-5-5",
+      "setting": "unset",
+      "holdMs": 150000,
+      "push": true,
+      "forced": false,
+      "queryAt": 351026,
+      "callAt": 351311,
+      "answeredAt": 501311,
+      "heldMs": 150000,
+      "pushedAt": 381312,
+      "mcpAbort": null,
+      "mainRequests": 2,
+      "mains": [
+        {
+          "seq": 126,
+          "t": 351282,
+          "duringHold": false,
+          "outcome": "answered:p55:call",
+          "messages": 2,
+          "lastRole": "system",
+          "toolResults": [],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        },
+        {
+          "seq": 147,
+          "t": 501345,
+          "duringHold": false,
+          "outcome": "answered:p55:text2",
+          "messages": 4,
+          "lastRole": "user",
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0005",
+              "is_error": null,
+              "text": "held p55 for 150000 ms"
+            }
+          ],
+          "backgroundText": false,
+          "pushHits": [
+            {
+              "role": "user",
+              "in": "text-block"
+            }
+          ],
+          "notificationHits": 0
+        }
+      ],
+      "mainDuringHold": [],
+      "backgrounded": false,
+      "firstMainAfterAnswer": {
+        "seq": 147,
+        "t": 501345,
+        "toolResults": [
+          {
+            "tool_use_id": "toolu_bench_0005",
+            "is_error": null,
+            "text": "held p55 for 150000 ms"
+          }
+        ],
+        "pushHits": [
+          {
+            "role": "user",
+            "in": "text-block"
+          }
+        ]
+      },
+      "pushFirstSeenIn": {
+        "seq": 147,
+        "t": 501345,
+        "duringHold": false,
+        "where": [
+          {
+            "role": "user",
+            "in": "text-block"
+          }
+        ]
+      },
+      "sdkDuringHold": [
+        "tool_progress×5",
+        "command_lifecycle×1"
+      ],
+      "taskMessages": [],
+      "results": [
+        {
+          "t": 501353,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "num_turns": 2,
+          "stop_reason": "end_turn",
+          "result": "done p55 #2"
+        }
+      ],
+      "endedBy": "timeout",
+      "close": {
+        "closeToExitMs": 20,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "serverTimeoutApplied": null,
+      "sdkTimeline": [
+        {
+          "t": 351204,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench"
+        },
+        {
+          "t": 351223,
+          "type": "command_lifecycle",
+          "command_uuid": "828374af-c36e-417e-82b4-fea1ac0914f9",
+          "state": "queued"
+        },
+        {
+          "t": 351225,
+          "type": "command_lifecycle",
+          "command_uuid": "828374af-c36e-417e-82b4-fea1ac0914f9",
+          "state": "started"
+        },
+        {
+          "t": 351256,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__hold_p55"
+          ],
+          "permissionMode": "default"
+        },
+        {
+          "t": 351260,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "828374af-c36e-417e-82b4-fea1ac0914f9"
+          ]
+        },
+        {
+          "t": 351286,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 351289,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "tool_use": "mcp__dsh__hold_p55",
+              "id": "toolu_bench_0005"
+            }
+          ]
+        },
+        {
+          "t": 351301,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 351302,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          }
+        },
+        {
+          "t": 381315,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0005-heartbeat-0",
+          "tool_name": "mcp__dsh__hold_p55",
+          "elapsed_time_seconds": 30,
+          "heartbeat": true
+        },
+        {
+          "t": 381317,
+          "type": "command_lifecycle",
+          "command_uuid": "2cfcbc7f-ba7f-437f-8033-a0fe2a8c237c",
+          "state": "queued"
+        },
+        {
+          "t": 411310,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0005-heartbeat-1",
+          "tool_name": "mcp__dsh__hold_p55",
+          "elapsed_time_seconds": 60,
+          "heartbeat": true
+        },
+        {
+          "t": 441315,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0005-heartbeat-2",
+          "tool_name": "mcp__dsh__hold_p55",
+          "elapsed_time_seconds": 90,
+          "heartbeat": true
+        },
+        {
+          "t": 471310,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0005-heartbeat-3",
+          "tool_name": "mcp__dsh__hold_p55",
+          "elapsed_time_seconds": 120,
+          "heartbeat": true
+        },
+        {
+          "t": 501310,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0005-heartbeat-4",
+          "tool_name": "mcp__dsh__hold_p55",
+          "elapsed_time_seconds": 150,
+          "heartbeat": true
+        },
+        {
+          "t": 501319,
+          "type": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0005",
+              "is_error": null,
+              "text": "held p55 for 150000 ms"
+            }
+          ]
+        },
+        {
+          "t": 501326,
+          "type": "command_lifecycle",
+          "command_uuid": "2cfcbc7f-ba7f-437f-8033-a0fe2a8c237c",
+          "state": "started"
+        },
+        {
+          "t": 501327,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "828374af-c36e-417e-82b4-fea1ac0914f9",
+            "2cfcbc7f-ba7f-437f-8033-a0fe2a8c237c"
+          ]
+        },
+        {
+          "t": 501347,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 501348,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "done p55 #2"
+            }
+          ]
+        },
+        {
+          "t": 501349,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 501351,
+          "type": "command_lifecycle",
+          "command_uuid": "2cfcbc7f-ba7f-437f-8033-a0fe2a8c237c",
+          "state": "completed"
+        },
+        {
+          "t": 501353,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 2,
+          "api_error_status": null,
+          "result": "done p55 #2",
+          "errors": null,
+          "duration_ms": 150125,
+          "duration_api_ms": 46,
+          "user_message_uuids": 2
+        },
+        {
+          "t": 501354,
+          "type": "command_lifecycle",
+          "command_uuid": "828374af-c36e-417e-82b4-fea1ac0914f9",
+          "state": "completed"
+        }
+      ]
+    },
+    {
+      "id": "p46",
+      "model": "claude-sonnet-4-6",
+      "setting": "unset",
+      "holdMs": 150000,
+      "push": true,
+      "forced": false,
+      "queryAt": 526339,
+      "callAt": 526612,
+      "answeredAt": 676612,
+      "heldMs": 150000,
+      "pushedAt": 556616,
+      "mcpAbort": null,
+      "mainRequests": 2,
+      "mains": [
+        {
+          "seq": 164,
+          "t": 526594,
+          "duringHold": false,
+          "outcome": "answered:p46:call",
+          "messages": 1,
+          "lastRole": "user",
+          "toolResults": [],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        },
+        {
+          "seq": 179,
+          "t": 676661,
+          "duringHold": false,
+          "outcome": "answered:p46:text2",
+          "messages": 3,
+          "lastRole": "user",
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0006",
+              "is_error": null,
+              "text": "held p46 for 150000 ms\n<system-reminder>\nThe user sent a new message while you were working:\n[e3:p46] message sent while the tool was held\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next to …[474 chars]… nue this turn.\n</system-reminder>\n<system-reminder>\n<total_tokens>14999315 tokens left</total_tokens>\n</system-reminder>"
+            }
+          ],
+          "backgroundText": false,
+          "pushHits": [
+            {
+              "role": "user",
+              "in": "tool_result(toolu_bench_0006)"
+            }
+          ],
+          "notificationHits": 0
+        }
+      ],
+      "mainDuringHold": [],
+      "backgrounded": false,
+      "firstMainAfterAnswer": {
+        "seq": 179,
+        "t": 676661,
+        "toolResults": [
+          {
+            "tool_use_id": "toolu_bench_0006",
+            "is_error": null,
+            "text": "held p46 for 150000 ms\n<system-reminder>\nThe user sent a new message while you were working:\n[e3:p46] message sent while the tool was held\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next to …[474 chars]… nue this turn.\n</system-reminder>\n<system-reminder>\n<total_tokens>14999315 tokens left</total_tokens>\n</system-reminder>"
+          }
+        ],
+        "pushHits": [
+          {
+            "role": "user",
+            "in": "tool_result(toolu_bench_0006)"
+          }
+        ]
+      },
+      "pushFirstSeenIn": {
+        "seq": 179,
+        "t": 676661,
+        "duringHold": false,
+        "where": [
+          {
+            "role": "user",
+            "in": "tool_result(toolu_bench_0006)"
+          }
+        ]
+      },
+      "sdkDuringHold": [
+        "tool_progress×4",
+        "command_lifecycle×1"
+      ],
+      "taskMessages": [],
+      "results": [
+        {
+          "t": 676670,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "num_turns": 2,
+          "stop_reason": "end_turn",
+          "result": "done p46 #2"
+        }
+      ],
+      "endedBy": "timeout",
+      "close": {
+        "closeToExitMs": 27,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "serverTimeoutApplied": null,
+      "sdkTimeline": [
+        {
+          "t": 526538,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench"
+        },
+        {
+          "t": 526556,
+          "type": "command_lifecycle",
+          "command_uuid": "954ef6e5-9048-40e3-95a1-a45b82c01ae3",
+          "state": "queued"
+        },
+        {
+          "t": 526558,
+          "type": "command_lifecycle",
+          "command_uuid": "954ef6e5-9048-40e3-95a1-a45b82c01ae3",
+          "state": "started"
+        },
+        {
+          "t": 526577,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-4-6",
+          "tools": [
+            "mcp__dsh__hold_p46"
+          ],
+          "permissionMode": "default"
+        },
+        {
+          "t": 526580,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "954ef6e5-9048-40e3-95a1-a45b82c01ae3"
+          ]
+        },
+        {
+          "t": 526597,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 526599,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "tool_use": "mcp__dsh__hold_p46",
+              "id": "toolu_bench_0006"
+            }
+          ]
+        },
+        {
+          "t": 526606,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 526607,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          }
+        },
+        {
+          "t": 556622,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0006-heartbeat-0",
+          "tool_name": "mcp__dsh__hold_p46",
+          "elapsed_time_seconds": 30,
+          "heartbeat": true
+        },
+        {
+          "t": 556625,
+          "type": "command_lifecycle",
+          "command_uuid": "56b01394-5823-44f1-ae40-ebd114b93193",
+          "state": "queued"
+        },
+        {
+          "t": 586611,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0006-heartbeat-1",
+          "tool_name": "mcp__dsh__hold_p46",
+          "elapsed_time_seconds": 60,
+          "heartbeat": true
+        },
+        {
+          "t": 616611,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0006-heartbeat-2",
+          "tool_name": "mcp__dsh__hold_p46",
+          "elapsed_time_seconds": 90,
+          "heartbeat": true
+        },
+        {
+          "t": 646615,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0006-heartbeat-3",
+          "tool_name": "mcp__dsh__hold_p46",
+          "elapsed_time_seconds": 120,
+          "heartbeat": true
+        },
+        {
+          "t": 676612,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0006-heartbeat-4",
+          "tool_name": "mcp__dsh__hold_p46",
+          "elapsed_time_seconds": 150,
+          "heartbeat": true
+        },
+        {
+          "t": 676635,
+          "type": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0006",
+              "is_error": null,
+              "text": "held p46 for 150000 ms"
+            }
+          ]
+        },
+        {
+          "t": 676642,
+          "type": "command_lifecycle",
+          "command_uuid": "56b01394-5823-44f1-ae40-ebd114b93193",
+          "state": "started"
+        },
+        {
+          "t": 676643,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "954ef6e5-9048-40e3-95a1-a45b82c01ae3",
+            "56b01394-5823-44f1-ae40-ebd114b93193"
+          ]
+        },
+        {
+          "t": 676664,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 676664,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "done p46 #2"
+            }
+          ]
+        },
+        {
+          "t": 676665,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 676668,
+          "type": "command_lifecycle",
+          "command_uuid": "56b01394-5823-44f1-ae40-ebd114b93193",
+          "state": "completed"
+        },
+        {
+          "t": 676670,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 2,
+          "api_error_status": null,
+          "result": "done p46 #2",
+          "errors": null,
+          "duration_ms": 150110,
+          "duration_api_ms": 36,
+          "user_message_uuids": 2
+        },
+        {
+          "t": 676671,
+          "type": "command_lifecycle",
+          "command_uuid": "954ef6e5-9048-40e3-95a1-a45b82c01ae3",
+          "state": "completed"
+        }
+      ]
+    },
+    {
+      "id": "f55",
+      "model": "claude-sonnet-5-5",
+      "setting": "unset",
+      "holdMs": 150000,
+      "push": false,
+      "forced": true,
+      "queryAt": 701667,
+      "callAt": 701944,
+      "answeredAt": 851947,
+      "heldMs": 150003,
+      "pushedAt": null,
+      "mcpAbort": null,
+      "mainRequests": 3,
+      "mains": [
+        {
+          "seq": 196,
+          "t": 701921,
+          "duringHold": false,
+          "outcome": "answered:f55:call",
+          "messages": 2,
+          "lastRole": "system",
+          "toolResults": [],
+          "backgroundText": false,
+          "pushHits": [],
+          "notificationHits": 0
+        },
+        {
+          "seq": 211,
+          "t": 821980,
+          "duringHold": true,
+          "outcome": "answered:f55:text2",
+          "messages": 4,
+          "lastRole": "user",
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0007",
+              "is_error": null,
+              "text": "MCP tool \"dsh/hold_f55\" is still running after 120s. It was moved to the background as task kfbovxc1h and keeps running; you'll receive a notification with the result when it completes. You can keep working in the meantime. To stop it, use TaskStop with task_id \"kfbovxc1h\". Note: it does not survive exiting this session."
+            }
+          ],
+          "backgroundText": true,
+          "pushHits": [],
+          "notificationHits": 0
+        },
+        {
+          "seq": 220,
+          "t": 851979,
+          "duringHold": false,
+          "outcome": "answered:f55:text3",
+          "messages": 6,
+          "lastRole": "user",
+          "toolResults": [],
+          "backgroundText": true,
+          "pushHits": [],
+          "notificationHits": 2
+        }
+      ],
+      "mainDuringHold": [
+        {
+          "seq": 211,
+          "t": 821980,
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0007",
+              "is_error": null,
+              "text": "MCP tool \"dsh/hold_f55\" is still running after 120s. It was moved to the background as task kfbovxc1h and keeps running; you'll receive a notification with the result when it completes. You can keep working in the meantime. To stop it, use TaskStop with task_id \"kfbovxc1h\". Note: it does not survive exiting this session."
+            }
+          ],
+          "pushHits": []
+        }
+      ],
+      "backgrounded": true,
+      "firstMainAfterAnswer": {
+        "seq": 220,
+        "t": 851979,
+        "toolResults": [],
+        "pushHits": []
+      },
+      "pushFirstSeenIn": null,
+      "sdkDuringHold": [
+        "tool_progress×3",
+        "system/background_tasks_changed×1",
+        "system/task_started×1",
+        "user×1",
+        "system/status×1",
+        "stream_event:message_start×1",
+        "stream_event:content_block_start×1",
+        "stream_event:content_block_delta×1",
+        "assistant×1",
+        "stream_event:content_block_stop×1",
+        "stream_event:message_delta×1",
+        "stream_event:message_stop×1",
+        "result/success×1",
+        "command_lifecycle×1"
+      ],
+      "taskMessages": [
+        {
+          "t": 821947,
+          "type": "system",
+          "subtype": "background_tasks_changed",
+          "tasks": [
+            {
+              "task_id": "kfbovxc1h",
+              "run_id": "0mxbi5yo4-df6d7972",
+              "task_type": "mcp_task",
+              "description": "dsh/hold_f55"
+            }
+          ]
+        },
+        {
+          "t": 821947,
+          "type": "system",
+          "subtype": "task_started",
+          "task_id": "kfbovxc1h",
+          "run_id": "0mxbi5yo4-df6d7972",
+          "tool_use_id": "toolu_bench_0007",
+          "description": "dsh/hold_f55",
+          "task_type": "mcp_task"
+        },
+        {
+          "t": 851957,
+          "type": "system",
+          "subtype": "task_updated",
+          "task_id": "kfbovxc1h",
+          "run_id": "0mxbi5yo4-df6d7972",
+          "patch": {
+            "status": "completed",
+            "end_time": 1796541096446
+          }
+        },
+        {
+          "t": 851957,
+          "type": "system",
+          "subtype": "task_notification",
+          "task_id": "kfbovxc1h",
+          "run_id": "0mxbi5yo4-df6d7972",
+          "tool_use_id": "toolu_bench_0007",
+          "status": "completed",
+          "output_file": "<run><tmp-path>",
+          "summary": "dsh/hold_f55",
+          "mcp_task": {
+            "start_time": 1796541066435,
+            "end_time": 1796541096446
+          }
+        },
+        {
+          "t": 851957,
+          "type": "system",
+          "subtype": "background_tasks_changed",
+          "tasks": []
+        }
+      ],
+      "results": [
+        {
+          "t": 821990,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "num_turns": 2,
+          "stop_reason": "end_turn",
+          "result": "done f55 #2"
+        },
+        {
+          "t": 851983,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "num_turns": 1,
+          "stop_reason": "end_turn",
+          "result": "done f55 #3"
+        }
+      ],
+      "endedBy": "timeout",
+      "close": {
+        "closeToExitMs": 37,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "serverTimeoutApplied": null,
+      "sdkTimeline": [
+        {
+          "t": 701863,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench"
+        },
+        {
+          "t": 701881,
+          "type": "command_lifecycle",
+          "command_uuid": "f420095f-0a5c-4d88-bd33-3fed4461970c",
+          "state": "queued"
+        },
+        {
+          "t": 701883,
+          "type": "command_lifecycle",
+          "command_uuid": "f420095f-0a5c-4d88-bd33-3fed4461970c",
+          "state": "started"
+        },
+        {
+          "t": 701903,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__hold_f55"
+          ],
+          "permissionMode": "default"
+        },
+        {
+          "t": 701906,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "f420095f-0a5c-4d88-bd33-3fed4461970c"
+          ]
+        },
+        {
+          "t": 701923,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 701925,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "tool_use": "mcp__dsh__hold_f55",
+              "id": "toolu_bench_0007"
+            }
+          ]
+        },
+        {
+          "t": 701933,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 701934,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          }
+        },
+        {
+          "t": 731959,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0007-heartbeat-0",
+          "tool_name": "mcp__dsh__hold_f55",
+          "elapsed_time_seconds": 30,
+          "heartbeat": true
+        },
+        {
+          "t": 761944,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0007-heartbeat-1",
+          "tool_name": "mcp__dsh__hold_f55",
+          "elapsed_time_seconds": 60,
+          "heartbeat": true
+        },
+        {
+          "t": 791949,
+          "type": "tool_progress",
+          "tool_use_id": "toolu_bench_0007-heartbeat-2",
+          "tool_name": "mcp__dsh__hold_f55",
+          "elapsed_time_seconds": 90,
+          "heartbeat": true
+        },
+        {
+          "t": 821947,
+          "type": "system",
+          "subtype": "background_tasks_changed",
+          "tasks": [
+            {
+              "task_id": "kfbovxc1h",
+              "run_id": "0mxbi5yo4-df6d7972",
+              "task_type": "mcp_task",
+              "description": "dsh/hold_f55"
+            }
+          ]
+        },
+        {
+          "t": 821947,
+          "type": "system",
+          "subtype": "task_started",
+          "task_id": "kfbovxc1h",
+          "run_id": "0mxbi5yo4-df6d7972",
+          "tool_use_id": "toolu_bench_0007",
+          "description": "dsh/hold_f55",
+          "task_type": "mcp_task"
+        },
+        {
+          "t": 821955,
+          "type": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0007",
+              "is_error": null,
+              "text": "MCP tool \"dsh/hold_f55\" is still running after 120s. It was moved to the background as task kfbovxc1h and keeps running; you'll receive a notification with the result when it completes. You can keep working in the meantime. To stop it, use TaskStop with task_id \"kfbovxc1h\". Note: it does not survive exiting this session."
+            }
+          ]
+        },
+        {
+          "t": 821960,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "f420095f-0a5c-4d88-bd33-3fed4461970c"
+          ]
+        },
+        {
+          "t": 821984,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 821985,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "done f55 #2"
+            }
+          ]
+        },
+        {
+          "t": 821986,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 821990,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 2,
+          "api_error_status": null,
+          "result": "done f55 #2",
+          "errors": null,
+          "duration_ms": 120105,
+          "duration_api_ms": 41,
+          "user_message_uuids": 1
+        },
+        {
+          "t": 821992,
+          "type": "command_lifecycle",
+          "command_uuid": "f420095f-0a5c-4d88-bd33-3fed4461970c",
+          "state": "completed"
+        },
+        {
+          "t": 851957,
+          "type": "system",
+          "subtype": "task_updated",
+          "task_id": "kfbovxc1h",
+          "run_id": "0mxbi5yo4-df6d7972",
+          "patch": {
+            "status": "completed",
+            "end_time": 1796541096446
+          }
+        },
+        {
+          "t": 851957,
+          "type": "system",
+          "subtype": "task_notification",
+          "task_id": "kfbovxc1h",
+          "run_id": "0mxbi5yo4-df6d7972",
+          "tool_use_id": "toolu_bench_0007",
+          "status": "completed",
+          "output_file": "<run><tmp-path>",
+          "summary": "dsh/hold_f55",
+          "mcp_task": {
+            "start_time": 1796541066435,
+            "end_time": 1796541096446
+          }
+        },
+        {
+          "t": 851957,
+          "type": "system",
+          "subtype": "background_tasks_changed",
+          "tasks": []
+        },
+        {
+          "t": 851970,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__hold_f55"
+          ],
+          "permissionMode": "default"
+        },
+        {
+          "t": 851972,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting"
+        },
+        {
+          "t": 851980,
+          "type": "stream_event",
+          "ev": "message_start"
+        },
+        {
+          "t": 851980,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "done f55 #3"
+            }
+          ]
+        },
+        {
+          "t": 851981,
+          "type": "stream_event",
+          "ev": "message_stop"
+        },
+        {
+          "t": 851983,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 1,
+          "api_error_status": null,
+          "result": "done f55 #3",
+          "errors": null,
+          "duration_ms": 20,
+          "duration_api_ms": 48,
+          "user_message_uuids": null
+        }
+      ]
+    }
+  ],
+  "longWindows": [
+    {
+      "id": "l55",
+      "from": 648,
+      "to": 2100674,
+      "requests": 199,
+      "messagesRequests": 12,
+      "byPath": {
+        "CONNECT api.anthropic.com:443 → tunnel-opened": 79,
+        "POST api.anthropic.com/v1/messages → answered:s55:call": 1,
+        "POST api.anthropic.com/v1/messages → answered:l46:call": 1,
+        "POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages": 92,
+        "POST api.anthropic.com/v1/messages → answered:s55:text2": 1,
+        "GET api.anthropic.com/api/claude_code/settings → refused:not-messages": 4,
+        "GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages": 4,
+        "POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe → refused:not-messages": 4,
+        "GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages": 4,
+        "POST api.anthropic.com/v1/messages → answered:s46:call": 1,
+        "POST api.anthropic.com/v1/messages → answered:s46:text2": 1,
+        "POST api.anthropic.com/v1/messages → answered:p55:call": 1,
+        "POST api.anthropic.com/v1/messages → answered:p55:text2": 1,
+        "POST api.anthropic.com/v1/messages → answered:p46:call": 1,
+        "POST api.anthropic.com/v1/messages → answered:p46:text2": 1,
+        "POST api.anthropic.com/v1/messages → answered:f55:call": 1,
+        "POST api.anthropic.com/v1/messages → answered:f55:text2": 1,
+        "POST api.anthropic.com/v1/messages → answered:f55:text3": 1
+      }
+    },
+    {
+      "id": "l46",
+      "from": 735,
+      "to": 2100734,
+      "requests": 197,
+      "messagesRequests": 11,
+      "byPath": {
+        "CONNECT api.anthropic.com:443 → tunnel-opened": 78,
+        "POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages": 92,
+        "POST api.anthropic.com/v1/messages → answered:s55:text2": 1,
+        "GET api.anthropic.com/api/claude_code/settings → refused:not-messages": 4,
+        "GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages": 4,
+        "POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe → refused:not-messages": 4,
+        "GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages": 4,
+        "POST api.anthropic.com/v1/messages → answered:s46:call": 1,
+        "POST api.anthropic.com/v1/messages → answered:s46:text2": 1,
+        "POST api.anthropic.com/v1/messages → answered:p55:call": 1,
+        "POST api.anthropic.com/v1/messages → answered:p55:text2": 1,
+        "POST api.anthropic.com/v1/messages → answered:p46:call": 1,
+        "POST api.anthropic.com/v1/messages → answered:p46:text2": 1,
+        "POST api.anthropic.com/v1/messages → answered:f55:call": 1,
+        "POST api.anthropic.com/v1/messages → answered:f55:text2": 1,
+        "POST api.anthropic.com/v1/messages → answered:f55:text3": 1,
+        "POST api.anthropic.com/v1/messages → answered:l55:text2": 1
+      }
+    }
+  ]
+}

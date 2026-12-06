@@ -1,0 +1,900 @@
+{
+  "stallMs": 360000,
+  "persistMs": 1800000,
+  "pingEveryMs": 15000,
+  "maxWaitMs": 1560000,
+  "limitMs": 300000,
+  "rows": [
+    {
+      "id": "pingPersist",
+      "pushedAt": 126,
+      "endedBy": "timeout",
+      "endedAt": 1560136,
+      "result": null,
+      "recovered": false,
+      "resultAfterMs": null,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 20,
+          "t": 374,
+          "stream": true,
+          "kind": "block",
+          "closedAt": 760421,
+          "finished": false,
+          "pings": 50,
+          "headAt": 374,
+          "sincePush": 248,
+          "closedAfterMs": 760047,
+          "closedSincePush": 760295
+        },
+        {
+          "n": 2,
+          "seq": 62,
+          "t": 760434,
+          "stream": false,
+          "kind": "block",
+          "closedAt": 1060430,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 760308,
+          "closedAfterMs": 299996,
+          "closedSincePush": 1060304
+        },
+        {
+          "n": 3,
+          "seq": 77,
+          "t": 1060965,
+          "stream": false,
+          "kind": "block",
+          "closedAt": 1360951,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 1060839,
+          "closedAfterMs": 299986,
+          "closedSincePush": 1360825
+        },
+        {
+          "n": 4,
+          "seq": 92,
+          "t": 1362126,
+          "stream": false,
+          "kind": "block",
+          "closedAt": 1562167,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 1362000,
+          "closedAfterMs": 200041,
+          "closedSincePush": 1562041
+        }
+      ],
+      "mainAttempts": 4,
+      "nonMainRequests": 0,
+      "apiRetries": [
+        {
+          "sincePush": 1060312,
+          "attempt": 1,
+          "max_retries": 9,
+          "retry_delay_ms": 508,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null
+        },
+        {
+          "sincePush": 1360832,
+          "attempt": 2,
+          "max_retries": 9,
+          "retry_delay_ms": 1156,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null
+        }
+      ],
+      "assistantErrors": [],
+      "sdkGapMax": {
+        "ms": 30005,
+        "fromSincePush": 1030307,
+        "toSincePush": 1060312
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 248,
+      "close": {
+        "closeToExitMs": 2031,
+        "exited": {
+          "code": 143,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 319,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 193
+        },
+        {
+          "t": 336,
+          "type": "command_lifecycle",
+          "command_uuid": "ca06fa1a-729c-48b4-a850-b94376756b59",
+          "state": "queued",
+          "sincePush": 210
+        },
+        {
+          "t": 338,
+          "type": "command_lifecycle",
+          "command_uuid": "ca06fa1a-729c-48b4-a850-b94376756b59",
+          "state": "started",
+          "sincePush": 212
+        },
+        {
+          "t": 358,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_pingPersist"
+          ],
+          "permissionMode": "default",
+          "sincePush": 232
+        },
+        {
+          "t": 360,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "ca06fa1a-729c-48b4-a850-b94376756b59"
+          ],
+          "sincePush": 234
+        },
+        {
+          "t": 376,
+          "type": "stream_event",
+          "ev": "message_start",
+          "sincePush": 250
+        },
+        {
+          "t": 376,
+          "type": "stream_event",
+          "ev": "content_block_start",
+          "block": "text",
+          "sincePush": 250
+        },
+        {
+          "t": 20381,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 20255
+        },
+        {
+          "t": 30381,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 30255
+        },
+        {
+          "t": 50382,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 50256
+        },
+        {
+          "t": 60383,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 60257
+        },
+        {
+          "t": 80384,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 80258
+        },
+        {
+          "t": 100384,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 100258
+        },
+        {
+          "t": 110386,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 110260
+        },
+        {
+          "t": 130386,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 130260
+        },
+        {
+          "t": 140387,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 140261
+        },
+        {
+          "t": 160388,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 160262
+        },
+        {
+          "t": 170388,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 170262
+        },
+        {
+          "t": 190389,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 190263
+        },
+        {
+          "t": 200389,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 200263
+        },
+        {
+          "t": 220391,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 220265
+        },
+        {
+          "t": 230393,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 230267
+        },
+        {
+          "t": 250395,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 250269
+        },
+        {
+          "t": 260396,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 260270
+        },
+        {
+          "t": 280399,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 280273
+        },
+        {
+          "t": 290399,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 290273
+        },
+        {
+          "t": 310401,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 310275
+        },
+        {
+          "t": 320403,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 320277
+        },
+        {
+          "t": 340404,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 340278
+        },
+        {
+          "t": 350405,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 350279
+        },
+        {
+          "t": 370408,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 370282
+        },
+        {
+          "t": 380409,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 380283
+        },
+        {
+          "t": 400410,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 400284
+        },
+        {
+          "t": 410412,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 410286
+        },
+        {
+          "t": 430414,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 430288
+        },
+        {
+          "t": 440416,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 440290
+        },
+        {
+          "t": 460417,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 460291
+        },
+        {
+          "t": 470418,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 470292
+        },
+        {
+          "t": 490421,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 490295
+        },
+        {
+          "t": 500422,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 500296
+        },
+        {
+          "t": 520424,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 520298
+        },
+        {
+          "t": 530425,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 530299
+        },
+        {
+          "t": 550426,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 550300
+        },
+        {
+          "t": 560426,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 560300
+        },
+        {
+          "t": 580429,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 580303
+        },
+        {
+          "t": 590429,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 590303
+        },
+        {
+          "t": 610431,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 610305
+        },
+        {
+          "t": 620431,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 620305
+        },
+        {
+          "t": 640434,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 640308
+        },
+        {
+          "t": 650436,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 650310
+        },
+        {
+          "t": 670437,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 670311
+        },
+        {
+          "t": 680441,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 680315
+        },
+        {
+          "t": 700441,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 700315
+        },
+        {
+          "t": 710442,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 710316
+        },
+        {
+          "t": 730443,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 730317
+        },
+        {
+          "t": 740444,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 740318
+        },
+        {
+          "t": 760425,
+          "type": "stream_event",
+          "ev": "content_block_stop",
+          "sincePush": 760299
+        },
+        {
+          "t": 760425,
+          "type": "stream_event",
+          "ev": "message_stop",
+          "sincePush": 760299
+        },
+        {
+          "t": 790427,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 790301
+        },
+        {
+          "t": 820428,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 820302
+        },
+        {
+          "t": 850430,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 850304
+        },
+        {
+          "t": 880430,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 880304
+        },
+        {
+          "t": 910431,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 910305
+        },
+        {
+          "t": 940431,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 940305
+        },
+        {
+          "t": 970432,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 970306
+        },
+        {
+          "t": 1000433,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1000307
+        },
+        {
+          "t": 1030433,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1030307
+        },
+        {
+          "t": 1060438,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 1,
+          "max_retries": 9,
+          "retry_delay_ms": 508,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null,
+          "sincePush": 1060312
+        },
+        {
+          "t": 1090439,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1090313
+        },
+        {
+          "t": 1120440,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1120314
+        },
+        {
+          "t": 1150441,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1150315
+        },
+        {
+          "t": 1180442,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1180316
+        },
+        {
+          "t": 1210443,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1210317
+        },
+        {
+          "t": 1240445,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1240319
+        },
+        {
+          "t": 1270446,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1270320
+        },
+        {
+          "t": 1300447,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1300321
+        },
+        {
+          "t": 1330449,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1330323
+        },
+        {
+          "t": 1360450,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1360324
+        },
+        {
+          "t": 1360958,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 2,
+          "max_retries": 9,
+          "retry_delay_ms": 1156,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null,
+          "sincePush": 1360832
+        },
+        {
+          "t": 1390960,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1390834
+        },
+        {
+          "t": 1420960,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1420834
+        },
+        {
+          "t": 1450961,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1450835
+        },
+        {
+          "t": 1480962,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1480836
+        },
+        {
+          "t": 1510962,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1510836
+        },
+        {
+          "t": 1540963,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1540837
+        }
+      ],
+      "debug": [
+        "2026-12-06T07:08:20.531Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T07:08:20.571Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T07:08:20.647Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T07:08:20.647Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T07:08:20.692Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T07:08:20.707Z [DEBUG] [startupWorkGate] open (turn_started) after 103ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T07:08:20.711Z [DEBUG] [API:timing] first byte after 7ms",
+        "2026-12-06T07:08:35.709Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=572 idleDeadlineMs=180000",
+        "2026-12-06T07:08:50.712Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=607 idleDeadlineMs=180000",
+        "2026-12-06T07:09:05.713Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=642 idleDeadlineMs=180000",
+        "2026-12-06T07:09:20.714Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=677 idleDeadlineMs=180000",
+        "2026-12-06T07:09:35.715Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=712 idleDeadlineMs=180000",
+        "2026-12-06T07:09:50.716Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=747 idleDeadlineMs=180000",
+        "2026-12-06T07:10:05.718Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=782 idleDeadlineMs=180000",
+        "2026-12-06T07:10:20.718Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=817 idleDeadlineMs=180000",
+        "2026-12-06T07:10:35.720Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=852 idleDeadlineMs=180000",
+        "2026-12-06T07:10:50.724Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=887 idleDeadlineMs=180000",
+        "2026-12-06T07:11:05.725Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=922 idleDeadlineMs=180000",
+        "2026-12-06T07:11:20.728Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=957 idleDeadlineMs=180000",
+        "2026-12-06T07:11:35.728Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=992 idleDeadlineMs=180000",
+        "2026-12-06T07:11:50.728Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1027 idleDeadlineMs=180000",
+        "2026-12-06T07:12:01.979Z [DEBUG] Plugin autoupdate: checking installed plugins",
+        "2026-12-06T07:12:05.729Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1062 idleDeadlineMs=180000",
+        "2026-12-06T07:12:20.734Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1097 idleDeadlineMs=180000",
+        "2026-12-06T07:12:35.735Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1132 idleDeadlineMs=180000",
+        "2026-12-06T07:12:50.735Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1167 idleDeadlineMs=180000",
+        "2026-12-06T07:13:05.737Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1202 idleDeadlineMs=180000",
+        "2026-12-06T07:13:20.739Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1237 idleDeadlineMs=180000",
+        "2026-12-06T07:13:35.741Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1272 idleDeadlineMs=180000",
+        "2026-12-06T07:13:50.745Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1307 idleDeadlineMs=180000",
+        "2026-12-06T07:14:05.746Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1342 idleDeadlineMs=180000",
+        "2026-12-06T07:14:20.751Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1377 idleDeadlineMs=180000",
+        "2026-12-06T07:14:35.753Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1412 idleDeadlineMs=180000",
+        "2026-12-06T07:14:50.758Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1447 idleDeadlineMs=180000",
+        "2026-12-06T07:15:05.760Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1482 idleDeadlineMs=180000",
+        "2026-12-06T07:15:20.764Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1517 idleDeadlineMs=180000",
+        "2026-12-06T07:15:35.765Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1552 idleDeadlineMs=180000",
+        "2026-12-06T07:15:50.770Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1587 idleDeadlineMs=180000",
+        "2026-12-06T07:16:05.771Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1622 idleDeadlineMs=180000",
+        "2026-12-06T07:16:20.776Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1657 idleDeadlineMs=180000",
+        "2026-12-06T07:16:35.778Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1692 idleDeadlineMs=180000",
+        "2026-12-06T07:16:50.783Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1727 idleDeadlineMs=180000",
+        "2026-12-06T07:17:05.783Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1762 idleDeadlineMs=180000",
+        "2026-12-06T07:17:20.789Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1797 idleDeadlineMs=180000",
+        "2026-12-06T07:17:35.792Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15002 bytesTotal=1832 idleDeadlineMs=180000",
+        "2026-12-06T07:17:50.795Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1867 idleDeadlineMs=180000",
+        "2026-12-06T07:18:05.796Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1902 idleDeadlineMs=180000",
+        "2026-12-06T07:18:20.801Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1937 idleDeadlineMs=180000",
+        "2026-12-06T07:18:30.753Z [WARN] Streaming idle warning: no chunks received for 150s",
+        "2026-12-06T07:18:35.803Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1972 idleDeadlineMs=180000",
+        "2026-12-06T07:18:50.804Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=2007 idleDeadlineMs=180000",
+        "2026-12-06T07:19:05.804Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=2042 idleDeadlineMs=180000",
+        "2026-12-06T07:19:20.809Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=2077 idleDeadlineMs=180000",
+        "2026-12-06T07:19:35.811Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=2112 idleDeadlineMs=180000",
+        "2026-12-06T07:19:50.814Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=2147 idleDeadlineMs=180000",
+        "2026-12-06T07:20:05.815Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=2182 idleDeadlineMs=180000",
+        "2026-12-06T07:20:20.821Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=2217 idleDeadlineMs=180000",
+        "2026-12-06T07:20:35.823Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=2252 idleDeadlineMs=180000",
+        "2026-12-06T07:20:50.823Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=2287 idleDeadlineMs=180000",
+        "2026-12-06T07:21:00.753Z [ERROR] Streaming idle timeout: no chunks received for 300s, aborting stream",
+        "2026-12-06T07:21:00.757Z [ERROR] Error streaming, falling back to non-streaming mode: Stream idle timeout - no chunks received",
+        "2026-12-06T07:26:00.766Z [ERROR] API error (attempt 1/10): undefined Request timed out.",
+        "2026-12-06T07:31:01.287Z [ERROR] API error (attempt 2/10): undefined Request timed out."
+      ]
+    },
+    {
+      "id": "block6nf",
+      "pushedAt": 131,
+      "endedBy": "result",
+      "endedAt": 180373,
+      "result": {
+        "t": 180373,
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "num_turns": 1,
+        "result": "API Error: Stream idle timeout - no chunks received",
+        "errors": null
+      },
+      "recovered": false,
+      "resultAfterMs": 180242,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 18,
+          "t": 346,
+          "stream": true,
+          "kind": "block",
+          "closedAt": 180354,
+          "finished": false,
+          "pings": 0,
+          "headAt": 347,
+          "sincePush": 215,
+          "closedAfterMs": 180007,
+          "closedSincePush": 180223
+        }
+      ],
+      "mainAttempts": 1,
+      "nonMainRequests": 0,
+      "apiRetries": [],
+      "assistantErrors": [
+        {
+          "t": 180370,
+          "error": "unknown",
+          "content": [
+            {
+              "text": "API Error: Stream idle timeout - no chunks received"
+            }
+          ]
+        }
+      ],
+      "sdkGapMax": {
+        "ms": 180016,
+        "fromSincePush": 223,
+        "toSincePush": 180239
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 215,
+      "close": {
+        "closeToExitMs": 21,
+        "exited": {
+          "code": 1,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 291,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 160
+        },
+        {
+          "t": 307,
+          "type": "command_lifecycle",
+          "command_uuid": "26726605-ae22-4f3e-aafc-b61aee7aac77",
+          "state": "queued",
+          "sincePush": 176
+        },
+        {
+          "t": 309,
+          "type": "command_lifecycle",
+          "command_uuid": "26726605-ae22-4f3e-aafc-b61aee7aac77",
+          "state": "started",
+          "sincePush": 178
+        },
+        {
+          "t": 329,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_block6nf"
+          ],
+          "permissionMode": "default",
+          "sincePush": 198
+        },
+        {
+          "t": 332,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "26726605-ae22-4f3e-aafc-b61aee7aac77"
+          ],
+          "sincePush": 201
+        },
+        {
+          "t": 354,
+          "type": "stream_event",
+          "ev": "message_start",
+          "sincePush": 223
+        },
+        {
+          "t": 354,
+          "type": "stream_event",
+          "ev": "content_block_start",
+          "block": "text",
+          "sincePush": 223
+        },
+        {
+          "t": 180370,
+          "type": "assistant",
+          "error": "unknown",
+          "stop_reason": "stop_sequence",
+          "content": [
+            {
+              "text": "API Error: Stream idle timeout - no chunks received"
+            }
+          ],
+          "sincePush": 180239
+        },
+        {
+          "t": 180372,
+          "type": "stream_event",
+          "ev": "content_block_stop",
+          "sincePush": 180241
+        },
+        {
+          "t": 180372,
+          "type": "stream_event",
+          "ev": "message_delta",
+          "sincePush": 180241
+        },
+        {
+          "t": 180372,
+          "type": "stream_event",
+          "ev": "message_stop",
+          "sincePush": 180241
+        },
+        {
+          "t": 180373,
+          "type": "result",
+          "subtype": "success",
+          "is_error": true,
+          "terminal_reason": "api_error",
+          "stop_reason": "stop_sequence",
+          "num_turns": 1,
+          "api_error_status": null,
+          "result": "API Error: Stream idle timeout - no chunks received",
+          "errors": null,
+          "duration_ms": 180061,
+          "duration_api_ms": 0,
+          "user_message_uuids": 1,
+          "sincePush": 180242
+        }
+      ],
+      "debug": [
+        "2026-12-06T07:08:20.529Z [DEBUG] CA certs: Loaded 117 bundled root certificates",
+        "2026-12-06T07:08:20.532Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T07:08:20.562Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T07:08:20.618Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T07:08:20.618Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T07:08:20.663Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T07:08:20.679Z [DEBUG] [startupWorkGate] open (turn_started) after 97ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T07:08:20.688Z [DEBUG] [API:timing] first byte after 13ms",
+        "2026-12-06T07:08:35.687Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=566 idleDeadlineMs=180000",
+        "2026-12-06T07:08:50.688Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=30000 bytesTotal=566 idleDeadlineMs=180000",
+        "2026-12-06T07:09:11.231Z [DEBUG] Plugin autoupdate: checking installed plugins",
+        "2026-12-06T07:09:20.687Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=59999 bytesTotal=566 idleDeadlineMs=180000",
+        "2026-12-06T07:10:20.687Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=120000 bytesTotal=566 idleDeadlineMs=180000",
+        "2026-12-06T07:10:50.689Z [WARN] Streaming idle warning: no chunks received for 150s",
+        "2026-12-06T07:11:20.688Z [WARN] [byte-watchdog] firing: idle=180000ms late=0ms errored=false bodyReadPending=true",
+        "2026-12-06T07:11:20.690Z [ERROR] Streaming idle timeout (byte-level): stream idle: no bytes for 180000ms, aborting stream",
+        "2026-12-06T07:11:20.691Z [ERROR] Error streaming (non-streaming fallback disabled): Stream idle timeout - no chunks received",
+        "2026-12-06T07:11:20.694Z [ERROR] Error in API request: Stream idle timeout - no chunks received",
+        "2026-12-06T07:11:20.695Z [ERROR] API stream_idle_timeout after retries: Stream idle timeout - no chunks received"
+      ]
+    }
+  ]
+}

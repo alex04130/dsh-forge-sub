@@ -1,0 +1,2144 @@
+{
+  "stallMs": 360000,
+  "persistMs": 1800000,
+  "pingEveryMs": 15000,
+  "maxWaitMs": 780000,
+  "limitMs": 300000,
+  "rows": [
+    {
+      "id": "r429x3",
+      "pushedAt": 129,
+      "endedBy": "result",
+      "endedAt": 17318,
+      "result": {
+        "t": 17318,
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "num_turns": 1,
+        "result": "recovered r429x3 #4",
+        "errors": null
+      },
+      "recovered": true,
+      "resultAfterMs": 17189,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 48,
+          "t": 669,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 540,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 2,
+          "seq": 62,
+          "t": 5821,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 5692,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 3,
+          "seq": 80,
+          "t": 12085,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 11956,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 4,
+          "seq": 86,
+          "t": 17298,
+          "stream": true,
+          "kind": "ok",
+          "sincePush": 17169,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        }
+      ],
+      "mainAttempts": 4,
+      "nonMainRequests": 0,
+      "apiRetries": [
+        {
+          "sincePush": 545,
+          "attempt": 1,
+          "max_retries": 10,
+          "retry_delay_ms": 5130,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 5703,
+          "attempt": 2,
+          "max_retries": 10,
+          "retry_delay_ms": 6234,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 11961,
+          "attempt": 3,
+          "max_retries": 10,
+          "retry_delay_ms": 5202,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        }
+      ],
+      "assistantErrors": [],
+      "sdkGapMax": {
+        "ms": 6258,
+        "fromSincePush": 5703,
+        "toSincePush": 11961
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 540,
+      "close": {
+        "closeToExitMs": 18,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 576,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 447
+        },
+        {
+          "t": 601,
+          "type": "command_lifecycle",
+          "command_uuid": "30c648ac-d6e4-44d5-9a1d-8b43ca6bbc48",
+          "state": "queued",
+          "sincePush": 472
+        },
+        {
+          "t": 604,
+          "type": "command_lifecycle",
+          "command_uuid": "30c648ac-d6e4-44d5-9a1d-8b43ca6bbc48",
+          "state": "started",
+          "sincePush": 475
+        },
+        {
+          "t": 638,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_r429x3"
+          ],
+          "permissionMode": "default",
+          "sincePush": 509
+        },
+        {
+          "t": 641,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "30c648ac-d6e4-44d5-9a1d-8b43ca6bbc48"
+          ],
+          "sincePush": 512
+        },
+        {
+          "t": 674,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 1,
+          "max_retries": 10,
+          "retry_delay_ms": 5130,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 545
+        },
+        {
+          "t": 5832,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 2,
+          "max_retries": 10,
+          "retry_delay_ms": 6234,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 5703
+        },
+        {
+          "t": 12090,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 3,
+          "max_retries": 10,
+          "retry_delay_ms": 5202,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 11961
+        },
+        {
+          "t": 17305,
+          "type": "stream_event",
+          "ev": "message_start",
+          "sincePush": 17176
+        },
+        {
+          "t": 17305,
+          "type": "stream_event",
+          "ev": "content_block_start",
+          "block": "text",
+          "sincePush": 17176
+        },
+        {
+          "t": 17308,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "recovered r429x3 #4"
+            }
+          ],
+          "sincePush": 17179
+        },
+        {
+          "t": 17309,
+          "type": "stream_event",
+          "ev": "content_block_stop",
+          "sincePush": 17180
+        },
+        {
+          "t": 17311,
+          "type": "stream_event",
+          "ev": "message_delta",
+          "sincePush": 17182
+        },
+        {
+          "t": 17311,
+          "type": "stream_event",
+          "ev": "message_stop",
+          "sincePush": 17182
+        },
+        {
+          "t": 17312,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          },
+          "sincePush": 17183
+        },
+        {
+          "t": 17318,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 1,
+          "api_error_status": null,
+          "result": "recovered r429x3 #4",
+          "errors": null,
+          "duration_ms": 16710,
+          "duration_api_ms": 16659,
+          "user_message_uuids": 1,
+          "sincePush": 17189
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.733Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.752Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.753Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.782Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/1/settings.json",
+        "2026-12-06T06:59:18.796Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/1/.claude.json'",
+        "2026-12-06T06:59:18.815Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.62977454e663",
+        "2026-12-06T06:59:18.824Z [DEBUG] Created <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.826Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.09cb324fabf4",
+        "2026-12-06T06:59:18.827Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.09cb324fabf4 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.827Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.828Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.1dd645e4868c",
+        "2026-12-06T06:59:18.829Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.1dd645e4868c to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.829Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.836Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.ee6e5ff25c0c",
+        "2026-12-06T06:59:18.836Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.ee6e5ff25c0c to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.836Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.837Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.8656ded8b1fe",
+        "2026-12-06T06:59:18.837Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.8656ded8b1fe to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.837Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.838Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.c7656eaefc45",
+        "2026-12-06T06:59:18.838Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.c7656eaefc45 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.838Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.890Z [DEBUG] Remote settings: Saved to <run>/claude-config/1/remote-settings.json",
+        "2026-12-06T06:59:18.890Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.891Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/1/settings.json",
+        "2026-12-06T06:59:18.937Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.eaacbb76aa2e",
+        "2026-12-06T06:59:18.942Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/1/skills, project=[]",
+        "2026-12-06T06:59:18.948Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.eaacbb76aa2e to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.948Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.951Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/1/.claude/settings.json",
+        "2026-12-06T06:59:18.957Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/1/settings.json",
+        "2026-12-06T06:59:18.957Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/1/.claude/settings.local.json",
+        "2026-12-06T06:59:19.000Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:19.001Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:19.017Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/1/settings.json",
+        "2026-12-06T06:59:19.020Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/1/.claude/settings.json",
+        "2026-12-06T06:59:19.021Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/1/.claude/settings.local.json",
+        "2026-12-06T06:59:19.048Z [DEBUG] Watching <run>/runtime-cwd/1 for <run>/runtime-cwd/1/.claude to appear",
+        "2026-12-06T06:59:19.048Z [DEBUG] Watching for changes in setting files <run>/claude-config/1/settings.json...",
+        "2026-12-06T06:59:19.065Z [DEBUG] transcript appends in <run>/claude-config/1/projects/RUN-runtime-cwd-1 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:19.076Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:19.100Z [DEBUG] [startupWorkGate] open (turn_started) after 145ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:19.112Z [ERROR] API error (attempt 1/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429x3 #1)\"}}",
+        "2026-12-06T06:59:19.117Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.d07061ec300b",
+        "2026-12-06T06:59:19.117Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.d07061ec300b to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:19.117Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:24.263Z [ERROR] API error (attempt 2/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429x3 #2)\"}}",
+        "2026-12-06T06:59:30.526Z [ERROR] API error (attempt 3/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429x3 #3)\"}}",
+        "2026-12-06T06:59:35.743Z [DEBUG] [API:timing] first byte after 11ms",
+        "2026-12-06T06:59:35.762Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.6ae8cb6eae2b",
+        "2026-12-06T06:59:35.762Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.6ae8cb6eae2b to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:35.762Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically"
+      ]
+    },
+    {
+      "id": "r429all",
+      "pushedAt": 134,
+      "endedBy": "result",
+      "endedAt": 192552,
+      "result": {
+        "t": 192552,
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 429,
+        "num_turns": 1,
+        "result": "API Error: Server is temporarily limiting requests (not your usage limit) · bench rate_limit_error (r429all #11)",
+        "errors": null
+      },
+      "recovered": false,
+      "resultAfterMs": 192418,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 26,
+          "t": 442,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 308,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 2,
+          "seq": 63,
+          "t": 6121,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 5987,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 3,
+          "seq": 78,
+          "t": 11337,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 11203,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 4,
+          "seq": 85,
+          "t": 16636,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 16502,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 5,
+          "seq": 96,
+          "t": 22356,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 22222,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 6,
+          "seq": 105,
+          "t": 31118,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 30984,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 7,
+          "seq": 123,
+          "t": 50066,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 49932,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 8,
+          "seq": 138,
+          "t": 89637,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 89503,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 9,
+          "seq": 163,
+          "t": 122391,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 122257,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 10,
+          "seq": 178,
+          "t": 158691,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 158557,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 11,
+          "seq": 188,
+          "t": 192545,
+          "stream": true,
+          "kind": "error 429",
+          "sincePush": 192411,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        }
+      ],
+      "mainAttempts": 11,
+      "nonMainRequests": 0,
+      "apiRetries": [
+        {
+          "sincePush": 317,
+          "attempt": 1,
+          "max_retries": 10,
+          "retry_delay_ms": 5660,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 5997,
+          "attempt": 2,
+          "max_retries": 10,
+          "retry_delay_ms": 5197,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 11208,
+          "attempt": 3,
+          "max_retries": 10,
+          "retry_delay_ms": 5286,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 16506,
+          "attempt": 4,
+          "max_retries": 10,
+          "retry_delay_ms": 5708,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 22224,
+          "attempt": 5,
+          "max_retries": 10,
+          "retry_delay_ms": 8744,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 30988,
+          "attempt": 6,
+          "max_retries": 10,
+          "retry_delay_ms": 18928,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 49936,
+          "attempt": 7,
+          "max_retries": 10,
+          "retry_delay_ms": 39551,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 89507,
+          "attempt": 8,
+          "max_retries": 10,
+          "retry_delay_ms": 32735,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 122261,
+          "attempt": 9,
+          "max_retries": 10,
+          "retry_delay_ms": 36279,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        },
+        {
+          "sincePush": 158561,
+          "attempt": 10,
+          "max_retries": 10,
+          "retry_delay_ms": 33846,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null
+        }
+      ],
+      "assistantErrors": [
+        {
+          "t": 192550,
+          "error": "rate_limit",
+          "content": [
+            {
+              "text": "API Error: Server is temporarily limiting requests (not your usage limit) · bench rate_limit_error (r429all #11)"
+            }
+          ]
+        }
+      ],
+      "sdkGapMax": {
+        "ms": 39571,
+        "fromSincePush": 49936,
+        "toSincePush": 89507
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 308,
+      "close": {
+        "closeToExitMs": 26,
+        "exited": {
+          "code": 1,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 349,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 215
+        },
+        {
+          "t": 375,
+          "type": "command_lifecycle",
+          "command_uuid": "564ea18b-6414-49c1-9724-b452ee08d7ae",
+          "state": "queued",
+          "sincePush": 241
+        },
+        {
+          "t": 379,
+          "type": "command_lifecycle",
+          "command_uuid": "564ea18b-6414-49c1-9724-b452ee08d7ae",
+          "state": "started",
+          "sincePush": 245
+        },
+        {
+          "t": 417,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_r429all"
+          ],
+          "permissionMode": "default",
+          "sincePush": 283
+        },
+        {
+          "t": 419,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "564ea18b-6414-49c1-9724-b452ee08d7ae"
+          ],
+          "sincePush": 285
+        },
+        {
+          "t": 451,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 1,
+          "max_retries": 10,
+          "retry_delay_ms": 5660,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 317
+        },
+        {
+          "t": 6131,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 2,
+          "max_retries": 10,
+          "retry_delay_ms": 5197,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 5997
+        },
+        {
+          "t": 11342,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 3,
+          "max_retries": 10,
+          "retry_delay_ms": 5286,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 11208
+        },
+        {
+          "t": 16640,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 4,
+          "max_retries": 10,
+          "retry_delay_ms": 5708,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 16506
+        },
+        {
+          "t": 22358,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 5,
+          "max_retries": 10,
+          "retry_delay_ms": 8744,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 22224
+        },
+        {
+          "t": 31122,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 6,
+          "max_retries": 10,
+          "retry_delay_ms": 18928,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 30988
+        },
+        {
+          "t": 50070,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 7,
+          "max_retries": 10,
+          "retry_delay_ms": 39551,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 49936
+        },
+        {
+          "t": 89641,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 8,
+          "max_retries": 10,
+          "retry_delay_ms": 32735,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 89507
+        },
+        {
+          "t": 122395,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 9,
+          "max_retries": 10,
+          "retry_delay_ms": 36279,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 122261
+        },
+        {
+          "t": 158695,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 10,
+          "max_retries": 10,
+          "retry_delay_ms": 33846,
+          "error_status": 429,
+          "error": "rate_limit",
+          "no_response": null,
+          "sincePush": 158561
+        },
+        {
+          "t": 192548,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "rejected",
+            "isUsingOverage": false
+          },
+          "sincePush": 192414
+        },
+        {
+          "t": 192550,
+          "type": "assistant",
+          "error": "rate_limit",
+          "stop_reason": "stop_sequence",
+          "content": [
+            {
+              "text": "API Error: Server is temporarily limiting requests (not your usage limit) · bench rate_limit_error (r429all #11)"
+            }
+          ],
+          "sincePush": 192416
+        },
+        {
+          "t": 192552,
+          "type": "result",
+          "subtype": "success",
+          "is_error": true,
+          "terminal_reason": "api_error",
+          "stop_reason": "stop_sequence",
+          "num_turns": 1,
+          "api_error_status": 429,
+          "result": "API Error: Server is temporarily limiting requests (not your usage limit) · bench rate_limit_error (r429all #11)",
+          "errors": null,
+          "duration_ms": 192173,
+          "duration_api_ms": 0,
+          "user_message_uuids": 1,
+          "sincePush": 192418
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.653Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.658Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.658Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.663Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/2/settings.json",
+        "2026-12-06T06:59:18.669Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/2/.claude.json'",
+        "2026-12-06T06:59:18.675Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.e5f054396c18",
+        "2026-12-06T06:59:18.676Z [DEBUG] Created <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.682Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.66ee4ddb5d65",
+        "2026-12-06T06:59:18.682Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.66ee4ddb5d65 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.682Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.683Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.f33c4535e7ba",
+        "2026-12-06T06:59:18.683Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.f33c4535e7ba to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.683Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.683Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.02c8ddc97698",
+        "2026-12-06T06:59:18.683Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.02c8ddc97698 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.683Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.684Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.136357a0ac8c",
+        "2026-12-06T06:59:18.684Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.136357a0ac8c to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.684Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.684Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.a098df15ad19",
+        "2026-12-06T06:59:18.684Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.a098df15ad19 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.684Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.701Z [DEBUG] Remote settings: Saved to <run>/claude-config/2/remote-settings.json",
+        "2026-12-06T06:59:18.701Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.701Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/2/settings.json",
+        "2026-12-06T06:59:18.710Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.d9a32e8415c1",
+        "2026-12-06T06:59:18.723Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/2/skills, project=[]",
+        "2026-12-06T06:59:18.727Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.d9a32e8415c1 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.727Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.730Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/2/.claude/settings.json",
+        "2026-12-06T06:59:18.736Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/2/settings.json",
+        "2026-12-06T06:59:18.736Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/2/.claude/settings.local.json",
+        "2026-12-06T06:59:18.777Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:18.777Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:18.790Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/2/settings.json",
+        "2026-12-06T06:59:18.795Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/2/.claude/settings.json",
+        "2026-12-06T06:59:18.795Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/2/.claude/settings.local.json",
+        "2026-12-06T06:59:18.811Z [DEBUG] Watching <run>/runtime-cwd/2 for <run>/runtime-cwd/2/.claude to appear",
+        "2026-12-06T06:59:18.811Z [DEBUG] Watching for changes in setting files <run>/claude-config/2/settings.json...",
+        "2026-12-06T06:59:18.842Z [DEBUG] transcript appends in <run>/claude-config/2/projects/RUN-runtime-cwd-2 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:18.853Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:18.879Z [DEBUG] [startupWorkGate] open (turn_started) after 145ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:18.885Z [ERROR] API error (attempt 1/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #1)\"}}",
+        "2026-12-06T06:59:18.901Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.04808ce1e263",
+        "2026-12-06T06:59:18.901Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.04808ce1e263 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.901Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:24.562Z [ERROR] API error (attempt 2/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #2)\"}}",
+        "2026-12-06T06:59:29.778Z [ERROR] API error (attempt 3/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #3)\"}}",
+        "2026-12-06T06:59:35.077Z [ERROR] API error (attempt 4/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #4)\"}}",
+        "2026-12-06T06:59:40.796Z [ERROR] API error (attempt 5/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #5)\"}}",
+        "2026-12-06T06:59:49.559Z [ERROR] API error (attempt 6/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #6)\"}}",
+        "2026-12-06T07:00:08.507Z [ERROR] API error (attempt 7/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #7)\"}}",
+        "2026-12-06T07:00:48.078Z [ERROR] API error (attempt 8/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #8)\"}}",
+        "2026-12-06T07:01:20.832Z [ERROR] API error (attempt 9/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #9)\"}}",
+        "2026-12-06T07:01:57.132Z [ERROR] API error (attempt 10/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #10)\"}}",
+        "2026-12-06T07:02:30.985Z [ERROR] API error (attempt 11/11): 429 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #11)\"}}",
+        "2026-12-06T07:02:30.986Z [ERROR] Error in API request: 429 {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"bench rate_limit_error (r429all #11)\"}}",
+        "2026-12-06T07:02:30.987Z [ERROR] API rate_limit after retries: bench rate_limit_error (r429all #11)",
+        "2026-12-06T07:02:30.997Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.5dc574a8913b",
+        "2026-12-06T07:02:30.997Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.5dc574a8913b to <run>/claude-config/2/.claude.json",
+        "2026-12-06T07:02:30.997Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically"
+      ]
+    },
+    {
+      "id": "o529x3",
+      "pushedAt": 141,
+      "endedBy": "result",
+      "endedAt": 4854,
+      "result": {
+        "t": 4854,
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "num_turns": 1,
+        "result": "recovered o529x3 #4",
+        "errors": null
+      },
+      "recovered": true,
+      "resultAfterMs": 4713,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 50,
+          "t": 734,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 593,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 2,
+          "seq": 53,
+          "t": 1304,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 1163,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 3,
+          "seq": 56,
+          "t": 2432,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 2291,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 4,
+          "seq": 58,
+          "t": 4829,
+          "stream": true,
+          "kind": "ok",
+          "sincePush": 4688,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        }
+      ],
+      "mainAttempts": 4,
+      "nonMainRequests": 0,
+      "apiRetries": [
+        {
+          "sincePush": 600,
+          "attempt": 1,
+          "max_retries": 10,
+          "retry_delay_ms": 553,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 1168,
+          "attempt": 2,
+          "max_retries": 10,
+          "retry_delay_ms": 1113,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 2296,
+          "attempt": 3,
+          "max_retries": 10,
+          "retry_delay_ms": 2383,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        }
+      ],
+      "assistantErrors": [],
+      "sdkGapMax": {
+        "ms": 2402,
+        "fromSincePush": 2296,
+        "toSincePush": 4698
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 593,
+      "close": {
+        "closeToExitMs": 534,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 631,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 490
+        },
+        {
+          "t": 656,
+          "type": "command_lifecycle",
+          "command_uuid": "39f8b205-cd6a-4043-bee3-740dfa8dfc97",
+          "state": "queued",
+          "sincePush": 515
+        },
+        {
+          "t": 658,
+          "type": "command_lifecycle",
+          "command_uuid": "39f8b205-cd6a-4043-bee3-740dfa8dfc97",
+          "state": "started",
+          "sincePush": 517
+        },
+        {
+          "t": 706,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_o529x3"
+          ],
+          "permissionMode": "default",
+          "sincePush": 565
+        },
+        {
+          "t": 711,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "39f8b205-cd6a-4043-bee3-740dfa8dfc97"
+          ],
+          "sincePush": 570
+        },
+        {
+          "t": 741,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 1,
+          "max_retries": 10,
+          "retry_delay_ms": 553,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 600
+        },
+        {
+          "t": 1309,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 2,
+          "max_retries": 10,
+          "retry_delay_ms": 1113,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 1168
+        },
+        {
+          "t": 2437,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 3,
+          "max_retries": 10,
+          "retry_delay_ms": 2383,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 2296
+        },
+        {
+          "t": 4839,
+          "type": "stream_event",
+          "ev": "message_start",
+          "sincePush": 4698
+        },
+        {
+          "t": 4840,
+          "type": "stream_event",
+          "ev": "content_block_start",
+          "block": "text",
+          "sincePush": 4699
+        },
+        {
+          "t": 4844,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "recovered o529x3 #4"
+            }
+          ],
+          "sincePush": 4703
+        },
+        {
+          "t": 4845,
+          "type": "stream_event",
+          "ev": "content_block_stop",
+          "sincePush": 4704
+        },
+        {
+          "t": 4846,
+          "type": "stream_event",
+          "ev": "message_delta",
+          "sincePush": 4705
+        },
+        {
+          "t": 4847,
+          "type": "stream_event",
+          "ev": "message_stop",
+          "sincePush": 4706
+        },
+        {
+          "t": 4848,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          },
+          "sincePush": 4707
+        },
+        {
+          "t": 4854,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 1,
+          "api_error_status": null,
+          "result": "recovered o529x3 #4",
+          "errors": null,
+          "duration_ms": 4193,
+          "duration_api_ms": 4125,
+          "user_message_uuids": 1,
+          "sincePush": 4713
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.849Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.858Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.858Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.868Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/3/settings.json",
+        "2026-12-06T06:59:18.879Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/3/.claude.json'",
+        "2026-12-06T06:59:18.880Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.975a5b6a8ab0",
+        "2026-12-06T06:59:18.881Z [DEBUG] Created <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.886Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.931dda4d8a0e",
+        "2026-12-06T06:59:18.886Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.931dda4d8a0e to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.886Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.896Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.ad47a058e8d5",
+        "2026-12-06T06:59:18.896Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.ad47a058e8d5 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.896Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.897Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.c33fd80952f1",
+        "2026-12-06T06:59:18.897Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.c33fd80952f1 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.897Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.898Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.c5d6fcbb3189",
+        "2026-12-06T06:59:18.898Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.c5d6fcbb3189 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.898Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.898Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.6e829cf4d5bf",
+        "2026-12-06T06:59:18.898Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.6e829cf4d5bf to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.898Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.921Z [DEBUG] Remote settings: Saved to <run>/claude-config/3/remote-settings.json",
+        "2026-12-06T06:59:18.921Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.922Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/3/settings.json",
+        "2026-12-06T06:59:18.929Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.d03d0c083c29",
+        "2026-12-06T06:59:18.945Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/3/skills, project=[]",
+        "2026-12-06T06:59:18.948Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.d03d0c083c29 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.948Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.953Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/3/.claude/settings.json",
+        "2026-12-06T06:59:18.963Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/3/settings.json",
+        "2026-12-06T06:59:18.963Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/3/.claude/settings.local.json",
+        "2026-12-06T06:59:19.063Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:19.063Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:19.073Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/3/settings.json",
+        "2026-12-06T06:59:19.076Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/3/.claude/settings.json",
+        "2026-12-06T06:59:19.076Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/3/.claude/settings.local.json",
+        "2026-12-06T06:59:19.102Z [DEBUG] Watching <run>/runtime-cwd/3 for <run>/runtime-cwd/3/.claude to appear",
+        "2026-12-06T06:59:19.102Z [DEBUG] Watching for changes in setting files <run>/claude-config/3/settings.json...",
+        "2026-12-06T06:59:19.136Z [DEBUG] transcript appends in <run>/claude-config/3/projects/RUN-runtime-cwd-3 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:19.145Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:19.172Z [DEBUG] [startupWorkGate] open (turn_started) after 212ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:19.177Z [ERROR] API error (attempt 1/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529x3 #1)\"}}",
+        "2026-12-06T06:59:19.191Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.1bf64891cac4",
+        "2026-12-06T06:59:19.191Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.1bf64891cac4 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:19.191Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:19.745Z [ERROR] API error (attempt 2/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529x3 #2)\"}}",
+        "2026-12-06T06:59:20.873Z [ERROR] API error (attempt 3/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529x3 #3)\"}}",
+        "2026-12-06T06:59:23.276Z [DEBUG] [API:timing] first byte after 16ms",
+        "2026-12-06T06:59:23.298Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.d7d664e203d0",
+        "2026-12-06T06:59:23.299Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.d7d664e203d0 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:23.299Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically"
+      ]
+    },
+    {
+      "id": "o529all",
+      "pushedAt": 149,
+      "endedBy": "result",
+      "endedAt": 174428,
+      "result": {
+        "t": 174428,
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 529,
+        "num_turns": 1,
+        "result": "API Error: 529 bench overloaded_error (o529all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+        "errors": null
+      },
+      "recovered": false,
+      "resultAfterMs": 174279,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 32,
+          "t": 470,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 321,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 2,
+          "seq": 51,
+          "t": 1064,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 915,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 3,
+          "seq": 55,
+          "t": 2345,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 2196,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 4,
+          "seq": 59,
+          "t": 4847,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 4698,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 5,
+          "seq": 64,
+          "t": 9243,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 9094,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 6,
+          "seq": 94,
+          "t": 18718,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 18569,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 7,
+          "seq": 111,
+          "t": 36630,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 36481,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 8,
+          "seq": 127,
+          "t": 73696,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 73547,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 9,
+          "seq": 152,
+          "t": 106761,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 106612,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 10,
+          "seq": 172,
+          "t": 140852,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 140703,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 11,
+          "seq": 180,
+          "t": 174417,
+          "stream": true,
+          "kind": "error 529",
+          "sincePush": 174268,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        }
+      ],
+      "mainAttempts": 11,
+      "nonMainRequests": 0,
+      "apiRetries": [
+        {
+          "sincePush": 325,
+          "attempt": 1,
+          "max_retries": 10,
+          "retry_delay_ms": 578,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 927,
+          "attempt": 2,
+          "max_retries": 10,
+          "retry_delay_ms": 1249,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 2200,
+          "attempt": 3,
+          "max_retries": 10,
+          "retry_delay_ms": 2492,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 4700,
+          "attempt": 4,
+          "max_retries": 10,
+          "retry_delay_ms": 4379,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 9101,
+          "attempt": 5,
+          "max_retries": 10,
+          "retry_delay_ms": 9452,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 18573,
+          "attempt": 6,
+          "max_retries": 10,
+          "retry_delay_ms": 17897,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 36485,
+          "attempt": 7,
+          "max_retries": 10,
+          "retry_delay_ms": 37057,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 73548,
+          "attempt": 8,
+          "max_retries": 10,
+          "retry_delay_ms": 33045,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 106616,
+          "attempt": 9,
+          "max_retries": 10,
+          "retry_delay_ms": 34074,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        },
+        {
+          "sincePush": 140704,
+          "attempt": 10,
+          "max_retries": 10,
+          "retry_delay_ms": 33559,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null
+        }
+      ],
+      "assistantErrors": [
+        {
+          "t": 174424,
+          "error": "server_error",
+          "content": [
+            {
+              "text": "API Error: 529 bench overloaded_error (o529all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+            }
+          ]
+        }
+      ],
+      "sdkGapMax": {
+        "ms": 37063,
+        "fromSincePush": 36485,
+        "toSincePush": 73548
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 321,
+      "close": {
+        "closeToExitMs": 21,
+        "exited": {
+          "code": 1,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 367,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 218
+        },
+        {
+          "t": 398,
+          "type": "command_lifecycle",
+          "command_uuid": "81f21f2f-a68e-4c1c-a93c-65db1728d8fd",
+          "state": "queued",
+          "sincePush": 249
+        },
+        {
+          "t": 402,
+          "type": "command_lifecycle",
+          "command_uuid": "81f21f2f-a68e-4c1c-a93c-65db1728d8fd",
+          "state": "started",
+          "sincePush": 253
+        },
+        {
+          "t": 447,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_o529all"
+          ],
+          "permissionMode": "default",
+          "sincePush": 298
+        },
+        {
+          "t": 452,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "81f21f2f-a68e-4c1c-a93c-65db1728d8fd"
+          ],
+          "sincePush": 303
+        },
+        {
+          "t": 474,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 1,
+          "max_retries": 10,
+          "retry_delay_ms": 578,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 325
+        },
+        {
+          "t": 1076,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 2,
+          "max_retries": 10,
+          "retry_delay_ms": 1249,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 927
+        },
+        {
+          "t": 2349,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 3,
+          "max_retries": 10,
+          "retry_delay_ms": 2492,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 2200
+        },
+        {
+          "t": 4849,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 4,
+          "max_retries": 10,
+          "retry_delay_ms": 4379,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 4700
+        },
+        {
+          "t": 9250,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 5,
+          "max_retries": 10,
+          "retry_delay_ms": 9452,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 9101
+        },
+        {
+          "t": 18722,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 6,
+          "max_retries": 10,
+          "retry_delay_ms": 17897,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 18573
+        },
+        {
+          "t": 36634,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 7,
+          "max_retries": 10,
+          "retry_delay_ms": 37057,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 36485
+        },
+        {
+          "t": 73697,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 8,
+          "max_retries": 10,
+          "retry_delay_ms": 33045,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 73548
+        },
+        {
+          "t": 106765,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 9,
+          "max_retries": 10,
+          "retry_delay_ms": 34074,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 106616
+        },
+        {
+          "t": 140853,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 10,
+          "max_retries": 10,
+          "retry_delay_ms": 33559,
+          "error_status": 529,
+          "error": "overloaded",
+          "no_response": null,
+          "sincePush": 140704
+        },
+        {
+          "t": 174424,
+          "type": "assistant",
+          "error": "server_error",
+          "stop_reason": "stop_sequence",
+          "content": [
+            {
+              "text": "API Error: 529 bench overloaded_error (o529all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+            }
+          ],
+          "sincePush": 174275
+        },
+        {
+          "t": 174428,
+          "type": "result",
+          "subtype": "success",
+          "is_error": true,
+          "terminal_reason": "api_error",
+          "stop_reason": "stop_sequence",
+          "num_turns": 1,
+          "api_error_status": 529,
+          "result": "API Error: 529 bench overloaded_error (o529all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+          "errors": null,
+          "duration_ms": 174022,
+          "duration_api_ms": 0,
+          "user_message_uuids": 1,
+          "sincePush": 174279
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.689Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.694Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.694Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.700Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/4/settings.json",
+        "2026-12-06T06:59:18.705Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/4/.claude.json'",
+        "2026-12-06T06:59:18.707Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.978f8118e127",
+        "2026-12-06T06:59:18.711Z [DEBUG] Created <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.717Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.7cde93a315e8",
+        "2026-12-06T06:59:18.717Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.7cde93a315e8 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.717Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.718Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.ca5a5b8f8ecc",
+        "2026-12-06T06:59:18.718Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.ca5a5b8f8ecc to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.718Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.718Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.8f5f689e223c",
+        "2026-12-06T06:59:18.718Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.8f5f689e223c to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.718Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.718Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.aaff07f203ce",
+        "2026-12-06T06:59:18.719Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.aaff07f203ce to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.719Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.719Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.6273b6856b89",
+        "2026-12-06T06:59:18.719Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.6273b6856b89 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.719Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.733Z [DEBUG] Remote settings: Saved to <run>/claude-config/4/remote-settings.json",
+        "2026-12-06T06:59:18.733Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.734Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/4/settings.json",
+        "2026-12-06T06:59:18.739Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.539bc6eed20d",
+        "2026-12-06T06:59:18.750Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/4/skills, project=[]",
+        "2026-12-06T06:59:18.753Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.539bc6eed20d to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.753Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.757Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/4/.claude/settings.json",
+        "2026-12-06T06:59:18.771Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/4/settings.json",
+        "2026-12-06T06:59:18.772Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/4/.claude/settings.local.json",
+        "2026-12-06T06:59:18.809Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/4/settings.json",
+        "2026-12-06T06:59:18.819Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:18.819Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:18.821Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/4/.claude/settings.json",
+        "2026-12-06T06:59:18.821Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/4/.claude/settings.local.json",
+        "2026-12-06T06:59:18.847Z [DEBUG] Watching <run>/runtime-cwd/4 for <run>/runtime-cwd/4/.claude to appear",
+        "2026-12-06T06:59:18.847Z [DEBUG] Watching for changes in setting files <run>/claude-config/4/settings.json...",
+        "2026-12-06T06:59:18.868Z [DEBUG] transcript appends in <run>/claude-config/4/projects/RUN-runtime-cwd-4 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:18.883Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:18.908Z [DEBUG] [startupWorkGate] open (turn_started) after 146ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:18.910Z [ERROR] API error (attempt 1/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #1)\"}}",
+        "2026-12-06T06:59:18.924Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.860f289e7991",
+        "2026-12-06T06:59:18.925Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.860f289e7991 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.925Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:19.507Z [ERROR] API error (attempt 2/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #2)\"}}",
+        "2026-12-06T06:59:20.786Z [ERROR] API error (attempt 3/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #3)\"}}",
+        "2026-12-06T06:59:23.288Z [ERROR] API error (attempt 4/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #4)\"}}",
+        "2026-12-06T06:59:27.684Z [ERROR] API error (attempt 5/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #5)\"}}",
+        "2026-12-06T06:59:37.159Z [ERROR] API error (attempt 6/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #6)\"}}",
+        "2026-12-06T06:59:55.071Z [ERROR] API error (attempt 7/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #7)\"}}",
+        "2026-12-06T07:00:32.136Z [ERROR] API error (attempt 8/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #8)\"}}",
+        "2026-12-06T07:01:05.202Z [ERROR] API error (attempt 9/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #9)\"}}",
+        "2026-12-06T07:01:39.292Z [ERROR] API error (attempt 10/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #10)\"}}",
+        "2026-12-06T07:02:12.858Z [ERROR] API error (attempt 11/11): 529 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #11)\"}}",
+        "2026-12-06T07:02:12.858Z [ERROR] Error in API request: 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"bench overloaded_error (o529all #11)\"}}",
+        "2026-12-06T07:02:12.859Z [ERROR] API server_overload after retries: bench overloaded_error (o529all #11)"
+      ]
+    },
+    {
+      "id": "x500all",
+      "pushedAt": 159,
+      "endedBy": "result",
+      "endedAt": 180316,
+      "result": {
+        "t": 180316,
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": 500,
+        "num_turns": 1,
+        "result": "API Error: 500 bench api_error (x500all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+        "errors": null
+      },
+      "recovered": false,
+      "resultAfterMs": 180157,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 46,
+          "t": 663,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 504,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 2,
+          "seq": 52,
+          "t": 1216,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 1057,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 3,
+          "seq": 54,
+          "t": 2314,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 2155,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 4,
+          "seq": 57,
+          "t": 4342,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 4183,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 5,
+          "seq": 65,
+          "t": 9290,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 9131,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 6,
+          "seq": 91,
+          "t": 17505,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 17346,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 7,
+          "seq": 109,
+          "t": 34208,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 34049,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 8,
+          "seq": 125,
+          "t": 70778,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 70619,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 9,
+          "seq": 149,
+          "t": 106363,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 106204,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 10,
+          "seq": 174,
+          "t": 143014,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 142855,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        },
+        {
+          "n": 11,
+          "seq": 184,
+          "t": 180299,
+          "stream": true,
+          "kind": "error 500",
+          "sincePush": 180140,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        }
+      ],
+      "mainAttempts": 11,
+      "nonMainRequests": 0,
+      "apiRetries": [
+        {
+          "sincePush": 516,
+          "attempt": 1,
+          "max_retries": 10,
+          "retry_delay_ms": 524,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null
+        },
+        {
+          "sincePush": 1065,
+          "attempt": 2,
+          "max_retries": 10,
+          "retry_delay_ms": 1078,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null
+        },
+        {
+          "sincePush": 2159,
+          "attempt": 3,
+          "max_retries": 10,
+          "retry_delay_ms": 2020,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null
+        },
+        {
+          "sincePush": 4185,
+          "attempt": 4,
+          "max_retries": 10,
+          "retry_delay_ms": 4936,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null
+        },
+        {
+          "sincePush": 9135,
+          "attempt": 5,
+          "max_retries": 10,
+          "retry_delay_ms": 8191,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null
+        },
+        {
+          "sincePush": 17351,
+          "attempt": 6,
+          "max_retries": 10,
+          "retry_delay_ms": 16692,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null
+        },
+        {
+          "sincePush": 34051,
+          "attempt": 7,
+          "max_retries": 10,
+          "retry_delay_ms": 36547,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null
+        },
+        {
+          "sincePush": 70625,
+          "attempt": 8,
+          "max_retries": 10,
+          "retry_delay_ms": 35566,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null
+        },
+        {
+          "sincePush": 106210,
+          "attempt": 9,
+          "max_retries": 10,
+          "retry_delay_ms": 36636,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null
+        },
+        {
+          "sincePush": 142859,
+          "attempt": 10,
+          "max_retries": 10,
+          "retry_delay_ms": 37274,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null
+        }
+      ],
+      "assistantErrors": [
+        {
+          "t": 180311,
+          "error": "server_error",
+          "content": [
+            {
+              "text": "API Error: 500 bench api_error (x500all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+            }
+          ]
+        }
+      ],
+      "sdkGapMax": {
+        "ms": 37293,
+        "fromSincePush": 142859,
+        "toSincePush": 180152
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 504,
+      "close": {
+        "closeToExitMs": 30,
+        "exited": {
+          "code": 1,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 565,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 406
+        },
+        {
+          "t": 602,
+          "type": "command_lifecycle",
+          "command_uuid": "a89568b3-b841-4f07-99ad-bbd794cde305",
+          "state": "queued",
+          "sincePush": 443
+        },
+        {
+          "t": 605,
+          "type": "command_lifecycle",
+          "command_uuid": "a89568b3-b841-4f07-99ad-bbd794cde305",
+          "state": "started",
+          "sincePush": 446
+        },
+        {
+          "t": 635,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_x500all"
+          ],
+          "permissionMode": "default",
+          "sincePush": 476
+        },
+        {
+          "t": 640,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "a89568b3-b841-4f07-99ad-bbd794cde305"
+          ],
+          "sincePush": 481
+        },
+        {
+          "t": 675,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 1,
+          "max_retries": 10,
+          "retry_delay_ms": 524,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null,
+          "sincePush": 516
+        },
+        {
+          "t": 1224,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 2,
+          "max_retries": 10,
+          "retry_delay_ms": 1078,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null,
+          "sincePush": 1065
+        },
+        {
+          "t": 2318,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 3,
+          "max_retries": 10,
+          "retry_delay_ms": 2020,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null,
+          "sincePush": 2159
+        },
+        {
+          "t": 4344,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 4,
+          "max_retries": 10,
+          "retry_delay_ms": 4936,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null,
+          "sincePush": 4185
+        },
+        {
+          "t": 9294,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 5,
+          "max_retries": 10,
+          "retry_delay_ms": 8191,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null,
+          "sincePush": 9135
+        },
+        {
+          "t": 17510,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 6,
+          "max_retries": 10,
+          "retry_delay_ms": 16692,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null,
+          "sincePush": 17351
+        },
+        {
+          "t": 34210,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 7,
+          "max_retries": 10,
+          "retry_delay_ms": 36547,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null,
+          "sincePush": 34051
+        },
+        {
+          "t": 70784,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 8,
+          "max_retries": 10,
+          "retry_delay_ms": 35566,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null,
+          "sincePush": 70625
+        },
+        {
+          "t": 106369,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 9,
+          "max_retries": 10,
+          "retry_delay_ms": 36636,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null,
+          "sincePush": 106210
+        },
+        {
+          "t": 143018,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 10,
+          "max_retries": 10,
+          "retry_delay_ms": 37274,
+          "error_status": 500,
+          "error": "server_error",
+          "no_response": null,
+          "sincePush": 142859
+        },
+        {
+          "t": 180311,
+          "type": "assistant",
+          "error": "server_error",
+          "stop_reason": "stop_sequence",
+          "content": [
+            {
+              "text": "API Error: 500 bench api_error (x500all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+            }
+          ],
+          "sincePush": 180152
+        },
+        {
+          "t": 180316,
+          "type": "result",
+          "subtype": "success",
+          "is_error": true,
+          "terminal_reason": "api_error",
+          "stop_reason": "stop_sequence",
+          "num_turns": 1,
+          "api_error_status": 500,
+          "result": "API Error: 500 bench api_error (x500all #11). This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+          "errors": null,
+          "duration_ms": 179706,
+          "duration_api_ms": 0,
+          "user_message_uuids": 1,
+          "sincePush": 180157
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.851Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.859Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.860Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.869Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/5/settings.json",
+        "2026-12-06T06:59:18.878Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/5/.claude.json'",
+        "2026-12-06T06:59:18.880Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.23.0278d62851cd",
+        "2026-12-06T06:59:18.880Z [DEBUG] Created <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.885Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.23.3cf231777118",
+        "2026-12-06T06:59:18.885Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.23.3cf231777118 to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.886Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.890Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.23.f2992fbd43fa",
+        "2026-12-06T06:59:18.893Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.23.f2992fbd43fa to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.893Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.894Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.23.1b20d46a4ab1",
+        "2026-12-06T06:59:18.894Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.23.1b20d46a4ab1 to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.894Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.894Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.23.92ab35e086b2",
+        "2026-12-06T06:59:18.895Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.23.92ab35e086b2 to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.895Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.895Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.23.1c4c640b013a",
+        "2026-12-06T06:59:18.895Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.23.1c4c640b013a to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.895Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.917Z [DEBUG] Remote settings: Saved to <run>/claude-config/5/remote-settings.json",
+        "2026-12-06T06:59:18.918Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.919Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/5/settings.json",
+        "2026-12-06T06:59:18.928Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.23.b8257f985da4",
+        "2026-12-06T06:59:18.937Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/5/skills, project=[]",
+        "2026-12-06T06:59:18.938Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.23.b8257f985da4 to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.938Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.942Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/5/.claude/settings.json",
+        "2026-12-06T06:59:18.948Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/5/settings.json",
+        "2026-12-06T06:59:18.948Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/5/.claude/settings.local.json",
+        "2026-12-06T06:59:18.992Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:18.992Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:19.007Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/5/settings.json",
+        "2026-12-06T06:59:19.012Z [DEBUG] Watching <run>/runtime-cwd/5 for <run>/runtime-cwd/5/.claude to appear",
+        "2026-12-06T06:59:19.013Z [DEBUG] Watching for changes in setting files <run>/claude-config/5/settings.json...",
+        "2026-12-06T06:59:19.018Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/5/.claude/settings.json",
+        "2026-12-06T06:59:19.018Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/5/.claude/settings.local.json",
+        "2026-12-06T06:59:19.062Z [DEBUG] transcript appends in <run>/claude-config/5/projects/RUN-runtime-cwd-5 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:19.073Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:19.099Z [DEBUG] [startupWorkGate] open (turn_started) after 153ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:19.110Z [ERROR] API error (attempt 1/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #1)\"}}",
+        "2026-12-06T06:59:19.118Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.23.d8404696c67c",
+        "2026-12-06T06:59:19.118Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.23.d8404696c67c to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:19.118Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:19.657Z [ERROR] API error (attempt 2/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #2)\"}}",
+        "2026-12-06T06:59:20.755Z [ERROR] API error (attempt 3/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #3)\"}}",
+        "2026-12-06T06:59:22.783Z [ERROR] API error (attempt 4/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #4)\"}}",
+        "2026-12-06T06:59:27.731Z [ERROR] API error (attempt 5/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #5)\"}}",
+        "2026-12-06T06:59:35.947Z [ERROR] API error (attempt 6/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #6)\"}}",
+        "2026-12-06T06:59:52.648Z [ERROR] API error (attempt 7/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #7)\"}}",
+        "2026-12-06T06:59:57.696Z [DEBUG] Plugin autoupdate: checking installed plugins",
+        "2026-12-06T07:00:29.220Z [ERROR] API error (attempt 8/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #8)\"}}",
+        "2026-12-06T07:01:04.804Z [ERROR] API error (attempt 9/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #9)\"}}",
+        "2026-12-06T07:01:41.455Z [ERROR] API error (attempt 10/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #10)\"}}",
+        "2026-12-06T07:02:18.739Z [ERROR] API error (attempt 11/11): 500 500 {\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"bench api_error (x500all #11)\"}}"
+      ]
+    }
+  ]
+}

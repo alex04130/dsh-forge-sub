@@ -1,0 +1,40 @@
+{
+  "label": "e3-wd-ping",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "pingPersist：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "timeout",
+        "result": null
+      }
+    },
+    {
+      "name": "block6nf：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 180373,
+          "subtype": "success",
+          "is_error": true,
+          "terminal_reason": "api_error",
+          "api_error_status": null,
+          "num_turns": 1,
+          "result": "API Error: Stream idle timeout - no chunks received",
+          "errors": null
+        }
+      }
+    }
+  ],
+  "notes": [
+    "情景 pingPersist, block6nf；停 360000 ms；持续停 1800000 ms；ping 每 15000 ms；每个情景至多等 1560000 ms；桥的停滞计时按 300000 ms 算",
+    "pingPersist：主请求 4 次 [[\"block\",true,0.2,760.3],[\"block\",false,760.3,1060.3],[\"block\",false,1060.8,1360.8],[\"block\",false,1362,1562]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry [[1060.3,1,9,508,null,\"unknown\",null],[1360.8,2,9,1156,null,\"unknown\",null]]；result timeout 在 null ms；SDK 消息最长间隔 30005 ms（1030307–1060312）；桥 300000 ms 计时会开火 []；误判 false",
+    "block6nf：主请求 1 次 [[\"block\",true,0.2,180.2]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry []；result [\"success\",true,\"api_error\",null,\"API Error: Stream idle timeout - no chunks received\"] 在 180242 ms；SDK 消息最长间隔 180016 ms（223–180239）；桥 300000 ms 计时会开火 []；误判 false"
+  ],
+  "ms": 1562203
+}

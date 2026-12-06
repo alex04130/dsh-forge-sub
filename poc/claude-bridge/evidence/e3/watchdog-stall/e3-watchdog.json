@@ -1,0 +1,1910 @@
+{
+  "stallMs": 360000,
+  "persistMs": 1800000,
+  "pingEveryMs": 15000,
+  "maxWaitMs": 1560000,
+  "limitMs": 300000,
+  "rows": [
+    {
+      "id": "pre6",
+      "pushedAt": 132,
+      "endedBy": "result",
+      "endedAt": 182345,
+      "result": {
+        "t": 182345,
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "num_turns": 1,
+        "result": "recovered pre6 #2",
+        "errors": null
+      },
+      "recovered": true,
+      "resultAfterMs": 182213,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 60,
+          "t": 763,
+          "stream": true,
+          "kind": "pre",
+          "closedAt": 181761,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 631,
+          "closedAfterMs": 180998,
+          "closedSincePush": 181629
+        },
+        {
+          "n": 2,
+          "seq": 159,
+          "t": 182325,
+          "stream": true,
+          "kind": "ok",
+          "sincePush": 182193,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        }
+      ],
+      "mainAttempts": 2,
+      "nonMainRequests": 0,
+      "apiRetries": [
+        {
+          "sincePush": 181651,
+          "attempt": 1,
+          "max_retries": 1,
+          "retry_delay_ms": 536,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": {
+            "waited_ms": 181000,
+            "retry_wait_ms": 599000
+          }
+        }
+      ],
+      "assistantErrors": [],
+      "sdkGapMax": {
+        "ms": 181035,
+        "fromSincePush": 616,
+        "toSincePush": 181651
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 631,
+      "close": {
+        "closeToExitMs": 26,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 665,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 533
+        },
+        {
+          "t": 718,
+          "type": "command_lifecycle",
+          "command_uuid": "3b2ac5ea-563d-4eb9-a533-0459d93201ec",
+          "state": "queued",
+          "sincePush": 586
+        },
+        {
+          "t": 722,
+          "type": "command_lifecycle",
+          "command_uuid": "3b2ac5ea-563d-4eb9-a533-0459d93201ec",
+          "state": "started",
+          "sincePush": 590
+        },
+        {
+          "t": 745,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_pre6"
+          ],
+          "permissionMode": "default",
+          "sincePush": 613
+        },
+        {
+          "t": 748,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "3b2ac5ea-563d-4eb9-a533-0459d93201ec"
+          ],
+          "sincePush": 616
+        },
+        {
+          "t": 181783,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 1,
+          "max_retries": 1,
+          "retry_delay_ms": 536,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": {
+            "waited_ms": 181000,
+            "retry_wait_ms": 599000
+          },
+          "sincePush": 181651
+        },
+        {
+          "t": 182328,
+          "type": "stream_event",
+          "ev": "message_start",
+          "sincePush": 182196
+        },
+        {
+          "t": 182329,
+          "type": "stream_event",
+          "ev": "content_block_start",
+          "block": "text",
+          "sincePush": 182197
+        },
+        {
+          "t": 182334,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "recovered pre6 #2"
+            }
+          ],
+          "sincePush": 182202
+        },
+        {
+          "t": 182334,
+          "type": "stream_event",
+          "ev": "content_block_stop",
+          "sincePush": 182202
+        },
+        {
+          "t": 182336,
+          "type": "stream_event",
+          "ev": "message_delta",
+          "sincePush": 182204
+        },
+        {
+          "t": 182336,
+          "type": "stream_event",
+          "ev": "message_stop",
+          "sincePush": 182204
+        },
+        {
+          "t": 182337,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          },
+          "sincePush": 182205
+        },
+        {
+          "t": 182345,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 1,
+          "api_error_status": null,
+          "result": "recovered pre6 #2",
+          "errors": null,
+          "duration_ms": 181619,
+          "duration_api_ms": 181583,
+          "user_message_uuids": 1,
+          "sincePush": 182213
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.798Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.827Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.828Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.855Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/1/settings.json",
+        "2026-12-06T06:59:18.884Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/1/.claude.json'",
+        "2026-12-06T06:59:18.909Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.885b994a8439",
+        "2026-12-06T06:59:18.911Z [DEBUG] Created <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.912Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.180749e9cad0",
+        "2026-12-06T06:59:18.912Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.180749e9cad0 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.912Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.912Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.c8ffb20e5929",
+        "2026-12-06T06:59:18.912Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.c8ffb20e5929 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.913Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.913Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.2afe07a0a748",
+        "2026-12-06T06:59:18.913Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.2afe07a0a748 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.913Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.914Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.4eb6105345fd",
+        "2026-12-06T06:59:18.914Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.4eb6105345fd to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.914Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.914Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.dfdfc3d06d7b",
+        "2026-12-06T06:59:18.915Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.dfdfc3d06d7b to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.915Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.928Z [DEBUG] Remote settings: Saved to <run>/claude-config/1/remote-settings.json",
+        "2026-12-06T06:59:18.928Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.929Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/1/settings.json",
+        "2026-12-06T06:59:18.933Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.a3f5b6826c80",
+        "2026-12-06T06:59:18.943Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/1/skills, project=[]",
+        "2026-12-06T06:59:18.944Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.a3f5b6826c80 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:18.944Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:18.948Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/1/.claude/settings.json",
+        "2026-12-06T06:59:18.956Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/1/settings.json",
+        "2026-12-06T06:59:18.956Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/1/.claude/settings.local.json",
+        "2026-12-06T06:59:19.073Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:19.073Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:19.099Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/1/settings.json",
+        "2026-12-06T06:59:19.118Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/1/.claude/settings.json",
+        "2026-12-06T06:59:19.118Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/1/.claude/settings.local.json",
+        "2026-12-06T06:59:19.146Z [DEBUG] Watching <run>/runtime-cwd/1 for <run>/runtime-cwd/1/.claude to appear",
+        "2026-12-06T06:59:19.147Z [DEBUG] Watching for changes in setting files <run>/claude-config/1/settings.json...",
+        "2026-12-06T06:59:19.171Z [DEBUG] transcript appends in <run>/claude-config/1/projects/RUN-runtime-cwd-1 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:19.176Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:19.192Z [DEBUG] [startupWorkGate] open (turn_started) after 238ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:19.201Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.14ac380648b1",
+        "2026-12-06T06:59:19.201Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.14ac380648b1 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:59:19.201Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:59:49.190Z [WARN] Slow first byte: no stream chunk 30.0s after request sent (attempt 1)",
+        "2026-12-06T07:02:20.197Z [ERROR] [first-byte] no response headers 181s after dispatch — aborting request",
+        "2026-12-06T07:02:20.200Z [ERROR] API error (attempt 1/11): undefined Connection error.",
+        "2026-12-06T07:02:20.759Z [DEBUG] [API:timing] first byte after 9ms",
+        "2026-12-06T07:02:20.785Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.40ca6d198436",
+        "2026-12-06T07:02:20.785Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.40ca6d198436 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T07:02:20.785Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically"
+      ]
+    },
+    {
+      "id": "start6",
+      "pushedAt": 136,
+      "endedBy": "result",
+      "endedAt": 180486,
+      "result": {
+        "t": 180486,
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "num_turns": 1,
+        "result": "recovered start6 #2",
+        "errors": null
+      },
+      "recovered": true,
+      "resultAfterMs": 180350,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 22,
+          "t": 431,
+          "stream": true,
+          "kind": "start",
+          "closedAt": 180437,
+          "finished": false,
+          "pings": 0,
+          "headAt": 431,
+          "sincePush": 295,
+          "closedAfterMs": 180006,
+          "closedSincePush": 180301
+        },
+        {
+          "n": 2,
+          "seq": 145,
+          "t": 180474,
+          "stream": false,
+          "kind": "ok",
+          "sincePush": 180338,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        }
+      ],
+      "mainAttempts": 2,
+      "nonMainRequests": 0,
+      "apiRetries": [],
+      "assistantErrors": [],
+      "sdkGapMax": {
+        "ms": 180011,
+        "fromSincePush": 300,
+        "toSincePush": 180311
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 295,
+      "close": {
+        "closeToExitMs": 36,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 341,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 205
+        },
+        {
+          "t": 366,
+          "type": "command_lifecycle",
+          "command_uuid": "ff545b6e-b7c0-44f2-81f2-6f87fd6ff02f",
+          "state": "queued",
+          "sincePush": 230
+        },
+        {
+          "t": 369,
+          "type": "command_lifecycle",
+          "command_uuid": "ff545b6e-b7c0-44f2-81f2-6f87fd6ff02f",
+          "state": "started",
+          "sincePush": 233
+        },
+        {
+          "t": 399,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_start6"
+          ],
+          "permissionMode": "default",
+          "sincePush": 263
+        },
+        {
+          "t": 401,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "ff545b6e-b7c0-44f2-81f2-6f87fd6ff02f"
+          ],
+          "sincePush": 265
+        },
+        {
+          "t": 436,
+          "type": "stream_event",
+          "ev": "message_start",
+          "sincePush": 300
+        },
+        {
+          "t": 180447,
+          "type": "stream_event",
+          "ev": "message_stop",
+          "sincePush": 180311
+        },
+        {
+          "t": 180475,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          },
+          "sincePush": 180339
+        },
+        {
+          "t": 180481,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": "end_turn",
+          "content": [
+            {
+              "text": "recovered start6 #2"
+            }
+          ],
+          "sincePush": 180345
+        },
+        {
+          "t": 180486,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 1,
+          "api_error_status": null,
+          "result": "recovered start6 #2",
+          "errors": null,
+          "duration_ms": 180113,
+          "duration_api_ms": 180067,
+          "user_message_uuids": 1,
+          "sincePush": 180350
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.638Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.643Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.643Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.648Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/2/settings.json",
+        "2026-12-06T06:59:18.654Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/2/.claude.json'",
+        "2026-12-06T06:59:18.660Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.c4fac9e06901",
+        "2026-12-06T06:59:18.661Z [DEBUG] Created <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.669Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.e40ae022d456",
+        "2026-12-06T06:59:18.669Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.e40ae022d456 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.669Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.669Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.71202d4eb7b1",
+        "2026-12-06T06:59:18.669Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.71202d4eb7b1 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.669Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.670Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.bd935ea1f2c3",
+        "2026-12-06T06:59:18.670Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.bd935ea1f2c3 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.670Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.670Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.3b4ee26633db",
+        "2026-12-06T06:59:18.670Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.3b4ee26633db to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.670Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.670Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.65b3de601d20",
+        "2026-12-06T06:59:18.670Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.65b3de601d20 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.670Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.684Z [DEBUG] Remote settings: Saved to <run>/claude-config/2/remote-settings.json",
+        "2026-12-06T06:59:18.684Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.685Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/2/settings.json",
+        "2026-12-06T06:59:18.701Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/2/skills, project=[]",
+        "2026-12-06T06:59:18.701Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.ec2b29f271f2",
+        "2026-12-06T06:59:18.706Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.ec2b29f271f2 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.707Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:18.709Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/2/.claude/settings.json",
+        "2026-12-06T06:59:18.715Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/2/settings.json",
+        "2026-12-06T06:59:18.715Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/2/.claude/settings.local.json",
+        "2026-12-06T06:59:18.759Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:18.759Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:18.775Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/2/settings.json",
+        "2026-12-06T06:59:18.780Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/2/.claude/settings.json",
+        "2026-12-06T06:59:18.780Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/2/.claude/settings.local.json",
+        "2026-12-06T06:59:18.795Z [DEBUG] Watching <run>/runtime-cwd/2 for <run>/runtime-cwd/2/.claude to appear",
+        "2026-12-06T06:59:18.795Z [DEBUG] Watching for changes in setting files <run>/claude-config/2/settings.json...",
+        "2026-12-06T06:59:18.823Z [DEBUG] transcript appends in <run>/claude-config/2/projects/RUN-runtime-cwd-2 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:18.829Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:18.845Z [DEBUG] attribution header x-anthropic-billing-header: cc_version=2.1.332.290; cc_entrypoint=sdk-ts; cch=00000; cc_prompt_id=55d5bd75-4294-46f3-aa27-52932bd144f7; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;",
+        "2026-12-06T06:59:18.858Z [DEBUG] [startupWorkGate] open (turn_started) after 144ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:18.866Z [DEBUG] [API:timing] first byte after 18ms",
+        "2026-12-06T06:59:18.880Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.a242aa1676d2",
+        "2026-12-06T06:59:18.881Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.a242aa1676d2 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:59:18.881Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:59:33.864Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=312 idleDeadlineMs=180000",
+        "2026-12-06T06:59:48.865Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=30000 bytesTotal=312 idleDeadlineMs=180000",
+        "2026-12-06T07:00:18.864Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=60000 bytesTotal=312 idleDeadlineMs=180000",
+        "2026-12-06T07:01:18.864Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=120000 bytesTotal=312 idleDeadlineMs=180000",
+        "2026-12-06T07:01:48.866Z [WARN] Streaming idle warning: no chunks received for 150s",
+        "2026-12-06T07:02:18.865Z [WARN] [byte-watchdog] firing: idle=180000ms late=0ms errored=false bodyReadPending=true",
+        "2026-12-06T07:02:18.866Z [ERROR] Streaming idle timeout (byte-level): stream idle: no bytes for 180000ms, aborting stream",
+        "2026-12-06T07:02:18.870Z [ERROR] Error streaming, falling back to non-streaming mode: Stream idle timeout - no chunks received",
+        "2026-12-06T07:02:18.925Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.16.cb133c77caf5",
+        "2026-12-06T07:02:18.925Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.16.cb133c77caf5 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T07:02:18.926Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically"
+      ]
+    },
+    {
+      "id": "block6",
+      "pushedAt": 142,
+      "endedBy": "result",
+      "endedAt": 180754,
+      "result": {
+        "t": 180754,
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "num_turns": 1,
+        "result": "recovered block6 #2",
+        "errors": null
+      },
+      "recovered": true,
+      "resultAfterMs": 180612,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 56,
+          "t": 720,
+          "stream": true,
+          "kind": "block",
+          "closedAt": 180722,
+          "finished": false,
+          "pings": 0,
+          "headAt": 720,
+          "sincePush": 578,
+          "closedAfterMs": 180002,
+          "closedSincePush": 180580
+        },
+        {
+          "n": 2,
+          "seq": 149,
+          "t": 180745,
+          "stream": false,
+          "kind": "ok",
+          "sincePush": 180603,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        }
+      ],
+      "mainAttempts": 2,
+      "nonMainRequests": 0,
+      "apiRetries": [],
+      "assistantErrors": [],
+      "sdkGapMax": {
+        "ms": 180013,
+        "fromSincePush": 581,
+        "toSincePush": 180594
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 578,
+      "close": {
+        "closeToExitMs": 17,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 590,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 448
+        },
+        {
+          "t": 642,
+          "type": "command_lifecycle",
+          "command_uuid": "d7c4c47f-8b11-47ca-ae57-8e41292f9aa7",
+          "state": "queued",
+          "sincePush": 500
+        },
+        {
+          "t": 644,
+          "type": "command_lifecycle",
+          "command_uuid": "d7c4c47f-8b11-47ca-ae57-8e41292f9aa7",
+          "state": "started",
+          "sincePush": 502
+        },
+        {
+          "t": 689,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_block6"
+          ],
+          "permissionMode": "default",
+          "sincePush": 547
+        },
+        {
+          "t": 694,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "d7c4c47f-8b11-47ca-ae57-8e41292f9aa7"
+          ],
+          "sincePush": 552
+        },
+        {
+          "t": 723,
+          "type": "stream_event",
+          "ev": "message_start",
+          "sincePush": 581
+        },
+        {
+          "t": 723,
+          "type": "stream_event",
+          "ev": "content_block_start",
+          "block": "text",
+          "sincePush": 581
+        },
+        {
+          "t": 180736,
+          "type": "stream_event",
+          "ev": "content_block_stop",
+          "sincePush": 180594
+        },
+        {
+          "t": 180736,
+          "type": "stream_event",
+          "ev": "message_stop",
+          "sincePush": 180594
+        },
+        {
+          "t": 180746,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          },
+          "sincePush": 180604
+        },
+        {
+          "t": 180749,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": "end_turn",
+          "content": [
+            {
+              "text": "recovered block6 #2"
+            }
+          ],
+          "sincePush": 180607
+        },
+        {
+          "t": 180754,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 1,
+          "api_error_status": null,
+          "result": "recovered block6 #2",
+          "errors": null,
+          "duration_ms": 180106,
+          "duration_api_ms": 180043,
+          "user_message_uuids": 1,
+          "sincePush": 180612
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.696Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.705Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.705Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.719Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/3/settings.json",
+        "2026-12-06T06:59:18.739Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/3/.claude.json'",
+        "2026-12-06T06:59:18.758Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.1af2e117cfb6",
+        "2026-12-06T06:59:18.766Z [DEBUG] Created <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.767Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.a9f39c60a4a8",
+        "2026-12-06T06:59:18.768Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.a9f39c60a4a8 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.768Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.768Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.196019e451ce",
+        "2026-12-06T06:59:18.769Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.196019e451ce to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.769Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.769Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.8a92ab4d04b2",
+        "2026-12-06T06:59:18.769Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.8a92ab4d04b2 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.770Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.770Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.21bf4528401d",
+        "2026-12-06T06:59:18.770Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.21bf4528401d to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.770Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.771Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.80e5c76d1956",
+        "2026-12-06T06:59:18.771Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.80e5c76d1956 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.771Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.818Z [DEBUG] Remote settings: Saved to <run>/claude-config/3/remote-settings.json",
+        "2026-12-06T06:59:18.818Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.819Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/3/settings.json",
+        "2026-12-06T06:59:18.834Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.d4ca35bd842e",
+        "2026-12-06T06:59:18.870Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/3/skills, project=[]",
+        "2026-12-06T06:59:18.876Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.d4ca35bd842e to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:18.877Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:18.886Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/3/.claude/settings.json",
+        "2026-12-06T06:59:18.907Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/3/settings.json",
+        "2026-12-06T06:59:18.908Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/3/.claude/settings.local.json",
+        "2026-12-06T06:59:19.001Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:19.002Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:19.025Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/3/settings.json",
+        "2026-12-06T06:59:19.034Z [DEBUG] Watching <run>/runtime-cwd/3 for <run>/runtime-cwd/3/.claude to appear",
+        "2026-12-06T06:59:19.034Z [DEBUG] Watching for changes in setting files <run>/claude-config/3/settings.json...",
+        "2026-12-06T06:59:19.040Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/3/.claude/settings.json",
+        "2026-12-06T06:59:19.040Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/3/.claude/settings.local.json",
+        "2026-12-06T06:59:19.106Z [DEBUG] transcript appends in <run>/claude-config/3/projects/RUN-runtime-cwd-3 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:19.120Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:19.147Z [DEBUG] [startupWorkGate] open (turn_started) after 246ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:19.154Z [DEBUG] [API:timing] first byte after 12ms",
+        "2026-12-06T06:59:19.167Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.b2be5a775335",
+        "2026-12-06T06:59:19.167Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.b2be5a775335 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:59:19.167Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:59:34.152Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=562 idleDeadlineMs=180000",
+        "2026-12-06T06:59:49.153Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=30000 bytesTotal=562 idleDeadlineMs=180000",
+        "2026-12-06T07:00:19.152Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=60000 bytesTotal=562 idleDeadlineMs=180000",
+        "2026-12-06T07:01:19.153Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=120000 bytesTotal=562 idleDeadlineMs=180000",
+        "2026-12-06T07:01:49.155Z [WARN] Streaming idle warning: no chunks received for 150s",
+        "2026-12-06T07:02:19.153Z [WARN] [byte-watchdog] firing: idle=180000ms late=0ms errored=false bodyReadPending=true",
+        "2026-12-06T07:02:19.154Z [ERROR] Streaming idle timeout (byte-level): stream idle: no bytes for 180000ms, aborting stream",
+        "2026-12-06T07:02:19.158Z [ERROR] Error streaming, falling back to non-streaming mode: Stream idle timeout - no chunks received",
+        "2026-12-06T07:02:19.191Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.21.c8971e291525",
+        "2026-12-06T07:02:19.191Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.21.c8971e291525 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T07:02:19.191Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically"
+      ]
+    },
+    {
+      "id": "ping6",
+      "pushedAt": 147,
+      "endedBy": "result",
+      "endedAt": 360461,
+      "result": {
+        "t": 360461,
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed",
+        "api_error_status": null,
+        "num_turns": 1,
+        "result": "partial ping6 #1 late ping6 #1",
+        "errors": null
+      },
+      "recovered": true,
+      "resultAfterMs": 360314,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 26,
+          "t": 442,
+          "stream": true,
+          "kind": "block",
+          "closedAt": null,
+          "finished": 360443,
+          "pings": 23,
+          "headAt": 442,
+          "sincePush": 295,
+          "closedAfterMs": null,
+          "closedSincePush": null
+        }
+      ],
+      "mainAttempts": 1,
+      "nonMainRequests": 0,
+      "apiRetries": [],
+      "assistantErrors": [],
+      "sdkGapMax": {
+        "ms": 20008,
+        "fromSincePush": 307,
+        "toSincePush": 20315
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 295,
+      "close": {
+        "closeToExitMs": 23,
+        "exited": {
+          "code": 0,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 357,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 210
+        },
+        {
+          "t": 383,
+          "type": "command_lifecycle",
+          "command_uuid": "0eafb22e-bdb6-4033-981d-396e0ee931d2",
+          "state": "queued",
+          "sincePush": 236
+        },
+        {
+          "t": 385,
+          "type": "command_lifecycle",
+          "command_uuid": "0eafb22e-bdb6-4033-981d-396e0ee931d2",
+          "state": "started",
+          "sincePush": 238
+        },
+        {
+          "t": 416,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_ping6"
+          ],
+          "permissionMode": "default",
+          "sincePush": 269
+        },
+        {
+          "t": 420,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "0eafb22e-bdb6-4033-981d-396e0ee931d2"
+          ],
+          "sincePush": 273
+        },
+        {
+          "t": 454,
+          "type": "stream_event",
+          "ev": "message_start",
+          "sincePush": 307
+        },
+        {
+          "t": 454,
+          "type": "stream_event",
+          "ev": "content_block_start",
+          "block": "text",
+          "sincePush": 307
+        },
+        {
+          "t": 20462,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 20315
+        },
+        {
+          "t": 30461,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 30314
+        },
+        {
+          "t": 50463,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 50316
+        },
+        {
+          "t": 60462,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 60315
+        },
+        {
+          "t": 80463,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 80316
+        },
+        {
+          "t": 90463,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 90316
+        },
+        {
+          "t": 110465,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 110318
+        },
+        {
+          "t": 120464,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 120317
+        },
+        {
+          "t": 140466,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 140319
+        },
+        {
+          "t": 150465,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 150318
+        },
+        {
+          "t": 170467,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 170320
+        },
+        {
+          "t": 180466,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 180319
+        },
+        {
+          "t": 200467,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 200320
+        },
+        {
+          "t": 210467,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 210320
+        },
+        {
+          "t": 230467,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 230320
+        },
+        {
+          "t": 240467,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 240320
+        },
+        {
+          "t": 260469,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 260322
+        },
+        {
+          "t": 280470,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 280323
+        },
+        {
+          "t": 290471,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 290324
+        },
+        {
+          "t": 310472,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 310325
+        },
+        {
+          "t": 320472,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 320325
+        },
+        {
+          "t": 340474,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 340327
+        },
+        {
+          "t": 350475,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 350328
+        },
+        {
+          "t": 360453,
+          "type": "assistant",
+          "error": null,
+          "stop_reason": null,
+          "content": [
+            {
+              "text": "partial ping6 #1 late ping6 #1"
+            }
+          ],
+          "sincePush": 360306
+        },
+        {
+          "t": 360453,
+          "type": "stream_event",
+          "ev": "content_block_stop",
+          "sincePush": 360306
+        },
+        {
+          "t": 360455,
+          "type": "stream_event",
+          "ev": "message_delta",
+          "sincePush": 360308
+        },
+        {
+          "t": 360455,
+          "type": "stream_event",
+          "ev": "message_stop",
+          "sincePush": 360308
+        },
+        {
+          "t": 360456,
+          "type": "rate_limit_event",
+          "rate_limit_info": {
+            "status": "allowed",
+            "isUsingOverage": false
+          },
+          "sincePush": 360309
+        },
+        {
+          "t": 360461,
+          "type": "result",
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "stop_reason": "end_turn",
+          "num_turns": 1,
+          "api_error_status": null,
+          "result": "partial ping6 #1 late ping6 #1",
+          "errors": null,
+          "duration_ms": 360072,
+          "duration_api_ms": 360025,
+          "user_message_uuids": 1,
+          "sincePush": 360314
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.658Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.663Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.663Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.669Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/4/settings.json",
+        "2026-12-06T06:59:18.674Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/4/.claude.json'",
+        "2026-12-06T06:59:18.679Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.7e8bb052a916",
+        "2026-12-06T06:59:18.679Z [DEBUG] Created <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.684Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.85a05a56c0d0",
+        "2026-12-06T06:59:18.686Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.85a05a56c0d0 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.686Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.686Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.6efcee4a1205",
+        "2026-12-06T06:59:18.687Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.6efcee4a1205 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.687Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.687Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.2c8691d80fa2",
+        "2026-12-06T06:59:18.687Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.2c8691d80fa2 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.687Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.687Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.7676061f719c",
+        "2026-12-06T06:59:18.687Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.7676061f719c to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.687Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.688Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.62b2070fc9d3",
+        "2026-12-06T06:59:18.688Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.62b2070fc9d3 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.688Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.702Z [DEBUG] Remote settings: Saved to <run>/claude-config/4/remote-settings.json",
+        "2026-12-06T06:59:18.702Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.702Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/4/settings.json",
+        "2026-12-06T06:59:18.708Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.02c124a84256",
+        "2026-12-06T06:59:18.721Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/4/skills, project=[]",
+        "2026-12-06T06:59:18.725Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.02c124a84256 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.725Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:18.727Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/4/.claude/settings.json",
+        "2026-12-06T06:59:18.734Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/4/settings.json",
+        "2026-12-06T06:59:18.734Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/4/.claude/settings.local.json",
+        "2026-12-06T06:59:18.777Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:18.777Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:18.790Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/4/settings.json",
+        "2026-12-06T06:59:18.795Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/4/.claude/settings.json",
+        "2026-12-06T06:59:18.795Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/4/.claude/settings.local.json",
+        "2026-12-06T06:59:18.812Z [DEBUG] Watching <run>/runtime-cwd/4 for <run>/runtime-cwd/4/.claude to appear",
+        "2026-12-06T06:59:18.812Z [DEBUG] Watching for changes in setting files <run>/claude-config/4/settings.json...",
+        "2026-12-06T06:59:18.834Z [DEBUG] transcript appends in <run>/claude-config/4/projects/RUN-runtime-cwd-4 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:18.845Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:18.870Z [DEBUG] [startupWorkGate] open (turn_started) after 138ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:18.883Z [DEBUG] [API:timing] first byte after 17ms",
+        "2026-12-06T06:59:18.887Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.76c4ce0c447c",
+        "2026-12-06T06:59:18.887Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.76c4ce0c447c to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:59:18.887Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:59:48.877Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=595 idleDeadlineMs=180000",
+        "2026-12-06T07:00:03.876Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=630 idleDeadlineMs=180000",
+        "2026-12-06T07:00:18.876Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=665 idleDeadlineMs=180000",
+        "2026-12-06T07:00:33.877Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=700 idleDeadlineMs=180000",
+        "2026-12-06T07:00:48.880Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=735 idleDeadlineMs=180000",
+        "2026-12-06T07:01:03.881Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=770 idleDeadlineMs=180000",
+        "2026-12-06T07:01:18.881Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=805 idleDeadlineMs=180000",
+        "2026-12-06T07:01:33.882Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=840 idleDeadlineMs=180000",
+        "2026-12-06T07:01:48.886Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=875 idleDeadlineMs=180000",
+        "2026-12-06T07:02:03.888Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=910 idleDeadlineMs=180000",
+        "2026-12-06T07:02:18.889Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=945 idleDeadlineMs=180000",
+        "2026-12-06T07:02:33.890Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=980 idleDeadlineMs=180000",
+        "2026-12-06T07:02:48.890Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1015 idleDeadlineMs=180000",
+        "2026-12-06T07:03:03.892Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1050 idleDeadlineMs=180000",
+        "2026-12-06T07:03:18.891Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1085 idleDeadlineMs=180000",
+        "2026-12-06T07:03:33.891Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1120 idleDeadlineMs=180000",
+        "2026-12-06T07:03:48.903Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1155 idleDeadlineMs=180000",
+        "2026-12-06T07:04:03.905Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1190 idleDeadlineMs=180000",
+        "2026-12-06T07:04:18.906Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1225 idleDeadlineMs=180000",
+        "2026-12-06T07:04:33.907Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1260 idleDeadlineMs=180000",
+        "2026-12-06T07:04:48.907Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=14999 bytesTotal=1295 idleDeadlineMs=180000",
+        "2026-12-06T07:05:03.909Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=1330 idleDeadlineMs=180000",
+        "2026-12-06T07:05:18.876Z [WARN] Streaming stall detected: 360.0s gap between events (stall #1)",
+        "2026-12-06T07:05:18.887Z [WARN] Streaming completed with 1 stall(s), total stall time: 360.0s",
+        "2026-12-06T07:05:18.898Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.22.ee07357ba89a",
+        "2026-12-06T07:05:18.898Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.22.ee07357ba89a to <run>/claude-config/4/.claude.json",
+        "2026-12-06T07:05:18.899Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically"
+      ]
+    },
+    {
+      "id": "prePersist",
+      "pushedAt": 155,
+      "endedBy": "result",
+      "endedAt": 781302,
+      "result": {
+        "t": 781302,
+        "subtype": "success",
+        "is_error": true,
+        "terminal_reason": "api_error",
+        "api_error_status": null,
+        "num_turns": 1,
+        "result": "API Error: No response from API (waited 3m, then 10m on the retry). If a proxy or gateway on your network holds responses until they complete, raise API_TIMEOUT_MS or CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS to wait longer.",
+        "errors": null
+      },
+      "recovered": false,
+      "resultAfterMs": 781147,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 53,
+          "t": 684,
+          "stream": true,
+          "kind": "pre",
+          "closedAt": 181681,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 529,
+          "closedAfterMs": 180997,
+          "closedSincePush": 181526
+        },
+        {
+          "n": 2,
+          "seq": 157,
+          "t": 182278,
+          "stream": true,
+          "kind": "pre",
+          "closedAt": 781282,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 182123,
+          "closedAfterMs": 599004,
+          "closedSincePush": 781127
+        }
+      ],
+      "mainAttempts": 2,
+      "nonMainRequests": 0,
+      "apiRetries": [
+        {
+          "sincePush": 181542,
+          "attempt": 1,
+          "max_retries": 1,
+          "retry_delay_ms": 574,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": {
+            "waited_ms": 181000,
+            "retry_wait_ms": 599000
+          }
+        }
+      ],
+      "assistantErrors": [
+        {
+          "t": 781298,
+          "error": "server_error",
+          "content": [
+            {
+              "text": "API Error: No response from API (waited 3m, then 10m on the retry). If a proxy or gateway on your network holds responses until they complete, raise API_TIMEOUT_MS or CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS to wait longer."
+            }
+          ]
+        }
+      ],
+      "sdkGapMax": {
+        "ms": 599601,
+        "fromSincePush": 181542,
+        "toSincePush": 781143
+      },
+      "bridgeTimerWouldFire": [
+        {
+          "atSincePush": 481542,
+          "gapMs": 599601
+        }
+      ],
+      "misjudge": false,
+      "firstMainSincePush": 529,
+      "close": {
+        "closeToExitMs": 23,
+        "exited": {
+          "code": 1,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 584,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 429
+        },
+        {
+          "t": 613,
+          "type": "command_lifecycle",
+          "command_uuid": "29b74376-8420-4dad-972b-9200dbac4c26",
+          "state": "queued",
+          "sincePush": 458
+        },
+        {
+          "t": 617,
+          "type": "command_lifecycle",
+          "command_uuid": "29b74376-8420-4dad-972b-9200dbac4c26",
+          "state": "started",
+          "sincePush": 462
+        },
+        {
+          "t": 654,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_prePersist"
+          ],
+          "permissionMode": "default",
+          "sincePush": 499
+        },
+        {
+          "t": 658,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "29b74376-8420-4dad-972b-9200dbac4c26"
+          ],
+          "sincePush": 503
+        },
+        {
+          "t": 181697,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 1,
+          "max_retries": 1,
+          "retry_delay_ms": 574,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": {
+            "waited_ms": 181000,
+            "retry_wait_ms": 599000
+          },
+          "sincePush": 181542
+        },
+        {
+          "t": 781298,
+          "type": "assistant",
+          "error": "server_error",
+          "stop_reason": "stop_sequence",
+          "content": [
+            {
+              "text": "API Error: No response from API (waited 3m, then 10m on the retry). If a proxy or gateway on your network holds responses until they complete, raise API_TIMEOUT_MS or CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS to wait longer."
+            }
+          ],
+          "sincePush": 781143
+        },
+        {
+          "t": 781302,
+          "type": "result",
+          "subtype": "success",
+          "is_error": true,
+          "terminal_reason": "api_error",
+          "stop_reason": "stop_sequence",
+          "num_turns": 1,
+          "api_error_status": null,
+          "result": "API Error: No response from API (waited 3m, then 10m on the retry). If a proxy or gateway on your network holds responses until they complete, raise API_TIMEOUT_MS or CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS to wait longer.",
+          "errors": null,
+          "duration_ms": 780681,
+          "duration_api_ms": 0,
+          "user_message_uuids": 1,
+          "sincePush": 781147
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.815Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.842Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.843Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.871Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/5/settings.json",
+        "2026-12-06T06:59:18.897Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/5/.claude.json'",
+        "2026-12-06T06:59:18.917Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.27.4ea77b37d4c4",
+        "2026-12-06T06:59:18.917Z [DEBUG] Created <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.919Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.27.486ee2584801",
+        "2026-12-06T06:59:18.919Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.27.486ee2584801 to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.919Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.919Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.27.23104ed59002",
+        "2026-12-06T06:59:18.920Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.27.23104ed59002 to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.920Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.920Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.27.9f03d578e74f",
+        "2026-12-06T06:59:18.920Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.27.9f03d578e74f to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.920Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.921Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.27.361778424dab",
+        "2026-12-06T06:59:18.921Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.27.361778424dab to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.921Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.921Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.27.5c9a65c1a22f",
+        "2026-12-06T06:59:18.921Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.27.5c9a65c1a22f to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.921Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.934Z [DEBUG] Remote settings: Saved to <run>/claude-config/5/remote-settings.json",
+        "2026-12-06T06:59:18.934Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.935Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/5/settings.json",
+        "2026-12-06T06:59:18.940Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.27.10fca1015486",
+        "2026-12-06T06:59:18.950Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/5/skills, project=[]",
+        "2026-12-06T06:59:18.952Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.27.10fca1015486 to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:18.952Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:18.955Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/5/.claude/settings.json",
+        "2026-12-06T06:59:18.968Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/5/settings.json",
+        "2026-12-06T06:59:18.968Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/5/.claude/settings.local.json",
+        "2026-12-06T06:59:19.005Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:19.005Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:19.018Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/5/settings.json",
+        "2026-12-06T06:59:19.024Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/5/.claude/settings.json",
+        "2026-12-06T06:59:19.025Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/5/.claude/settings.local.json",
+        "2026-12-06T06:59:19.053Z [DEBUG] Watching <run>/runtime-cwd/5 for <run>/runtime-cwd/5/.claude to appear",
+        "2026-12-06T06:59:19.053Z [DEBUG] Watching for changes in setting files <run>/claude-config/5/settings.json...",
+        "2026-12-06T06:59:19.074Z [DEBUG] transcript appends in <run>/claude-config/5/projects/RUN-runtime-cwd-5 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:19.085Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:19.112Z [DEBUG] [startupWorkGate] open (turn_started) after 153ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:19.126Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.27.683d6d445d0e",
+        "2026-12-06T06:59:19.126Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.27.683d6d445d0e to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:59:19.126Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:59:49.109Z [WARN] Slow first byte: no stream chunk 30.0s after request sent (attempt 1)",
+        "2026-12-06T07:02:20.120Z [ERROR] [first-byte] no response headers 181s after dispatch — aborting request",
+        "2026-12-06T07:02:20.121Z [ERROR] API error (attempt 1/11): undefined Connection error.",
+        "2026-12-06T07:02:50.707Z [WARN] Slow first byte: no stream chunk 30.0s after request sent (attempt 2)",
+        "2026-12-06T07:03:48.675Z [DEBUG] Plugin autoupdate: checking installed plugins",
+        "2026-12-06T07:12:19.714Z [ERROR] [first-byte] no response headers 599s after dispatch — aborting request",
+        "2026-12-06T07:12:19.719Z [ERROR] API error (attempt 2/11): undefined Connection error.",
+        "2026-12-06T07:12:19.721Z [ERROR] Connection error details: code=StreamNoResponse, message=No response from API within the first-byte window"
+      ]
+    },
+    {
+      "id": "blockPersist",
+      "pushedAt": 174,
+      "endedBy": "timeout",
+      "endedAt": 1560173,
+      "result": null,
+      "recovered": false,
+      "resultAfterMs": null,
+      "attempts": [
+        {
+          "n": 1,
+          "seq": 59,
+          "t": 762,
+          "stream": true,
+          "kind": "block",
+          "closedAt": 180764,
+          "finished": false,
+          "pings": 0,
+          "headAt": 762,
+          "sincePush": 588,
+          "closedAfterMs": 180002,
+          "closedSincePush": 180590
+        },
+        {
+          "n": 2,
+          "seq": 153,
+          "t": 180776,
+          "stream": false,
+          "kind": "block",
+          "closedAt": 480773,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 180602,
+          "closedAfterMs": 299997,
+          "closedSincePush": 480599
+        },
+        {
+          "n": 3,
+          "seq": 194,
+          "t": 481379,
+          "stream": false,
+          "kind": "block",
+          "closedAt": 781377,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 481205,
+          "closedAfterMs": 299998,
+          "closedSincePush": 781203
+        },
+        {
+          "n": 4,
+          "seq": 224,
+          "t": 782564,
+          "stream": false,
+          "kind": "block",
+          "closedAt": 1082547,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 782390,
+          "closedAfterMs": 299983,
+          "closedSincePush": 1082373
+        },
+        {
+          "n": 5,
+          "seq": 239,
+          "t": 1085000,
+          "stream": false,
+          "kind": "block",
+          "closedAt": 1384997,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 1084826,
+          "closedAfterMs": 299997,
+          "closedSincePush": 1384823
+        },
+        {
+          "n": 6,
+          "seq": 254,
+          "t": 1389572,
+          "stream": false,
+          "kind": "block",
+          "closedAt": 1562200,
+          "finished": false,
+          "pings": 0,
+          "sincePush": 1389398,
+          "closedAfterMs": 172628,
+          "closedSincePush": 1562026
+        }
+      ],
+      "mainAttempts": 6,
+      "nonMainRequests": 0,
+      "apiRetries": [
+        {
+          "sincePush": 480618,
+          "attempt": 1,
+          "max_retries": 9,
+          "retry_delay_ms": 579,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null
+        },
+        {
+          "sincePush": 781211,
+          "attempt": 2,
+          "max_retries": 9,
+          "retry_delay_ms": 1153,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null
+        },
+        {
+          "sincePush": 1082375,
+          "attempt": 3,
+          "max_retries": 9,
+          "retry_delay_ms": 2446,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null
+        },
+        {
+          "sincePush": 1384827,
+          "attempt": 4,
+          "max_retries": 9,
+          "retry_delay_ms": 4567,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null
+        }
+      ],
+      "assistantErrors": [],
+      "sdkGapMax": {
+        "ms": 180004,
+        "fromSincePush": 590,
+        "toSincePush": 180594
+      },
+      "bridgeTimerWouldFire": [],
+      "misjudge": false,
+      "firstMainSincePush": 588,
+      "close": {
+        "closeToExitMs": 2028,
+        "exited": {
+          "code": 143,
+          "signal": null
+        }
+      },
+      "sdkTimeline": [
+        {
+          "t": 669,
+          "type": "system",
+          "subtype": "session_title_changed",
+          "title": "forge bench",
+          "sincePush": 495
+        },
+        {
+          "t": 704,
+          "type": "command_lifecycle",
+          "command_uuid": "ad2e5bac-c955-44e7-930b-027732c861c0",
+          "state": "queued",
+          "sincePush": 530
+        },
+        {
+          "t": 707,
+          "type": "command_lifecycle",
+          "command_uuid": "ad2e5bac-c955-44e7-930b-027732c861c0",
+          "state": "started",
+          "sincePush": 533
+        },
+        {
+          "t": 743,
+          "type": "system",
+          "subtype": "init",
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__scn_blockPersist"
+          ],
+          "permissionMode": "default",
+          "sincePush": 569
+        },
+        {
+          "t": 747,
+          "type": "system",
+          "subtype": "status",
+          "status": "requesting",
+          "user_message_uuids": [
+            "ad2e5bac-c955-44e7-930b-027732c861c0"
+          ],
+          "sincePush": 573
+        },
+        {
+          "t": 764,
+          "type": "stream_event",
+          "ev": "message_start",
+          "sincePush": 590
+        },
+        {
+          "t": 764,
+          "type": "stream_event",
+          "ev": "content_block_start",
+          "block": "text",
+          "sincePush": 590
+        },
+        {
+          "t": 180768,
+          "type": "stream_event",
+          "ev": "content_block_stop",
+          "sincePush": 180594
+        },
+        {
+          "t": 180768,
+          "type": "stream_event",
+          "ev": "message_stop",
+          "sincePush": 180594
+        },
+        {
+          "t": 210771,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 210597
+        },
+        {
+          "t": 240771,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 240597
+        },
+        {
+          "t": 270772,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 270598
+        },
+        {
+          "t": 300772,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 300598
+        },
+        {
+          "t": 330772,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 330598
+        },
+        {
+          "t": 360773,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 360599
+        },
+        {
+          "t": 390772,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 390598
+        },
+        {
+          "t": 420774,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 420600
+        },
+        {
+          "t": 450774,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 450600
+        },
+        {
+          "t": 480792,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 1,
+          "max_retries": 9,
+          "retry_delay_ms": 579,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null,
+          "sincePush": 480618
+        },
+        {
+          "t": 510793,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 510619
+        },
+        {
+          "t": 540795,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 540621
+        },
+        {
+          "t": 570795,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 570621
+        },
+        {
+          "t": 600795,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 600621
+        },
+        {
+          "t": 630797,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 630623
+        },
+        {
+          "t": 660798,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 660624
+        },
+        {
+          "t": 690799,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 690625
+        },
+        {
+          "t": 720800,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 720626
+        },
+        {
+          "t": 750802,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 750628
+        },
+        {
+          "t": 780802,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 780628
+        },
+        {
+          "t": 781385,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 2,
+          "max_retries": 9,
+          "retry_delay_ms": 1153,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null,
+          "sincePush": 781211
+        },
+        {
+          "t": 811386,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 811212
+        },
+        {
+          "t": 841386,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 841212
+        },
+        {
+          "t": 871387,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 871213
+        },
+        {
+          "t": 901388,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 901214
+        },
+        {
+          "t": 931393,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 931219
+        },
+        {
+          "t": 961398,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 961224
+        },
+        {
+          "t": 991404,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 991230
+        },
+        {
+          "t": 1021410,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1021236
+        },
+        {
+          "t": 1051412,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1051238
+        },
+        {
+          "t": 1081414,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1081240
+        },
+        {
+          "t": 1082549,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 3,
+          "max_retries": 9,
+          "retry_delay_ms": 2446,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null,
+          "sincePush": 1082375
+        },
+        {
+          "t": 1112551,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1112377
+        },
+        {
+          "t": 1142552,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1142378
+        },
+        {
+          "t": 1172553,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1172379
+        },
+        {
+          "t": 1202554,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1202380
+        },
+        {
+          "t": 1232554,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1232380
+        },
+        {
+          "t": 1262556,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1262382
+        },
+        {
+          "t": 1292558,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1292384
+        },
+        {
+          "t": 1322557,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1322383
+        },
+        {
+          "t": 1352560,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1352386
+        },
+        {
+          "t": 1382560,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1382386
+        },
+        {
+          "t": 1385001,
+          "type": "system",
+          "subtype": "api_retry",
+          "attempt": 4,
+          "max_retries": 9,
+          "retry_delay_ms": 4567,
+          "error_status": null,
+          "error": "unknown",
+          "no_response": null,
+          "sincePush": 1384827
+        },
+        {
+          "t": 1415001,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1414827
+        },
+        {
+          "t": 1445001,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1444827
+        },
+        {
+          "t": 1475003,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1474829
+        },
+        {
+          "t": 1505004,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1504830
+        },
+        {
+          "t": 1535005,
+          "type": "stream_event",
+          "ev": "ping",
+          "sincePush": 1534831
+        }
+      ],
+      "debug": [
+        "2026-12-06T06:59:18.895Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+        "2026-12-06T06:59:18.900Z [DEBUG] CA certs: Dropped blocked certificate 125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f from system",
+        "2026-12-06T06:59:18.900Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+        "2026-12-06T06:59:18.905Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/6/settings.json",
+        "2026-12-06T06:59:18.910Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/6/.claude.json'",
+        "2026-12-06T06:59:18.911Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.29.e9749ec2bd22",
+        "2026-12-06T06:59:18.913Z [DEBUG] Created <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:59:18.918Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.29.1859a84226b2",
+        "2026-12-06T06:59:18.919Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.29.1859a84226b2 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:59:18.919Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:59:18.919Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.29.8446bd7d0b18",
+        "2026-12-06T06:59:18.919Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.29.8446bd7d0b18 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:59:18.919Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:59:18.920Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.29.186b7bd135e1",
+        "2026-12-06T06:59:18.920Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.29.186b7bd135e1 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:59:18.920Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:59:18.920Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.29.6413804ff222",
+        "2026-12-06T06:59:18.921Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.29.6413804ff222 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:59:18.921Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:59:18.921Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.29.e5ef07091c72",
+        "2026-12-06T06:59:18.921Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.29.e5ef07091c72 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:59:18.921Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:59:18.943Z [DEBUG] Remote settings: Saved to <run>/claude-config/6/remote-settings.json",
+        "2026-12-06T06:59:18.943Z [DEBUG] installed_plugins.json doesn't exist, returning empty V2 object",
+        "2026-12-06T06:59:18.945Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/6/settings.json",
+        "2026-12-06T06:59:18.969Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/6/skills, project=[]",
+        "2026-12-06T06:59:18.970Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.29.683740f92788",
+        "2026-12-06T06:59:18.975Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.29.683740f92788 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:59:18.975Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:59:18.980Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/6/.claude/settings.json",
+        "2026-12-06T06:59:18.996Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/6/settings.json",
+        "2026-12-06T06:59:18.996Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/6/.claude/settings.local.json",
+        "2026-12-06T06:59:19.082Z [DEBUG] installPluginsForHeadless: starting",
+        "2026-12-06T06:59:19.082Z [DEBUG] installPluginsForHeadless: no marketplaces declared",
+        "2026-12-06T06:59:19.103Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/6/settings.json",
+        "2026-12-06T06:59:19.112Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/6/.claude/settings.json",
+        "2026-12-06T06:59:19.112Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/6/.claude/settings.local.json",
+        "2026-12-06T06:59:19.143Z [DEBUG] Watching <run>/runtime-cwd/6 for <run>/runtime-cwd/6/.claude to appear",
+        "2026-12-06T06:59:19.143Z [DEBUG] Watching for changes in setting files <run>/claude-config/6/settings.json...",
+        "2026-12-06T06:59:19.164Z [DEBUG] transcript appends in <run>/claude-config/6/projects/RUN-runtime-cwd-6 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:59:19.173Z [DEBUG] [session-notices] advertise=false mode=default flag=false(fallback) pollChannel=false ownEventsOnly=false remote=false remoteEnv=false nonInteractive=true",
+        "2026-12-06T06:59:19.192Z [DEBUG] [startupWorkGate] open (turn_started) after 202ms; running 5 held task(s): tengu_init, permission_context_log, plugin_init, telemetry_init, idle_startup_work",
+        "2026-12-06T06:59:19.196Z [DEBUG] [API:timing] first byte after 7ms",
+        "2026-12-06T06:59:19.202Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.29.a158a6480579",
+        "2026-12-06T06:59:19.203Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.29.a158a6480579 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:59:19.203Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:59:34.195Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=15000 bytesTotal=574 idleDeadlineMs=180000",
+        "2026-12-06T06:59:49.195Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=30000 bytesTotal=574 idleDeadlineMs=180000",
+        "2026-12-06T07:00:19.195Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=60000 bytesTotal=574 idleDeadlineMs=180000",
+        "2026-12-06T07:01:19.195Z [WARN] [Stall] stream_idle_partial lastChunkAgeMs=120000 bytesTotal=574 idleDeadlineMs=180000",
+        "2026-12-06T07:01:42.483Z [DEBUG] Plugin autoupdate: checking installed plugins",
+        "2026-12-06T07:01:49.197Z [WARN] Streaming idle warning: no chunks received for 150s",
+        "2026-12-06T07:02:19.195Z [WARN] [byte-watchdog] firing: idle=180000ms late=0ms errored=false bodyReadPending=true",
+        "2026-12-06T07:02:19.196Z [ERROR] Streaming idle timeout (byte-level): stream idle: no bytes for 180000ms, aborting stream",
+        "2026-12-06T07:02:19.197Z [ERROR] Error streaming, falling back to non-streaming mode: Stream idle timeout - no chunks received",
+        "2026-12-06T07:07:19.208Z [ERROR] API error (attempt 1/10): undefined Request timed out.",
+        "2026-12-06T07:12:19.810Z [ERROR] API error (attempt 2/10): undefined Request timed out.",
+        "2026-12-06T07:17:20.980Z [ERROR] API error (attempt 3/10): undefined Request timed out.",
+        "2026-12-06T07:22:23.429Z [ERROR] API error (attempt 4/10): undefined Request timed out."
+      ]
+    }
+  ]
+}

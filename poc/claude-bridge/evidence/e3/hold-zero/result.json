@@ -1,0 +1,450 @@
+{
+  "label": "e3-hold-zero",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "l55：调用挂满了 2100000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 2100000,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 2100622,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done l55 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "l46：调用挂满了 2100000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 2100020,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 2100601,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done l46 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "s55：调用挂满了 150000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 150001,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 150593,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done s55 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "s46：调用挂满了 150000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 150004,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 325938,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done s46 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "p55：调用挂满了 150000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 150003,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 501304,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done p55 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "p46：调用挂满了 150000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 150000,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 676642,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done p46 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "f55：调用挂满了 150000 ms、CLI 没有取消它，之后有 result",
+      "ok": true,
+      "details": {
+        "heldMs": 150003,
+        "mcpAbort": null,
+        "results": [
+          {
+            "t": 851955,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done f55 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "l55（zero）：挂起中 0 个主请求、没有转后台，交结果后的主请求以「held」结果结尾，同一回合 completed",
+      "ok": true,
+      "details": {
+        "mainDuringHold": [],
+        "backgrounded": false,
+        "firstMainAfterAnswer": {
+          "seq": 208,
+          "t": 2100614,
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0003",
+              "is_error": null,
+              "text": "held l55 for 2100000 ms"
+            }
+          ],
+          "pushHits": []
+        },
+        "results": [
+          {
+            "t": 2100622,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done l55 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "l46（zero）：挂起中 0 个主请求、没有转后台，交结果后的主请求以「held」结果结尾，同一回合 completed",
+      "ok": true,
+      "details": {
+        "mainDuringHold": [],
+        "backgrounded": false,
+        "firstMainAfterAnswer": {
+          "seq": 206,
+          "t": 2100594,
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0001",
+              "is_error": null,
+              "text": "held l46 for 2100000 ms\n<system-reminder>\n<total_tokens>14999315 tokens left</total_tokens>\n</system-reminder>"
+            }
+          ],
+          "pushHits": []
+        },
+        "results": [
+          {
+            "t": 2100601,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done l46 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "s55（zero）：挂起中 0 个主请求、没有转后台，交结果后的主请求以「held」结果结尾，同一回合 completed",
+      "ok": true,
+      "details": {
+        "mainDuringHold": [],
+        "backgrounded": false,
+        "firstMainAfterAnswer": {
+          "seq": 69,
+          "t": 150585,
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0002",
+              "is_error": null,
+              "text": "held s55 for 150000 ms"
+            }
+          ],
+          "pushHits": []
+        },
+        "results": [
+          {
+            "t": 150593,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done s55 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "s46（zero）：挂起中 0 个主请求、没有转后台，交结果后的主请求以「held」结果结尾，同一回合 completed",
+      "ok": true,
+      "details": {
+        "mainDuringHold": [],
+        "backgrounded": false,
+        "firstMainAfterAnswer": {
+          "seq": 101,
+          "t": 325930,
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0004",
+              "is_error": null,
+              "text": "held s46 for 150000 ms\n<system-reminder>\n<total_tokens>14999315 tokens left</total_tokens>\n</system-reminder>"
+            }
+          ],
+          "pushHits": []
+        },
+        "results": [
+          {
+            "t": 325938,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done s46 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "p55（zero）：挂起中 0 个主请求、没有转后台，交结果后的主请求以「held」结果结尾，同一回合 completed",
+      "ok": true,
+      "details": {
+        "mainDuringHold": [],
+        "backgrounded": false,
+        "firstMainAfterAnswer": {
+          "seq": 133,
+          "t": 501296,
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0005",
+              "is_error": null,
+              "text": "held p55 for 150000 ms"
+            }
+          ],
+          "pushHits": [
+            {
+              "role": "user",
+              "in": "text-block"
+            }
+          ]
+        },
+        "results": [
+          {
+            "t": 501304,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done p55 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "p55（zero）：挂起中推的 user 没有提前进请求，进的是交结果之后的那个主请求",
+      "ok": true,
+      "details": {
+        "pushFirstSeenIn": {
+          "seq": 133,
+          "t": 501296,
+          "duringHold": false,
+          "where": [
+            {
+              "role": "user",
+              "in": "text-block"
+            }
+          ]
+        },
+        "firstMainAfterAnswer": {
+          "seq": 133,
+          "t": 501296,
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0005",
+              "is_error": null,
+              "text": "held p55 for 150000 ms"
+            }
+          ],
+          "pushHits": [
+            {
+              "role": "user",
+              "in": "text-block"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "p46（zero）：挂起中 0 个主请求、没有转后台，交结果后的主请求以「held」结果结尾，同一回合 completed",
+      "ok": true,
+      "details": {
+        "mainDuringHold": [],
+        "backgrounded": false,
+        "firstMainAfterAnswer": {
+          "seq": 165,
+          "t": 676634,
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0006",
+              "is_error": null,
+              "text": "held p46 for 150000 ms\n<system-reminder>\nThe user sent a new message while you were working:\n[e3:p46] message sent while the tool was held\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next to …[474 chars]… nue this turn.\n</system-reminder>\n<system-reminder>\n<total_tokens>14999315 tokens left</total_tokens>\n</system-reminder>"
+            }
+          ],
+          "pushHits": [
+            {
+              "role": "user",
+              "in": "tool_result(toolu_bench_0006)"
+            }
+          ]
+        },
+        "results": [
+          {
+            "t": 676642,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done p46 #2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "p46（zero）：挂起中推的 user 没有提前进请求，进的是交结果之后的那个主请求",
+      "ok": true,
+      "details": {
+        "pushFirstSeenIn": {
+          "seq": 165,
+          "t": 676634,
+          "duringHold": false,
+          "where": [
+            {
+              "role": "user",
+              "in": "tool_result(toolu_bench_0006)"
+            }
+          ]
+        },
+        "firstMainAfterAnswer": {
+          "seq": 165,
+          "t": 676634,
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0006",
+              "is_error": null,
+              "text": "held p46 for 150000 ms\n<system-reminder>\nThe user sent a new message while you were working:\n[e3:p46] message sent while the tool was held\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next to …[474 chars]… nue this turn.\n</system-reminder>\n<system-reminder>\n<total_tokens>14999315 tokens left</total_tokens>\n</system-reminder>"
+            }
+          ],
+          "pushHits": [
+            {
+              "role": "user",
+              "in": "tool_result(toolu_bench_0006)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "f55（zero）：挂起中 0 个主请求、没有转后台，交结果后的主请求以「held」结果结尾，同一回合 completed",
+      "ok": true,
+      "details": {
+        "mainDuringHold": [],
+        "backgrounded": false,
+        "firstMainAfterAnswer": {
+          "seq": 197,
+          "t": 851947,
+          "toolResults": [
+            {
+              "tool_use_id": "toolu_bench_0007",
+              "is_error": null,
+              "text": "held f55 for 150000 ms"
+            }
+          ],
+          "pushHits": []
+        },
+        "results": [
+          {
+            "t": 851955,
+            "subtype": "success",
+            "is_error": false,
+            "terminal_reason": "completed",
+            "num_turns": 2,
+            "stop_reason": "end_turn",
+            "result": "done f55 #2"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "setting=zero；长挂起 2100000 ms ×2（并行），短挂起 150000 ms ×5（依次）；推 user 在调用到达后 30000 ms；服务器 timeout 2400000 ms",
+    "l55（claude-sonnet-5-5）：挂了 2100000 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done l55 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×69\"]；推的 user 首次出现在 null；关到退出 23 ms",
+    "l46（claude-sonnet-4-6）：挂了 2100020 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done l46 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×69\"]；推的 user 首次出现在 null；关到退出 31 ms",
+    "s55（claude-sonnet-5-5）：挂了 150001 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done s55 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×5\"]；推的 user 首次出现在 null；关到退出 31 ms",
+    "s46（claude-sonnet-4-6）：挂了 150004 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done s46 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×4\"]；推的 user 首次出现在 null；关到退出 33 ms",
+    "p55（claude-sonnet-5-5，挂起中推 user）：挂了 150003 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done p55 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×4\",\"command_lifecycle×1\"]；推的 user 首次出现在 {\"seq\":133,\"t\":501296,\"duringHold\":false,\"where\":[{\"role\":\"user\",\"in\":\"text-block\"}]}；关到退出 31 ms",
+    "p46（claude-sonnet-4-6，挂起中推 user）：挂了 150000 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done p46 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×5\",\"command_lifecycle×1\"]；推的 user 首次出现在 {\"seq\":165,\"t\":676634,\"duringHold\":false,\"where\":[{\"role\":\"user\",\"in\":\"tool_result(toolu_bench_0006)\"}]}；关到退出 31 ms",
+    "f55（claude-sonnet-5-5，CLAUDE_AUTO_BACKGROUND_TASKS=1）：挂了 150003 ms；挂起中主请求 0 个；转后台 false；MCP 调用被 CLI 取消 没有；主请求共 2 个；result [[\"success\",\"completed\",2,\"done f55 #2\"]]；挂起中的 SDK 消息 [\"tool_progress×5\"]；推的 user 首次出现在 null；关到退出 30 ms",
+    "长挂起 l55 的窗口（590–2100590 ms）里假上游收到 174 个请求，Messages 9 个：{\"CONNECT api.anthropic.com:443 → tunnel-opened\":68,\"POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages\":81,\"POST api.anthropic.com/v1/messages → answered:s55:text2\":1,\"GET api.anthropic.com/api/claude_code/settings → refused:not-messages\":4,\"GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages\":4,\"POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe → refused:not-messages\":4,\"GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages\":4,\"POST api.anthropic.com/v1/messages → answered:s46:call\":1,\"POST api.anthropic.com/v1/messages → answered:s46:text2\":1,\"POST api.anthropic.com/v1/messages → answered:p55:call\":1,\"POST api.anthropic.com/v1/messages → answered:p55:text2\":1,\"POST api.anthropic.com/v1/messages → answered:p46:call\":1,\"POST api.anthropic.com/v1/messages → answered:p46:text2\":1,\"POST api.anthropic.com/v1/messages → answered:f55:call\":1,\"POST api.anthropic.com/v1/messages → answered:f55:text2\":1}",
+    "长挂起 l46 的窗口（548–2100568 ms）里假上游收到 175 个请求，Messages 10 个：{\"POST api.anthropic.com/v1/messages → answered:l55:call\":1,\"CONNECT api.anthropic.com:443 → tunnel-opened\":68,\"POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages\":81,\"POST api.anthropic.com/v1/messages → answered:s55:text2\":1,\"GET api.anthropic.com/api/claude_code/settings → refused:not-messages\":4,\"GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages\":4,\"POST api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe → refused:not-messages\":4,\"GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages\":4,\"POST api.anthropic.com/v1/messages → answered:s46:call\":1,\"POST api.anthropic.com/v1/messages → answered:s46:text2\":1,\"POST api.anthropic.com/v1/messages → answered:p55:call\":1,\"POST api.anthropic.com/v1/messages → answered:p55:text2\":1,\"POST api.anthropic.com/v1/messages → answered:p46:call\":1,\"POST api.anthropic.com/v1/messages → answered:p46:text2\":1,\"POST api.anthropic.com/v1/messages → answered:f55:call\":1,\"POST api.anthropic.com/v1/messages → answered:f55:text2\":1}"
+  ],
+  "ms": 2125639
+}

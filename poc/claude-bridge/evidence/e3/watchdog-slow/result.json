@@ -1,0 +1,31 @@
+{
+  "label": "e3-wd-slow",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "pre6slow：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 581929,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "api_error_status": null,
+          "num_turns": 1,
+          "result": "late pre6slow #2",
+          "errors": null
+        }
+      }
+    }
+  ],
+  "notes": [
+    "情景 pre6slow；停 360000 ms；持续停 1800000 ms；ping 每 15000 ms；每个情景至多等 1080000 ms；桥的停滞计时按 300000 ms 算",
+    "pre6slow：主请求 2 次 [[\"pre\",true,0.2,181.2],[\"pre\",true,181.8,null]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry [[181.2,1,1,507,null,\"unknown\",{\"waited_ms\":181000,\"retry_wait_ms\":599000}]]；result [\"success\",false,\"completed\",null,\"late pre6slow #2\"] 在 581798 ms；SDK 消息最长间隔 400555 ms（181228–581783）；桥 300000 ms 计时会开火 [{\"atSincePush\":481228,\"gapMs\":400555}]；误判 true"
+  ],
+  "ms": 581997
+}

@@ -1,0 +1,74 @@
+{
+  "label": "e3-traffic",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "unset-1：答完了（同一回合 completed）",
+      "ok": true,
+      "details": {
+        "result": [
+          [
+            "success",
+            false,
+            "completed",
+            "done unset-1"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "set-1：答完了（同一回合 completed）",
+      "ok": true,
+      "details": {
+        "result": [
+          [
+            "success",
+            false,
+            "completed",
+            "done set-1"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "unset-2：答完了（同一回合 completed）",
+      "ok": true,
+      "details": {
+        "result": [
+          [
+            "success",
+            false,
+            "completed",
+            "done unset-2"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "set-2：答完了（同一回合 completed）",
+      "ok": true,
+      "details": {
+        "result": [
+          [
+            "success",
+            false,
+            "completed",
+            "done set-2"
+          ]
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "unset-1：请求 25 个（Messages 2）；首个 Messages 228 ms；关到退出 26 ms；result [[\"success\",false,\"completed\",\"done unset-1\"]]",
+    "set-1：请求 8 个（Messages 2）；首个 Messages 233 ms；关到退出 22 ms；result [[\"success\",false,\"completed\",\"done set-1\"]]",
+    "unset-2：请求 25 个（Messages 2）；首个 Messages 268 ms；关到退出 24 ms；result [[\"success\",false,\"completed\",\"done unset-2\"]]",
+    "set-2：请求 8 个（Messages 2）；首个 Messages 236 ms；关到退出 12 ms；result [[\"success\",false,\"completed\",\"done set-2\"]]",
+    "只在不设时出现：[\"GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages\",\"POST api.anthropic.com/api/eval/sdk-<id> → refused:not-messages\",\"POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages\"]",
+    "只在设了时出现：[]"
+  ],
+  "ms": 393477
+}

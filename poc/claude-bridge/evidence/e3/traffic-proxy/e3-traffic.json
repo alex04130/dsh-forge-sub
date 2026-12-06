@@ -1,0 +1,771 @@
+{
+  "reps": 2,
+  "holdMs": 90000,
+  "runs": [
+    {
+      "name": "unset-1",
+      "setting": "unset",
+      "rep": 1,
+      "result": [
+        [
+          "success",
+          false,
+          "completed",
+          "done unset-1"
+        ]
+      ],
+      "requests": 25,
+      "messagesRequests": 2,
+      "byPath": {
+        "CONNECT api.anthropic.com → tunnel-opened": 11,
+        "GET api.anthropic.com/api/claude_code/settings → refused:not-messages": 1,
+        "GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages": 1,
+        "POST api.anthropic.com/api/eval/sdk-<id> → refused:not-messages": 1,
+        "GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages": 1,
+        "POST api.anthropic.com/v1/messages [main] → answered": 2,
+        "POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages": 8
+      },
+      "byPhase": {
+        "start CONNECT api.anthropic.com → tunnel-opened": 5,
+        "start GET api.anthropic.com/api/claude_code/settings → refused:not-messages": 1,
+        "start GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages": 1,
+        "start POST api.anthropic.com/api/eval/sdk-<id> → refused:not-messages": 1,
+        "start GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages": 1,
+        "start POST api.anthropic.com/v1/messages [main] → answered": 1,
+        "hold CONNECT api.anthropic.com → tunnel-opened": 5,
+        "hold POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages": 8,
+        "after CONNECT api.anthropic.com → tunnel-opened": 1,
+        "after POST api.anthropic.com/v1/messages [main] → answered": 1
+      },
+      "firstMessagesSinceQueryMs": 228,
+      "closeToExitMs": 26,
+      "exited": {
+        "code": 0,
+        "signal": null
+      },
+      "timeline": [
+        {
+          "sinceQuery": 94,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 94,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 97,
+          "method": "GET",
+          "host": "api.anthropic.com",
+          "path": "/api/claude_code/settings",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 98,
+          "method": "GET",
+          "host": "api.anthropic.com",
+          "path": "/api/claude_code/policy_limits",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 125,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 127,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 173,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 196,
+          "method": "GET",
+          "host": "api.anthropic.com",
+          "path": "/api/claude_cli/bootstrap",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 225,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 228,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/v1/messages",
+          "reqClass": "main",
+          "outcome": "answered:unset-1:call"
+        },
+        {
+          "sinceQuery": 10098,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 10106,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 10613,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 12617,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 17132,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 25143,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 25153,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 37661,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 37664,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 55667,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 55670,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 80178,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 80183,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 90294,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 90297,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/v1/messages",
+          "reqClass": "main",
+          "outcome": "answered:unset-1:text"
+        }
+      ],
+      "sdkTypes": [
+        "system/session_title_changed",
+        "command_lifecycle",
+        "system/init",
+        "system/status",
+        "stream_event",
+        "assistant",
+        "rate_limit_event",
+        "tool_progress",
+        "user",
+        "result/success"
+      ]
+    },
+    {
+      "name": "set-1",
+      "setting": "set",
+      "rep": 1,
+      "result": [
+        [
+          "success",
+          false,
+          "completed",
+          "done set-1"
+        ]
+      ],
+      "requests": 8,
+      "messagesRequests": 2,
+      "byPath": {
+        "CONNECT api.anthropic.com → tunnel-opened": 4,
+        "GET api.anthropic.com/api/claude_code/settings → refused:not-messages": 1,
+        "GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages": 1,
+        "POST api.anthropic.com/v1/messages [main] → answered": 2
+      },
+      "byPhase": {
+        "start CONNECT api.anthropic.com → tunnel-opened": 3,
+        "start GET api.anthropic.com/api/claude_code/settings → refused:not-messages": 1,
+        "start GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages": 1,
+        "start POST api.anthropic.com/v1/messages [main] → answered": 1,
+        "after CONNECT api.anthropic.com → tunnel-opened": 1,
+        "after POST api.anthropic.com/v1/messages [main] → answered": 1
+      },
+      "firstMessagesSinceQueryMs": 233,
+      "closeToExitMs": 22,
+      "exited": {
+        "code": 0,
+        "signal": null
+      },
+      "timeline": [
+        {
+          "sinceQuery": 117,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 117,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 120,
+          "method": "GET",
+          "host": "api.anthropic.com",
+          "path": "/api/claude_code/settings",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 120,
+          "method": "GET",
+          "host": "api.anthropic.com",
+          "path": "/api/claude_code/policy_limits",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 230,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 233,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/v1/messages",
+          "reqClass": "main",
+          "outcome": "answered:set-1:call"
+        },
+        {
+          "sinceQuery": 90281,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 90284,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/v1/messages",
+          "reqClass": "main",
+          "outcome": "answered:set-1:text"
+        }
+      ],
+      "sdkTypes": [
+        "system/session_title_changed",
+        "command_lifecycle",
+        "system/init",
+        "system/status",
+        "stream_event",
+        "assistant",
+        "rate_limit_event",
+        "tool_progress",
+        "user",
+        "result/success"
+      ]
+    },
+    {
+      "name": "unset-2",
+      "setting": "unset",
+      "rep": 2,
+      "result": [
+        [
+          "success",
+          false,
+          "completed",
+          "done unset-2"
+        ]
+      ],
+      "requests": 25,
+      "messagesRequests": 2,
+      "byPath": {
+        "CONNECT api.anthropic.com → tunnel-opened": 11,
+        "GET api.anthropic.com/api/claude_code/settings → refused:not-messages": 1,
+        "GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages": 1,
+        "POST api.anthropic.com/api/eval/sdk-<id> → refused:not-messages": 1,
+        "GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages": 1,
+        "POST api.anthropic.com/v1/messages [main] → answered": 2,
+        "POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages": 8
+      },
+      "byPhase": {
+        "start CONNECT api.anthropic.com → tunnel-opened": 5,
+        "start GET api.anthropic.com/api/claude_code/settings → refused:not-messages": 1,
+        "start GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages": 1,
+        "start POST api.anthropic.com/api/eval/sdk-<id> → refused:not-messages": 1,
+        "start GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages": 1,
+        "start POST api.anthropic.com/v1/messages [main] → answered": 1,
+        "hold CONNECT api.anthropic.com → tunnel-opened": 5,
+        "hold POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages": 8,
+        "after CONNECT api.anthropic.com → tunnel-opened": 1,
+        "after POST api.anthropic.com/v1/messages [main] → answered": 1
+      },
+      "firstMessagesSinceQueryMs": 268,
+      "closeToExitMs": 24,
+      "exited": {
+        "code": 0,
+        "signal": null
+      },
+      "timeline": [
+        {
+          "sinceQuery": 132,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 132,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 135,
+          "method": "GET",
+          "host": "api.anthropic.com",
+          "path": "/api/claude_code/settings",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 135,
+          "method": "GET",
+          "host": "api.anthropic.com",
+          "path": "/api/claude_code/policy_limits",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 164,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 166,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 213,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 236,
+          "method": "GET",
+          "host": "api.anthropic.com",
+          "path": "/api/claude_cli/bootstrap",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 265,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 268,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/v1/messages",
+          "reqClass": "main",
+          "outcome": "answered:unset-2:call"
+        },
+        {
+          "sinceQuery": 10140,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 10150,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 10663,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 12674,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 17184,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 25197,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 25205,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 37713,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 37716,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 55719,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 55721,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 80228,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 80236,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 90311,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 90313,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/v1/messages",
+          "reqClass": "main",
+          "outcome": "answered:unset-2:text"
+        }
+      ],
+      "sdkTypes": [
+        "system/session_title_changed",
+        "command_lifecycle",
+        "system/init",
+        "system/status",
+        "stream_event",
+        "assistant",
+        "rate_limit_event",
+        "tool_progress",
+        "user",
+        "result/success"
+      ]
+    },
+    {
+      "name": "set-2",
+      "setting": "set",
+      "rep": 2,
+      "result": [
+        [
+          "success",
+          false,
+          "completed",
+          "done set-2"
+        ]
+      ],
+      "requests": 8,
+      "messagesRequests": 2,
+      "byPath": {
+        "CONNECT api.anthropic.com → tunnel-opened": 4,
+        "GET api.anthropic.com/api/claude_code/settings → refused:not-messages": 1,
+        "GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages": 1,
+        "POST api.anthropic.com/v1/messages [main] → answered": 2
+      },
+      "byPhase": {
+        "start CONNECT api.anthropic.com → tunnel-opened": 3,
+        "start GET api.anthropic.com/api/claude_code/settings → refused:not-messages": 1,
+        "start GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages": 1,
+        "start POST api.anthropic.com/v1/messages [main] → answered": 1,
+        "after CONNECT api.anthropic.com → tunnel-opened": 1,
+        "after POST api.anthropic.com/v1/messages [main] → answered": 1
+      },
+      "firstMessagesSinceQueryMs": 236,
+      "closeToExitMs": 12,
+      "exited": {
+        "code": 0,
+        "signal": null
+      },
+      "timeline": [
+        {
+          "sinceQuery": 120,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 121,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 123,
+          "method": "GET",
+          "host": "api.anthropic.com",
+          "path": "/api/claude_code/settings",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 123,
+          "method": "GET",
+          "host": "api.anthropic.com",
+          "path": "/api/claude_code/policy_limits",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "sinceQuery": 234,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 236,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/v1/messages",
+          "reqClass": "main",
+          "outcome": "answered:set-2:call"
+        },
+        {
+          "sinceQuery": 90295,
+          "method": "CONNECT",
+          "host": "api.anthropic.com:443",
+          "path": "",
+          "outcome": "tunnel-opened"
+        },
+        {
+          "sinceQuery": 90296,
+          "method": "POST",
+          "host": "api.anthropic.com",
+          "path": "/v1/messages",
+          "reqClass": "main",
+          "outcome": "answered:set-2:text"
+        }
+      ],
+      "sdkTypes": [
+        "system/session_title_changed",
+        "command_lifecycle",
+        "system/init",
+        "system/status",
+        "stream_event",
+        "assistant",
+        "rate_limit_event",
+        "tool_progress",
+        "user",
+        "result/success"
+      ]
+    }
+  ],
+  "table": [
+    {
+      "request": "CONNECT api.anthropic.com → tunnel-opened",
+      "unset-1": 11,
+      "set-1": 4,
+      "unset-2": 11,
+      "set-2": 4
+    },
+    {
+      "request": "GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages",
+      "unset-1": 1,
+      "set-1": 0,
+      "unset-2": 1,
+      "set-2": 0
+    },
+    {
+      "request": "GET api.anthropic.com/api/claude_code/policy_limits → refused:not-messages",
+      "unset-1": 1,
+      "set-1": 1,
+      "unset-2": 1,
+      "set-2": 1
+    },
+    {
+      "request": "GET api.anthropic.com/api/claude_code/settings → refused:not-messages",
+      "unset-1": 1,
+      "set-1": 1,
+      "unset-2": 1,
+      "set-2": 1
+    },
+    {
+      "request": "POST api.anthropic.com/api/eval/sdk-<id> → refused:not-messages",
+      "unset-1": 1,
+      "set-1": 0,
+      "unset-2": 1,
+      "set-2": 0
+    },
+    {
+      "request": "POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages",
+      "unset-1": 8,
+      "set-1": 0,
+      "unset-2": 8,
+      "set-2": 0
+    },
+    {
+      "request": "POST api.anthropic.com/v1/messages [main] → answered",
+      "unset-1": 2,
+      "set-1": 2,
+      "unset-2": 2,
+      "set-2": 2
+    }
+  ],
+  "onlyUnset": [
+    "GET api.anthropic.com/api/claude_cli/bootstrap → refused:not-messages",
+    "POST api.anthropic.com/api/eval/sdk-<id> → refused:not-messages",
+    "POST api.anthropic.com/api/event_logging/v2/batch → refused:not-messages"
+  ],
+  "onlySet": []
+}

@@ -1,0 +1,112 @@
+{
+  "label": "e3-wd-stall",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "pre6：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 182345,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "api_error_status": null,
+          "num_turns": 1,
+          "result": "recovered pre6 #2",
+          "errors": null
+        }
+      }
+    },
+    {
+      "name": "start6：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 180486,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "api_error_status": null,
+          "num_turns": 1,
+          "result": "recovered start6 #2",
+          "errors": null
+        }
+      }
+    },
+    {
+      "name": "block6：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 180754,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "api_error_status": null,
+          "num_turns": 1,
+          "result": "recovered block6 #2",
+          "errors": null
+        }
+      }
+    },
+    {
+      "name": "ping6：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 360461,
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "api_error_status": null,
+          "num_turns": 1,
+          "result": "partial ping6 #1 late ping6 #1",
+          "errors": null
+        }
+      }
+    },
+    {
+      "name": "prePersist：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "result",
+        "result": {
+          "t": 781302,
+          "subtype": "success",
+          "is_error": true,
+          "terminal_reason": "api_error",
+          "api_error_status": null,
+          "num_turns": 1,
+          "result": "API Error: No response from API (waited 3m, then 10m on the retry). If a proxy or gateway on your network holds responses until they complete, raise API_TIMEOUT_MS or CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS to wait longer.",
+          "errors": null
+        }
+      }
+    },
+    {
+      "name": "blockPersist：跑完了（拿到 result，或到了至多等的时限并已关掉）",
+      "ok": true,
+      "details": {
+        "endedBy": "timeout",
+        "result": null
+      }
+    }
+  ],
+  "notes": [
+    "情景 pre6, start6, block6, ping6, prePersist, blockPersist；停 360000 ms；持续停 1800000 ms；ping 每 15000 ms；每个情景至多等 1560000 ms；桥的停滞计时按 300000 ms 算",
+    "pre6：主请求 2 次 [[\"pre\",true,0.6,181.6],[\"ok\",true,182.2,null]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry [[181.7,1,1,536,null,\"unknown\",{\"waited_ms\":181000,\"retry_wait_ms\":599000}]]；result [\"success\",false,\"completed\",null,\"recovered pre6 #2\"] 在 182213 ms；SDK 消息最长间隔 181035 ms（616–181651）；桥 300000 ms 计时会开火 []；误判 false",
+    "start6：主请求 2 次 [[\"start\",true,0.3,180.3],[\"ok\",false,180.3,null]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry []；result [\"success\",false,\"completed\",null,\"recovered start6 #2\"] 在 180350 ms；SDK 消息最长间隔 180011 ms（300–180311）；桥 300000 ms 计时会开火 []；误判 false",
+    "block6：主请求 2 次 [[\"block\",true,0.6,180.6],[\"ok\",false,180.6,null]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry []；result [\"success\",false,\"completed\",null,\"recovered block6 #2\"] 在 180612 ms；SDK 消息最长间隔 180013 ms（581–180594）；桥 300000 ms 计时会开火 []；误判 false",
+    "ping6：主请求 1 次 [[\"block\",true,0.3,null]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry []；result [\"success\",false,\"completed\",null,\"partial ping6 #1 late ping6 #1\"] 在 360314 ms；SDK 消息最长间隔 20008 ms（307–20315）；桥 300000 ms 计时会开火 []；误判 false",
+    "prePersist：主请求 2 次 [[\"pre\",true,0.5,181.5],[\"pre\",true,182.1,781.1]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry [[181.5,1,1,574,null,\"unknown\",{\"waited_ms\":181000,\"retry_wait_ms\":599000}]]；result [\"success\",true,\"api_error\",null,\"API Error: No response from API (waited 3m, then 10m on the retry). If a proxy or gateway on your network holds responses until they complete, raise API_TIMEOUT_MS or CLAUDE_STREAM_FIRST_BYTE_TIMEOUT_MS to wait longer.\"] 在 781147 ms；SDK 消息最长间隔 599601 ms（181542–781143）；桥 300000 ms 计时会开火 [{\"atSincePush\":481542,\"gapMs\":599601}]；误判 false",
+    "blockPersist：主请求 6 次 [[\"block\",true,0.6,180.6],[\"block\",false,180.6,480.6],[\"block\",false,481.2,781.2],[\"block\",false,782.4,1082.4],[\"block\",false,1084.8,1384.8],[\"block\",false,1389.4,1562]]（[种类, stream, 到达 s, 被 CLI 关掉 s]）；api_retry [[480.6,1,9,579,null,\"unknown\",null],[781.2,2,9,1153,null,\"unknown\",null],[1082.4,3,9,2446,null,\"unknown\",null],[1384.8,4,9,4567,null,\"unknown\",null]]；result timeout 在 null ms；SDK 消息最长间隔 180004 ms（590–180594）；桥 300000 ms 计时会开火 []；误判 false"
+  ],
+  "ms": 1562233
+}
