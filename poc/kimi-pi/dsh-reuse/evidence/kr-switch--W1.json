@@ -1,0 +1,62 @@
+{
+  "end": {
+    "kind": "completed"
+  },
+  "text": "answer tag=W1 key=B",
+  "upstream": [
+    {
+      "tag": "W1",
+      "key": "A",
+      "outcome": "http-429"
+    },
+    {
+      "tag": "W1",
+      "key": "B",
+      "outcome": "ok"
+    }
+  ],
+  "calls": [
+    {
+      "n": 1,
+      "outcome": "ok",
+      "attempts": [
+        {
+          "key": "A",
+          "contextId": "forge-kimi#2",
+          "instanceSerial": 1,
+          "outcome": "quota-before-output-switched",
+          "observed": {
+            "status": 429,
+            "retryAfter": "30",
+            "contentType": "application/json"
+          },
+          "switch": {
+            "switched": true,
+            "current": "B"
+          },
+          "yielded": 0
+        },
+        {
+          "key": "B",
+          "contextId": "forge-kimi#3",
+          "instanceSerial": 1,
+          "outcome": "ok",
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "switch": null,
+          "yielded": 6
+        }
+      ]
+    }
+  ],
+  "dsh": {
+    "llmRetry": 0,
+    "requestError": 0,
+    "agentRequest": 0,
+    "assistantMessages": 1
+  },
+  "current": "B"
+}

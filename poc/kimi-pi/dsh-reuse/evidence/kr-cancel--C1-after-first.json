@@ -1,0 +1,91 @@
+{
+  "label": "C1-after-first",
+  "stage": "after-first",
+  "cancelIndex": 1,
+  "atCancel": [
+    {
+      "tag": "C1-after-first-2",
+      "key": "A",
+      "outcome": "holding-after-first",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    },
+    {
+      "tag": "C1-after-first-1",
+      "key": "B",
+      "outcome": "holding-after-first+client-closed",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 11
+    },
+    {
+      "tag": "C1-after-first-3",
+      "key": "B",
+      "outcome": "holding-after-first",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    },
+    {
+      "tag": "C1-after-first-0",
+      "key": "A",
+      "outcome": "holding-after-first",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    }
+  ],
+  "results": [
+    {
+      "tag": "C1-after-first-0",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=C1-after-first-0 key=A"
+    },
+    {
+      "tag": "C1-after-first-1",
+      "want": "B",
+      "end": "aborted",
+      "text": "answer tag=C1-aft"
+    },
+    {
+      "tag": "C1-after-first-2",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=C1-after-first-2 key=A"
+    },
+    {
+      "tag": "C1-after-first-3",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=C1-after-first-3 key=B"
+    }
+  ],
+  "upstreamFinal": [
+    {
+      "tag": "C1-after-first-2",
+      "key": "A",
+      "outcome": "ok-after-release",
+      "clientClosedEarly": false,
+      "closedAfterCancelMs": 505
+    },
+    {
+      "tag": "C1-after-first-1",
+      "key": "B",
+      "outcome": "holding-after-first+client-closed",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 11
+    },
+    {
+      "tag": "C1-after-first-3",
+      "key": "B",
+      "outcome": "ok-after-release",
+      "clientClosedEarly": false,
+      "closedAfterCancelMs": 505
+    },
+    {
+      "tag": "C1-after-first-0",
+      "key": "A",
+      "outcome": "ok-after-release",
+      "clientClosedEarly": false,
+      "closedAfterCancelMs": 505
+    }
+  ]
+}

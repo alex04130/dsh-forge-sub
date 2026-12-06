@@ -1,0 +1,139 @@
+[
+  {
+    "run": "kr-one-20261205-203646-1554077",
+    "experiment": "kr-one",
+    "verdict": "holds",
+    "reason": "20 条 check 全部通过",
+    "durationMs": 5321,
+    "command": "node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-reuse/final-copy-one/kr-one.mjs --port 3240 --timeout 240",
+    "leftoverProcesses": [],
+    "checks": [
+      "ok   S 载入自查（罐头 fetch，不联网）S1–S4 都过：上下文里一次完整 stream、上下文外发不出、两个上下文并发各拿各的 key 与观察、目录上下文列模型",
+      "ok   O 12 轮都正常结束，每个会话收到的是自己那一轮的回答（tag 对得上）",
+      "ok   O 上游 12 个请求，每个带的正是它那一轮选的 key（A/B 走 forge-kimi，C/D 走 forge-kimi-p2）",
+      "ok   O 每个池的内层 PiAiAdapter 只建了一次（forge-kimi 1、forge-kimi-p2 1），12 次尝试用的都是本池那一个实例，两个池的实例不同；没有按请求建的",
+      "ok   O key 的值每次尝试都经 DSH 的凭据服务现取：12 轮，凭据服务的 resolve 被调 12 次，引用名正是各轮选的那把",
+      "ok   O 两轮之间经凭据服务换了 A 的值：下一轮上游收到的是新值（A2），撤掉后再下一轮又是原值（A）；内层实例没有重建",
+      "ok   C 当前号有值：forge-kimi 经池里那一个内层实例列出 6 个模型，id 与 kimi-coding 相同；每个模型的信息除 provider 外逐项相同；两条 forge 路由都在选择器里",
+      "ok   C 当前号是没有值的 M：不列模型（DSH 的 listModels 与外层的都回 []），resolveModel 照样给出模型信息",
+      "ok   C 目录调用都经同一个内层实例：前后实例只建过 1 次；目录里的 resolveApiKey 都在上下文里、都返回了 key（没有一次抛错）",
+      "ok   L1 在任何上下文之外直接迭代内层 stream()：发出前抛 NO_REQUEST_CONTEXT，上游 0 个请求（进程环境里有 KIMI_API_KEY 也没被用）",
+      "ok   L1b 在上下文里建的 stream()、在上下文之外迭代：同样 NO_REQUEST_CONTEXT、上游 0 个（建的时候在哪不算，调 next() 的时候在哪才算）",
+      "ok   L2 上下文之外调内层 listModels：抛 NO_REQUEST_CONTEXT，不是空列表、不是别的 key",
+      "ok   L3 绕过 resolveApiKey、在上下文之外直接调 profile 里的 pi 提供方并塞一把 key：旁观 fetch 拒绝发出（NO_REQUEST_CONTEXT），上游 0 个请求",
+      "ok   L4 已结束的上下文（尝试结束后标记、key 已清）：内层要 key 抛 CONTEXT_CLOSED，直接调提供方时旁观 fetch 也拒绝，上游 0 个",
+      "ok   L5 目录上下文里冒出一个上游请求：旁观 fetch 拒绝（NOT_A_STREAM_CONTEXT），上游 0 个",
+      "ok   L6 上下文选的是 A，请求却要带另一把 key：旁观 fetch 核对 authorization 不符，拒绝发出（KEY_MISMATCH），上游 0 个",
+      "ok   L7 上下文在、里面没有 key：resolveApiKey 抛 MISSING_CREDENTIAL（不返回 undefined），上游 0 个",
+      "ok   L8 别的池的上下文进了本池的内层：CONTEXT_MISMATCH，上游 0 个",
+      "ok   L9 外层「忘了」进上下文（模拟包装写错）：DSH 的这一轮以错误结束，消息是 NO_REQUEST_CONTEXT 那一句，上游 0 个请求",
+      "ok   L 整个实验里两个池的 resolveApiKey：每一次不是返回了上下文里的字符串 key 就是抛错，没有一次返回 undefined；同一个上下文里没有被调过第二次"
+    ],
+    "notes": [],
+    "ownerDshHomeChangedCount": 417
+  },
+  {
+    "run": "kr-concurrent-20261205-203646-1554083",
+    "experiment": "kr-concurrent",
+    "verdict": "holds",
+    "reason": "13 条 check 全部通过",
+    "durationMs": 8768,
+    "command": "node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-reuse/final-copy-concurrent/kr-concurrent.mjs --port 3242 --timeout 420",
+    "leftoverProcesses": [],
+    "checks": [
+      "ok   K 会话 N=2：2 个同时在上游（等齐了才回，没有超时），回答顺序已打乱（乱了）；上游每个请求带的正是它那一轮选的 key；每个会话拿到自己那一轮的回答",
+      "ok   K 会话 N=2：只有池里那一个内层实例；旁观 fetch 的 key 核对放行 2 次、一次没拦；resolveApiKey 没有抛错、没有同一上下文调两次",
+      "ok   K 会话 N=8：8 个同时在上游（等齐了才回，没有超时），回答顺序已打乱（乱了）；上游每个请求带的正是它那一轮选的 key；每个会话拿到自己那一轮的回答",
+      "ok   K 会话 N=8：只有池里那一个内层实例；旁观 fetch 的 key 核对放行 8 次、一次没拦；resolveApiKey 没有抛错、没有同一上下文调两次",
+      "ok   K 会话 N=32：32 个同时在上游（等齐了才回，没有超时），回答顺序已打乱（乱了）；上游每个请求带的正是它那一轮选的 key；每个会话拿到自己那一轮的回答",
+      "ok   K 会话 N=32：只有池里那一个内层实例；旁观 fetch 的 key 核对放行 32 次、一次没拦；resolveApiKey 没有抛错、没有同一上下文调两次",
+      "ok   K llm 服务 N=8：8 个同时在上游、乱序回答；每个上游请求带的正是它选的 key；每次调用拿到自己的回答；一个内层实例、旁观 fetch 一次没拦",
+      "ok   K llm 服务 N=32：32 个同时在上游、乱序回答；每个上游请求带的正是它选的 key；每次调用拿到自己的回答；一个内层实例、旁观 fetch 一次没拦",
+      "ok   K llm 服务 N=128：128 个同时在上游、乱序回答；每个上游请求带的正是它选的 key；每次调用拿到自己的回答；一个内层实例、旁观 fetch 一次没拦",
+      "ok   K 登记的适配器对象、两个池同时 N=64（A、B、C、D 各 16）：每个上游请求带的正是它选的 key，A/B 只出现在 forge-kimi 的请求上、C/D 只出现在 forge-kimi-p2 的；每次调用拿到自己的回答；每个池各用自己那一个实例",
+      "ok   B 会话 10 轮，每轮三个同时、乱序回答（A：429 额度 retry-after 30；B：200；B：429 限并发 retry-after 1）：每次请求记下的状态码与 retry-after 都是它自己的；DSH 那边每个会话的结局与消息也是它自己的",
+      "ok   B llm 服务一次 90 个同时（三种回答各 30，A/B 两把 key），乱序回答：每次请求记下的观察与交出的失败都是它自己的，没有一个串到邻居",
+      "ok   整个实验：两个池各只建过 1 个内层实例，没有按请求建的"
+    ],
+    "notes": [],
+    "ownerDshHomeChangedCount": 695
+  },
+  {
+    "run": "kr-switch-20261205-203646-1554088",
+    "experiment": "kr-switch",
+    "verdict": "holds",
+    "reason": "5 条 check 全部通过",
+    "durationMs": 5850,
+    "command": "node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-reuse/final-copy-switch/kr-switch.mjs --port 3243 --timeout 300",
+    "leftoverProcesses": [],
+    "checks": [
+      "ok   W1 一次 stream() 里两次尝试：A（429 额度，旁观到 429 / retry-after 30，一块没交）→ B（正常）；两次用的是同一个内层实例、两个不同的上下文；这一轮完成、回答来自 B；上游 A、B 各一次；DSH 没有重发",
+      "ok   W2 十个会话同时撞上已用尽的 A（A 与 B 上都等齐了才乱序回）：十轮都完成、回答来自 B、各是各的标签；DSH 都没有重发",
+      "ok   W2 上游正好 20 个请求，每个 (请求, key) 只出现一次：每个标签恰好 A 一次、B 一次；每个上游请求的 key 正是发出它的那次尝试选的；20 次都经旁观 fetch 的核对放行",
+      "ok   W2 十个请求各在同一次 stream() 里换号，用的都是同一个内层实例；池只真换了一次号（A→B），另外九个跟上已换好的 B；A 记了十个额度标记",
+      "ok   W3 llm 服务一次 32 个（16 个选已用尽的 A、16 个一开始就选 B）：32 个都完成、回答来自 B；选 A 的上游恰好 A、B 各一次，选 B 的只有 B 一次——A 没出现在任何没选它的请求上；上游共 48 个请求，一个内层实例"
+    ],
+    "notes": [],
+    "ownerDshHomeChangedCount": 430
+  },
+  {
+    "run": "kr-cancel-20261205-203646-1554084",
+    "experiment": "kr-cancel",
+    "verdict": "holds",
+    "reason": "6 条 check 全部通过",
+    "durationMs": 7792,
+    "command": "node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-reuse/final-copy-cancel/kr-cancel.mjs --port 3244 --timeout 240",
+    "leftoverProcesses": [],
+    "checks": [
+      "ok   C1-after-first（after-first）停第 2 个：500 ms 内只有它的上游连接被客户端断开（停止后 11 ms），另外三个那时都还开着",
+      "ok   C1-after-first（after-first）停的那一轮 aborted；放行之后另外三轮完成，各拿自己的回答（标签与 key 对得上）",
+      "ok   C2-before-headers（before-headers）停第 3 个：500 ms 内只有它的上游连接被客户端断开（停止后 3 ms），另外三个那时都还开着",
+      "ok   C2-before-headers（before-headers）停的那一轮 aborted；放行之后另外三轮完成，各拿自己的回答（标签与 key 对得上）",
+      "ok   C3 llm 服务八个同时、出第一块后停住，中止第 4 个：只有它的上游连接断开（1 ms），它以 aborted 结束；另外七个完成、各拿自己的回答",
+      "ok   整个实验只有一个内层实例；停止之后没有任何回调在已结束的上下文或上下文之外要 key、发请求"
+    ],
+    "notes": [],
+    "ownerDshHomeChangedCount": 616
+  },
+  {
+    "run": "kr-pass-20261205-203646-1554091",
+    "experiment": "kr-pass",
+    "verdict": "holds",
+    "reason": "8 条 check 全部通过",
+    "durationMs": 5890,
+    "command": "node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-reuse/final-copy-pass/kr-pass.mjs --port 3245 --timeout 200",
+    "leftoverProcesses": [],
+    "checks": [
+      "ok   P 两条路由的两轮都正常结束，上游各收到 3 个请求",
+      "ok   P 会话事件逐字段相同（会话 id、时间、uuid、取样时刻、路由名换成占位之后）",
+      "ok   P 不换路由名时的差别全都只是路由名本身（kimi-coding ↔ forge-kimi）",
+      "ok   P 上游收到的 3 个请求体逐字段相同（含第 2、3 次里回放的 reasoning_content 与工具调用）",
+      "ok   P 请求头只差 authorization（user-agent、content-length 都相同）",
+      "ok   P forge-kimi 三次尝试用的是同一个内层实例、三个不同的上下文；交给 DSH 的块就是内层交来的对象本身；回放没有一条退化成外来消息",
+      "ok   R1 第 1 轮用 A、第 2 轮用 B，都经同一个内层实例：发给 B 的请求照样回放第 1 轮的 reasoning_content 与工具调用；存下的回放状态里没有 key 的痕迹；没有退化",
+      "ok   整个实验 forge-kimi 只建过一个内层实例；旁观 fetch 没拦过、resolveApiKey 没抛过"
+    ],
+    "notes": [],
+    "ownerDshHomeChangedCount": 447
+  },
+  {
+    "run": "kr-gen-20261205-203646-1554089",
+    "experiment": "kr-gen",
+    "verdict": "holds",
+    "reason": "7 条 check 全部通过",
+    "durationMs": 5489,
+    "command": "node <home>/.dsh/forge/seams/run.mjs <scratch>/kimi-reuse/final-copy-gen/kr-gen.mjs --port 3246 --timeout 180",
+    "leftoverProcesses": [],
+    "checks": [
+      "ok   G1 建与每次 next() 都在 run(ctx) 里：profiles、resolveApiKey、provider.streamSimple（几个 await 之后）、fetch、fetch-response 全是 ctx，没有一个点是「没有」",
+      "ok   G2 在 run(ctx) 里建、在外面 next()：profiles 在建的时候（同步）看到 ctx，但 resolveApiKey 在第一次 next() 里看到「没有」→ NO_REQUEST_CONTEXT；没有 fetch，上游 0 个",
+      "ok   G3 第一次 next() 在 ctx1（A）里、之后都在 ctx2（B）里：resolveApiKey、provider.streamSimple、fetch、fetch-response 全是 ctx1，上游带 A；ctx2 没被任何一个点看到",
+      "ok   G4 只有第一次 next() 在上下文里、之后都在外面：照样完成、上游带 A——这一版里我们的回调全在第一次 next() 起的那条链上（所以「之后的 next() 也要进上下文」在这一版靠不变式守，不靠哪里出错来发现）",
+      "ok   G5 ctx1 里的第一次 next() 还没完、ctx2 里又排了一次 next()：所有点仍是 ctx1，上游带 A（排队的 next() 不换函数体的上下文）",
+      "ok   G6 listModels 与 resolveModel 在 run(目录上下文) 里调：profiles 与 resolveApiKey（在 Promise.resolve().then 回调里）看到的都是目录上下文；列出 6 个模型",
+      "ok   G7 经包装、四个会话同时（A、B、A、B，乱序回答）：每次尝试都按 resolveApiKey → provider.streamSimple → fetch → fetch-response 走完，每个点看到的都是它自己的上下文；整段期间没有一个点看到「没有」上下文"
+    ],
+    "notes": [],
+    "ownerDshHomeChangedCount": 423
+  }
+]

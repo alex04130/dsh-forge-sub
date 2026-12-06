@@ -1,0 +1,36 @@
+{
+  "recs": [
+    {
+      "tag": "G4",
+      "key": "A",
+      "retryAfter": "2013",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "tag": "G4r",
+      "key": "A",
+      "retryAfter": "2014",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    }
+  ],
+  "text": "answer tag=G4 key=A n=10",
+  "guardDelta": {
+    "constructions": 0,
+    "resolveCalls": 2,
+    "resolveReturnedString": 2,
+    "resolveThrew": {},
+    "resolveRepeatInContext": 0,
+    "fetchCalls": 2,
+    "fetchRefused": {},
+    "fetchKeyMatched": 2,
+    "replayDegradeNoContext": 0
+  },
+  "first2": "block-start",
+  "ret2": {
+    "done": true
+  },
+  "g4thrown": null,
+  "g4rthrown": null
+}

@@ -1,0 +1,890 @@
+[
+  {
+    "name": "W1 一次 stream() 里两次尝试：A（429 额度，旁观到 429 / retry-after 30，一块没交）→ B（正常）；两次用的是同一个内层实例、两个不同的上下文；这一轮完成、回答来自 B；上游 A、B 各一次；DSH 没有重发",
+    "ok": true,
+    "details": {
+      "end": {
+        "kind": "completed"
+      },
+      "text": "answer tag=W1 key=B",
+      "upstream": [
+        {
+          "tag": "W1",
+          "key": "A",
+          "outcome": "http-429"
+        },
+        {
+          "tag": "W1",
+          "key": "B",
+          "outcome": "ok"
+        }
+      ],
+      "calls": [
+        {
+          "n": 1,
+          "outcome": "ok",
+          "attempts": [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#2",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": true,
+                "current": "B"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#3",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        }
+      ],
+      "dsh": {
+        "llmRetry": 0,
+        "requestError": 0,
+        "agentRequest": 0,
+        "assistantMessages": 1
+      },
+      "current": "B"
+    }
+  },
+  {
+    "name": "W2 十个会话同时撞上已用尽的 A（A 与 B 上都等齐了才乱序回）：十轮都完成、回答来自 B、各是各的标签；DSH 都没有重发",
+    "ok": true,
+    "details": [
+      {
+        "tag": "W2-0",
+        "sid": "session-022f5637-c23f-4aab-ac5c-ec1897400d34",
+        "end": "completed",
+        "text": "answer tag=W2-0 key=B",
+        "llmRetry": 0
+      },
+      {
+        "tag": "W2-1",
+        "sid": "session-6d38693c-6e87-41e7-ab0e-f5bccb3fe522",
+        "end": "completed",
+        "text": "answer tag=W2-1 key=B",
+        "llmRetry": 0
+      },
+      {
+        "tag": "W2-2",
+        "sid": "session-f65eacb7-a0a5-444e-b3bf-2282a5601210",
+        "end": "completed",
+        "text": "answer tag=W2-2 key=B",
+        "llmRetry": 0
+      },
+      {
+        "tag": "W2-3",
+        "sid": "session-3c22fd5d-7cfb-4395-815e-5927ebeea6de",
+        "end": "completed",
+        "text": "answer tag=W2-3 key=B",
+        "llmRetry": 0
+      },
+      {
+        "tag": "W2-4",
+        "sid": "session-387bae19-838d-43c0-bad5-6a4c9240d8c7",
+        "end": "completed",
+        "text": "answer tag=W2-4 key=B",
+        "llmRetry": 0
+      },
+      {
+        "tag": "W2-5",
+        "sid": "session-bce25d34-c38f-4cb5-9bbc-64d830c1f4e6",
+        "end": "completed",
+        "text": "answer tag=W2-5 key=B",
+        "llmRetry": 0
+      },
+      {
+        "tag": "W2-6",
+        "sid": "session-86746be6-fd38-464d-937f-6d5e3ff8d751",
+        "end": "completed",
+        "text": "answer tag=W2-6 key=B",
+        "llmRetry": 0
+      },
+      {
+        "tag": "W2-7",
+        "sid": "session-dab557ac-2378-46fb-9c12-4d71eefd6c9f",
+        "end": "completed",
+        "text": "answer tag=W2-7 key=B",
+        "llmRetry": 0
+      },
+      {
+        "tag": "W2-8",
+        "sid": "session-de408667-ab08-4b72-bd02-f5184e58c493",
+        "end": "completed",
+        "text": "answer tag=W2-8 key=B",
+        "llmRetry": 0
+      },
+      {
+        "tag": "W2-9",
+        "sid": "session-48ecc219-c170-4651-8624-89423a47f468",
+        "end": "completed",
+        "text": "answer tag=W2-9 key=B",
+        "llmRetry": 0
+      }
+    ]
+  },
+  {
+    "name": "W2 上游正好 20 个请求，每个 (请求, key) 只出现一次：每个标签恰好 A 一次、B 一次；每个上游请求的 key 正是发出它的那次尝试选的；20 次都经旁观 fetch 的核对放行",
+    "ok": true,
+    "details": {
+      "perTag": {
+        "W2-0": [
+          "A",
+          "B"
+        ],
+        "W2-1": [
+          "A",
+          "B"
+        ],
+        "W2-2": [
+          "A",
+          "B"
+        ],
+        "W2-3": [
+          "A",
+          "B"
+        ],
+        "W2-4": [
+          "A",
+          "B"
+        ],
+        "W2-5": [
+          "A",
+          "B"
+        ],
+        "W2-6": [
+          "A",
+          "B"
+        ],
+        "W2-7": [
+          "A",
+          "B"
+        ],
+        "W2-8": [
+          "A",
+          "B"
+        ],
+        "W2-9": [
+          "A",
+          "B"
+        ]
+      },
+      "inner": {
+        "constructions": 1,
+        "resolveCalls": 20,
+        "fetchKeyMatched": 20,
+        "fetchRefused": {},
+        "resolveThrew": {}
+      }
+    }
+  },
+  {
+    "name": "W2 十个请求各在同一次 stream() 里换号，用的都是同一个内层实例；池只真换了一次号（A→B），另外九个跟上已换好的 B；A 记了十个额度标记",
+    "ok": true,
+    "details": {
+      "pool": {
+        "marks": 10,
+        "switches": [
+          {
+            "from": "A",
+            "to": "B",
+            "why": "quota",
+            "at": "2026-12-05T20:36:50.231Z",
+            "by": "main"
+          }
+        ]
+      },
+      "calls": {
+        "W2-0": [
+          [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#11",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": false,
+                "follow": true,
+                "current": "B",
+                "reason": "already-switched"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#29",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        ],
+        "W2-1": [
+          [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#12",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": false,
+                "follow": true,
+                "current": "B",
+                "reason": "already-switched"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#32",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        ],
+        "W2-2": [
+          [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#15",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": false,
+                "follow": true,
+                "current": "B",
+                "reason": "already-switched"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#26",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        ],
+        "W2-3": [
+          [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#13",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": false,
+                "follow": true,
+                "current": "B",
+                "reason": "already-switched"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#30",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        ],
+        "W2-4": [
+          [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#14",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": false,
+                "follow": true,
+                "current": "B",
+                "reason": "already-switched"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#31",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        ],
+        "W2-5": [
+          [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#17",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": true,
+                "current": "B"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#24",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        ],
+        "W2-6": [
+          [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#18",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": false,
+                "follow": true,
+                "current": "B",
+                "reason": "already-switched"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#33",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        ],
+        "W2-7": [
+          [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#20",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": false,
+                "follow": true,
+                "current": "B",
+                "reason": "already-switched"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#25",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        ],
+        "W2-8": [
+          [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#22",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": false,
+                "follow": true,
+                "current": "B",
+                "reason": "already-switched"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#28",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        ],
+        "W2-9": [
+          [
+            {
+              "key": "A",
+              "contextId": "forge-kimi#23",
+              "instanceSerial": 1,
+              "outcome": "quota-before-output-switched",
+              "observed": {
+                "status": 429,
+                "retryAfter": "30",
+                "contentType": "application/json"
+              },
+              "switch": {
+                "switched": false,
+                "follow": true,
+                "current": "B",
+                "reason": "already-switched"
+              },
+              "yielded": 0
+            },
+            {
+              "key": "B",
+              "contextId": "forge-kimi#27",
+              "instanceSerial": 1,
+              "outcome": "ok",
+              "observed": {
+                "status": 200,
+                "retryAfter": null,
+                "contentType": "text/event-stream"
+              },
+              "switch": null,
+              "yielded": 6
+            }
+          ]
+        ]
+      }
+    }
+  },
+  {
+    "name": "W3 llm 服务一次 32 个（16 个选已用尽的 A、16 个一开始就选 B）：32 个都完成、回答来自 B；选 A 的上游恰好 A、B 各一次，选 B 的只有 B 一次——A 没出现在任何没选它的请求上；上游共 48 个请求，一个内层实例",
+    "ok": true,
+    "details": {
+      "gate": {
+        "aTimedOut": false,
+        "bTimedOut": false
+      },
+      "perTag": {
+        "W3-0": [
+          "A",
+          "B"
+        ],
+        "W3-1": [
+          "B"
+        ],
+        "W3-2": [
+          "A",
+          "B"
+        ],
+        "W3-3": [
+          "B"
+        ],
+        "W3-4": [
+          "A",
+          "B"
+        ],
+        "W3-5": [
+          "B"
+        ],
+        "W3-6": [
+          "A",
+          "B"
+        ],
+        "W3-7": [
+          "B"
+        ],
+        "W3-8": [
+          "A",
+          "B"
+        ],
+        "W3-9": [
+          "B"
+        ],
+        "W3-10": [
+          "A",
+          "B"
+        ],
+        "W3-11": [
+          "B"
+        ],
+        "W3-12": [
+          "A",
+          "B"
+        ],
+        "W3-13": [
+          "B"
+        ],
+        "W3-14": [
+          "A",
+          "B"
+        ],
+        "W3-15": [
+          "B"
+        ],
+        "W3-16": [
+          "A",
+          "B"
+        ],
+        "W3-17": [
+          "B"
+        ],
+        "W3-18": [
+          "A",
+          "B"
+        ],
+        "W3-19": [
+          "B"
+        ],
+        "W3-20": [
+          "A",
+          "B"
+        ],
+        "W3-21": [
+          "B"
+        ],
+        "W3-22": [
+          "A",
+          "B"
+        ],
+        "W3-23": [
+          "B"
+        ],
+        "W3-24": [
+          "A",
+          "B"
+        ],
+        "W3-25": [
+          "B"
+        ],
+        "W3-26": [
+          "A",
+          "B"
+        ],
+        "W3-27": [
+          "B"
+        ],
+        "W3-28": [
+          "A",
+          "B"
+        ],
+        "W3-29": [
+          "B"
+        ],
+        "W3-30": [
+          "A",
+          "B"
+        ],
+        "W3-31": [
+          "B"
+        ]
+      },
+      "results": [
+        {
+          "tag": "W3-0",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-0 key=B"
+        },
+        {
+          "tag": "W3-1",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-1 key=B"
+        },
+        {
+          "tag": "W3-2",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-2 key=B"
+        },
+        {
+          "tag": "W3-3",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-3 key=B"
+        },
+        {
+          "tag": "W3-4",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-4 key=B"
+        },
+        {
+          "tag": "W3-5",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-5 key=B"
+        },
+        {
+          "tag": "W3-6",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-6 key=B"
+        },
+        {
+          "tag": "W3-7",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-7 key=B"
+        },
+        {
+          "tag": "W3-8",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-8 key=B"
+        },
+        {
+          "tag": "W3-9",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-9 key=B"
+        },
+        {
+          "tag": "W3-10",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-10 key=B"
+        },
+        {
+          "tag": "W3-11",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-11 key=B"
+        },
+        {
+          "tag": "W3-12",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-12 key=B"
+        },
+        {
+          "tag": "W3-13",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-13 key=B"
+        },
+        {
+          "tag": "W3-14",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-14 key=B"
+        },
+        {
+          "tag": "W3-15",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-15 key=B"
+        },
+        {
+          "tag": "W3-16",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-16 key=B"
+        },
+        {
+          "tag": "W3-17",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-17 key=B"
+        },
+        {
+          "tag": "W3-18",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-18 key=B"
+        },
+        {
+          "tag": "W3-19",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-19 key=B"
+        },
+        {
+          "tag": "W3-20",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-20 key=B"
+        },
+        {
+          "tag": "W3-21",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-21 key=B"
+        },
+        {
+          "tag": "W3-22",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-22 key=B"
+        },
+        {
+          "tag": "W3-23",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-23 key=B"
+        },
+        {
+          "tag": "W3-24",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-24 key=B"
+        },
+        {
+          "tag": "W3-25",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-25 key=B"
+        },
+        {
+          "tag": "W3-26",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-26 key=B"
+        },
+        {
+          "tag": "W3-27",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-27 key=B"
+        },
+        {
+          "tag": "W3-28",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-28 key=B"
+        },
+        {
+          "tag": "W3-29",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-29 key=B"
+        },
+        {
+          "tag": "W3-30",
+          "want": "A",
+          "finish": "stop",
+          "text": "answer tag=W3-30 key=B"
+        },
+        {
+          "tag": "W3-31",
+          "want": "B",
+          "finish": "stop",
+          "text": "answer tag=W3-31 key=B"
+        }
+      ],
+      "inner": {
+        "constructions": 1,
+        "resolveCalls": 48,
+        "fetchKeyMatched": 48
+      }
+    }
+  }
+]

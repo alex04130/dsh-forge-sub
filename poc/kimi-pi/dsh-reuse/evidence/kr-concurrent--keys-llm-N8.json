@@ -1,0 +1,305 @@
+{
+  "label": "llm-N8",
+  "n": 8,
+  "ms": 112,
+  "gateTimedOut": false,
+  "arrivalOrder": [
+    "L8-r0",
+    "L8-r1",
+    "L8-r2",
+    "L8-r3",
+    "L8-r4",
+    "L8-r5",
+    "L8-r6",
+    "L8-r7"
+  ],
+  "answerOrder": [
+    "L8-r1",
+    "L8-r5",
+    "L8-r7",
+    "L8-r0",
+    "L8-r4",
+    "L8-r2",
+    "L8-r3",
+    "L8-r6"
+  ],
+  "upstream": [
+    {
+      "n": 43,
+      "tag": "L8-r0",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 44,
+      "tag": "L8-r1",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 45,
+      "tag": "L8-r2",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 46,
+      "tag": "L8-r3",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 47,
+      "tag": "L8-r4",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 48,
+      "tag": "L8-r5",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 49,
+      "tag": "L8-r6",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 50,
+      "tag": "L8-r7",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    }
+  ],
+  "results": [
+    {
+      "tag": "L8-r0",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L8-r0 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r1",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L8-r1 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r2",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L8-r2 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r3",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L8-r3 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r4",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L8-r4 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r5",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L8-r5 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r6",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L8-r6 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L8-r7",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L8-r7 key=B",
+      "thrown": null
+    }
+  ],
+  "attempts": [
+    {
+      "sessionId": "direct-llm-8-0",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-8-1",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-8-2",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-8-3",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-8-4",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-8-5",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-8-6",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-8-7",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    }
+  ],
+  "innerDelta": {
+    "forge-kimi": {
+      "constructions": 1,
+      "fetchKeyMatched": 8,
+      "fetchRefused": 0,
+      "resolveThrew": 0,
+      "resolveRepeatInContext": 0
+    },
+    "forge-kimi-p2": {
+      "constructions": 0,
+      "fetchKeyMatched": 0,
+      "fetchRefused": 0,
+      "resolveThrew": 0,
+      "resolveRepeatInContext": 0
+    }
+  },
+  "inOrder": false
+}

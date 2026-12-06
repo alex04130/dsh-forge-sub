@@ -1,0 +1,195 @@
+## gen-acf.txt
+G1 created inside run(A), next() outside                                 body-start=∅  after-await-1=∅  resumed-after-yield-1=∅  after-await-2=∅  resumed-after-yield-2=∅  after-await-3=∅  finally=∅
+G2 next() #1 in A, #2 in B, #3 in C                                      body-start=A  after-await-1=A  resumed-after-yield-1=B  after-await-2=B  resumed-after-yield-2=C  after-await-3=C  finally=C
+G3 next() #1 in A, later outside                                         body-start=A  after-await-1=A  resumed-after-yield-1=∅  after-await-2=∅  resumed-after-yield-2=∅  after-await-3=∅  finally=∅
+G4 background tasks started during next() #1 in A; later next() in B     body-start=A  after-await-1=A  resumed-after-yield-1=B  after-await-2=B  resumed-after-yield-2=B  after-await-3=B  finally=B  background-timer=A  background-async=A
+G5 queued next(): #1 in A still pending when #2 is called in B           body-start=A  after-await-1=A  resumed-after-yield-1=A  after-await-2=A  resumed-after-yield-2=C  after-await-3=C  finally=C
+G6 for await inside an async function entered with run(A)                body-start=A  after-await-1=A  resumed-after-yield-1=A  after-await-2=A  resumed-after-yield-2=A  after-await-3=A  finally=A
+G7 bound(R): consumer calls from B, outside, C                           body-start=R  after-await-1=R  resumed-after-yield-1=R  after-await-2=R  resumed-after-yield-2=R  after-await-3=R  finally=R  background-timer=R  background-async=R
+G8a return() inside run(A) after next() #1 in A                          body-start=A  after-await-1=A  finally=A
+G8b return() outside after next() #1 in A                                body-start=A  after-await-1=A  finally=∅
+G9 .then registered in A, resolved from B                                then-callback=A
+G10 EventEmitter created in A, emit() called in B                        listener=B
+G11 timer created in A, refreshed from B                                 timer=A
+
+## gen-asynchooks.txt
+G1 created inside run(A), next() outside                                 body-start=∅  after-await-1=∅  resumed-after-yield-1=∅  after-await-2=∅  resumed-after-yield-2=∅  after-await-3=∅  finally=∅
+G2 next() #1 in A, #2 in B, #3 in C                                      body-start=A  after-await-1=A  resumed-after-yield-1=B  after-await-2=B  resumed-after-yield-2=C  after-await-3=C  finally=C
+G3 next() #1 in A, later outside                                         body-start=A  after-await-1=A  resumed-after-yield-1=∅  after-await-2=∅  resumed-after-yield-2=∅  after-await-3=∅  finally=∅
+G4 background tasks started during next() #1 in A; later next() in B     body-start=A  after-await-1=A  resumed-after-yield-1=B  after-await-2=B  resumed-after-yield-2=B  after-await-3=B  finally=B  background-timer=A  background-async=A
+G5 queued next(): #1 in A still pending when #2 is called in B           body-start=A  after-await-1=A  resumed-after-yield-1=A  after-await-2=A  resumed-after-yield-2=C  after-await-3=C  finally=C
+G6 for await inside an async function entered with run(A)                body-start=A  after-await-1=A  resumed-after-yield-1=A  after-await-2=A  resumed-after-yield-2=A  after-await-3=A  finally=A
+G7 bound(R): consumer calls from B, outside, C                           body-start=R  after-await-1=R  resumed-after-yield-1=R  after-await-2=R  resumed-after-yield-2=R  after-await-3=R  finally=R  background-timer=R  background-async=R
+G8a return() inside run(A) after next() #1 in A                          body-start=A  after-await-1=A  finally=A
+G8b return() outside after next() #1 in A                                body-start=A  after-await-1=A  finally=∅
+G9 .then registered in A, resolved from B                                then-callback=A
+G10 EventEmitter created in A, emit() called in B                        listener=B
+G11 timer created in A, refreshed from B                                 timer=A
+
+## mem-pool.txt
+mode=pool n=3000 acf=true wrongAnswers=0 thrown=0 total=30119ms
+after-warmup-100           heap   19.58 MB  ext   4.25  rss  107.9  live ctx 2/100 (fin 98)  live inst 1/1  constructions 1  upstream 100 mismatch 0   e.g. forge-kimi#1(closed,no key) forge-kimi#2(closed,no key)
+after-3000-sequential      heap   19.64 MB  ext   4.27  rss  323.3  live ctx 2/3100 (fin 3098)  live inst 1/1  constructions 1  upstream 3000 mismatch 0  15397 ms   e.g. forge-kimi#1(closed,no key) forge-kimi#2(closed,no key)
+after-3000-overlapping     heap   51.84 MB  ext   4.45  rss  593.3  live ctx 2537/6100 (fin 3418)  live inst 1/1  constructions 1  upstream 3000 mismatch 0  4235 ms   e.g. forge-kimi#3564(closed,no key) forge-kimi#3565(closed,no key) forge-kimi#3566(closed,no key) forge-kimi#3567(closed,no key) forge-kimi#3568(closed,no key)
+after-6s-idle              heap   22.75 MB  ext   4.45  rss  493.5  live ctx 0/6100 (fin 6100)  live inst 1/1  constructions 1 
+after-upstream-closed      heap   22.76 MB  ext   4.45  rss  441.3  live ctx 0/6100 (fin 6100)  live inst 1/1  constructions 1 
+
+## mem-per-request.txt
+mode=per-request n=3000 acf=true wrongAnswers=0 thrown=0 total=27496ms
+after-warmup-100           heap    19.7 MB  ext   4.25  rss    112  live ctx 0/0 (fin 0)  live inst 0/100  constructions 100  upstream 100 mismatch 0 
+after-3000-sequential      heap      20 MB  ext   4.25  rss  230.8  live ctx 0/0 (fin 0)  live inst 0/3100  constructions 3100  upstream 3000 mismatch 0  14992 ms 
+after-3000-overlapping     heap   46.11 MB  ext   4.44  rss  517.9  live ctx 0/0 (fin 0)  live inst 0/6100  constructions 6100  upstream 3000 mismatch 0  3908 ms 
+after-6s-idle              heap   23.44 MB  ext   4.44  rss  517.9  live ctx 0/0 (fin 0)  live inst 0/6100  constructions 6100 
+after-upstream-closed      heap   23.45 MB  ext   4.44  rss  517.9  live ctx 0/0 (fin 0)  live inst 0/6100  constructions 6100 
+
+## mem-pool-asynchooks.txt
+mode=pool n=3000 acf=false wrongAnswers=0 thrown=0 total=31135ms
+after-warmup-100           heap   19.71 MB  ext   4.26  rss  109.7  live ctx 2/100 (fin 98)  live inst 1/1  constructions 1  upstream 100 mismatch 0   e.g. forge-kimi#1(closed,no key) forge-kimi#2(closed,no key)
+after-3000-sequential      heap   19.62 MB  ext   4.27  rss  321.5  live ctx 2/3100 (fin 3098)  live inst 1/1  constructions 1  upstream 3000 mismatch 0  15358 ms   e.g. forge-kimi#1(closed,no key) forge-kimi#2(closed,no key)
+after-3000-overlapping     heap    51.4 MB  ext   4.46  rss  682.3  live ctx 2488/6100 (fin 3612)  live inst 1/1  constructions 1  upstream 3000 mismatch 0  5303 ms   e.g. forge-kimi#1(closed,no key) forge-kimi#3103(closed,no key) forge-kimi#3615(closed,no key) forge-kimi#3616(closed,no key) forge-kimi#3617(closed,no key)
+after-6s-idle              heap   22.87 MB  ext   4.46  rss  493.2  live ctx 1/6100 (fin 6099)  live inst 1/1  constructions 1   e.g. forge-kimi#1(closed,no key)
+after-upstream-closed      heap   22.87 MB  ext   4.46  rss  437.6  live ctx 1/6100 (fin 6099)  live inst 1/1  constructions 1   e.g. forge-kimi#1(closed,no key)
+
+## retainers-pool.txt
+[after-warmup-100] forge-kimi#1 retained=true
+    synthetic   --[1]-->
+    synthetic (GC roots)  --[10]-->
+    synthetic (Global handles)  --6-->
+    object TCP  --2-->
+    object AsyncContextFrame  --table-->
+    array   --6-->
+    object Object (the context)
+[after-warmup-100] forge-kimi#2 retained=true
+    synthetic   --[1]-->
+    synthetic (GC roots)  --[10]-->
+    synthetic (Global handles)  --3-->
+    object TCP  --2-->
+    object AsyncContextFrame  --table-->
+    array   --6-->
+    object Object (the context)
+[after-3000-sequential] forge-kimi#1 retained=true
+    synthetic   --[1]-->
+    synthetic (GC roots)  --[10]-->
+    synthetic (Global handles)  --6-->
+    object TCP  --2-->
+    object AsyncContextFrame  --table-->
+    array   --6-->
+    object Object (the context)
+[after-3000-sequential] forge-kimi#2 retained=true
+    synthetic   --[1]-->
+    synthetic (GC roots)  --[10]-->
+    synthetic (Global handles)  --3-->
+    object TCP  --2-->
+    object AsyncContextFrame  --table-->
+    array   --6-->
+    object Object (the context)
+[after-3000-overlapping] forge-kimi#3564 retained=true
+    synthetic   --[1]-->
+    synthetic (GC roots)  --[10]-->
+    synthetic (Global handles)  --8041-->
+    object TCP  --2-->
+    object AsyncContextFrame  --table-->
+    array   --6-->
+    object Object (the context)
+[after-3000-overlapping] forge-kimi#3565 retained=true
+    synthetic   --[1]-->
+    synthetic (GC roots)  --[10]-->
+    synthetic (Global handles)  --8042-->
+    object TCP  --2-->
+    object AsyncContextFrame  --table-->
+    array   --6-->
+    object Object (the context)
+
+## retainers-pool-asynchooks.txt
+[after-warmup-100] forge-kimi#1 retained=true
+    synthetic   --[1]-->
+    synthetic (GC roots)  --[10]-->
+    synthetic (Global handles)  --1-->
+    object TCP  --<symbol kAsyncLocalStorageContext>-->
+    object Object  --<symbol kResourceStore>-->
+    object Object (the context)
+[after-warmup-100] forge-kimi#2 retained=true
+    synthetic   --[1]-->
+    synthetic (GC roots)  --[10]-->
+    synthetic (Global handles)  --4-->
+    object TCP  --<symbol kAsyncLocalStorageContext>-->
+    object Object  --<symbol kResourceStore>-->
+    object Object (the context)
+[after-3000-sequential] forge-kimi#1 retained=true
+    synthetic   --[1]-->
+    synthetic (GC roots)  --[10]-->
+    synthetic (Global handles)  --1-->
+    object TCP  --<symbol kAsyncLocalStorageContext>-->
+    object Object  --<symbol kResourceStore>-->
+    object Object (the context)
+[after-3000-sequential] forge-kimi#2 retained=true
+    synthetic   --[1]-->
+    synthetic (GC roots)  --[10]-->
+    synthetic (Global handles)  --4-->
+    object TCP  --<symbol kAsyncLocalStorageContext>-->
+    object Object  --<symbol kResourceStore>-->
+    object Object (the context)
+[after-3000-overlapping] forge-kimi#1 retained=true
+    synthetic   --2-->
+    object global  --<symbol node:entry_point_module>-->
+    object ModuleWrap  --6-->
+    object Array  --[1]-->
+    object ModuleWrap  --2-->
+    hidden system / SourceTextModule  --[8]-->
+    object Object  --resolve-->
+    closure resolve  --context-->
+    object system / Context  --loader-->
+    object ModuleLoader  --loadCache-->
+    object LoadCache  --table-->
+    array   --1559-->
+    object Object  --javascript-->
+    object ModuleJob  --modulePromise-->
+    object Promise  --<symbol kAsyncLocalStorageContext>-->
+    object Object  --<symbol kResourceStore>-->
+    object Object (the context)
+[after-3000-overlapping] forge-kimi#3103 retained=true
+    synthetic   --2-->
+    object global  --setTimeout-->
+    closure setTimeout  --context-->
+    object system / Context  --timerListMap-->
+    object Object  --[499]-->
+    object TimersList  --_idleNext-->
+    object Timeout  --<symbol kAsyncLocalStorageContext>-->
+    object Object  --<symbol kResourceStore>-->
+    object Object (the context)
+[after-6s-idle] forge-kimi#1 retained=true
+    synthetic   --2-->
+    object global  --<symbol node:entry_point_module>-->
+    object ModuleWrap  --6-->
+    object Array  --[1]-->
+    object ModuleWrap  --2-->
+    hidden system / SourceTextModule  --[8]-->
+    object Object  --resolve-->
+    closure resolve  --context-->
+    object system / Context  --loader-->
+    object ModuleLoader  --loadCache-->
+    object LoadCache  --table-->
+    array   --944-->
+    object Object  --javascript-->
+    object ModuleJob  --modulePromise-->
+    object Promise  --<symbol kAsyncLocalStorageContext>-->
+    object Object  --<symbol kResourceStore>-->
+    object Object (the context)
+[after-upstream-closed] forge-kimi#1 retained=true
+    synthetic   --2-->
+    object global  --<symbol node:entry_point_module>-->
+    object ModuleWrap  --6-->
+    object Array  --[1]-->
+    object ModuleWrap  --2-->
+    hidden system / SourceTextModule  --[8]-->
+    object Object  --resolve-->
+    closure resolve  --context-->
+    object system / Context  --loader-->
+    object ModuleLoader  --loadCache-->
+    object LoadCache  --table-->
+    array   --944-->
+    object Object  --javascript-->
+    object ModuleJob  --modulePromise-->
+    object Promise  --<symbol kAsyncLocalStorageContext>-->
+    object Object  --<symbol kResourceStore>-->
+    object Object (the context)

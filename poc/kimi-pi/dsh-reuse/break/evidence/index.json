@@ -1,0 +1,712 @@
+{
+  "breakRuns": [
+    {
+      "id": "kb-chaos",
+      "run": "kb-chaos-20261206-011124-1637970",
+      "verdict": "holds",
+      "checks": 12,
+      "failed": 0
+    },
+    {
+      "id": "kb-chaos-hardened",
+      "run": "kb-chaos-hardened-20261206-011124-1637969",
+      "verdict": "holds",
+      "checks": 12,
+      "failed": 0
+    },
+    {
+      "id": "kb-bypass",
+      "run": "kb-bypass-20261206-011124-1637961",
+      "verdict": "holds",
+      "checks": 8,
+      "failed": 0
+    },
+    {
+      "id": "kb-bypass-hardened",
+      "run": "kb-bypass-hardened-20261206-011152-1638315",
+      "verdict": "holds",
+      "checks": 7,
+      "failed": 0
+    },
+    {
+      "id": "kb-switch",
+      "run": "kb-switch-20261206-011152-1638306",
+      "verdict": "holds",
+      "checks": 3,
+      "failed": 0
+    },
+    {
+      "id": "kb-switch-hardened",
+      "run": "kb-switch-hardened-20261206-011152-1638309",
+      "verdict": "holds",
+      "checks": 3,
+      "failed": 0
+    }
+  ],
+  "originalReruns": [
+    {
+      "id": "kr-one",
+      "run": "kr-one-20261206-004854-1621914",
+      "verdict": "holds",
+      "checks": 20,
+      "failed": [],
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 18,
+          "resolveReturnedString": 11,
+          "resolveThrew": {
+            "NO_REQUEST_CONTEXT": 4,
+            "CONTEXT_CLOSED": 1,
+            "MISSING_CREDENTIAL": 1,
+            "CONTEXT_MISMATCH": 1
+          },
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 12,
+          "fetchRefused": {
+            "NO_REQUEST_CONTEXT": 1,
+            "CONTEXT_CLOSED": 1,
+            "NOT_A_STREAM_CONTEXT": 1,
+            "KEY_MISMATCH": 1
+          },
+          "fetchKeyMatched": 8,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 2
+        },
+        "forge-kimi-p2": {
+          "constructions": 1,
+          "resolveCalls": 8,
+          "resolveReturnedString": 8,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 6,
+          "fetchRefused": {},
+          "fetchKeyMatched": 6,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 3
+        }
+      }
+    },
+    {
+      "id": "kr-concurrent",
+      "run": "kr-concurrent-20261206-004854-1621913",
+      "verdict": "holds",
+      "checks": 13,
+      "failed": [],
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 362,
+          "resolveReturnedString": 362,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 362,
+          "fetchRefused": {},
+          "fetchKeyMatched": 362,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 1
+        },
+        "forge-kimi-p2": {
+          "constructions": 1,
+          "resolveCalls": 32,
+          "resolveReturnedString": 32,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 32,
+          "fetchRefused": {},
+          "fetchKeyMatched": 32,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 2
+        }
+      }
+    },
+    {
+      "id": "kr-switch",
+      "run": "kr-switch-20261206-004854-1621906",
+      "verdict": "holds",
+      "checks": 5,
+      "failed": [],
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 70,
+          "resolveReturnedString": 70,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 70,
+          "fetchRefused": {},
+          "fetchKeyMatched": 70,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 1
+        }
+      }
+    },
+    {
+      "id": "kr-cancel",
+      "run": "kr-cancel-20261206-004854-1621905",
+      "verdict": "holds",
+      "checks": 6,
+      "failed": [],
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 16,
+          "resolveReturnedString": 16,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 16,
+          "fetchRefused": {},
+          "fetchKeyMatched": 16,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 1
+        }
+      }
+    },
+    {
+      "id": "kr-pass",
+      "run": "kr-pass-20261206-004901-1622214",
+      "verdict": "holds",
+      "checks": 8,
+      "failed": [],
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 6,
+          "resolveReturnedString": 6,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 6,
+          "fetchRefused": {},
+          "fetchKeyMatched": 6,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 1
+        }
+      }
+    },
+    {
+      "id": "kr-gen",
+      "run": "kr-gen-20261206-004901-1622213",
+      "verdict": "holds",
+      "checks": 7,
+      "failed": [],
+      "innerStats": null
+    }
+  ],
+  "originalRerunsAgainstHardened": [
+    {
+      "id": "kr-one",
+      "run": "kr-one-20261206-010826-1635354",
+      "verdict": "does-not-hold",
+      "checks": 20,
+      "failed": [
+        {
+          "name": "L7 上下文在、里面没有 key：resolveApiKey 抛 MISSING_CREDENTIAL（不返回 undefined），上游 0 个",
+          "details": {
+            "result": {
+              "thrown": {
+                "code": "NOT_IN_OWN_STEP",
+                "message": "forge-kimi: request forge-kimi#44's key was asked for outside its own wrapper step"
+              },
+              "types": [],
+              "finish": null
+            },
+            "upstream": [],
+            "resolveThrew": {
+              "NOT_IN_OWN_STEP": 1
+            },
+            "fetchRefused": {}
+          }
+        }
+      ],
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 18,
+          "resolveReturnedString": 11,
+          "resolveThrew": {
+            "NO_REQUEST_CONTEXT": 4,
+            "CONTEXT_CLOSED": 1,
+            "NOT_IN_OWN_STEP": 1,
+            "CONTEXT_MISMATCH": 1
+          },
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 12,
+          "fetchRefused": {
+            "NO_REQUEST_CONTEXT": 1,
+            "CONTEXT_CLOSED": 1,
+            "NOT_A_STREAM_CONTEXT": 1,
+            "KEY_MISMATCH": 1
+          },
+          "fetchKeyMatched": 8,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 2
+        },
+        "forge-kimi-p2": {
+          "constructions": 1,
+          "resolveCalls": 8,
+          "resolveReturnedString": 8,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 6,
+          "fetchRefused": {},
+          "fetchKeyMatched": 6,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 3
+        }
+      }
+    },
+    {
+      "id": "kr-concurrent",
+      "run": "kr-concurrent-20261206-010826-1635361",
+      "verdict": "holds",
+      "checks": 13,
+      "failed": [],
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 362,
+          "resolveReturnedString": 362,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 362,
+          "fetchRefused": {},
+          "fetchKeyMatched": 362,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 1
+        },
+        "forge-kimi-p2": {
+          "constructions": 1,
+          "resolveCalls": 32,
+          "resolveReturnedString": 32,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 32,
+          "fetchRefused": {},
+          "fetchKeyMatched": 32,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 2
+        }
+      }
+    },
+    {
+      "id": "kr-switch",
+      "run": "kr-switch-20261206-010826-1635359",
+      "verdict": "holds",
+      "checks": 5,
+      "failed": [],
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 70,
+          "resolveReturnedString": 70,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 70,
+          "fetchRefused": {},
+          "fetchKeyMatched": 70,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 1
+        }
+      }
+    },
+    {
+      "id": "kr-cancel",
+      "run": "kr-cancel-20261206-010826-1635353",
+      "verdict": "holds",
+      "checks": 6,
+      "failed": [],
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 16,
+          "resolveReturnedString": 16,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 16,
+          "fetchRefused": {},
+          "fetchKeyMatched": 16,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 1
+        }
+      }
+    },
+    {
+      "id": "kr-pass",
+      "run": "kr-pass-20261206-010834-1635648",
+      "verdict": "holds",
+      "checks": 8,
+      "failed": [],
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 6,
+          "resolveReturnedString": 6,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 6,
+          "fetchRefused": {},
+          "fetchKeyMatched": 6,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 1
+        }
+      }
+    },
+    {
+      "id": "kr-gen",
+      "run": "kr-gen-20261206-010834-1635647",
+      "verdict": "does-not-hold",
+      "checks": 7,
+      "failed": [
+        {
+          "name": "G3 第一次 next() 在 ctx1（A）里、之后都在 ctx2（B）里：resolveApiKey、provider.streamSimple、fetch、fetch-response 全是 ctx1，上游带 A；ctx2 没被任何一个点看到",
+          "details": [
+            "profiles@∅",
+            "resolveApiKey@forge-kimi#3"
+          ]
+        },
+        {
+          "name": "G4 只有第一次 next() 在上下文里、之后都在外面：照样完成、上游带 A——这一版里我们的回调全在第一次 next() 起的那条链上（所以「之后的 next() 也要进上下文」在这一版靠不变式守，不靠哪里出错来发现）",
+          "details": [
+            "profiles@∅",
+            "resolveApiKey@forge-kimi#5"
+          ]
+        },
+        {
+          "name": "G5 ctx1 里的第一次 next() 还没完、ctx2 里又排了一次 next()：所有点仍是 ctx1，上游带 A（排队的 next() 不换函数体的上下文）",
+          "details": [
+            "profiles@∅",
+            "resolveApiKey@forge-kimi#6"
+          ]
+        }
+      ],
+      "innerStats": null
+    }
+  ],
+  "standalone": [
+    {
+      "file": "cold-variant-acf.json",
+      "holds": true,
+      "summary": null,
+      "error": null
+    },
+    {
+      "file": "cold-variant-asynchooks.json",
+      "holds": true,
+      "summary": null,
+      "error": null
+    },
+    {
+      "file": "pump-hardened.json",
+      "holds": null,
+      "summary": {
+        "r2ReachedUpstream": false,
+        "r2Observed": null,
+        "r2FetchesInOwnRecord": 0,
+        "r1Observed": {
+          "status": 200,
+          "retryAfter": "8001",
+          "contentType": "text/event-stream"
+        },
+        "r1FetchesInOwnRecord": 1,
+        "r3ReachedUpstream": false,
+        "r3Failure": "Connection error.: forge-kimi: a second upstream request appeared under request forge-kimi#1 (DUPLICATE_FETCH)",
+        "fetchRefused": {
+          "DUPLICATE_FETCH": 2
+        }
+      },
+      "error": null
+    },
+    {
+      "file": "pump-variant.json",
+      "holds": null,
+      "summary": {
+        "r2ReachedUpstream": true,
+        "r2Observed": null,
+        "r2FetchesInOwnRecord": 0,
+        "r1Observed": {
+          "status": 429,
+          "retryAfter": "8002",
+          "contentType": "application/json"
+        },
+        "r1FetchesInOwnRecord": 2,
+        "r3ReachedUpstream": false,
+        "r3Failure": "Connection error.: forge-kimi: request forge-kimi#1 would have sent a key it did not choose (KEY_MISMATCH)",
+        "fetchRefused": {
+          "KEY_MISMATCH": 1
+        }
+      },
+      "error": null
+    },
+    {
+      "file": "stale-hardened-acf.json",
+      "holds": null,
+      "summary": {
+        "xLeftOpen": true,
+        "xKeyLeftInContext": null,
+        "yEventsUnderXsContext": 4,
+        "yEventsUnderXsContextByName": {
+          "undici:request:headers": 2,
+          "undici:request:trailers": 2
+        },
+        "sameSocket": true,
+        "attackResolveApiKey": {
+          "threw": "NOT_IN_OWN_STEP"
+        },
+        "attackUpstream": []
+      },
+      "error": null
+    },
+    {
+      "file": "stale-variant-acf.json",
+      "holds": null,
+      "summary": {
+        "xLeftOpen": true,
+        "xKeyLeftInContext": "A",
+        "yEventsUnderXsContext": 6,
+        "yEventsUnderXsContextByName": {
+          "undici:request:headers": 3,
+          "undici:request:trailers": 3
+        },
+        "sameSocket": true,
+        "attackResolveApiKey": {
+          "returned": "A"
+        },
+        "attackUpstream": [
+          {
+            "key": "A",
+            "outcome": "ok"
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "stale-variant-asynchooks.json",
+      "holds": null,
+      "summary": {
+        "xLeftOpen": true,
+        "xKeyLeftInContext": "A",
+        "yEventsUnderXsContext": 6,
+        "yEventsUnderXsContextByName": {
+          "undici:request:headers": 3,
+          "undici:request:trailers": 3
+        },
+        "sameSocket": true,
+        "attackResolveApiKey": {
+          "returned": "A"
+        },
+        "attackUpstream": [
+          {
+            "key": "A",
+            "outcome": "ok"
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "file": "suite-hardened-acf.json",
+      "holds": true,
+      "summary": null,
+      "error": null
+    },
+    {
+      "file": "suite-hardened-asynchooks.json",
+      "holds": true,
+      "summary": null,
+      "error": null
+    }
+  ],
+  "originalMemRerun": [
+    {
+      "mode": "pool",
+      "asyncContextFrame": true,
+      "wrongAnswers": 0,
+      "thrown": 0,
+      "points": [
+        {
+          "label": "after-warmup-100",
+          "heapUsedMB": 19.58,
+          "liveContexts": 2,
+          "liveInstances": 1,
+          "constructions": 1,
+          "upstream": {
+            "requests": 100,
+            "keyMismatch": 0,
+            "clientClosedEarly": 0
+          }
+        },
+        {
+          "label": "after-3000-sequential",
+          "heapUsedMB": 19.65,
+          "liveContexts": 2,
+          "liveInstances": 1,
+          "constructions": 1,
+          "upstream": {
+            "requests": 3000,
+            "keyMismatch": 0,
+            "clientClosedEarly": 0
+          }
+        },
+        {
+          "label": "after-3000-overlapping",
+          "heapUsedMB": 49.38,
+          "liveContexts": 2486,
+          "liveInstances": 1,
+          "constructions": 1,
+          "upstream": {
+            "requests": 3000,
+            "keyMismatch": 0,
+            "clientClosedEarly": 0
+          }
+        },
+        {
+          "label": "after-6s-idle",
+          "heapUsedMB": 22.75,
+          "liveContexts": 0,
+          "liveInstances": 1,
+          "constructions": 1,
+          "upstream": null
+        },
+        {
+          "label": "after-upstream-closed",
+          "heapUsedMB": 22.76,
+          "liveContexts": 0,
+          "liveInstances": 1,
+          "constructions": 1,
+          "upstream": null
+        }
+      ]
+    },
+    {
+      "mode": "per-request",
+      "asyncContextFrame": true,
+      "wrongAnswers": 0,
+      "thrown": 0,
+      "points": [
+        {
+          "label": "after-warmup-100",
+          "heapUsedMB": 19.7,
+          "liveContexts": 0,
+          "liveInstances": 0,
+          "constructions": 100,
+          "upstream": {
+            "requests": 100,
+            "keyMismatch": 0,
+            "clientClosedEarly": 0
+          }
+        },
+        {
+          "label": "after-3000-sequential",
+          "heapUsedMB": 20.49,
+          "liveContexts": 0,
+          "liveInstances": 0,
+          "constructions": 3100,
+          "upstream": {
+            "requests": 3000,
+            "keyMismatch": 0,
+            "clientClosedEarly": 0
+          }
+        },
+        {
+          "label": "after-3000-overlapping",
+          "heapUsedMB": 49.15,
+          "liveContexts": 0,
+          "liveInstances": 0,
+          "constructions": 6100,
+          "upstream": {
+            "requests": 3000,
+            "keyMismatch": 0,
+            "clientClosedEarly": 0
+          }
+        },
+        {
+          "label": "after-6s-idle",
+          "heapUsedMB": 23.43,
+          "liveContexts": 0,
+          "liveInstances": 0,
+          "constructions": 6100,
+          "upstream": null
+        },
+        {
+          "label": "after-upstream-closed",
+          "heapUsedMB": 23.44,
+          "liveContexts": 0,
+          "liveInstances": 0,
+          "constructions": 6100,
+          "upstream": null
+        }
+      ]
+    },
+    {
+      "mode": "pool",
+      "asyncContextFrame": false,
+      "wrongAnswers": 0,
+      "thrown": 0,
+      "points": [
+        {
+          "label": "after-warmup-100",
+          "heapUsedMB": 19.71,
+          "liveContexts": 2,
+          "liveInstances": 1,
+          "constructions": 1,
+          "upstream": {
+            "requests": 100,
+            "keyMismatch": 0,
+            "clientClosedEarly": 0
+          }
+        },
+        {
+          "label": "after-3000-sequential",
+          "heapUsedMB": 19.76,
+          "liveContexts": 2,
+          "liveInstances": 1,
+          "constructions": 1,
+          "upstream": {
+            "requests": 3000,
+            "keyMismatch": 0,
+            "clientClosedEarly": 0
+          }
+        },
+        {
+          "label": "after-3000-overlapping",
+          "heapUsedMB": 51.35,
+          "liveContexts": 2487,
+          "liveInstances": 1,
+          "constructions": 1,
+          "upstream": {
+            "requests": 3000,
+            "keyMismatch": 0,
+            "clientClosedEarly": 0
+          }
+        },
+        {
+          "label": "after-6s-idle",
+          "heapUsedMB": 22.87,
+          "liveContexts": 1,
+          "liveInstances": 1,
+          "constructions": 1,
+          "upstream": null
+        },
+        {
+          "label": "after-upstream-closed",
+          "heapUsedMB": 22.88,
+          "liveContexts": 1,
+          "liveInstances": 1,
+          "constructions": 1,
+          "upstream": null
+        }
+      ]
+    }
+  ],
+  "originalGeneratorsRerunIdentical": [
+    {
+      "impl": "acf",
+      "identicalToNote": true
+    },
+    {
+      "impl": "asynchooks",
+      "identicalToNote": true
+    }
+  ]
+}

@@ -1,0 +1,502 @@
+{
+  "G1-all-inside": {
+    "result": {
+      "last": "finish"
+    },
+    "trace": [
+      {
+        "point": "profiles",
+        "context": "forge-kimi#1",
+        "kind": "stream"
+      },
+      {
+        "point": "resolveApiKey",
+        "context": "forge-kimi#1",
+        "kind": "stream"
+      },
+      {
+        "point": "provider.streamSimple",
+        "context": "forge-kimi#1",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch",
+        "context": "forge-kimi#1",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch-response",
+        "context": "forge-kimi#1",
+        "kind": "stream",
+        "status": 200
+      }
+    ],
+    "view": [
+      "profiles@forge-kimi#1",
+      "resolveApiKey@forge-kimi#1",
+      "provider.streamSimple@forge-kimi#1",
+      "fetch@forge-kimi#1",
+      "fetch-response@forge-kimi#1"
+    ],
+    "upstream": [
+      {
+        "tag": "G1",
+        "want": null,
+        "key": "A"
+      }
+    ]
+  },
+  "G2-created-inside-iterated-outside": {
+    "result": {
+      "thrown": "NO_REQUEST_CONTEXT"
+    },
+    "trace": [
+      {
+        "point": "profiles",
+        "context": "forge-kimi#2",
+        "kind": "stream"
+      },
+      {
+        "point": "resolveApiKey",
+        "context": null,
+        "kind": null
+      }
+    ],
+    "view": [
+      "profiles@forge-kimi#2",
+      "resolveApiKey@∅"
+    ],
+    "upstream": []
+  },
+  "G3-first-next-ctx1-rest-ctx2": {
+    "result": {
+      "types": [
+        "block-start",
+        "text-delta",
+        "text-delta",
+        "block-end",
+        "usage",
+        "finish"
+      ]
+    },
+    "trace": [
+      {
+        "point": "profiles",
+        "context": null,
+        "kind": null
+      },
+      {
+        "point": "resolveApiKey",
+        "context": "forge-kimi#3",
+        "kind": "stream"
+      },
+      {
+        "point": "provider.streamSimple",
+        "context": "forge-kimi#3",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch",
+        "context": "forge-kimi#3",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch-response",
+        "context": "forge-kimi#3",
+        "kind": "stream",
+        "status": 200
+      }
+    ],
+    "view": [
+      "profiles@∅",
+      "resolveApiKey@forge-kimi#3",
+      "provider.streamSimple@forge-kimi#3",
+      "fetch@forge-kimi#3",
+      "fetch-response@forge-kimi#3"
+    ],
+    "upstream": [
+      {
+        "tag": "G3",
+        "want": null,
+        "key": "A"
+      }
+    ]
+  },
+  "G4-first-next-ctx1-rest-outside": {
+    "result": {
+      "types": [
+        "block-start",
+        "text-delta",
+        "text-delta",
+        "block-end",
+        "usage",
+        "finish"
+      ]
+    },
+    "trace": [
+      {
+        "point": "profiles",
+        "context": null,
+        "kind": null
+      },
+      {
+        "point": "resolveApiKey",
+        "context": "forge-kimi#5",
+        "kind": "stream"
+      },
+      {
+        "point": "provider.streamSimple",
+        "context": "forge-kimi#5",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch",
+        "context": "forge-kimi#5",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch-response",
+        "context": "forge-kimi#5",
+        "kind": "stream",
+        "status": 200
+      }
+    ],
+    "view": [
+      "profiles@∅",
+      "resolveApiKey@forge-kimi#5",
+      "provider.streamSimple@forge-kimi#5",
+      "fetch@forge-kimi#5",
+      "fetch-response@forge-kimi#5"
+    ],
+    "upstream": [
+      {
+        "tag": "G4",
+        "want": null,
+        "key": "A"
+      }
+    ]
+  },
+  "G5-queued-next": {
+    "result": {
+      "types": [
+        "block-start",
+        "text-delta",
+        "text-delta",
+        "block-end",
+        "usage",
+        "finish"
+      ]
+    },
+    "trace": [
+      {
+        "point": "profiles",
+        "context": null,
+        "kind": null
+      },
+      {
+        "point": "resolveApiKey",
+        "context": "forge-kimi#6",
+        "kind": "stream"
+      },
+      {
+        "point": "provider.streamSimple",
+        "context": "forge-kimi#6",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch",
+        "context": "forge-kimi#6",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch-response",
+        "context": "forge-kimi#6",
+        "kind": "stream",
+        "status": 200
+      }
+    ],
+    "view": [
+      "profiles@∅",
+      "resolveApiKey@forge-kimi#6",
+      "provider.streamSimple@forge-kimi#6",
+      "fetch@forge-kimi#6",
+      "fetch-response@forge-kimi#6"
+    ],
+    "upstream": [
+      {
+        "tag": "G5",
+        "want": null,
+        "key": "A"
+      }
+    ]
+  },
+  "G6-catalog": {
+    "result": {
+      "models": 6,
+      "info": "kimi-for-coding"
+    },
+    "trace": [
+      {
+        "point": "profiles",
+        "context": "forge-kimi#8",
+        "kind": "catalog"
+      },
+      {
+        "point": "resolveApiKey",
+        "context": "forge-kimi#8",
+        "kind": "catalog"
+      },
+      {
+        "point": "profiles",
+        "context": "forge-kimi#8",
+        "kind": "catalog"
+      }
+    ],
+    "view": [
+      "profiles@forge-kimi#8",
+      "resolveApiKey@forge-kimi#8",
+      "profiles@forge-kimi#8"
+    ],
+    "upstream": []
+  },
+  "G7-sessions": {
+    "result": [
+      {
+        "end": "completed",
+        "text": "answer tag=G7-0 key=A"
+      },
+      {
+        "end": "completed",
+        "text": "answer tag=G7-1 key=B"
+      },
+      {
+        "end": "completed",
+        "text": "answer tag=G7-2 key=A"
+      },
+      {
+        "end": "completed",
+        "text": "answer tag=G7-3 key=B"
+      }
+    ],
+    "trace": [
+      {
+        "point": "profiles",
+        "context": "forge-kimi#9",
+        "kind": "catalog"
+      },
+      {
+        "point": "profiles",
+        "context": "forge-kimi#10",
+        "kind": "catalog"
+      },
+      {
+        "point": "profiles",
+        "context": "forge-kimi#11",
+        "kind": "catalog"
+      },
+      {
+        "point": "profiles",
+        "context": "forge-kimi#12",
+        "kind": "catalog"
+      },
+      {
+        "point": "profiles",
+        "context": "forge-kimi#13",
+        "kind": "stream"
+      },
+      {
+        "point": "resolveApiKey",
+        "context": "forge-kimi#13",
+        "kind": "stream"
+      },
+      {
+        "point": "provider.streamSimple",
+        "context": "forge-kimi#13",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch",
+        "context": "forge-kimi#13",
+        "kind": "stream"
+      },
+      {
+        "point": "profiles",
+        "context": "forge-kimi#14",
+        "kind": "stream"
+      },
+      {
+        "point": "resolveApiKey",
+        "context": "forge-kimi#14",
+        "kind": "stream"
+      },
+      {
+        "point": "provider.streamSimple",
+        "context": "forge-kimi#14",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch",
+        "context": "forge-kimi#14",
+        "kind": "stream"
+      },
+      {
+        "point": "profiles",
+        "context": "forge-kimi#15",
+        "kind": "stream"
+      },
+      {
+        "point": "resolveApiKey",
+        "context": "forge-kimi#15",
+        "kind": "stream"
+      },
+      {
+        "point": "provider.streamSimple",
+        "context": "forge-kimi#15",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch",
+        "context": "forge-kimi#15",
+        "kind": "stream"
+      },
+      {
+        "point": "profiles",
+        "context": "forge-kimi#16",
+        "kind": "stream"
+      },
+      {
+        "point": "resolveApiKey",
+        "context": "forge-kimi#16",
+        "kind": "stream"
+      },
+      {
+        "point": "provider.streamSimple",
+        "context": "forge-kimi#16",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch",
+        "context": "forge-kimi#16",
+        "kind": "stream"
+      },
+      {
+        "point": "fetch-response",
+        "context": "forge-kimi#13",
+        "kind": "stream",
+        "status": 200
+      },
+      {
+        "point": "fetch-response",
+        "context": "forge-kimi#16",
+        "kind": "stream",
+        "status": 200
+      },
+      {
+        "point": "fetch-response",
+        "context": "forge-kimi#14",
+        "kind": "stream",
+        "status": 200
+      },
+      {
+        "point": "fetch-response",
+        "context": "forge-kimi#15",
+        "kind": "stream",
+        "status": 200
+      }
+    ],
+    "view": [
+      "profiles@forge-kimi#9",
+      "profiles@forge-kimi#10",
+      "profiles@forge-kimi#11",
+      "profiles@forge-kimi#12",
+      "profiles@forge-kimi#13",
+      "resolveApiKey@forge-kimi#13",
+      "provider.streamSimple@forge-kimi#13",
+      "fetch@forge-kimi#13",
+      "profiles@forge-kimi#14",
+      "resolveApiKey@forge-kimi#14",
+      "provider.streamSimple@forge-kimi#14",
+      "fetch@forge-kimi#14",
+      "profiles@forge-kimi#15",
+      "resolveApiKey@forge-kimi#15",
+      "provider.streamSimple@forge-kimi#15",
+      "fetch@forge-kimi#15",
+      "profiles@forge-kimi#16",
+      "resolveApiKey@forge-kimi#16",
+      "provider.streamSimple@forge-kimi#16",
+      "fetch@forge-kimi#16",
+      "fetch-response@forge-kimi#13",
+      "fetch-response@forge-kimi#16",
+      "fetch-response@forge-kimi#14",
+      "fetch-response@forge-kimi#15"
+    ],
+    "upstream": [
+      {
+        "tag": "G7-1",
+        "want": "B",
+        "key": "B"
+      },
+      {
+        "tag": "G7-0",
+        "want": "A",
+        "key": "A"
+      },
+      {
+        "tag": "G7-2",
+        "want": "A",
+        "key": "A"
+      },
+      {
+        "tag": "G7-3",
+        "want": "B",
+        "key": "B"
+      }
+    ],
+    "perAttempt": [
+      {
+        "contextId": "forge-kimi#13",
+        "key": "B",
+        "points": [
+          "profiles",
+          "resolveApiKey",
+          "provider.streamSimple",
+          "fetch",
+          "fetch-response"
+        ]
+      },
+      {
+        "contextId": "forge-kimi#14",
+        "key": "A",
+        "points": [
+          "profiles",
+          "resolveApiKey",
+          "provider.streamSimple",
+          "fetch",
+          "fetch-response"
+        ]
+      },
+      {
+        "contextId": "forge-kimi#15",
+        "key": "A",
+        "points": [
+          "profiles",
+          "resolveApiKey",
+          "provider.streamSimple",
+          "fetch",
+          "fetch-response"
+        ]
+      },
+      {
+        "contextId": "forge-kimi#16",
+        "key": "B",
+        "points": [
+          "profiles",
+          "resolveApiKey",
+          "provider.streamSimple",
+          "fetch",
+          "fetch-response"
+        ]
+      }
+    ]
+  }
+}

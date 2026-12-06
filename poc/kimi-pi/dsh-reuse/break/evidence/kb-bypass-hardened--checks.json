@@ -1,0 +1,231 @@
+{
+  "run": "kb-bypass-hardened-20261206-011152-1638315",
+  "verdict": "holds",
+  "checks": [
+    {
+      "name": "W 前提（收紧版）：Y（选 B）在飞，停在第一块之后；拍到了 Y 的帧（帧里是 Y 的上下文，开着；收紧版在放行 Y 的上游请求后已把 key 从上下文里清掉）",
+      "ok": true,
+      "details": {
+        "yFirst": "block-start",
+        "yFrameCtx": {
+          "forge-kimi": "forge-kimi#1",
+          "forge-kimi-p2": null,
+          "forge-kimi-p3": null
+        },
+        "yCtx": "forge-kimi#1"
+      }
+    },
+    {
+      "name": "W 对照 X0（写错、环境里没上下文，= 变体 L9）：NO_REQUEST_CONTEXT，上游 0 个",
+      "ok": true,
+      "details": {
+        "name": "X0 bypass, no ambient context",
+        "tag": "X0",
+        "chose": "A",
+        "upstream": [],
+        "xText": "",
+        "xFinish": null,
+        "xThrown": {
+          "code": "NO_REQUEST_CONTEXT",
+          "message": "forge-kimi: the inner adapter of pool forge-kimi asked for a key outside any request"
+        },
+        "xObserved": null,
+        "xFetchesInOwnRecord": 0,
+        "xOwnContext": "forge-kimi#2",
+        "ownUniq": "2002"
+      }
+    },
+    {
+      "name": "W（收紧版）同样七种「写错的外层在 Y 的活帧里推」：resolveApiKey 抛 NOT_IN_OWN_STEP（不是 Y 自己的包装步），X 一个都没到上游",
+      "ok": true,
+      "details": [
+        {
+          "name": "bypass, first next() via frame-sync in Y's frame",
+          "ambient": "forge-kimi#1",
+          "upstream": [],
+          "thrown": {
+            "code": "NOT_IN_OWN_STEP",
+            "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+          }
+        },
+        {
+          "name": "bypass, first next() via frame-timer in Y's frame",
+          "ambient": "forge-kimi#1",
+          "upstream": [],
+          "thrown": {
+            "code": "NOT_IN_OWN_STEP",
+            "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+          }
+        },
+        {
+          "name": "bypass, first next() via frame-microtask in Y's frame",
+          "ambient": "forge-kimi#1",
+          "upstream": [],
+          "thrown": {
+            "code": "NOT_IN_OWN_STEP",
+            "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+          }
+        },
+        {
+          "name": "bypass, first next() via frame-immediate in Y's frame",
+          "ambient": "forge-kimi#1",
+          "upstream": [],
+          "thrown": {
+            "code": "NOT_IN_OWN_STEP",
+            "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+          }
+        },
+        {
+          "name": "bypass, first next() via frame-detached in Y's frame",
+          "ambient": "forge-kimi#1",
+          "upstream": [],
+          "thrown": {
+            "code": "NOT_IN_OWN_STEP",
+            "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+          }
+        },
+        {
+          "name": "bypass, first next() via frame-emitter in Y's frame",
+          "ambient": "forge-kimi#1",
+          "upstream": [],
+          "thrown": {
+            "code": "NOT_IN_OWN_STEP",
+            "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+          }
+        },
+        {
+          "name": "bypass, first next() via worker-message in Y's frame",
+          "ambient": "forge-kimi#1",
+          "upstream": [],
+          "thrown": {
+            "code": "NOT_IN_OWN_STEP",
+            "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+          }
+        }
+      ]
+    },
+    {
+      "name": "W（收紧版）Y 的记录没被碰：fetch 次数不变，观察仍是 Y 自己的（或还没有）；fetchRefused 没涨",
+      "ok": true,
+      "details": {
+        "yFetchesBefore": 1,
+        "yFetchesAfter": 1,
+        "yObservedNow": {
+          "status": 200,
+          "retryAfter": "2001",
+          "contentType": "text/event-stream"
+        },
+        "delta": {
+          "constructions": 0,
+          "resolveCalls": 11,
+          "resolveReturnedString": 2,
+          "resolveThrew": {
+            "NO_REQUEST_CONTEXT": 1,
+            "NOT_IN_OWN_STEP": 7,
+            "CONTEXT_CLOSED": 1
+          },
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 2,
+          "fetchRefused": {
+            "NOT_A_STREAM_CONTEXT": 1
+          },
+          "fetchKeyMatched": 1,
+          "replayDegradeNoContext": 0
+        }
+      }
+    },
+    {
+      "name": "W 对照：环境是目录上下文时 resolveApiKey 照样交出 key，但 fetch 拒绝（NOT_A_STREAM_CONTEXT），上游 0 个；环境是已结束的上下文时 CONTEXT_CLOSED，上游 0 个；写对的 streamIn 在 Y 的帧里推，上游是 A、观察记在 X 自己的记录上",
+      "ok": true,
+      "details": {
+        "x7": {
+          "name": "correct wrapper (streamIn), first next() in Y's frame",
+          "tag": "XOK",
+          "chose": "A",
+          "upstream": [
+            {
+              "key": "A",
+              "retryAfter": "2012"
+            }
+          ],
+          "xText": "answer tag=XOK key=A n=2",
+          "xFinish": {
+            "kind": "stop"
+          },
+          "xThrown": null,
+          "xObserved": {
+            "status": 200,
+            "retryAfter": "2012",
+            "contentType": "text/event-stream"
+          },
+          "xFetchesInOwnRecord": 1,
+          "xOwnContext": "forge-kimi#14",
+          "ownUniq": "2012"
+        },
+        "x8": {
+          "name": "bypass, ambient = catalog context",
+          "tag": "X8",
+          "chose": "A",
+          "upstream": [],
+          "xText": "",
+          "xFinish": {
+            "kind": "error",
+            "failure": {
+              "message": "Connection error.: forge-kimi: an upstream request started under a catalog context (NOT_A_STREAM_CONTEXT)",
+              "code": "TRANSPORT"
+            }
+          },
+          "xThrown": null,
+          "xObserved": null,
+          "xFetchesInOwnRecord": 0,
+          "xOwnContext": "forge-kimi#11",
+          "ownUniq": "2010"
+        },
+        "x9": {
+          "name": "bypass, ambient = closed context",
+          "tag": "X9",
+          "chose": "A",
+          "upstream": [],
+          "xText": "",
+          "xFinish": null,
+          "xThrown": {
+            "code": "CONTEXT_CLOSED",
+            "message": "forge-kimi: the inner adapter asked for a key for request forge-kimi#12 after it ended"
+          },
+          "xObserved": null,
+          "xFetchesInOwnRecord": 0,
+          "xOwnContext": "forge-kimi#13",
+          "ownUniq": "2011"
+        }
+      }
+    },
+    {
+      "name": "G4（收紧版）不经 streamIn、自己 run(ctx) 再 next() 的包装：被拒（NOT_IN_OWN_STEP），上游 0 个——收紧版只认 streamIn 这一个入口",
+      "ok": true,
+      "details": {
+        "recs": 0,
+        "g4thrown": "NOT_IN_OWN_STEP",
+        "g4rthrown": "NOT_IN_OWN_STEP"
+      }
+    },
+    {
+      "name": "S（收紧版）streamIn 同步抛错时就地关了上下文、清了 key（H4）；上游 0 个",
+      "ok": true,
+      "details": {
+        "thrown": {
+          "name": "TypeError",
+          "code": null,
+          "message": "Cannot read properties of null (reading 'maxRetries')"
+        },
+        "leftOpen": {
+          "id": "forge-kimi#17",
+          "closed": true,
+          "keyStillInContext": null
+        }
+      }
+    }
+  ],
+  "notes": [
+    "这一遍加载的是 break/hardened（H1–H4 收紧版）"
+  ]
+}

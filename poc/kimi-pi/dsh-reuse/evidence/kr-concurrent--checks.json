@@ -1,0 +1,771 @@
+[
+  {
+    "name": "K 会话 N=2：2 个同时在上游（等齐了才回，没有超时），回答顺序已打乱（乱了）；上游每个请求带的正是它那一轮选的 key；每个会话拿到自己那一轮的回答",
+    "ok": true,
+    "details": {
+      "upstream": [
+        {
+          "n": 1,
+          "tag": "K2-s1",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 2,
+          "tag": "K2-s0",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        }
+      ],
+      "results": [
+        {
+          "tag": "K2-s0",
+          "end": "completed",
+          "text": "answer tag=K2-s0 key=A"
+        },
+        {
+          "tag": "K2-s1",
+          "end": "completed",
+          "text": "answer tag=K2-s1 key=B"
+        }
+      ]
+    }
+  },
+  {
+    "name": "K 会话 N=2：只有池里那一个内层实例；旁观 fetch 的 key 核对放行 2 次、一次没拦；resolveApiKey 没有抛错、没有同一上下文调两次",
+    "ok": true,
+    "details": {
+      "forge-kimi": {
+        "constructions": 1,
+        "fetchKeyMatched": 2,
+        "fetchRefused": 0,
+        "resolveThrew": 0,
+        "resolveRepeatInContext": 0
+      },
+      "forge-kimi-p2": {
+        "constructions": 0,
+        "fetchKeyMatched": 0,
+        "fetchRefused": 0,
+        "resolveThrew": 0,
+        "resolveRepeatInContext": 0
+      }
+    }
+  },
+  {
+    "name": "K 会话 N=8：8 个同时在上游（等齐了才回，没有超时），回答顺序已打乱（乱了）；上游每个请求带的正是它那一轮选的 key；每个会话拿到自己那一轮的回答",
+    "ok": true,
+    "details": {
+      "upstream": [
+        {
+          "n": 3,
+          "tag": "K8-s0",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 4,
+          "tag": "K8-s1",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 5,
+          "tag": "K8-s2",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 6,
+          "tag": "K8-s3",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 7,
+          "tag": "K8-s4",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 8,
+          "tag": "K8-s5",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 9,
+          "tag": "K8-s6",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 10,
+          "tag": "K8-s7",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        }
+      ],
+      "results": [
+        {
+          "tag": "K8-s0",
+          "end": "completed",
+          "text": "answer tag=K8-s0 key=A"
+        },
+        {
+          "tag": "K8-s1",
+          "end": "completed",
+          "text": "answer tag=K8-s1 key=B"
+        },
+        {
+          "tag": "K8-s2",
+          "end": "completed",
+          "text": "answer tag=K8-s2 key=A"
+        },
+        {
+          "tag": "K8-s3",
+          "end": "completed",
+          "text": "answer tag=K8-s3 key=B"
+        },
+        {
+          "tag": "K8-s4",
+          "end": "completed",
+          "text": "answer tag=K8-s4 key=A"
+        },
+        {
+          "tag": "K8-s5",
+          "end": "completed",
+          "text": "answer tag=K8-s5 key=B"
+        },
+        {
+          "tag": "K8-s6",
+          "end": "completed",
+          "text": "answer tag=K8-s6 key=A"
+        },
+        {
+          "tag": "K8-s7",
+          "end": "completed",
+          "text": "answer tag=K8-s7 key=B"
+        }
+      ]
+    }
+  },
+  {
+    "name": "K 会话 N=8：只有池里那一个内层实例；旁观 fetch 的 key 核对放行 8 次、一次没拦；resolveApiKey 没有抛错、没有同一上下文调两次",
+    "ok": true,
+    "details": {
+      "forge-kimi": {
+        "constructions": 1,
+        "fetchKeyMatched": 8,
+        "fetchRefused": 0,
+        "resolveThrew": 0,
+        "resolveRepeatInContext": 0
+      },
+      "forge-kimi-p2": {
+        "constructions": 0,
+        "fetchKeyMatched": 0,
+        "fetchRefused": 0,
+        "resolveThrew": 0,
+        "resolveRepeatInContext": 0
+      }
+    }
+  },
+  {
+    "name": "K 会话 N=32：32 个同时在上游（等齐了才回，没有超时），回答顺序已打乱（乱了）；上游每个请求带的正是它那一轮选的 key；每个会话拿到自己那一轮的回答",
+    "ok": true,
+    "details": {
+      "upstream": [
+        {
+          "n": 11,
+          "tag": "K32-s9",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 12,
+          "tag": "K32-s12",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 13,
+          "tag": "K32-s4",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 14,
+          "tag": "K32-s3",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 15,
+          "tag": "K32-s7",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 16,
+          "tag": "K32-s5",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 17,
+          "tag": "K32-s15",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 18,
+          "tag": "K32-s11",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 19,
+          "tag": "K32-s14",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 20,
+          "tag": "K32-s13",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 21,
+          "tag": "K32-s17",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 22,
+          "tag": "K32-s16",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 23,
+          "tag": "K32-s19",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 24,
+          "tag": "K32-s1",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 25,
+          "tag": "K32-s20",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 26,
+          "tag": "K32-s23",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 27,
+          "tag": "K32-s24",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 28,
+          "tag": "K32-s21",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 29,
+          "tag": "K32-s22",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 30,
+          "tag": "K32-s26",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 31,
+          "tag": "K32-s2",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 32,
+          "tag": "K32-s10",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 33,
+          "tag": "K32-s8",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 34,
+          "tag": "K32-s6",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 35,
+          "tag": "K32-s25",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 36,
+          "tag": "K32-s18",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 37,
+          "tag": "K32-s0",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 38,
+          "tag": "K32-s27",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 39,
+          "tag": "K32-s28",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 40,
+          "tag": "K32-s29",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        },
+        {
+          "n": 41,
+          "tag": "K32-s30",
+          "want": "A",
+          "key": "A",
+          "outcome": "ok"
+        },
+        {
+          "n": 42,
+          "tag": "K32-s31",
+          "want": "B",
+          "key": "B",
+          "outcome": "ok"
+        }
+      ],
+      "results": [
+        {
+          "tag": "K32-s0",
+          "end": "completed",
+          "text": "answer tag=K32-s0 key=A"
+        },
+        {
+          "tag": "K32-s1",
+          "end": "completed",
+          "text": "answer tag=K32-s1 key=B"
+        },
+        {
+          "tag": "K32-s2",
+          "end": "completed",
+          "text": "answer tag=K32-s2 key=A"
+        },
+        {
+          "tag": "K32-s3",
+          "end": "completed",
+          "text": "answer tag=K32-s3 key=B"
+        },
+        {
+          "tag": "K32-s4",
+          "end": "completed",
+          "text": "answer tag=K32-s4 key=A"
+        },
+        {
+          "tag": "K32-s5",
+          "end": "completed",
+          "text": "answer tag=K32-s5 key=B"
+        },
+        {
+          "tag": "K32-s6",
+          "end": "completed",
+          "text": "answer tag=K32-s6 key=A"
+        },
+        {
+          "tag": "K32-s7",
+          "end": "completed",
+          "text": "answer tag=K32-s7 key=B"
+        },
+        {
+          "tag": "K32-s8",
+          "end": "completed",
+          "text": "answer tag=K32-s8 key=A"
+        },
+        {
+          "tag": "K32-s9",
+          "end": "completed",
+          "text": "answer tag=K32-s9 key=B"
+        },
+        {
+          "tag": "K32-s10",
+          "end": "completed",
+          "text": "answer tag=K32-s10 key=A"
+        },
+        {
+          "tag": "K32-s11",
+          "end": "completed",
+          "text": "answer tag=K32-s11 key=B"
+        },
+        {
+          "tag": "K32-s12",
+          "end": "completed",
+          "text": "answer tag=K32-s12 key=A"
+        },
+        {
+          "tag": "K32-s13",
+          "end": "completed",
+          "text": "answer tag=K32-s13 key=B"
+        },
+        {
+          "tag": "K32-s14",
+          "end": "completed",
+          "text": "answer tag=K32-s14 key=A"
+        },
+        {
+          "tag": "K32-s15",
+          "end": "completed",
+          "text": "answer tag=K32-s15 key=B"
+        },
+        {
+          "tag": "K32-s16",
+          "end": "completed",
+          "text": "answer tag=K32-s16 key=A"
+        },
+        {
+          "tag": "K32-s17",
+          "end": "completed",
+          "text": "answer tag=K32-s17 key=B"
+        },
+        {
+          "tag": "K32-s18",
+          "end": "completed",
+          "text": "answer tag=K32-s18 key=A"
+        },
+        {
+          "tag": "K32-s19",
+          "end": "completed",
+          "text": "answer tag=K32-s19 key=B"
+        },
+        {
+          "tag": "K32-s20",
+          "end": "completed",
+          "text": "answer tag=K32-s20 key=A"
+        },
+        {
+          "tag": "K32-s21",
+          "end": "completed",
+          "text": "answer tag=K32-s21 key=B"
+        },
+        {
+          "tag": "K32-s22",
+          "end": "completed",
+          "text": "answer tag=K32-s22 key=A"
+        },
+        {
+          "tag": "K32-s23",
+          "end": "completed",
+          "text": "answer tag=K32-s23 key=B"
+        },
+        {
+          "tag": "K32-s24",
+          "end": "completed",
+          "text": "answer tag=K32-s24 key=A"
+        },
+        {
+          "tag": "K32-s25",
+          "end": "completed",
+          "text": "answer tag=K32-s25 key=B"
+        },
+        {
+          "tag": "K32-s26",
+          "end": "completed",
+          "text": "answer tag=K32-s26 key=A"
+        },
+        {
+          "tag": "K32-s27",
+          "end": "completed",
+          "text": "answer tag=K32-s27 key=B"
+        },
+        {
+          "tag": "K32-s28",
+          "end": "completed",
+          "text": "answer tag=K32-s28 key=A"
+        },
+        {
+          "tag": "K32-s29",
+          "end": "completed",
+          "text": "answer tag=K32-s29 key=B"
+        },
+        {
+          "tag": "K32-s30",
+          "end": "completed",
+          "text": "answer tag=K32-s30 key=A"
+        },
+        {
+          "tag": "K32-s31",
+          "end": "completed",
+          "text": "answer tag=K32-s31 key=B"
+        }
+      ]
+    }
+  },
+  {
+    "name": "K 会话 N=32：只有池里那一个内层实例；旁观 fetch 的 key 核对放行 32 次、一次没拦；resolveApiKey 没有抛错、没有同一上下文调两次",
+    "ok": true,
+    "details": {
+      "forge-kimi": {
+        "constructions": 1,
+        "fetchKeyMatched": 32,
+        "fetchRefused": 0,
+        "resolveThrew": 0,
+        "resolveRepeatInContext": 0
+      },
+      "forge-kimi-p2": {
+        "constructions": 0,
+        "fetchKeyMatched": 0,
+        "fetchRefused": 0,
+        "resolveThrew": 0,
+        "resolveRepeatInContext": 0
+      }
+    }
+  },
+  {
+    "name": "K llm 服务 N=8：8 个同时在上游、乱序回答；每个上游请求带的正是它选的 key；每次调用拿到自己的回答；一个内层实例、旁观 fetch 一次没拦",
+    "ok": true,
+    "details": {
+      "upstreamMismatch": [],
+      "wrongAnswers": [],
+      "innerDelta": {
+        "forge-kimi": {
+          "constructions": 1,
+          "fetchKeyMatched": 8,
+          "fetchRefused": 0,
+          "resolveThrew": 0,
+          "resolveRepeatInContext": 0
+        },
+        "forge-kimi-p2": {
+          "constructions": 0,
+          "fetchKeyMatched": 0,
+          "fetchRefused": 0,
+          "resolveThrew": 0,
+          "resolveRepeatInContext": 0
+        }
+      },
+      "gateTimedOut": false
+    }
+  },
+  {
+    "name": "K llm 服务 N=32：32 个同时在上游、乱序回答；每个上游请求带的正是它选的 key；每次调用拿到自己的回答；一个内层实例、旁观 fetch 一次没拦",
+    "ok": true,
+    "details": {
+      "upstreamMismatch": [],
+      "wrongAnswers": [],
+      "innerDelta": {
+        "forge-kimi": {
+          "constructions": 1,
+          "fetchKeyMatched": 32,
+          "fetchRefused": 0,
+          "resolveThrew": 0,
+          "resolveRepeatInContext": 0
+        },
+        "forge-kimi-p2": {
+          "constructions": 0,
+          "fetchKeyMatched": 0,
+          "fetchRefused": 0,
+          "resolveThrew": 0,
+          "resolveRepeatInContext": 0
+        }
+      },
+      "gateTimedOut": false
+    }
+  },
+  {
+    "name": "K llm 服务 N=128：128 个同时在上游、乱序回答；每个上游请求带的正是它选的 key；每次调用拿到自己的回答；一个内层实例、旁观 fetch 一次没拦",
+    "ok": true,
+    "details": {
+      "upstreamMismatch": [],
+      "wrongAnswers": [],
+      "innerDelta": {
+        "forge-kimi": {
+          "constructions": 1,
+          "fetchKeyMatched": 128,
+          "fetchRefused": 0,
+          "resolveThrew": 0,
+          "resolveRepeatInContext": 0
+        },
+        "forge-kimi-p2": {
+          "constructions": 0,
+          "fetchKeyMatched": 0,
+          "fetchRefused": 0,
+          "resolveThrew": 0,
+          "resolveRepeatInContext": 0
+        }
+      },
+      "gateTimedOut": false
+    }
+  },
+  {
+    "name": "K 登记的适配器对象、两个池同时 N=64（A、B、C、D 各 16）：每个上游请求带的正是它选的 key，A/B 只出现在 forge-kimi 的请求上、C/D 只出现在 forge-kimi-p2 的；每次调用拿到自己的回答；每个池各用自己那一个实例",
+    "ok": true,
+    "details": {
+      "serialByPool": {
+        "forge-kimi": [
+          1
+        ],
+        "forge-kimi-p2": [
+          2
+        ]
+      },
+      "innerDelta": {
+        "forge-kimi": {
+          "constructions": 1,
+          "fetchKeyMatched": 32,
+          "fetchRefused": 0,
+          "resolveThrew": 0,
+          "resolveRepeatInContext": 0
+        },
+        "forge-kimi-p2": {
+          "constructions": 1,
+          "fetchKeyMatched": 32,
+          "fetchRefused": 0,
+          "resolveThrew": 0,
+          "resolveRepeatInContext": 0
+        }
+      },
+      "upstreamMismatch": []
+    }
+  },
+  {
+    "name": "B 会话 10 轮，每轮三个同时、乱序回答（A：429 额度 retry-after 30；B：200；B：429 限并发 retry-after 1）：每次请求记下的状态码与 retry-after 都是它自己的；DSH 那边每个会话的结局与消息也是它自己的",
+    "ok": true,
+    "details": [
+      "B0-concurrency:429/1/error B0-quota:429/30/error B0-ok:200/null/completed",
+      "B1-ok:200/null/completed B1-quota:429/30/error B1-concurrency:429/1/error",
+      "B2-concurrency:429/1/error B2-quota:429/30/error B2-ok:200/null/completed",
+      "B3-quota:429/30/error B3-concurrency:429/1/error B3-ok:200/null/completed",
+      "B4-quota:429/30/error B4-ok:200/null/completed B4-concurrency:429/1/error",
+      "B5-quota:429/30/error B5-ok:200/null/completed B5-concurrency:429/1/error",
+      "B6-concurrency:429/1/error B6-quota:429/30/error B6-ok:200/null/completed",
+      "B7-concurrency:429/1/error B7-quota:429/30/error B7-ok:200/null/completed",
+      "B8-concurrency:429/1/error B8-ok:200/null/completed B8-quota:429/30/error",
+      "B9-ok:200/null/completed B9-concurrency:429/1/error B9-quota:429/30/error"
+    ]
+  },
+  {
+    "name": "B llm 服务一次 90 个同时（三种回答各 30，A/B 两把 key），乱序回答：每次请求记下的观察与交出的失败都是它自己的，没有一个串到邻居",
+    "ok": true,
+    "details": {
+      "wrong": [],
+      "innerDelta": {
+        "forge-kimi": {
+          "constructions": 1,
+          "fetchKeyMatched": 90,
+          "fetchRefused": 0,
+          "resolveThrew": 0,
+          "resolveRepeatInContext": 0
+        },
+        "forge-kimi-p2": {
+          "constructions": 1,
+          "fetchKeyMatched": 0,
+          "fetchRefused": 0,
+          "resolveThrew": 0,
+          "resolveRepeatInContext": 0
+        }
+      }
+    }
+  },
+  {
+    "name": "整个实验：两个池各只建过 1 个内层实例，没有按请求建的",
+    "ok": true,
+    "details": {
+      "forge-kimi": {
+        "constructions": 1,
+        "resolveCalls": 362,
+        "resolveReturnedString": 362,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 362,
+        "fetchRefused": {},
+        "fetchKeyMatched": 362,
+        "replayDegradeNoContext": 0,
+        "instanceSerial": 1
+      },
+      "forge-kimi-p2": {
+        "constructions": 1,
+        "resolveCalls": 32,
+        "resolveReturnedString": 32,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 32,
+        "fetchRefused": {},
+        "fetchKeyMatched": 32,
+        "replayDegradeNoContext": 0,
+        "instanceSerial": 2
+      }
+    }
+  }
+]

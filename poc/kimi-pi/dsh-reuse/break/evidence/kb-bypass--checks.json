@@ -1,0 +1,285 @@
+{
+  "run": "kb-bypass-20261206-011124-1637961",
+  "verdict": "holds",
+  "checks": [
+    {
+      "name": "W 前提：Y（选 B）在飞，停在第一块之后；拍到了 Y 的帧（帧里是 Y 的上下文，开着、带 B）",
+      "ok": true,
+      "details": {
+        "yFirst": "block-start",
+        "yFrameCtx": {
+          "forge-kimi": "forge-kimi#1",
+          "forge-kimi-p2": null,
+          "forge-kimi-p3": null
+        },
+        "yCtx": "forge-kimi#1"
+      }
+    },
+    {
+      "name": "W 对照 X0（写错、环境里没上下文，= 变体 L9）：NO_REQUEST_CONTEXT，上游 0 个",
+      "ok": true,
+      "details": {
+        "name": "X0 bypass, no ambient context",
+        "tag": "X0",
+        "chose": "A",
+        "upstream": [],
+        "xText": "",
+        "xFinish": null,
+        "xThrown": {
+          "code": "NO_REQUEST_CONTEXT",
+          "message": "forge-kimi: the inner adapter of pool forge-kimi asked for a key outside any request"
+        },
+        "xObserved": null,
+        "xFetchesInOwnRecord": 0,
+        "xOwnContext": "forge-kimi#2",
+        "ownUniq": "2002"
+      }
+    },
+    {
+      "name": "W 打破：写错的外层只要第一次 next() 落在 Y（本池另一个活请求）的帧里——同步、定时器、微任务、setImmediate、分离 promise、EventEmitter、worker 消息七种都一样——X 选的是 A，上游收到的却是 Y 的 B；resolveApiKey 没抛、旁观 fetch 的 key 核对放行，两道关都没拦",
+      "ok": true,
+      "details": [
+        {
+          "name": "bypass, first next() via frame-sync in Y's frame",
+          "ambient": "forge-kimi#1",
+          "chose": "A",
+          "upstream": [
+            {
+              "key": "B",
+              "retryAfter": "2003"
+            }
+          ],
+          "thrown": null
+        },
+        {
+          "name": "bypass, first next() via frame-timer in Y's frame",
+          "ambient": "forge-kimi#1",
+          "chose": "A",
+          "upstream": [
+            {
+              "key": "B",
+              "retryAfter": "2004"
+            }
+          ],
+          "thrown": null
+        },
+        {
+          "name": "bypass, first next() via frame-microtask in Y's frame",
+          "ambient": "forge-kimi#1",
+          "chose": "A",
+          "upstream": [
+            {
+              "key": "B",
+              "retryAfter": "2005"
+            }
+          ],
+          "thrown": null
+        },
+        {
+          "name": "bypass, first next() via frame-immediate in Y's frame",
+          "ambient": "forge-kimi#1",
+          "chose": "A",
+          "upstream": [
+            {
+              "key": "B",
+              "retryAfter": "2006"
+            }
+          ],
+          "thrown": null
+        },
+        {
+          "name": "bypass, first next() via frame-detached in Y's frame",
+          "ambient": "forge-kimi#1",
+          "chose": "A",
+          "upstream": [
+            {
+              "key": "B",
+              "retryAfter": "2007"
+            }
+          ],
+          "thrown": null
+        },
+        {
+          "name": "bypass, first next() via frame-emitter in Y's frame",
+          "ambient": "forge-kimi#1",
+          "chose": "A",
+          "upstream": [
+            {
+              "key": "B",
+              "retryAfter": "2008"
+            }
+          ],
+          "thrown": null
+        },
+        {
+          "name": "bypass, first next() via worker-message in Y's frame",
+          "ambient": "forge-kimi#1",
+          "chose": "A",
+          "upstream": [
+            {
+              "key": "B",
+              "retryAfter": "2009"
+            }
+          ],
+          "thrown": null
+        }
+      ]
+    },
+    {
+      "name": "W 打破：X 的观察记到了 Y 的记录上——X 自己的记录里 0 次 fetch、观察为空；Y 的记录多了 7 次 fetch，观察被最后一个 X 的回答覆盖（retry-after 不是 Y 自己的）",
+      "ok": true,
+      "details": {
+        "yFetchesBefore": 1,
+        "yFetchesAfter": 8,
+        "yObservedNow": {
+          "status": 200,
+          "retryAfter": "2009",
+          "contentType": "text/event-stream"
+        },
+        "yOwn": "2001",
+        "xOwn": [
+          "2003",
+          "2004",
+          "2005",
+          "2006",
+          "2007",
+          "2008",
+          "2009"
+        ]
+      }
+    },
+    {
+      "name": "W 唯一的信号：forge-kimi 的 resolveRepeatInContext 涨了 7（同一个上下文第二次交出 key 只计数、不拒绝）；fetchRefused 没涨",
+      "ok": true,
+      "details": {
+        "constructions": 0,
+        "resolveCalls": 11,
+        "resolveReturnedString": 9,
+        "resolveThrew": {
+          "NO_REQUEST_CONTEXT": 1,
+          "CONTEXT_CLOSED": 1
+        },
+        "resolveRepeatInContext": 7,
+        "fetchCalls": 9,
+        "fetchRefused": {
+          "NOT_A_STREAM_CONTEXT": 1
+        },
+        "fetchKeyMatched": 8,
+        "replayDegradeNoContext": 0
+      }
+    },
+    {
+      "name": "W 对照：环境是目录上下文时 resolveApiKey 照样交出 key，但 fetch 拒绝（NOT_A_STREAM_CONTEXT），上游 0 个；环境是已结束的上下文时 CONTEXT_CLOSED，上游 0 个；写对的 streamIn 在 Y 的帧里推，上游是 A、观察记在 X 自己的记录上",
+      "ok": true,
+      "details": {
+        "x7": {
+          "name": "correct wrapper (streamIn), first next() in Y's frame",
+          "tag": "XOK",
+          "chose": "A",
+          "upstream": [
+            {
+              "key": "A",
+              "retryAfter": "2012"
+            }
+          ],
+          "xText": "answer tag=XOK key=A n=9",
+          "xFinish": {
+            "kind": "stop"
+          },
+          "xThrown": null,
+          "xObserved": {
+            "status": 200,
+            "retryAfter": "2012",
+            "contentType": "text/event-stream"
+          },
+          "xFetchesInOwnRecord": 1,
+          "xOwnContext": "forge-kimi#14",
+          "ownUniq": "2012"
+        },
+        "x8": {
+          "name": "bypass, ambient = catalog context",
+          "tag": "X8",
+          "chose": "A",
+          "upstream": [],
+          "xText": "",
+          "xFinish": {
+            "kind": "error",
+            "failure": {
+              "message": "Connection error.: forge-kimi: an upstream request started under a catalog context (NOT_A_STREAM_CONTEXT)",
+              "code": "TRANSPORT"
+            }
+          },
+          "xThrown": null,
+          "xObserved": null,
+          "xFetchesInOwnRecord": 0,
+          "xOwnContext": "forge-kimi#11",
+          "ownUniq": "2010"
+        },
+        "x9": {
+          "name": "bypass, ambient = closed context",
+          "tag": "X9",
+          "chose": "A",
+          "upstream": [],
+          "xText": "",
+          "xFinish": null,
+          "xThrown": {
+            "code": "CONTEXT_CLOSED",
+            "message": "forge-kimi: the inner adapter asked for a key for request forge-kimi#12 after it ended"
+          },
+          "xObserved": null,
+          "xFetchesInOwnRecord": 0,
+          "xOwnContext": "forge-kimi#13",
+          "ownUniq": "2011"
+        }
+      }
+    },
+    {
+      "name": "G4 只包第一次 next() 的包装，之后每一次 next()/return() 都在 Y 的活帧里调：仍然带 A、拿到自己的回答；哨兵没动（笔记说这种错写法在这一版测不出来——这里在敌意的帧下也测不出来）",
+      "ok": true,
+      "details": {
+        "recs": [
+          {
+            "tag": "G4",
+            "key": "A"
+          },
+          {
+            "tag": "G4r",
+            "key": "A"
+          }
+        ],
+        "text": "answer tag=G4 key=A n=10",
+        "guardDelta": {
+          "constructions": 0,
+          "resolveCalls": 2,
+          "resolveReturnedString": 2,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 2,
+          "fetchRefused": {},
+          "fetchKeyMatched": 2,
+          "replayDegradeNoContext": 0
+        }
+      }
+    },
+    {
+      "name": "S 漏洞（I4）：streamIn 里同步抛错（这里是 profiles() 抛 TypeError）时，外层的 try/finally 还没进去——这次尝试的上下文一直开着、key 还在里面；尝试记录里 outcome 也是空的；上游 0 个",
+      "ok": true,
+      "details": {
+        "thrown": {
+          "name": "TypeError",
+          "code": null,
+          "message": "Cannot read properties of null (reading 'maxRetries')"
+        },
+        "leftOpen": {
+          "id": "forge-kimi#17",
+          "closed": false,
+          "keyStillInContext": "A"
+        },
+        "attemptOutcome": null
+      }
+    }
+  ],
+  "notes": [
+    "这一遍加载的是变体本身的 probe/"
+  ]
+}

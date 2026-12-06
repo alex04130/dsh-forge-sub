@@ -1,0 +1,557 @@
+{
+  "run": "kb-chaos-hardened-20261206-011124-1637969",
+  "verdict": "holds",
+  "checks": [
+    {
+      "name": "A 90 个请求（三个池）每一步 next() 都从别人家的上下文里调（别的活请求的帧、诱饵上下文、两池诱饵套叠、定时器/微任务/setImmediate/分离 promise/EventEmitter、中途停、同时两次 next）：上游每个请求的 key 都是它那次尝试的上下文的 key，观察都是自己的，回答都是自己的",
+      "ok": true,
+      "details": {
+        "problemCount": 0,
+        "problems": [],
+        "wrongText": [],
+        "thrown": [],
+        "upstream": 90,
+        "modesUsed": {
+          "decoy(no frame yet)": 50,
+          "emit-in": 73,
+          "double": 12,
+          "frame-of": 293,
+          "decoy": 79,
+          "decoy-cross": 84,
+          "plain": 58,
+          "worker-message": 60
+        }
+      }
+    },
+    {
+      "name": "A 变体自己的哨兵一个没动（resolveApiKey 没抛、fetch 没拒、同一上下文没要第二次 key）；上游请求数 = 旁观 fetch 放行数；这段的上下文全部关了、key 清了；每个池仍只有一个实例",
+      "ok": true,
+      "details": {
+        "guardDelta": {
+          "forge-kimi": {
+            "constructions": 1,
+            "resolveCalls": 30,
+            "resolveReturnedString": 30,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 30,
+            "fetchRefused": {},
+            "fetchKeyMatched": 30,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p2": {
+            "constructions": 1,
+            "resolveCalls": 30,
+            "resolveReturnedString": 30,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 30,
+            "fetchRefused": {},
+            "fetchKeyMatched": 30,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p3": {
+            "constructions": 1,
+            "resolveCalls": 30,
+            "resolveReturnedString": 30,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 30,
+            "fetchRefused": {},
+            "fetchKeyMatched": 30,
+            "replayDegradeNoContext": 0
+          }
+        },
+        "fetchKeyMatched": 90,
+        "contextsOpen": 0
+      }
+    },
+    {
+      "name": "B 90 个请求：return()/throw() 在任意一步、abort 在任意时刻，都从别人家的上下文里发；上游停住/出头后断/出第一块后断/流里报错/500；中途改配置换快照：上游每个请求的 key 都是它那次尝试的上下文的 key，记下的观察要么没有、要么是自己的",
+      "ok": true,
+      "details": {
+        "problemCount": 0,
+        "problems": [],
+        "beforeStartReached": []
+      }
+    },
+    {
+      "name": "B 被客户端提前断开的上游连接只属于被取消或停住超时的请求；没被取消的正常请求都完成、拿到自己的回答；停住而没被取消的都以超时结束",
+      "ok": true,
+      "details": {
+        "closedEarlyUnrelated": [],
+        "uncancelledOkWrong": [],
+        "stallsNotEnded": [],
+        "outcomes": [
+          [
+            "abort-before-start/error→ABORTED",
+            3
+          ],
+          [
+            "abort/stall-before-headers→TIMEOUT",
+            1
+          ],
+          [
+            "abort-timer/stall-after-first→aborted",
+            2
+          ],
+          [
+            "throw/ok→throw",
+            6
+          ],
+          [
+            "none/sse-error-after-first→error",
+            2
+          ],
+          [
+            "none/ok→stop",
+            14
+          ],
+          [
+            "none/destroy-after-first→error",
+            3
+          ],
+          [
+            "return/ok→return",
+            5
+          ],
+          [
+            "abort/ok→aborted",
+            5
+          ],
+          [
+            "abort-timer/destroy-after-headers→error",
+            3
+          ],
+          [
+            "throw/error→throw",
+            1
+          ],
+          [
+            "abort/ok→ABORTED",
+            1
+          ],
+          [
+            "throw/stall-after-first→throw",
+            2
+          ],
+          [
+            "throw/destroy-after-headers→error",
+            1
+          ],
+          [
+            "abort-timer/ok→aborted",
+            4
+          ],
+          [
+            "return/stall-after-first→TIMEOUT",
+            1
+          ],
+          [
+            "abort/stall-after-first→aborted",
+            1
+          ],
+          [
+            "abort-before-start/destroy-after-first→ABORTED",
+            1
+          ],
+          [
+            "none/destroy-after-headers→error",
+            3
+          ],
+          [
+            "abort-before-start/stall-before-headers→ABORTED",
+            2
+          ],
+          [
+            "none/stall-before-headers→TIMEOUT",
+            2
+          ],
+          [
+            "abort/destroy-after-first→aborted",
+            2
+          ],
+          [
+            "abort/error→error",
+            1
+          ],
+          [
+            "abort-before-start/ok→ABORTED",
+            1
+          ],
+          [
+            "abort-before-start/sse-error-after-first→ABORTED",
+            1
+          ],
+          [
+            "none/error→error",
+            2
+          ],
+          [
+            "return/error→error",
+            1
+          ],
+          [
+            "throw/sse-error-after-first→throw",
+            2
+          ],
+          [
+            "none/stall-after-first→TIMEOUT",
+            3
+          ],
+          [
+            "abort-timer/error→error",
+            2
+          ],
+          [
+            "abort-timer/destroy-after-first→error",
+            2
+          ],
+          [
+            "return/stall-after-first→return",
+            1
+          ],
+          [
+            "abort-before-start/stall-after-first→ABORTED",
+            2
+          ],
+          [
+            "abort-timer/destroy-after-headers→aborted",
+            1
+          ],
+          [
+            "return/destroy-after-headers→return",
+            1
+          ],
+          [
+            "abort-timer/sse-error-after-first→aborted",
+            2
+          ],
+          [
+            "abort-timer/destroy-after-first→aborted",
+            1
+          ],
+          [
+            "throw/destroy-after-first→throw",
+            1
+          ],
+          [
+            "return/destroy-after-headers→error",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "B 哨兵一个没动；上游请求数 = 旁观 fetch 放行数，差的只能是被取消的请求（放行后、发出前被掐掉）；取消、超时、出错的上下文也全部关了、key 清了；改配置后实例没有重建",
+      "ok": true,
+      "details": {
+        "guardDelta": {
+          "forge-kimi": {
+            "constructions": 0,
+            "resolveCalls": 27,
+            "resolveReturnedString": 27,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 27,
+            "fetchRefused": {},
+            "fetchKeyMatched": 27,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p2": {
+            "constructions": 0,
+            "resolveCalls": 24,
+            "resolveReturnedString": 24,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 24,
+            "fetchRefused": {},
+            "fetchKeyMatched": 24,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p3": {
+            "constructions": 0,
+            "resolveCalls": 23,
+            "resolveReturnedString": 23,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 23,
+            "fetchRefused": {},
+            "fetchKeyMatched": 23,
+            "replayDegradeNoContext": 0
+          }
+        },
+        "fetchKeyMatched": 74,
+        "upstream": 74,
+        "admittedNotArrived": [],
+        "contextsOpen": [],
+        "contextsKeyKept": [],
+        "snapshot": {
+          "constructionsBefore": 1,
+          "constructionsAfter": 1
+        }
+      }
+    },
+    {
+      "name": "D 300 个目录调用（从别人家的上下文里发）与 60 个流同时，当前号在 A/B/M 间来回换、A 的值在 A/A2 间来回换：上游只收到 60 个流请求，每个的 key 都是它那次尝试的上下文建时的值，观察是自己的；目录调用一个上游请求都没发",
+      "ok": true,
+      "details": {
+        "problemCount": 0,
+        "problems": [],
+        "upstream": 60,
+        "a2Used": 3,
+        "wrongText": []
+      }
+    },
+    {
+      "name": "D listModels 只回 6 个或空（当前号是没值的 M 时），resolveModel/prepareCall 都回本模型；目录上下文全部关了、key 清了；哨兵没动",
+      "ok": true,
+      "details": {
+        "listBad": [],
+        "resolveBad": [],
+        "catalog": {
+          "ops": 300,
+          "byKind": {
+            "listModels": {
+              "n": 48,
+              "values": [
+                "6",
+                "0"
+              ]
+            },
+            "resolveModel": {
+              "n": 69,
+              "values": [
+                "kimi-for-coding"
+              ]
+            },
+            "prepareCall": {
+              "n": 57,
+              "values": [
+                "kimi-for-coding"
+              ]
+            },
+            "imageRequestTarget": {
+              "n": 62,
+              "values": [
+                "{\"width\":64,\"height\":64,\"maxImageBytes\":"
+              ]
+            },
+            "llm.listModels": {
+              "n": 64,
+              "values": [
+                "6",
+                "0"
+              ]
+            }
+          },
+          "contexts": 286,
+          "contextsOpen": 0,
+          "contextsKeyKept": 0,
+          "rotations": 26
+        },
+        "guardDelta": {
+          "forge-kimi": {
+            "constructions": 0,
+            "resolveCalls": 47,
+            "resolveReturnedString": 47,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 20,
+            "fetchRefused": {},
+            "fetchKeyMatched": 20,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p2": {
+            "constructions": 0,
+            "resolveCalls": 56,
+            "resolveReturnedString": 56,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 20,
+            "fetchRefused": {},
+            "fetchKeyMatched": 20,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p3": {
+            "constructions": 0,
+            "resolveCalls": 55,
+            "resolveReturnedString": 55,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 20,
+            "fetchRefused": {},
+            "fetchKeyMatched": 20,
+            "replayDegradeNoContext": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "E 回调里抛错（fetch 同步抛/异步拒绝/正文中途出错、上游 500/流里报错、选到没值的 key）与正常请求同时、用同一把 key：正常的都完成、拿自己的回答与观察；出错的只坏它自己；fetch 抛错的、没值的都没到上游，没值的连上下文都没建",
+      "ok": true,
+      "details": {
+        "problemCount": 0,
+        "problems": [],
+        "healthyWrong": [],
+        "byFault": {
+          "none→stop": 19,
+          "reject-async→error": 8,
+          "throw-sync→error": 7,
+          "sse-error→error": 8,
+          "no-key→MISSING_CREDENTIAL": 3,
+          "body-error→error": 8,
+          "body-error→stop": 2,
+          "error500→error": 5
+        }
+      }
+    },
+    {
+      "name": "E 哨兵没动；上游请求数 = 旁观 fetch 放行数 −（被 fetch 故障吞掉的）；上下文全部关了、key 清了",
+      "ok": true,
+      "details": {
+        "guardDelta": {
+          "forge-kimi": {
+            "constructions": 0,
+            "resolveCalls": 27,
+            "resolveReturnedString": 27,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 27,
+            "fetchRefused": {},
+            "fetchKeyMatched": 27,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p2": {
+            "constructions": 0,
+            "resolveCalls": 30,
+            "resolveReturnedString": 30,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 30,
+            "fetchRefused": {},
+            "fetchKeyMatched": 30,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p3": {
+            "constructions": 0,
+            "resolveCalls": 0,
+            "resolveReturnedString": 0,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 0,
+            "fetchRefused": {},
+            "fetchKeyMatched": 0,
+            "replayDegradeNoContext": 0
+          }
+        },
+        "fetchKeyMatched": 57,
+        "upstream": 42
+      }
+    },
+    {
+      "name": "F 12 个真会话的回合从别人家的活帧（同步/定时器/分离 promise/EventEmitter/worker 消息/诱饵）里发起、与 24 个直接请求同时：上游每个请求的 key 都是它那次尝试的上下文的 key，会话与请求都拿到自己的回答，观察是自己的；哨兵没动",
+      "ok": true,
+      "details": {
+        "problemCount": 0,
+        "problems": [],
+        "sessionsWrong": [],
+        "directWrong": [],
+        "upstream": 36,
+        "guardDelta": {
+          "forge-kimi": {
+            "constructions": 0,
+            "resolveCalls": 12,
+            "resolveReturnedString": 12,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 12,
+            "fetchRefused": {},
+            "fetchKeyMatched": 12,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p2": {
+            "constructions": 0,
+            "resolveCalls": 12,
+            "resolveReturnedString": 12,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 12,
+            "fetchRefused": {},
+            "fetchKeyMatched": 12,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p3": {
+            "constructions": 0,
+            "resolveCalls": 12,
+            "resolveReturnedString": 12,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 12,
+            "fetchRefused": {},
+            "fetchKeyMatched": 12,
+            "replayDegradeNoContext": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "非空验：调 next()/return()/throw() 的那一刻，本池环境里确实常常是别人家开着、带别的 key 的 stream 上下文（不是空的，也不只是已关的）",
+      "ok": true,
+      "details": {
+        "ambientCounts": {
+          "A": {
+            "open-other-key": 211,
+            "none": 315,
+            "open-same-key": 136,
+            "closed": 59
+          },
+          "B": {
+            "none": 176,
+            "open-other-key": 78,
+            "open-same-key": 72,
+            "closed": 62
+          },
+          "D": {
+            "closed": 88,
+            "open-other-key": 105,
+            "open-same-key": 99,
+            "none": 188
+          },
+          "E": {
+            "open-other-key": 83,
+            "open-same-key": 73,
+            "none": 96,
+            "closed": 64
+          },
+          "F": {
+            "open-other-key": 35,
+            "none": 78,
+            "closed": 39,
+            "open-same-key": 40
+          },
+          "F-session-start": {
+            "open-other-key": 3,
+            "closed": 2,
+            "open-same-key": 2,
+            "none": 5
+          }
+        },
+        "otherKeyTotal": 515
+      }
+    },
+    {
+      "name": "全程每个池的内层 PiAiAdapter 只建了 1 次（三个池三个实例）；结束时没有开着的上下文",
+      "ok": true,
+      "details": {
+        "constructions": {
+          "forge-kimi": 1,
+          "forge-kimi-p2": 1,
+          "forge-kimi-p3": 1
+        },
+        "stillOpen": []
+      }
+    }
+  ],
+  "notes": []
+}

@@ -1,0 +1,141 @@
+[
+  {
+    "name": "G1 建与每次 next() 都在 run(ctx) 里：profiles、resolveApiKey、provider.streamSimple（几个 await 之后）、fetch、fetch-response 全是 ctx，没有一个点是「没有」",
+    "ok": true,
+    "details": [
+      "profiles@forge-kimi#1",
+      "resolveApiKey@forge-kimi#1",
+      "provider.streamSimple@forge-kimi#1",
+      "fetch@forge-kimi#1",
+      "fetch-response@forge-kimi#1"
+    ]
+  },
+  {
+    "name": "G2 在 run(ctx) 里建、在外面 next()：profiles 在建的时候（同步）看到 ctx，但 resolveApiKey 在第一次 next() 里看到「没有」→ NO_REQUEST_CONTEXT；没有 fetch，上游 0 个",
+    "ok": true,
+    "details": [
+      "profiles@forge-kimi#2",
+      "resolveApiKey@∅"
+    ]
+  },
+  {
+    "name": "G3 第一次 next() 在 ctx1（A）里、之后都在 ctx2（B）里：resolveApiKey、provider.streamSimple、fetch、fetch-response 全是 ctx1，上游带 A；ctx2 没被任何一个点看到",
+    "ok": true,
+    "details": [
+      "profiles@∅",
+      "resolveApiKey@forge-kimi#3",
+      "provider.streamSimple@forge-kimi#3",
+      "fetch@forge-kimi#3",
+      "fetch-response@forge-kimi#3"
+    ]
+  },
+  {
+    "name": "G4 只有第一次 next() 在上下文里、之后都在外面：照样完成、上游带 A——这一版里我们的回调全在第一次 next() 起的那条链上（所以「之后的 next() 也要进上下文」在这一版靠不变式守，不靠哪里出错来发现）",
+    "ok": true,
+    "details": [
+      "profiles@∅",
+      "resolveApiKey@forge-kimi#5",
+      "provider.streamSimple@forge-kimi#5",
+      "fetch@forge-kimi#5",
+      "fetch-response@forge-kimi#5"
+    ]
+  },
+  {
+    "name": "G5 ctx1 里的第一次 next() 还没完、ctx2 里又排了一次 next()：所有点仍是 ctx1，上游带 A（排队的 next() 不换函数体的上下文）",
+    "ok": true,
+    "details": [
+      "profiles@∅",
+      "resolveApiKey@forge-kimi#6",
+      "provider.streamSimple@forge-kimi#6",
+      "fetch@forge-kimi#6",
+      "fetch-response@forge-kimi#6"
+    ]
+  },
+  {
+    "name": "G6 listModels 与 resolveModel 在 run(目录上下文) 里调：profiles 与 resolveApiKey（在 Promise.resolve().then 回调里）看到的都是目录上下文；列出 6 个模型",
+    "ok": true,
+    "details": [
+      "profiles@forge-kimi#8",
+      "resolveApiKey@forge-kimi#8",
+      "profiles@forge-kimi#8"
+    ]
+  },
+  {
+    "name": "G7 经包装、四个会话同时（A、B、A、B，乱序回答）：每次尝试都按 resolveApiKey → provider.streamSimple → fetch → fetch-response 走完，每个点看到的都是它自己的上下文；整段期间没有一个点看到「没有」上下文",
+    "ok": true,
+    "details": {
+      "perAttempt": [
+        {
+          "contextId": "forge-kimi#13",
+          "key": "B",
+          "points": [
+            "profiles",
+            "resolveApiKey",
+            "provider.streamSimple",
+            "fetch",
+            "fetch-response"
+          ]
+        },
+        {
+          "contextId": "forge-kimi#14",
+          "key": "A",
+          "points": [
+            "profiles",
+            "resolveApiKey",
+            "provider.streamSimple",
+            "fetch",
+            "fetch-response"
+          ]
+        },
+        {
+          "contextId": "forge-kimi#15",
+          "key": "A",
+          "points": [
+            "profiles",
+            "resolveApiKey",
+            "provider.streamSimple",
+            "fetch",
+            "fetch-response"
+          ]
+        },
+        {
+          "contextId": "forge-kimi#16",
+          "key": "B",
+          "points": [
+            "profiles",
+            "resolveApiKey",
+            "provider.streamSimple",
+            "fetch",
+            "fetch-response"
+          ]
+        }
+      ],
+      "view": [
+        "profiles@forge-kimi#9",
+        "profiles@forge-kimi#10",
+        "profiles@forge-kimi#11",
+        "profiles@forge-kimi#12",
+        "profiles@forge-kimi#13",
+        "resolveApiKey@forge-kimi#13",
+        "provider.streamSimple@forge-kimi#13",
+        "fetch@forge-kimi#13",
+        "profiles@forge-kimi#14",
+        "resolveApiKey@forge-kimi#14",
+        "provider.streamSimple@forge-kimi#14",
+        "fetch@forge-kimi#14",
+        "profiles@forge-kimi#15",
+        "resolveApiKey@forge-kimi#15",
+        "provider.streamSimple@forge-kimi#15",
+        "fetch@forge-kimi#15",
+        "profiles@forge-kimi#16",
+        "resolveApiKey@forge-kimi#16",
+        "provider.streamSimple@forge-kimi#16",
+        "fetch@forge-kimi#16",
+        "fetch-response@forge-kimi#13",
+        "fetch-response@forge-kimi#16",
+        "fetch-response@forge-kimi#14",
+        "fetch-response@forge-kimi#15"
+      ]
+    }
+  }
+]

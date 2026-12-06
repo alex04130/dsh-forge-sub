@@ -1,0 +1,73 @@
+{
+  "phase": "cold",
+  "flavor": "variant",
+  "node": "v24.22.3",
+  "execArgv": [
+    "--no-async-context-frame"
+  ],
+  "asyncContextFrame": false,
+  "constructionsBefore": {
+    "forge-kimi": 0,
+    "forge-kimi-p2": 0
+  },
+  "ms": 242,
+  "result": {
+    "gateTimedOut": false,
+    "upstream": 64,
+    "mismatch": [],
+    "wrong": [],
+    "obsWrong": [],
+    "guardDelta": {
+      "forge-kimi": {
+        "constructions": 1,
+        "resolveCalls": 32,
+        "resolveReturnedString": 32,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 32,
+        "fetchRefused": {},
+        "fetchKeyMatched": 32,
+        "replayDegradeNoContext": 0
+      },
+      "forge-kimi-p2": {
+        "constructions": 1,
+        "resolveCalls": 32,
+        "resolveReturnedString": 32,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 32,
+        "fetchRefused": {},
+        "fetchKeyMatched": 32,
+        "replayDegradeNoContext": 0
+      }
+    },
+    "innerStats": {
+      "forge-kimi": {
+        "constructions": 1,
+        "resolveCalls": 32,
+        "resolveReturnedString": 32,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 32,
+        "fetchRefused": {},
+        "fetchKeyMatched": 32,
+        "replayDegradeNoContext": 0,
+        "instanceSerial": 1
+      },
+      "forge-kimi-p2": {
+        "constructions": 1,
+        "resolveCalls": 32,
+        "resolveReturnedString": 32,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 32,
+        "fetchRefused": {},
+        "fetchKeyMatched": 32,
+        "replayDegradeNoContext": 0,
+        "instanceSerial": 2
+      }
+    },
+    "stillOpen": []
+  },
+  "holds": true
+}

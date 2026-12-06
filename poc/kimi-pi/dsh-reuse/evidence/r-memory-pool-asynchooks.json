@@ -1,0 +1,291 @@
+{
+  "mode": "pool",
+  "n": 3000,
+  "node": "v24.22.3",
+  "execArgv": [
+    "--expose-gc",
+    "--no-async-context-frame"
+  ],
+  "asyncContextFrame": false,
+  "totalMs": 31135,
+  "wrongAnswers": 0,
+  "thrown": 0,
+  "points": [
+    {
+      "label": "after-warmup-100",
+      "at": 1796503317974,
+      "heapUsedMB": 19.71,
+      "externalMB": 4.26,
+      "arrayBuffersMB": 0.32,
+      "rssMB": 109.7,
+      "census": {
+        "created": {
+          "context": 100,
+          "instance": 1
+        },
+        "finalized": {
+          "context": 98,
+          "instance": 0
+        },
+        "live": {
+          "context": 2,
+          "instance": 1
+        }
+      },
+      "weak": {
+        "tracked": {
+          "context": 100,
+          "instance": 1
+        },
+        "live": {
+          "context": 2,
+          "instance": 1
+        },
+        "sample": [
+          {
+            "id": "forge-kimi#1",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          },
+          {
+            "id": "forge-kimi#2",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          }
+        ]
+      },
+      "innerConstructions": 1,
+      "upstream": {
+        "requests": 100,
+        "keyMismatch": 0,
+        "clientClosedEarly": 0
+      }
+    },
+    {
+      "label": "after-3000-sequential",
+      "at": 1796503333942,
+      "heapUsedMB": 19.62,
+      "externalMB": 4.27,
+      "arrayBuffersMB": 0.32,
+      "rssMB": 321.5,
+      "census": {
+        "created": {
+          "context": 3100,
+          "instance": 1
+        },
+        "finalized": {
+          "context": 3098,
+          "instance": 0
+        },
+        "live": {
+          "context": 2,
+          "instance": 1
+        }
+      },
+      "weak": {
+        "tracked": {
+          "context": 3100,
+          "instance": 1
+        },
+        "live": {
+          "context": 2,
+          "instance": 1
+        },
+        "sample": [
+          {
+            "id": "forge-kimi#1",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          },
+          {
+            "id": "forge-kimi#2",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          }
+        ]
+      },
+      "innerConstructions": 1,
+      "ms": 15358,
+      "upstream": {
+        "requests": 3000,
+        "keyMismatch": 0,
+        "clientClosedEarly": 0
+      }
+    },
+    {
+      "label": "after-3000-overlapping",
+      "at": 1796503340500,
+      "heapUsedMB": 51.4,
+      "externalMB": 4.46,
+      "arrayBuffersMB": 0.32,
+      "rssMB": 682.3,
+      "census": {
+        "created": {
+          "context": 6100,
+          "instance": 1
+        },
+        "finalized": {
+          "context": 3612,
+          "instance": 0
+        },
+        "live": {
+          "context": 2488,
+          "instance": 1
+        }
+      },
+      "weak": {
+        "tracked": {
+          "context": 6100,
+          "instance": 1
+        },
+        "live": {
+          "context": 2488,
+          "instance": 1
+        },
+        "sample": [
+          {
+            "id": "forge-kimi#1",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          },
+          {
+            "id": "forge-kimi#3103",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          },
+          {
+            "id": "forge-kimi#3615",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          },
+          {
+            "id": "forge-kimi#3616",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          },
+          {
+            "id": "forge-kimi#3617",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          }
+        ]
+      },
+      "innerConstructions": 1,
+      "ms": 5303,
+      "upstream": {
+        "requests": 3000,
+        "keyMismatch": 0,
+        "clientClosedEarly": 0
+      }
+    },
+    {
+      "label": "after-6s-idle",
+      "at": 1796503347208,
+      "heapUsedMB": 22.87,
+      "externalMB": 4.46,
+      "arrayBuffersMB": 0.32,
+      "rssMB": 493.2,
+      "census": {
+        "created": {
+          "context": 6100,
+          "instance": 1
+        },
+        "finalized": {
+          "context": 6099,
+          "instance": 0
+        },
+        "live": {
+          "context": 1,
+          "instance": 1
+        }
+      },
+      "weak": {
+        "tracked": {
+          "context": 6100,
+          "instance": 1
+        },
+        "live": {
+          "context": 1,
+          "instance": 1
+        },
+        "sample": [
+          {
+            "id": "forge-kimi#1",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          }
+        ]
+      },
+      "innerConstructions": 1
+    },
+    {
+      "label": "after-upstream-closed",
+      "at": 1796503347881,
+      "heapUsedMB": 22.87,
+      "externalMB": 4.46,
+      "arrayBuffersMB": 0.32,
+      "rssMB": 437.6,
+      "census": {
+        "created": {
+          "context": 6100,
+          "instance": 1
+        },
+        "finalized": {
+          "context": 6099,
+          "instance": 0
+        },
+        "live": {
+          "context": 1,
+          "instance": 1
+        }
+      },
+      "weak": {
+        "tracked": {
+          "context": 6100,
+          "instance": 1
+        },
+        "live": {
+          "context": 1,
+          "instance": 1
+        },
+        "sample": [
+          {
+            "id": "forge-kimi#1",
+            "kind": "stream",
+            "closed": true,
+            "keyCleared": true
+          }
+        ]
+      },
+      "innerConstructions": 1
+    }
+  ],
+  "innerStats": {
+    "forge-kimi": {
+      "constructions": 1,
+      "resolveCalls": 6100,
+      "resolveReturnedString": 6100,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 6100,
+      "fetchRefused": {},
+      "fetchKeyMatched": 6100,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": 1
+    }
+  },
+  "perRequestStats": {
+    "constructions": 0,
+    "catalogConstructions": 0
+  }
+}

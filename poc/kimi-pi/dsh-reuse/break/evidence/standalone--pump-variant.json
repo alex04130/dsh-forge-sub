@@ -1,0 +1,96 @@
+{
+  "phase": "pump",
+  "flavor": "variant",
+  "node": "v24.22.3",
+  "execArgv": [],
+  "asyncContextFrame": true,
+  "rows": [
+    {
+      "tag": "R1",
+      "keyLabel": "B",
+      "ctx": "forge-kimi#1",
+      "finish": "stop",
+      "failure": null,
+      "thrown": null,
+      "text": "answer tag=R1 key=B n=1",
+      "observedWhenItEnded": {
+        "status": 200,
+        "retryAfter": "8001",
+        "contentType": "text/event-stream"
+      },
+      "observed": {
+        "status": 429,
+        "retryAfter": "8002",
+        "contentType": "application/json"
+      },
+      "fetchesInOwnRecord": 2
+    },
+    {
+      "tag": "R2",
+      "keyLabel": "B",
+      "ctx": "forge-kimi#2",
+      "finish": "error",
+      "failure": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+      "thrown": null,
+      "text": "",
+      "observedWhenItEnded": null,
+      "observed": null,
+      "fetchesInOwnRecord": 0
+    },
+    {
+      "tag": "R3",
+      "keyLabel": "A",
+      "ctx": "forge-kimi#3",
+      "finish": "error",
+      "failure": "Connection error.: forge-kimi: request forge-kimi#1 would have sent a key it did not choose (KEY_MISMATCH)",
+      "thrown": null,
+      "text": "",
+      "observedWhenItEnded": null,
+      "observed": null,
+      "fetchesInOwnRecord": 0
+    }
+  ],
+  "upstream": [
+    {
+      "tag": "R1",
+      "key": "B",
+      "retryAfter": "8001",
+      "outcome": "ok"
+    },
+    {
+      "tag": "R2",
+      "key": "B",
+      "retryAfter": "8002",
+      "outcome": "http-429"
+    }
+  ],
+  "stats": {
+    "constructions": 1,
+    "resolveCalls": 3,
+    "resolveReturnedString": 3,
+    "resolveThrew": {},
+    "resolveRepeatInContext": 0,
+    "fetchCalls": 3,
+    "fetchRefused": {
+      "KEY_MISMATCH": 1
+    },
+    "fetchKeyMatched": 2,
+    "replayDegradeNoContext": 0
+  },
+  "summary": {
+    "r2ReachedUpstream": true,
+    "r2Observed": null,
+    "r2FetchesInOwnRecord": 0,
+    "r1Observed": {
+      "status": 429,
+      "retryAfter": "8002",
+      "contentType": "application/json"
+    },
+    "r1FetchesInOwnRecord": 2,
+    "r3ReachedUpstream": false,
+    "r3Failure": "Connection error.: forge-kimi: request forge-kimi#1 would have sent a key it did not choose (KEY_MISMATCH)",
+    "fetchRefused": {
+      "KEY_MISMATCH": 1
+    }
+  }
+}

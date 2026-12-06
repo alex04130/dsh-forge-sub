@@ -1,0 +1,2337 @@
+{
+  "label": "adapter-two-pools-N64",
+  "n": 64,
+  "ms": 203,
+  "gateTimedOut": false,
+  "arrivalOrder": [
+    "X64-r0",
+    "X64-r1",
+    "X64-r2",
+    "X64-r3",
+    "X64-r4",
+    "X64-r5",
+    "X64-r6",
+    "X64-r7",
+    "X64-r8",
+    "X64-r9",
+    "X64-r10",
+    "X64-r11",
+    "X64-r12",
+    "X64-r13",
+    "X64-r14",
+    "X64-r15",
+    "X64-r16",
+    "X64-r17",
+    "X64-r18",
+    "X64-r19",
+    "X64-r20",
+    "X64-r21",
+    "X64-r22",
+    "X64-r23",
+    "X64-r24",
+    "X64-r25",
+    "X64-r26",
+    "X64-r27",
+    "X64-r28",
+    "X64-r29",
+    "X64-r30",
+    "X64-r31",
+    "X64-r32",
+    "X64-r33",
+    "X64-r34",
+    "X64-r35",
+    "X64-r36",
+    "X64-r37",
+    "X64-r38",
+    "X64-r39",
+    "X64-r40",
+    "X64-r41",
+    "X64-r42",
+    "X64-r43",
+    "X64-r44",
+    "X64-r45",
+    "X64-r46",
+    "X64-r47",
+    "X64-r48",
+    "X64-r49",
+    "X64-r50",
+    "X64-r51",
+    "X64-r52",
+    "X64-r53",
+    "X64-r54",
+    "X64-r55",
+    "X64-r56",
+    "X64-r57",
+    "X64-r58",
+    "X64-r59",
+    "X64-r60",
+    "X64-r61",
+    "X64-r62",
+    "X64-r63"
+  ],
+  "answerOrder": [
+    "X64-r62",
+    "X64-r54",
+    "X64-r47",
+    "X64-r39",
+    "X64-r11",
+    "X64-r32",
+    "X64-r23",
+    "X64-r13",
+    "X64-r3",
+    "X64-r20",
+    "X64-r25",
+    "X64-r55",
+    "X64-r41",
+    "X64-r45",
+    "X64-r37",
+    "X64-r53",
+    "X64-r43",
+    "X64-r0",
+    "X64-r36",
+    "X64-r44",
+    "X64-r8",
+    "X64-r28",
+    "X64-r40",
+    "X64-r50",
+    "X64-r10",
+    "X64-r61",
+    "X64-r26",
+    "X64-r5",
+    "X64-r51",
+    "X64-r31",
+    "X64-r4",
+    "X64-r57",
+    "X64-r15",
+    "X64-r48",
+    "X64-r7",
+    "X64-r27",
+    "X64-r14",
+    "X64-r42",
+    "X64-r33",
+    "X64-r9",
+    "X64-r21",
+    "X64-r22",
+    "X64-r18",
+    "X64-r19",
+    "X64-r56",
+    "X64-r1",
+    "X64-r60",
+    "X64-r35",
+    "X64-r63",
+    "X64-r24",
+    "X64-r30",
+    "X64-r38",
+    "X64-r6",
+    "X64-r59",
+    "X64-r34",
+    "X64-r12",
+    "X64-r16",
+    "X64-r29",
+    "X64-r2",
+    "X64-r52",
+    "X64-r58",
+    "X64-r17",
+    "X64-r49",
+    "X64-r46"
+  ],
+  "upstream": [
+    {
+      "n": 211,
+      "tag": "X64-r0",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 212,
+      "tag": "X64-r1",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 213,
+      "tag": "X64-r2",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 214,
+      "tag": "X64-r3",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 215,
+      "tag": "X64-r4",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 216,
+      "tag": "X64-r5",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 217,
+      "tag": "X64-r6",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 218,
+      "tag": "X64-r7",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 219,
+      "tag": "X64-r8",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 220,
+      "tag": "X64-r9",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 221,
+      "tag": "X64-r10",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 222,
+      "tag": "X64-r11",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 223,
+      "tag": "X64-r12",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 224,
+      "tag": "X64-r13",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 225,
+      "tag": "X64-r14",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 226,
+      "tag": "X64-r15",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 227,
+      "tag": "X64-r16",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 228,
+      "tag": "X64-r17",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 229,
+      "tag": "X64-r18",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 230,
+      "tag": "X64-r19",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 231,
+      "tag": "X64-r20",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 232,
+      "tag": "X64-r21",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 233,
+      "tag": "X64-r22",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 234,
+      "tag": "X64-r23",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 235,
+      "tag": "X64-r24",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 236,
+      "tag": "X64-r25",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 237,
+      "tag": "X64-r26",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 238,
+      "tag": "X64-r27",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 239,
+      "tag": "X64-r28",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 240,
+      "tag": "X64-r29",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 241,
+      "tag": "X64-r30",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 242,
+      "tag": "X64-r31",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 243,
+      "tag": "X64-r32",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 244,
+      "tag": "X64-r33",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 245,
+      "tag": "X64-r34",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 246,
+      "tag": "X64-r35",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 247,
+      "tag": "X64-r36",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 248,
+      "tag": "X64-r37",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 249,
+      "tag": "X64-r38",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 250,
+      "tag": "X64-r39",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 251,
+      "tag": "X64-r40",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 252,
+      "tag": "X64-r41",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 253,
+      "tag": "X64-r42",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 254,
+      "tag": "X64-r43",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 255,
+      "tag": "X64-r44",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 256,
+      "tag": "X64-r45",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 257,
+      "tag": "X64-r46",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 258,
+      "tag": "X64-r47",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 259,
+      "tag": "X64-r48",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 260,
+      "tag": "X64-r49",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 261,
+      "tag": "X64-r50",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 262,
+      "tag": "X64-r51",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 263,
+      "tag": "X64-r52",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 264,
+      "tag": "X64-r53",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 265,
+      "tag": "X64-r54",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 266,
+      "tag": "X64-r55",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 267,
+      "tag": "X64-r56",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 268,
+      "tag": "X64-r57",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 269,
+      "tag": "X64-r58",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 270,
+      "tag": "X64-r59",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 271,
+      "tag": "X64-r60",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 272,
+      "tag": "X64-r61",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 273,
+      "tag": "X64-r62",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 274,
+      "tag": "X64-r63",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    }
+  ],
+  "results": [
+    {
+      "tag": "X64-r0",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r0 key=A"
+    },
+    {
+      "tag": "X64-r1",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r1 key=B"
+    },
+    {
+      "tag": "X64-r2",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r2 key=C"
+    },
+    {
+      "tag": "X64-r3",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r3 key=D"
+    },
+    {
+      "tag": "X64-r4",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r4 key=A"
+    },
+    {
+      "tag": "X64-r5",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r5 key=B"
+    },
+    {
+      "tag": "X64-r6",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r6 key=C"
+    },
+    {
+      "tag": "X64-r7",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r7 key=D"
+    },
+    {
+      "tag": "X64-r8",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r8 key=A"
+    },
+    {
+      "tag": "X64-r9",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r9 key=B"
+    },
+    {
+      "tag": "X64-r10",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r10 key=C"
+    },
+    {
+      "tag": "X64-r11",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r11 key=D"
+    },
+    {
+      "tag": "X64-r12",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r12 key=A"
+    },
+    {
+      "tag": "X64-r13",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r13 key=B"
+    },
+    {
+      "tag": "X64-r14",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r14 key=C"
+    },
+    {
+      "tag": "X64-r15",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r15 key=D"
+    },
+    {
+      "tag": "X64-r16",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r16 key=A"
+    },
+    {
+      "tag": "X64-r17",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r17 key=B"
+    },
+    {
+      "tag": "X64-r18",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r18 key=C"
+    },
+    {
+      "tag": "X64-r19",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r19 key=D"
+    },
+    {
+      "tag": "X64-r20",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r20 key=A"
+    },
+    {
+      "tag": "X64-r21",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r21 key=B"
+    },
+    {
+      "tag": "X64-r22",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r22 key=C"
+    },
+    {
+      "tag": "X64-r23",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r23 key=D"
+    },
+    {
+      "tag": "X64-r24",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r24 key=A"
+    },
+    {
+      "tag": "X64-r25",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r25 key=B"
+    },
+    {
+      "tag": "X64-r26",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r26 key=C"
+    },
+    {
+      "tag": "X64-r27",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r27 key=D"
+    },
+    {
+      "tag": "X64-r28",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r28 key=A"
+    },
+    {
+      "tag": "X64-r29",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r29 key=B"
+    },
+    {
+      "tag": "X64-r30",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r30 key=C"
+    },
+    {
+      "tag": "X64-r31",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r31 key=D"
+    },
+    {
+      "tag": "X64-r32",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r32 key=A"
+    },
+    {
+      "tag": "X64-r33",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r33 key=B"
+    },
+    {
+      "tag": "X64-r34",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r34 key=C"
+    },
+    {
+      "tag": "X64-r35",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r35 key=D"
+    },
+    {
+      "tag": "X64-r36",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r36 key=A"
+    },
+    {
+      "tag": "X64-r37",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r37 key=B"
+    },
+    {
+      "tag": "X64-r38",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r38 key=C"
+    },
+    {
+      "tag": "X64-r39",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r39 key=D"
+    },
+    {
+      "tag": "X64-r40",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r40 key=A"
+    },
+    {
+      "tag": "X64-r41",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r41 key=B"
+    },
+    {
+      "tag": "X64-r42",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r42 key=C"
+    },
+    {
+      "tag": "X64-r43",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r43 key=D"
+    },
+    {
+      "tag": "X64-r44",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r44 key=A"
+    },
+    {
+      "tag": "X64-r45",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r45 key=B"
+    },
+    {
+      "tag": "X64-r46",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r46 key=C"
+    },
+    {
+      "tag": "X64-r47",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r47 key=D"
+    },
+    {
+      "tag": "X64-r48",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r48 key=A"
+    },
+    {
+      "tag": "X64-r49",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r49 key=B"
+    },
+    {
+      "tag": "X64-r50",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r50 key=C"
+    },
+    {
+      "tag": "X64-r51",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r51 key=D"
+    },
+    {
+      "tag": "X64-r52",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r52 key=A"
+    },
+    {
+      "tag": "X64-r53",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r53 key=B"
+    },
+    {
+      "tag": "X64-r54",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r54 key=C"
+    },
+    {
+      "tag": "X64-r55",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r55 key=D"
+    },
+    {
+      "tag": "X64-r56",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r56 key=A"
+    },
+    {
+      "tag": "X64-r57",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r57 key=B"
+    },
+    {
+      "tag": "X64-r58",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r58 key=C"
+    },
+    {
+      "tag": "X64-r59",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r59 key=D"
+    },
+    {
+      "tag": "X64-r60",
+      "want": "A",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r60 key=A"
+    },
+    {
+      "tag": "X64-r61",
+      "want": "B",
+      "route": "forge-kimi",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r61 key=B"
+    },
+    {
+      "tag": "X64-r62",
+      "want": "C",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r62 key=C"
+    },
+    {
+      "tag": "X64-r63",
+      "want": "D",
+      "route": "forge-kimi-p2",
+      "finish": {
+        "kind": "stop"
+      },
+      "text": "answer tag=X64-r63 key=D"
+    }
+  ],
+  "attempts": [
+    {
+      "sessionId": "direct-adapter-0",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-1",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-2",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-3",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-4",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-5",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-6",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-7",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-8",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-9",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-10",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-11",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-12",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-13",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-14",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-15",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-16",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-17",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-18",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-19",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-20",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-21",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-22",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-23",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-24",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-25",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-26",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-27",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-28",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-29",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-30",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-31",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-32",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-33",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-34",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-35",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-36",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-37",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-38",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-39",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-40",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-41",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-42",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-43",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-44",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-45",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-46",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-47",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-48",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-49",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-50",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-51",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-52",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-53",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-54",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-55",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-56",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-57",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-58",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-59",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-60",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-61",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-62",
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "attempts": [
+        {
+          "key": "C",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-adapter-63",
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "attempts": [
+        {
+          "key": "D",
+          "instanceSerial": 2,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    }
+  ],
+  "innerDelta": {
+    "forge-kimi": {
+      "constructions": 1,
+      "fetchKeyMatched": 32,
+      "fetchRefused": 0,
+      "resolveThrew": 0,
+      "resolveRepeatInContext": 0
+    },
+    "forge-kimi-p2": {
+      "constructions": 1,
+      "fetchKeyMatched": 32,
+      "fetchRefused": 0,
+      "resolveThrew": 0,
+      "resolveRepeatInContext": 0
+    }
+  },
+  "inOrder": false
+}

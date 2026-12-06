@@ -1,0 +1,146 @@
+{
+  "phase": "suite",
+  "flavor": "hardened",
+  "node": "v24.22.3",
+  "execArgv": [
+    "--no-async-context-frame"
+  ],
+  "asyncContextFrame": false,
+  "results": {
+    "concurrent": {
+      "upstream": 64,
+      "mismatch": 0,
+      "wrong": 0,
+      "obsWrong": 0,
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 32,
+          "resolveReturnedString": 32,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 32,
+          "fetchRefused": {},
+          "fetchKeyMatched": 32,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 1
+        },
+        "forge-kimi-p2": {
+          "constructions": 1,
+          "resolveCalls": 32,
+          "resolveReturnedString": 32,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 32,
+          "fetchRefused": {},
+          "fetchKeyMatched": 32,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 2
+        }
+      },
+      "stillOpen": 0,
+      "holds": true
+    },
+    "bypassUnderLiveFrame": {
+      "x": {
+        "thrown": {
+          "code": "NOT_IN_OWN_STEP",
+          "message": "forge-kimi: request forge-kimi#33's key was asked for outside its own wrapper step"
+        }
+      },
+      "upstreamForX": [],
+      "guardDelta": {
+        "constructions": 0,
+        "resolveCalls": 1,
+        "resolveReturnedString": 0,
+        "resolveThrew": {
+          "NOT_IN_OWN_STEP": 1
+        },
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 0,
+        "fetchRefused": {},
+        "fetchKeyMatched": 0,
+        "replayDegradeNoContext": 0
+      },
+      "refused": true
+    },
+    "syncThrow": {
+      "thrown": {
+        "code": null,
+        "message": "Cannot read properties of null (reading 'maxRetries')"
+      },
+      "ctxClosed": true,
+      "keyInContext": null
+    },
+    "catalog": {
+      "listModels": 6,
+      "resolveModel": "kimi-for-coding"
+    },
+    "selfCheck": {
+      "checkedAt": "2026-12-06T01:12:28.895Z",
+      "node": "v24.22.3",
+      "execArgv": [
+        "--no-async-context-frame"
+      ],
+      "s1": {
+        "finish": "stop",
+        "text": "echo Bearer sk-kimi-FAKE-self-check-1",
+        "resolveCalls": 1,
+        "fetchKeyMatched": 1,
+        "observed": 200,
+        "ok": true
+      },
+      "s2": {
+        "thrown": "NO_REQUEST_CONTEXT",
+        "cannedFetchCalls": 0,
+        "ok": true
+      },
+      "s3": {
+        "textA": "echo Bearer sk-kimi-FAKE-self-check-3a",
+        "textB": "echo Bearer sk-kimi-FAKE-self-check-3b",
+        "observedRetryAfter": {
+          "a": "60",
+          "b": "5"
+        },
+        "ok": true
+      },
+      "s4": {
+        "models": 6,
+        "outsideThrown": "NO_REQUEST_CONTEXT",
+        "ok": true
+      },
+      "constructions": 1,
+      "ok": true,
+      "resolved": {
+        "dshPi": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js",
+        "piKimi": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/providers/kimi-coding.js"
+      },
+      "dshPiVersion": "0.2.3-alpha.2"
+    },
+    "selfCheckOk": true,
+    "cancel": {
+      "clientClosedEarly": true,
+      "ctxClosed": true
+    },
+    "stillOpenAtEnd": [],
+    "switch": {
+      "completedOnB": 10,
+      "upstream": 20,
+      "perTag": true,
+      "innerStats": {
+        "constructions": 1,
+        "resolveCalls": 20,
+        "resolveReturnedString": 20,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 20,
+        "fetchRefused": {},
+        "fetchKeyMatched": 20,
+        "replayDegradeNoContext": 0,
+        "instanceSerial": 4
+      },
+      "stillOpen": 0
+    }
+  },
+  "holds": true
+}

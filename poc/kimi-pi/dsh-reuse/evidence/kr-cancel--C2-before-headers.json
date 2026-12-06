@@ -1,0 +1,91 @@
+{
+  "label": "C2-before-headers",
+  "stage": "before-headers",
+  "cancelIndex": 2,
+  "atCancel": [
+    {
+      "tag": "C2-before-headers-0",
+      "key": "A",
+      "outcome": "pending",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    },
+    {
+      "tag": "C2-before-headers-1",
+      "key": "B",
+      "outcome": "pending",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    },
+    {
+      "tag": "C2-before-headers-2",
+      "key": "A",
+      "outcome": "pending+client-closed",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 3
+    },
+    {
+      "tag": "C2-before-headers-3",
+      "key": "B",
+      "outcome": "pending",
+      "clientClosedEarly": null,
+      "closedAfterCancelMs": null
+    }
+  ],
+  "results": [
+    {
+      "tag": "C2-before-headers-0",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=C2-before-headers-0 key=A"
+    },
+    {
+      "tag": "C2-before-headers-1",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=C2-before-headers-1 key=B"
+    },
+    {
+      "tag": "C2-before-headers-2",
+      "want": "A",
+      "end": "aborted",
+      "text": ""
+    },
+    {
+      "tag": "C2-before-headers-3",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=C2-before-headers-3 key=B"
+    }
+  ],
+  "upstreamFinal": [
+    {
+      "tag": "C2-before-headers-0",
+      "key": "A",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "closedAfterCancelMs": 501
+    },
+    {
+      "tag": "C2-before-headers-1",
+      "key": "B",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "closedAfterCancelMs": 501
+    },
+    {
+      "tag": "C2-before-headers-2",
+      "key": "A",
+      "outcome": "pending+client-closed",
+      "clientClosedEarly": true,
+      "closedAfterCancelMs": 3
+    },
+    {
+      "tag": "C2-before-headers-3",
+      "key": "B",
+      "outcome": "ok",
+      "clientClosedEarly": false,
+      "closedAfterCancelMs": 501
+    }
+  ]
+}

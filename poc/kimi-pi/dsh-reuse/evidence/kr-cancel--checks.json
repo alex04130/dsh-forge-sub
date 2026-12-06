@@ -1,0 +1,288 @@
+[
+  {
+    "name": "C1-after-first（after-first）停第 2 个：500 ms 内只有它的上游连接被客户端断开（停止后 11 ms），另外三个那时都还开着",
+    "ok": true,
+    "details": [
+      {
+        "tag": "C1-after-first-2",
+        "key": "A",
+        "outcome": "holding-after-first",
+        "clientClosedEarly": null,
+        "closedAfterCancelMs": null
+      },
+      {
+        "tag": "C1-after-first-1",
+        "key": "B",
+        "outcome": "holding-after-first+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 11
+      },
+      {
+        "tag": "C1-after-first-3",
+        "key": "B",
+        "outcome": "holding-after-first",
+        "clientClosedEarly": null,
+        "closedAfterCancelMs": null
+      },
+      {
+        "tag": "C1-after-first-0",
+        "key": "A",
+        "outcome": "holding-after-first",
+        "clientClosedEarly": null,
+        "closedAfterCancelMs": null
+      }
+    ]
+  },
+  {
+    "name": "C1-after-first（after-first）停的那一轮 aborted；放行之后另外三轮完成，各拿自己的回答（标签与 key 对得上）",
+    "ok": true,
+    "details": [
+      {
+        "tag": "C1-after-first-0",
+        "want": "A",
+        "end": "completed",
+        "text": "answer tag=C1-after-first-0 key=A"
+      },
+      {
+        "tag": "C1-after-first-1",
+        "want": "B",
+        "end": "aborted",
+        "text": "answer tag=C1-aft"
+      },
+      {
+        "tag": "C1-after-first-2",
+        "want": "A",
+        "end": "completed",
+        "text": "answer tag=C1-after-first-2 key=A"
+      },
+      {
+        "tag": "C1-after-first-3",
+        "want": "B",
+        "end": "completed",
+        "text": "answer tag=C1-after-first-3 key=B"
+      }
+    ]
+  },
+  {
+    "name": "C2-before-headers（before-headers）停第 3 个：500 ms 内只有它的上游连接被客户端断开（停止后 3 ms），另外三个那时都还开着",
+    "ok": true,
+    "details": [
+      {
+        "tag": "C2-before-headers-0",
+        "key": "A",
+        "outcome": "pending",
+        "clientClosedEarly": null,
+        "closedAfterCancelMs": null
+      },
+      {
+        "tag": "C2-before-headers-1",
+        "key": "B",
+        "outcome": "pending",
+        "clientClosedEarly": null,
+        "closedAfterCancelMs": null
+      },
+      {
+        "tag": "C2-before-headers-2",
+        "key": "A",
+        "outcome": "pending+client-closed",
+        "clientClosedEarly": true,
+        "closedAfterCancelMs": 3
+      },
+      {
+        "tag": "C2-before-headers-3",
+        "key": "B",
+        "outcome": "pending",
+        "clientClosedEarly": null,
+        "closedAfterCancelMs": null
+      }
+    ]
+  },
+  {
+    "name": "C2-before-headers（before-headers）停的那一轮 aborted；放行之后另外三轮完成，各拿自己的回答（标签与 key 对得上）",
+    "ok": true,
+    "details": [
+      {
+        "tag": "C2-before-headers-0",
+        "want": "A",
+        "end": "completed",
+        "text": "answer tag=C2-before-headers-0 key=A"
+      },
+      {
+        "tag": "C2-before-headers-1",
+        "want": "B",
+        "end": "completed",
+        "text": "answer tag=C2-before-headers-1 key=B"
+      },
+      {
+        "tag": "C2-before-headers-2",
+        "want": "A",
+        "end": "aborted",
+        "text": ""
+      },
+      {
+        "tag": "C2-before-headers-3",
+        "want": "B",
+        "end": "completed",
+        "text": "answer tag=C2-before-headers-3 key=B"
+      }
+    ]
+  },
+  {
+    "name": "C3 llm 服务八个同时、出第一块后停住，中止第 4 个：只有它的上游连接断开（1 ms），它以 aborted 结束；另外七个完成、各拿自己的回答",
+    "ok": true,
+    "details": {
+      "atCancel": [
+        {
+          "tag": "C3-2",
+          "key": "A",
+          "outcome": "holding-after-first",
+          "clientClosedEarly": null,
+          "closedAfterCancelMs": null
+        },
+        {
+          "tag": "C3-0",
+          "key": "A",
+          "outcome": "holding-after-first",
+          "clientClosedEarly": null,
+          "closedAfterCancelMs": null
+        },
+        {
+          "tag": "C3-1",
+          "key": "B",
+          "outcome": "holding-after-first",
+          "clientClosedEarly": null,
+          "closedAfterCancelMs": null
+        },
+        {
+          "tag": "C3-3",
+          "key": "B",
+          "outcome": "holding-after-first+client-closed",
+          "clientClosedEarly": true,
+          "closedAfterCancelMs": 1
+        },
+        {
+          "tag": "C3-4",
+          "key": "A",
+          "outcome": "holding-after-first",
+          "clientClosedEarly": null,
+          "closedAfterCancelMs": null
+        },
+        {
+          "tag": "C3-5",
+          "key": "B",
+          "outcome": "holding-after-first",
+          "clientClosedEarly": null,
+          "closedAfterCancelMs": null
+        },
+        {
+          "tag": "C3-6",
+          "key": "A",
+          "outcome": "holding-after-first",
+          "clientClosedEarly": null,
+          "closedAfterCancelMs": null
+        },
+        {
+          "tag": "C3-7",
+          "key": "B",
+          "outcome": "holding-after-first",
+          "clientClosedEarly": null,
+          "closedAfterCancelMs": null
+        }
+      ],
+      "results": [
+        {
+          "tag": "C3-0",
+          "want": "A",
+          "finish": {
+            "kind": "stop"
+          },
+          "text": "answer tag=C3-0 key=A",
+          "thrown": null
+        },
+        {
+          "tag": "C3-1",
+          "want": "B",
+          "finish": {
+            "kind": "stop"
+          },
+          "text": "answer tag=C3-1 key=B",
+          "thrown": null
+        },
+        {
+          "tag": "C3-2",
+          "want": "A",
+          "finish": {
+            "kind": "stop"
+          },
+          "text": "answer tag=C3-2 key=A",
+          "thrown": null
+        },
+        {
+          "tag": "C3-3",
+          "want": "B",
+          "finish": {
+            "kind": "aborted",
+            "failure": {
+              "message": "Request was aborted",
+              "code": "ABORTED"
+            }
+          },
+          "text": "answer tag=",
+          "thrown": null
+        },
+        {
+          "tag": "C3-4",
+          "want": "A",
+          "finish": {
+            "kind": "stop"
+          },
+          "text": "answer tag=C3-4 key=A",
+          "thrown": null
+        },
+        {
+          "tag": "C3-5",
+          "want": "B",
+          "finish": {
+            "kind": "stop"
+          },
+          "text": "answer tag=C3-5 key=B",
+          "thrown": null
+        },
+        {
+          "tag": "C3-6",
+          "want": "A",
+          "finish": {
+            "kind": "stop"
+          },
+          "text": "answer tag=C3-6 key=A",
+          "thrown": null
+        },
+        {
+          "tag": "C3-7",
+          "want": "B",
+          "finish": {
+            "kind": "stop"
+          },
+          "text": "answer tag=C3-7 key=B",
+          "thrown": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "整个实验只有一个内层实例；停止之后没有任何回调在已结束的上下文或上下文之外要 key、发请求",
+    "ok": true,
+    "details": {
+      "constructions": 1,
+      "resolveCalls": 16,
+      "resolveReturnedString": 16,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 16,
+      "fetchRefused": {},
+      "fetchKeyMatched": 16,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": 1
+    }
+  }
+]

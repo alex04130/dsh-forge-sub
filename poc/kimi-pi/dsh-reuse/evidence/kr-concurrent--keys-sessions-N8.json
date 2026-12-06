@@ -1,0 +1,305 @@
+{
+  "label": "sessions-N8",
+  "n": 8,
+  "ms": 279,
+  "gateTimedOut": false,
+  "arrivalOrder": [
+    "K8-s0",
+    "K8-s1",
+    "K8-s2",
+    "K8-s3",
+    "K8-s4",
+    "K8-s5",
+    "K8-s6",
+    "K8-s7"
+  ],
+  "answerOrder": [
+    "K8-s3",
+    "K8-s2",
+    "K8-s0",
+    "K8-s6",
+    "K8-s4",
+    "K8-s7",
+    "K8-s5",
+    "K8-s1"
+  ],
+  "upstream": [
+    {
+      "n": 3,
+      "tag": "K8-s0",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 4,
+      "tag": "K8-s1",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 5,
+      "tag": "K8-s2",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 6,
+      "tag": "K8-s3",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 7,
+      "tag": "K8-s4",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 8,
+      "tag": "K8-s5",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 9,
+      "tag": "K8-s6",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 10,
+      "tag": "K8-s7",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    }
+  ],
+  "results": [
+    {
+      "tag": "K8-s0",
+      "want": "A",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s0 key=A"
+    },
+    {
+      "tag": "K8-s1",
+      "want": "B",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s1 key=B"
+    },
+    {
+      "tag": "K8-s2",
+      "want": "A",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s2 key=A"
+    },
+    {
+      "tag": "K8-s3",
+      "want": "B",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s3 key=B"
+    },
+    {
+      "tag": "K8-s4",
+      "want": "A",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s4 key=A"
+    },
+    {
+      "tag": "K8-s5",
+      "want": "B",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s5 key=B"
+    },
+    {
+      "tag": "K8-s6",
+      "want": "A",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s6 key=A"
+    },
+    {
+      "tag": "K8-s7",
+      "want": "B",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K8-s7 key=B"
+    }
+  ],
+  "attempts": [
+    {
+      "sessionId": "session-ffc5938f-a9f5-44b3-8454-3d5a9b563d5c",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "session-b43ef8aa-e11d-435f-8a8d-85e1055576bc",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "session-8c8077a1-9c9e-4fa6-bca7-fefe470a195f",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "session-97d70ee2-3360-453a-beb7-be0fed7f56be",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "session-aeea18c3-4b9f-42e4-9026-118bc81ccc7e",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "session-cc7ab0a8-a236-44f3-a069-d0defad15fde",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "session-256c9474-4fdd-4800-980b-bcd8ccbb3261",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "session-fd71e640-f164-462f-811d-9294fc186117",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    }
+  ],
+  "innerDelta": {
+    "forge-kimi": {
+      "constructions": 1,
+      "fetchKeyMatched": 8,
+      "fetchRefused": 0,
+      "resolveThrew": 0,
+      "resolveRepeatInContext": 0
+    },
+    "forge-kimi-p2": {
+      "constructions": 0,
+      "fetchKeyMatched": 0,
+      "fetchRefused": 0,
+      "resolveThrew": 0,
+      "resolveRepeatInContext": 0
+    }
+  },
+  "inOrder": false
+}

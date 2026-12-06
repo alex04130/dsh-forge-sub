@@ -1,0 +1,1204 @@
+{
+  "summary": {
+    "requests": 42,
+    "upstream": 60,
+    "fetchKeyMatched": 60,
+    "byPattern": [
+      [
+        "A→B:ok",
+        13
+      ],
+      [
+        "A→B:finish-aborted-before-output",
+        4
+      ],
+      [
+        "A→B:null",
+        2
+      ],
+      [
+        "A:finish-aborted-before-output",
+        9
+      ],
+      [
+        "B:ok",
+        14
+      ]
+    ],
+    "switches": [
+      {
+        "from": "A",
+        "to": "A",
+        "why": "kb-start",
+        "at": "2026-12-06T01:11:54.584Z",
+        "by": "main"
+      },
+      {
+        "from": "A",
+        "to": "B",
+        "why": "quota",
+        "at": "2026-12-06T01:11:54.681Z",
+        "by": "main"
+      },
+      {
+        "from": "B",
+        "to": "A",
+        "why": "kb-flip",
+        "at": "2026-12-06T01:11:54.682Z",
+        "by": "main"
+      },
+      {
+        "from": "A",
+        "to": "B",
+        "why": "quota",
+        "at": "2026-12-06T01:11:54.687Z",
+        "by": "main"
+      },
+      {
+        "from": "B",
+        "to": "B",
+        "why": "kb-flip-back",
+        "at": "2026-12-06T01:11:54.701Z",
+        "by": "main"
+      }
+    ],
+    "marks": 19,
+    "catalog": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+    ],
+    "events": [
+      {
+        "at": 1796519514682,
+        "what": "gap-open (first resolve of B)"
+      },
+      {
+        "what": "gap-abort",
+        "tag": "W2",
+        "used": "decoy:forge-kimi"
+      },
+      {
+        "what": "gap-abort",
+        "tag": "W5",
+        "used": "frame-of:W7"
+      },
+      {
+        "what": "gap-abort",
+        "tag": "W9",
+        "used": "frame-of:S1"
+      },
+      {
+        "what": "gap-return",
+        "tag": "W3",
+        "used": "decoy:forge-kimi"
+      },
+      {
+        "what": "gap-return",
+        "tag": "W7",
+        "used": "frame-of:S1"
+      },
+      {
+        "at": 1796519514704,
+        "what": "sweep-abort",
+        "tag": "S0",
+        "off": "sync"
+      },
+      {
+        "at": 1796519514707,
+        "what": "sweep-abort",
+        "tag": "S1",
+        "off": "microtask"
+      },
+      {
+        "at": 1796519514709,
+        "what": "sweep-abort",
+        "tag": "S3",
+        "off": 1
+      },
+      {
+        "at": 1796519514711,
+        "what": "sweep-abort",
+        "tag": "S5",
+        "off": 3
+      },
+      {
+        "at": 1796519514712,
+        "what": "sweep-abort",
+        "tag": "S2",
+        "off": "immediate"
+      },
+      {
+        "at": 1796519514714,
+        "what": "sweep-abort",
+        "tag": "S6",
+        "off": 5
+      },
+      {
+        "at": 1796519514717,
+        "what": "sweep-abort",
+        "tag": "S4",
+        "off": 2
+      },
+      {
+        "at": 1796519514718,
+        "what": "sweep-abort",
+        "tag": "S7",
+        "off": 8
+      },
+      {
+        "at": 1796519514720,
+        "what": "sweep-abort",
+        "tag": "S8",
+        "off": 12
+      },
+      {
+        "at": 1796519514736,
+        "what": "sweep-abort",
+        "tag": "S9",
+        "off": 20
+      }
+    ]
+  },
+  "problems": [],
+  "guardDelta": {
+    "forge-kimi": {
+      "constructions": 1,
+      "resolveCalls": 81,
+      "resolveReturnedString": 81,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 60,
+      "fetchRefused": {},
+      "fetchKeyMatched": 60,
+      "replayDegradeNoContext": 0
+    },
+    "forge-kimi-p2": {
+      "constructions": 0,
+      "resolveCalls": 0,
+      "resolveReturnedString": 0,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 0,
+      "fetchRefused": {},
+      "fetchKeyMatched": 0,
+      "replayDegradeNoContext": 0
+    },
+    "forge-kimi-p3": {
+      "constructions": 0,
+      "resolveCalls": 0,
+      "resolveReturnedString": 0,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 0,
+      "fetchRefused": {},
+      "fetchKeyMatched": 0,
+      "replayDegradeNoContext": 0
+    }
+  },
+  "sweepRows": [
+    {
+      "tag": "S0",
+      "off": "sync",
+      "attempts": [
+        {
+          "key": "A",
+          "outcome": "finish-aborted-before-output",
+          "observed": null
+        }
+      ],
+      "upstream": [
+        "A"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "callOutcome": "finish-aborted-before-output"
+    },
+    {
+      "tag": "S1",
+      "off": "microtask",
+      "attempts": [
+        {
+          "key": "A",
+          "outcome": "finish-aborted-before-output",
+          "observed": null
+        }
+      ],
+      "upstream": [
+        "A"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "callOutcome": "finish-aborted-before-output"
+    },
+    {
+      "tag": "S2",
+      "off": "immediate",
+      "attempts": [
+        {
+          "key": "A",
+          "outcome": "finish-aborted-before-output",
+          "observed": null
+        }
+      ],
+      "upstream": [
+        "A"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "callOutcome": "finish-aborted-before-output"
+    },
+    {
+      "tag": "S3",
+      "off": 1,
+      "attempts": [
+        {
+          "key": "A",
+          "outcome": "finish-aborted-before-output",
+          "observed": null
+        }
+      ],
+      "upstream": [
+        "A"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "callOutcome": "finish-aborted-before-output"
+    },
+    {
+      "tag": "S4",
+      "off": 2,
+      "attempts": [
+        {
+          "key": "A",
+          "outcome": "finish-aborted-before-output",
+          "observed": null
+        }
+      ],
+      "upstream": [
+        "A"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "callOutcome": "finish-aborted-before-output"
+    },
+    {
+      "tag": "S5",
+      "off": 3,
+      "attempts": [
+        {
+          "key": "A",
+          "outcome": "finish-aborted-before-output",
+          "observed": null
+        }
+      ],
+      "upstream": [
+        "A"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "callOutcome": "finish-aborted-before-output"
+    },
+    {
+      "tag": "S6",
+      "off": 5,
+      "attempts": [
+        {
+          "key": "A",
+          "outcome": "quota-before-output-switched",
+          "observed": 429
+        },
+        {
+          "key": "B",
+          "outcome": "finish-aborted-before-output",
+          "observed": null
+        }
+      ],
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "callOutcome": "finish-aborted-before-output"
+    },
+    {
+      "tag": "S7",
+      "off": 8,
+      "attempts": [
+        {
+          "key": "A",
+          "outcome": "finish-aborted-before-output",
+          "observed": null
+        }
+      ],
+      "upstream": [
+        "A"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "callOutcome": "finish-aborted-before-output"
+    },
+    {
+      "tag": "S8",
+      "off": 12,
+      "attempts": [
+        {
+          "key": "A",
+          "outcome": "quota-before-output-switched",
+          "observed": 429
+        },
+        {
+          "key": "B",
+          "outcome": "finish-aborted-before-output",
+          "observed": null
+        }
+      ],
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "callOutcome": "finish-aborted-before-output"
+    },
+    {
+      "tag": "S9",
+      "off": 20,
+      "attempts": [
+        {
+          "key": "A",
+          "outcome": "quota-before-output-switched",
+          "observed": 429
+        },
+        {
+          "key": "B",
+          "outcome": "finish-aborted-before-output",
+          "observed": null
+        }
+      ],
+      "upstream": [
+        "A",
+        "B"
+      ],
+      "finish": "aborted",
+      "thrown": null,
+      "callOutcome": "finish-aborted-before-output"
+    }
+  ],
+  "ctxOpen": [],
+  "ctxKeyKept": [],
+  "results": [
+    {
+      "tag": "W2",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "W9",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S0",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "W5",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S1",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S3",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S5",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S6",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S2",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S7",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S4",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "S8",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "H0",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=H0 key=B n=12"
+    },
+    {
+      "tag": "S9",
+      "finish": "aborted",
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "W3",
+      "finish": null,
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "H4",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=H4 key=B n=21"
+    },
+    {
+      "tag": "W10",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W10 key=B n=46"
+    },
+    {
+      "tag": "W0",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W0 key=B n=47"
+    },
+    {
+      "tag": "G4",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=G4 key=B n=14"
+    },
+    {
+      "tag": "W12",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W12 key=B n=18"
+    },
+    {
+      "tag": "W8",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W8 key=B n=43"
+    },
+    {
+      "tag": "W11",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W11 key=B n=55"
+    },
+    {
+      "tag": "W15",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W15 key=B n=42"
+    },
+    {
+      "tag": "W6",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W6 key=B n=56"
+    },
+    {
+      "tag": "G6",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=G6 key=B n=15"
+    },
+    {
+      "tag": "W7",
+      "finish": null,
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "G2",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=G2 key=B n=17"
+    },
+    {
+      "tag": "H6",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=H6 key=B n=53"
+    },
+    {
+      "tag": "G5",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=G5 key=B n=38"
+    },
+    {
+      "tag": "H3",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=H3 key=B n=51"
+    },
+    {
+      "tag": "W14",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W14 key=B n=19"
+    },
+    {
+      "tag": "G3",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=G3 key=B n=13"
+    },
+    {
+      "tag": "W4",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W4 key=B n=48"
+    },
+    {
+      "tag": "H5",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=H5 key=B n=52"
+    },
+    {
+      "tag": "G0",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=G0 key=B n=60"
+    },
+    {
+      "tag": "H2",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=H2 key=B n=16"
+    },
+    {
+      "tag": "G7",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=G7 key=B n=57"
+    },
+    {
+      "tag": "W1",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W1 key=B n=44"
+    },
+    {
+      "tag": "G1",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=G1 key=B n=37"
+    },
+    {
+      "tag": "W13",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=W13 key=B n=41"
+    },
+    {
+      "tag": "H7",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=H7 key=B n=54"
+    },
+    {
+      "tag": "H1",
+      "finish": "stop",
+      "thrown": null,
+      "text": "answer tag=H1 key=B n=50"
+    }
+  ],
+  "upstream": [
+    {
+      "n": 1,
+      "tag": "W0",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "000187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 2,
+      "tag": "W1",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "001187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 3,
+      "tag": "W2",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "002187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 4,
+      "tag": "W3",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "003187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 5,
+      "tag": "W4",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "004187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 6,
+      "tag": "W7",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "007187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 7,
+      "tag": "W8",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "008187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 8,
+      "tag": "W10",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "010187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 9,
+      "tag": "W12",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "012187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 10,
+      "tag": "W14",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "014187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 11,
+      "tag": "S0",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "000183",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 12,
+      "tag": "H0",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "000172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 13,
+      "tag": "G3",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "003171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 14,
+      "tag": "G4",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "004171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 15,
+      "tag": "G6",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "006171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 16,
+      "tag": "H2",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "002172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 17,
+      "tag": "G2",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "002171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 18,
+      "tag": "W12",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "012287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 19,
+      "tag": "W14",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "014287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 20,
+      "tag": "S1",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "001183",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 21,
+      "tag": "H4",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "004172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 22,
+      "tag": "S5",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "005183",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 23,
+      "tag": "S6",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "006183",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 24,
+      "tag": "S8",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "008183",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 25,
+      "tag": "S3",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "003183",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 26,
+      "tag": "S7",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "007183",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 27,
+      "tag": "W5",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "005187",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 28,
+      "tag": "W11",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "011187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 29,
+      "tag": "W6",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "006187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 30,
+      "tag": "W13",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "013187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 31,
+      "tag": "S6",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "006283",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 32,
+      "tag": "W9",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "009187",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 33,
+      "tag": "W15",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "015187",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 34,
+      "tag": "S2",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "002183",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 35,
+      "tag": "S4",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "004183",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 36,
+      "tag": "S9",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "009183",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 37,
+      "tag": "G1",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "001171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 38,
+      "tag": "G5",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "005171",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 39,
+      "tag": "G0",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "000171",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 40,
+      "tag": "G7",
+      "nForTag": 1,
+      "key": "A",
+      "retryAfter": "007171",
+      "outcome": "http-429",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 41,
+      "tag": "W13",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "013287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 42,
+      "tag": "W15",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "015287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 43,
+      "tag": "W8",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "008287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 44,
+      "tag": "W1",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "001287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 45,
+      "tag": "W3",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "003287",
+      "outcome": "client-gone-mid-stream",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 46,
+      "tag": "W10",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "010287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 47,
+      "tag": "W0",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "000287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 48,
+      "tag": "W4",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "004287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 49,
+      "tag": "W7",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "007287",
+      "outcome": "client-gone-mid-stream",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 50,
+      "tag": "H1",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "001172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 51,
+      "tag": "H3",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "003172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 52,
+      "tag": "H5",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "005172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 53,
+      "tag": "H6",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "006172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 54,
+      "tag": "H7",
+      "nForTag": 1,
+      "key": "B",
+      "retryAfter": "007172",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 55,
+      "tag": "W11",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "011287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 56,
+      "tag": "W6",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "006287",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 57,
+      "tag": "G7",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "007271",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    },
+    {
+      "n": 58,
+      "tag": "S8",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "008283",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 59,
+      "tag": "S9",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "009283",
+      "outcome": "client-gone-before-answer",
+      "clientClosedEarly": true
+    },
+    {
+      "n": 60,
+      "tag": "G0",
+      "nForTag": 2,
+      "key": "B",
+      "retryAfter": "000271",
+      "outcome": "ok",
+      "clientClosedEarly": false
+    }
+  ]
+}

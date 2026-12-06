@@ -1,0 +1,206 @@
+{
+  "mode": "per-request",
+  "n": 3000,
+  "node": "v24.22.3",
+  "execArgv": [
+    "--expose-gc"
+  ],
+  "asyncContextFrame": true,
+  "totalMs": 27496,
+  "wrongAnswers": 0,
+  "thrown": 0,
+  "points": [
+    {
+      "label": "after-warmup-100",
+      "at": 1796503290094,
+      "heapUsedMB": 19.7,
+      "externalMB": 4.25,
+      "arrayBuffersMB": 0.32,
+      "rssMB": 112,
+      "census": {
+        "created": {
+          "context": 0,
+          "instance": 100
+        },
+        "finalized": {
+          "context": 0,
+          "instance": 100
+        },
+        "live": {
+          "context": 0,
+          "instance": 0
+        }
+      },
+      "weak": {
+        "tracked": {
+          "context": 0,
+          "instance": 100
+        },
+        "live": {
+          "context": 0,
+          "instance": 0
+        },
+        "sample": []
+      },
+      "innerConstructions": 100,
+      "upstream": {
+        "requests": 100,
+        "keyMismatch": 0,
+        "clientClosedEarly": 0
+      }
+    },
+    {
+      "label": "after-3000-sequential",
+      "at": 1796503305481,
+      "heapUsedMB": 20,
+      "externalMB": 4.25,
+      "arrayBuffersMB": 0.32,
+      "rssMB": 230.8,
+      "census": {
+        "created": {
+          "context": 0,
+          "instance": 3100
+        },
+        "finalized": {
+          "context": 0,
+          "instance": 3100
+        },
+        "live": {
+          "context": 0,
+          "instance": 0
+        }
+      },
+      "weak": {
+        "tracked": {
+          "context": 0,
+          "instance": 3100
+        },
+        "live": {
+          "context": 0,
+          "instance": 0
+        },
+        "sample": []
+      },
+      "innerConstructions": 3100,
+      "ms": 14992,
+      "upstream": {
+        "requests": 3000,
+        "keyMismatch": 0,
+        "clientClosedEarly": 0
+      }
+    },
+    {
+      "label": "after-3000-overlapping",
+      "at": 1796503309823,
+      "heapUsedMB": 46.11,
+      "externalMB": 4.44,
+      "arrayBuffersMB": 0.32,
+      "rssMB": 517.9,
+      "census": {
+        "created": {
+          "context": 0,
+          "instance": 6100
+        },
+        "finalized": {
+          "context": 0,
+          "instance": 6100
+        },
+        "live": {
+          "context": 0,
+          "instance": 0
+        }
+      },
+      "weak": {
+        "tracked": {
+          "context": 0,
+          "instance": 6100
+        },
+        "live": {
+          "context": 0,
+          "instance": 0
+        },
+        "sample": []
+      },
+      "innerConstructions": 6100,
+      "ms": 3908,
+      "upstream": {
+        "requests": 3000,
+        "keyMismatch": 0,
+        "clientClosedEarly": 0
+      }
+    },
+    {
+      "label": "after-6s-idle",
+      "at": 1796503316216,
+      "heapUsedMB": 23.44,
+      "externalMB": 4.44,
+      "arrayBuffersMB": 0.32,
+      "rssMB": 517.9,
+      "census": {
+        "created": {
+          "context": 0,
+          "instance": 6100
+        },
+        "finalized": {
+          "context": 0,
+          "instance": 6100
+        },
+        "live": {
+          "context": 0,
+          "instance": 0
+        }
+      },
+      "weak": {
+        "tracked": {
+          "context": 0,
+          "instance": 6100
+        },
+        "live": {
+          "context": 0,
+          "instance": 0
+        },
+        "sample": []
+      },
+      "innerConstructions": 6100
+    },
+    {
+      "label": "after-upstream-closed",
+      "at": 1796503316603,
+      "heapUsedMB": 23.45,
+      "externalMB": 4.44,
+      "arrayBuffersMB": 0.32,
+      "rssMB": 517.9,
+      "census": {
+        "created": {
+          "context": 0,
+          "instance": 6100
+        },
+        "finalized": {
+          "context": 0,
+          "instance": 6100
+        },
+        "live": {
+          "context": 0,
+          "instance": 0
+        }
+      },
+      "weak": {
+        "tracked": {
+          "context": 0,
+          "instance": 6100
+        },
+        "live": {
+          "context": 0,
+          "instance": 0
+        },
+        "sample": []
+      },
+      "innerConstructions": 6100
+    }
+  ],
+  "innerStats": null,
+  "perRequestStats": {
+    "constructions": 6100,
+    "catalogConstructions": 0
+  }
+}

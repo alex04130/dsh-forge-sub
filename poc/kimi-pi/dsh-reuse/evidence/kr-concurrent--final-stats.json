@@ -1,0 +1,46 @@
+{
+  "innerStats": {
+    "forge-kimi": {
+      "constructions": 1,
+      "resolveCalls": 362,
+      "resolveReturnedString": 362,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 362,
+      "fetchRefused": {},
+      "fetchKeyMatched": 362,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": 1
+    },
+    "forge-kimi-p2": {
+      "constructions": 1,
+      "resolveCalls": 32,
+      "resolveReturnedString": 32,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 32,
+      "fetchRefused": {},
+      "fetchKeyMatched": 32,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": 2
+    }
+  },
+  "perRequestStats": {
+    "constructions": 0,
+    "catalogConstructions": 0
+  },
+  "census": {
+    "created": {
+      "context": 724,
+      "instance": 2
+    },
+    "finalized": {
+      "context": 38,
+      "instance": 0
+    },
+    "live": {
+      "context": 686,
+      "instance": 2
+    }
+  }
+}

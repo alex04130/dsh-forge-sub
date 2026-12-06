@@ -1,0 +1,141 @@
+{
+  "turnEnds": [
+    {
+      "kind": "completed"
+    },
+    {
+      "kind": "completed"
+    }
+  ],
+  "keys": [
+    "A",
+    "A",
+    "B"
+  ],
+  "turn2History": [
+    {
+      "role": "user",
+      "content": "[parts]"
+    },
+    {
+      "role": "user",
+      "content": "[parts]"
+    },
+    {
+      "role": "user",
+      "content": "[parts]"
+    },
+    {
+      "role": "user",
+      "content": "[parts]"
+    },
+    {
+      "role": "assistant",
+      "content": "Calling the echo tool now.",
+      "reasoning_content": "The user wants an echo. I will call the tool.",
+      "tool_calls": [
+        {
+          "id": "call_kd_echo_1",
+          "type": "function",
+          "function": {
+            "name": "kd_echo",
+            "arguments": "{\"text\":\"hello from kd\"}"
+          }
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "echo: hello from kd",
+      "tool_call_id": "call_kd_echo_1"
+    },
+    {
+      "role": "assistant",
+      "content": "Done: echo returned.",
+      "reasoning_content": ""
+    },
+    {
+      "role": "user",
+      "content": "[parts]"
+    }
+  ],
+  "turn2BodyVsP": [],
+  "storedReplayStates": [
+    {
+      "response": {
+        "kind": "pi-ai",
+        "version": 2,
+        "api": "openai-completions",
+        "provider": "forge-kimi",
+        "model": "kimi-for-coding",
+        "responseId": "chatcmpl-kd-pass-1",
+        "stopReason": "toolUse"
+      },
+      "blocks": [
+        {
+          "type": "reasoning",
+          "thinkingSignature": "reasoning_content"
+        },
+        {
+          "type": "text"
+        },
+        {
+          "type": "tool-call"
+        }
+      ]
+    },
+    {
+      "response": {
+        "kind": "pi-ai",
+        "version": 2,
+        "api": "openai-completions",
+        "provider": "forge-kimi",
+        "model": "kimi-for-coding",
+        "responseId": "chatcmpl-kd-pass-2",
+        "stopReason": "stop"
+      },
+      "blocks": [
+        {
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "response": {
+        "kind": "pi-ai",
+        "version": 2,
+        "api": "openai-completions",
+        "provider": "forge-kimi",
+        "model": "kimi-for-coding",
+        "responseId": "chatcmpl-kd-pass-3",
+        "stopReason": "stop"
+      },
+      "blocks": [
+        {
+          "type": "reasoning",
+          "thinkingSignature": "reasoning_content"
+        },
+        {
+          "type": "text"
+        }
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "key": "A",
+      "instanceSerial": 1,
+      "replayDegraded": []
+    },
+    {
+      "key": "A",
+      "instanceSerial": 1,
+      "replayDegraded": []
+    },
+    {
+      "key": "B",
+      "instanceSerial": 1,
+      "replayDegraded": []
+    }
+  ]
+}

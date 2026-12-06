@@ -1,0 +1,794 @@
+[
+  {
+    "name": "S 载入自查（罐头 fetch，不联网）S1–S4 都过：上下文里一次完整 stream、上下文外发不出、两个上下文并发各拿各的 key 与观察、目录上下文列模型",
+    "ok": true,
+    "details": {
+      "checkedAt": "2026-12-05T20:36:50.123Z",
+      "node": "v24.22.3",
+      "execArgv": [],
+      "s1": {
+        "finish": "stop",
+        "text": "echo Bearer sk-kimi-FAKE-self-check-1",
+        "resolveCalls": 1,
+        "fetchKeyMatched": 1,
+        "observed": 200,
+        "ok": true
+      },
+      "s2": {
+        "thrown": "NO_REQUEST_CONTEXT",
+        "cannedFetchCalls": 0,
+        "ok": true
+      },
+      "s3": {
+        "textA": "echo Bearer sk-kimi-FAKE-self-check-3a",
+        "textB": "echo Bearer sk-kimi-FAKE-self-check-3b",
+        "observedRetryAfter": {
+          "a": "60",
+          "b": "5"
+        },
+        "ok": true
+      },
+      "s4": {
+        "models": 6,
+        "outsideThrown": "NO_REQUEST_CONTEXT",
+        "ok": true
+      },
+      "constructions": 1,
+      "ok": true,
+      "resolved": {
+        "dshPi": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai/dsh-llm-pi-ai/lib/index.js",
+        "piKimi": "file:///usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules/@earendil-works/pi-ai/dist/providers/kimi-coding.js"
+      },
+      "dshPiVersion": "0.2.3-alpha.2"
+    }
+  },
+  {
+    "name": "O 12 轮都正常结束，每个会话收到的是自己那一轮的回答（tag 对得上）",
+    "ok": true,
+    "details": [
+      {
+        "tag": "one-1",
+        "want": "A",
+        "end": "completed",
+        "text": "answer tag=one-1 key=A"
+      },
+      {
+        "tag": "one-2",
+        "want": "B",
+        "end": "completed",
+        "text": "answer tag=one-2 key=B"
+      },
+      {
+        "tag": "one-3",
+        "want": "A",
+        "end": "completed",
+        "text": "answer tag=one-3 key=A"
+      },
+      {
+        "tag": "one-4",
+        "want": "B",
+        "end": "completed",
+        "text": "answer tag=one-4 key=B"
+      },
+      {
+        "tag": "one-5",
+        "want": "C",
+        "end": "completed",
+        "text": "answer tag=one-5 key=C"
+      },
+      {
+        "tag": "one-6",
+        "want": "D",
+        "end": "completed",
+        "text": "answer tag=one-6 key=D"
+      },
+      {
+        "tag": "one-7",
+        "want": "C",
+        "end": "completed",
+        "text": "answer tag=one-7 key=C"
+      },
+      {
+        "tag": "one-8",
+        "want": "D",
+        "end": "completed",
+        "text": "answer tag=one-8 key=D"
+      },
+      {
+        "tag": "one-par-A",
+        "want": "A",
+        "end": "completed",
+        "text": "answer tag=one-par-A key=A"
+      },
+      {
+        "tag": "one-par-B",
+        "want": "B",
+        "end": "completed",
+        "text": "answer tag=one-par-B key=B"
+      },
+      {
+        "tag": "one-par-C",
+        "want": "C",
+        "end": "completed",
+        "text": "answer tag=one-par-C key=C"
+      },
+      {
+        "tag": "one-par-D",
+        "want": "D",
+        "end": "completed",
+        "text": "answer tag=one-par-D key=D"
+      }
+    ]
+  },
+  {
+    "name": "O 上游 12 个请求，每个带的正是它那一轮选的 key（A/B 走 forge-kimi，C/D 走 forge-kimi-p2）",
+    "ok": true,
+    "details": [
+      {
+        "n": 1,
+        "tag": "one-1",
+        "want": "A",
+        "key": "A",
+        "outcome": "ok"
+      },
+      {
+        "n": 2,
+        "tag": "one-2",
+        "want": "B",
+        "key": "B",
+        "outcome": "ok"
+      },
+      {
+        "n": 3,
+        "tag": "one-3",
+        "want": "A",
+        "key": "A",
+        "outcome": "ok"
+      },
+      {
+        "n": 4,
+        "tag": "one-4",
+        "want": "B",
+        "key": "B",
+        "outcome": "ok"
+      },
+      {
+        "n": 5,
+        "tag": "one-5",
+        "want": "C",
+        "key": "C",
+        "outcome": "ok"
+      },
+      {
+        "n": 6,
+        "tag": "one-6",
+        "want": "D",
+        "key": "D",
+        "outcome": "ok"
+      },
+      {
+        "n": 7,
+        "tag": "one-7",
+        "want": "C",
+        "key": "C",
+        "outcome": "ok"
+      },
+      {
+        "n": 8,
+        "tag": "one-8",
+        "want": "D",
+        "key": "D",
+        "outcome": "ok"
+      },
+      {
+        "n": 9,
+        "tag": "one-par-A",
+        "want": "A",
+        "key": "A",
+        "outcome": "ok"
+      },
+      {
+        "n": 10,
+        "tag": "one-par-C",
+        "want": "C",
+        "key": "C",
+        "outcome": "ok"
+      },
+      {
+        "n": 11,
+        "tag": "one-par-B",
+        "want": "B",
+        "key": "B",
+        "outcome": "ok"
+      },
+      {
+        "n": 12,
+        "tag": "one-par-D",
+        "want": "D",
+        "key": "D",
+        "outcome": "ok"
+      }
+    ]
+  },
+  {
+    "name": "O 每个池的内层 PiAiAdapter 只建了一次（forge-kimi 1、forge-kimi-p2 1），12 次尝试用的都是本池那一个实例，两个池的实例不同；没有按请求建的",
+    "ok": true,
+    "details": {
+      "innerStats": {
+        "forge-kimi": {
+          "constructions": 1,
+          "resolveCalls": 6,
+          "resolveReturnedString": 6,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 6,
+          "fetchRefused": {},
+          "fetchKeyMatched": 6,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 2
+        },
+        "forge-kimi-p2": {
+          "constructions": 1,
+          "resolveCalls": 6,
+          "resolveReturnedString": 6,
+          "resolveThrew": {},
+          "resolveRepeatInContext": 0,
+          "fetchCalls": 6,
+          "fetchRefused": {},
+          "fetchKeyMatched": 6,
+          "replayDegradeNoContext": 0,
+          "instanceSerial": 3
+        }
+      },
+      "serials": {
+        "forge-kimi": [
+          2
+        ],
+        "forge-kimi-p2": [
+          3
+        ]
+      },
+      "perRequestStats": {
+        "constructions": 0,
+        "catalogConstructions": 0
+      }
+    }
+  },
+  {
+    "name": "O key 的值每次尝试都经 DSH 的凭据服务现取：12 轮，凭据服务的 resolve 被调 12 次，引用名正是各轮选的那把",
+    "ok": true,
+    "details": {
+      "resolves": [
+        "FORGE_KIMI_KEY_A",
+        "FORGE_KIMI_KEY_B",
+        "FORGE_KIMI_KEY_A",
+        "FORGE_KIMI_KEY_B",
+        "FORGE_KIMI_KEY_C",
+        "FORGE_KIMI_KEY_D",
+        "FORGE_KIMI_KEY_C",
+        "FORGE_KIMI_KEY_D",
+        "FORGE_KIMI_KEY_A",
+        "FORGE_KIMI_KEY_C",
+        "FORGE_KIMI_KEY_B",
+        "FORGE_KIMI_KEY_D"
+      ],
+      "expect": [
+        "FORGE_KIMI_KEY_A",
+        "FORGE_KIMI_KEY_A",
+        "FORGE_KIMI_KEY_A",
+        "FORGE_KIMI_KEY_B",
+        "FORGE_KIMI_KEY_B",
+        "FORGE_KIMI_KEY_B",
+        "FORGE_KIMI_KEY_C",
+        "FORGE_KIMI_KEY_C",
+        "FORGE_KIMI_KEY_C",
+        "FORGE_KIMI_KEY_D",
+        "FORGE_KIMI_KEY_D",
+        "FORGE_KIMI_KEY_D"
+      ]
+    }
+  },
+  {
+    "name": "O 两轮之间经凭据服务换了 A 的值：下一轮上游收到的是新值（A2），撤掉后再下一轮又是原值（A）；内层实例没有重建",
+    "ok": true,
+    "details": {
+      "upstream": [
+        {
+          "tag": "rot-1",
+          "key": "A2"
+        },
+        {
+          "tag": "rot-2",
+          "key": "A"
+        }
+      ],
+      "ends": [
+        "completed",
+        "completed"
+      ],
+      "constructions": {
+        "before": 1,
+        "after": 1
+      }
+    }
+  },
+  {
+    "name": "C 当前号有值：forge-kimi 经池里那一个内层实例列出 6 个模型，id 与 kimi-coding 相同；每个模型的信息除 provider 外逐项相同；两条 forge 路由都在选择器里",
+    "ok": true,
+    "details": {
+      "withKey": {
+        "kimiCoding": [
+          {
+            "id": "k3",
+            "name": "Kimi K3",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "k3-256k",
+            "name": "Kimi K3-256K",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "k3.1-pro",
+            "name": "Kimi K3.1 Pro",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "k3.1-pro-highspeed",
+            "name": "Kimi K3.1 Pro Highspeed",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "kimi-for-coding",
+            "name": "kimi-for-coding",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "kimi-for-coding-highspeed",
+            "name": "Kimi For Coding HighSpeed",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          }
+        ],
+        "forgeKimi": [
+          {
+            "id": "k3",
+            "name": "Kimi K3",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "k3-256k",
+            "name": "Kimi K3-256K",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "k3.1-pro",
+            "name": "Kimi K3.1 Pro",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "k3.1-pro-highspeed",
+            "name": "Kimi K3.1 Pro Highspeed",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "kimi-for-coding",
+            "name": "kimi-for-coding",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "kimi-for-coding-highspeed",
+            "name": "Kimi For Coding HighSpeed",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          }
+        ],
+        "forgeKimiP2": [
+          {
+            "id": "k3",
+            "name": "Kimi K3",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "k3-256k",
+            "name": "Kimi K3-256K",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "k3.1-pro",
+            "name": "Kimi K3.1 Pro",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "k3.1-pro-highspeed",
+            "name": "Kimi K3.1 Pro Highspeed",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "kimi-for-coding",
+            "name": "kimi-for-coding",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          },
+          {
+            "id": "kimi-for-coding-highspeed",
+            "name": "Kimi For Coding HighSpeed",
+            "inputModalities": [
+              "text",
+              "image"
+            ]
+          }
+        ],
+        "inPicker": {
+          "forgeKimi": true,
+          "p2": true
+        }
+      },
+      "modelInfoDiffs": [],
+      "missing": {
+        "llmListModels": [],
+        "directListModels": [],
+        "resolveModelInfo": {
+          "provider": "forge-kimi",
+          "id": "kimi-for-coding",
+          "name": "kimi-for-coding",
+          "inputModalities": [
+            "text",
+            "image"
+          ],
+          "context": {
+            "contextWindow": 1048576
+          },
+          "systemPromptUpdate": "in-history",
+          "toolUpdate": "addition-only",
+          "reasoning": {
+            "efforts": [
+              {
+                "id": "low",
+                "name": "Low"
+              },
+              {
+                "id": "high",
+                "name": "High"
+              },
+              {
+                "id": "max",
+                "name": "Max"
+              }
+            ]
+          }
+        }
+      },
+      "directWithKey": [
+        "k3",
+        "k3-256k",
+        "k3.1-pro",
+        "k3.1-pro-highspeed",
+        "kimi-for-coding",
+        "kimi-for-coding-highspeed"
+      ],
+      "innerStatsDelta": {
+        "constructions": 0,
+        "resolveCalls": 3,
+        "resolveReturnedString": 3,
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 0,
+        "fetchKeyMatched": 0,
+        "replayDegradeNoContext": 0
+      },
+      "constructions": 1
+    }
+  },
+  {
+    "name": "C 当前号是没有值的 M：不列模型（DSH 的 listModels 与外层的都回 []），resolveModel 照样给出模型信息",
+    "ok": true,
+    "details": {
+      "llmListModels": [],
+      "directListModels": [],
+      "resolveModelInfo": {
+        "provider": "forge-kimi",
+        "id": "kimi-for-coding",
+        "name": "kimi-for-coding",
+        "inputModalities": [
+          "text",
+          "image"
+        ],
+        "context": {
+          "contextWindow": 1048576
+        },
+        "systemPromptUpdate": "in-history",
+        "toolUpdate": "addition-only",
+        "reasoning": {
+          "efforts": [
+            {
+              "id": "low",
+              "name": "Low"
+            },
+            {
+              "id": "high",
+              "name": "High"
+            },
+            {
+              "id": "max",
+              "name": "Max"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "name": "C 目录调用都经同一个内层实例：前后实例只建过 1 次；目录里的 resolveApiKey 都在上下文里、都返回了 key（没有一次抛错）",
+    "ok": true,
+    "details": {
+      "constructions": 0,
+      "resolveCalls": 3,
+      "resolveReturnedString": 3,
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 0,
+      "fetchKeyMatched": 0,
+      "replayDegradeNoContext": 0
+    }
+  },
+  {
+    "name": "L1 在任何上下文之外直接迭代内层 stream()：发出前抛 NO_REQUEST_CONTEXT，上游 0 个请求（进程环境里有 KIMI_API_KEY 也没被用）",
+    "ok": true,
+    "details": {
+      "result": {
+        "thrown": {
+          "code": "NO_REQUEST_CONTEXT",
+          "message": "forge-kimi: the inner adapter of pool forge-kimi asked for a key outside any request"
+        },
+        "types": [],
+        "finish": null
+      },
+      "upstream": [],
+      "resolveThrew": {
+        "NO_REQUEST_CONTEXT": 1
+      },
+      "fetchRefused": {}
+    }
+  },
+  {
+    "name": "L1b 在上下文里建的 stream()、在上下文之外迭代：同样 NO_REQUEST_CONTEXT、上游 0 个（建的时候在哪不算，调 next() 的时候在哪才算）",
+    "ok": true,
+    "details": {
+      "result": {
+        "thrown": {
+          "code": "NO_REQUEST_CONTEXT",
+          "message": "forge-kimi: the inner adapter of pool forge-kimi asked for a key outside any request"
+        },
+        "types": [],
+        "finish": null
+      },
+      "upstream": [],
+      "resolveThrew": {
+        "NO_REQUEST_CONTEXT": 1
+      },
+      "fetchRefused": {}
+    }
+  },
+  {
+    "name": "L2 上下文之外调内层 listModels：抛 NO_REQUEST_CONTEXT，不是空列表、不是别的 key",
+    "ok": true,
+    "details": {
+      "result": {
+        "thrown": "NO_REQUEST_CONTEXT"
+      },
+      "upstream": [],
+      "resolveThrew": {
+        "NO_REQUEST_CONTEXT": 1
+      },
+      "fetchRefused": {}
+    }
+  },
+  {
+    "name": "L3 绕过 resolveApiKey、在上下文之外直接调 profile 里的 pi 提供方并塞一把 key：旁观 fetch 拒绝发出（NO_REQUEST_CONTEXT），上游 0 个请求",
+    "ok": true,
+    "details": {
+      "result": {
+        "types": [
+          "error"
+        ],
+        "stopReason": "error",
+        "errorMessage": "Connection error.: forge-kimi: an upstream request of pool forge-kimi started outside any request (NO_REQUEST_CONTEXT)"
+      },
+      "upstream": [],
+      "resolveThrew": {},
+      "fetchRefused": {
+        "NO_REQUEST_CONTEXT": 1
+      }
+    }
+  },
+  {
+    "name": "L4 已结束的上下文（尝试结束后标记、key 已清）：内层要 key 抛 CONTEXT_CLOSED，直接调提供方时旁观 fetch 也拒绝，上游 0 个",
+    "ok": true,
+    "details": {
+      "result": {
+        "stream": {
+          "thrown": {
+            "code": "CONTEXT_CLOSED",
+            "message": "forge-kimi: the inner adapter asked for a key for request forge-kimi#41 after it ended"
+          },
+          "types": [],
+          "finish": null
+        },
+        "provider": {
+          "types": [
+            "error"
+          ],
+          "stopReason": "error",
+          "errorMessage": "Connection error.: forge-kimi: an upstream request started for request forge-kimi#41 after it ended (CONTEXT_CLOSED)"
+        }
+      },
+      "upstream": [],
+      "resolveThrew": {
+        "CONTEXT_CLOSED": 1
+      },
+      "fetchRefused": {
+        "CONTEXT_CLOSED": 1
+      }
+    }
+  },
+  {
+    "name": "L5 目录上下文里冒出一个上游请求：旁观 fetch 拒绝（NOT_A_STREAM_CONTEXT），上游 0 个",
+    "ok": true,
+    "details": {
+      "result": {
+        "types": [
+          "error"
+        ],
+        "stopReason": "error",
+        "errorMessage": "Connection error.: forge-kimi: an upstream request started under a catalog context (NOT_A_STREAM_CONTEXT)"
+      },
+      "upstream": [],
+      "resolveThrew": {},
+      "fetchRefused": {
+        "NOT_A_STREAM_CONTEXT": 1
+      }
+    }
+  },
+  {
+    "name": "L6 上下文选的是 A，请求却要带另一把 key：旁观 fetch 核对 authorization 不符，拒绝发出（KEY_MISMATCH），上游 0 个",
+    "ok": true,
+    "details": {
+      "result": {
+        "types": [
+          "error"
+        ],
+        "stopReason": "error",
+        "errorMessage": "Connection error.: forge-kimi: request forge-kimi#43 would have sent a key it did not choose (KEY_MISMATCH)"
+      },
+      "upstream": [],
+      "resolveThrew": {},
+      "fetchRefused": {
+        "KEY_MISMATCH": 1
+      }
+    }
+  },
+  {
+    "name": "L7 上下文在、里面没有 key：resolveApiKey 抛 MISSING_CREDENTIAL（不返回 undefined），上游 0 个",
+    "ok": true,
+    "details": {
+      "result": {
+        "thrown": {
+          "code": "MISSING_CREDENTIAL",
+          "message": "forge-kimi: request forge-kimi#44 has no key"
+        },
+        "types": [],
+        "finish": null
+      },
+      "upstream": [],
+      "resolveThrew": {
+        "MISSING_CREDENTIAL": 1
+      },
+      "fetchRefused": {}
+    }
+  },
+  {
+    "name": "L8 别的池的上下文进了本池的内层：CONTEXT_MISMATCH，上游 0 个",
+    "ok": true,
+    "details": {
+      "result": {
+        "thrown": {
+          "code": "CONTEXT_MISMATCH",
+          "message": "forge-kimi: a request context of pool forge-kimi-p2 reached the inner adapter of pool forge-kimi (provider forge-kimi)"
+        },
+        "types": [],
+        "finish": null
+      },
+      "upstream": [],
+      "resolveThrew": {
+        "CONTEXT_MISMATCH": 1
+      },
+      "fetchRefused": {}
+    }
+  },
+  {
+    "name": "L9 外层「忘了」进上下文（模拟包装写错）：DSH 的这一轮以错误结束，消息是 NO_REQUEST_CONTEXT 那一句，上游 0 个请求",
+    "ok": true,
+    "details": {
+      "endReason": {
+        "kind": "error",
+        "error": {
+          "message": "forge-kimi: the inner adapter of pool forge-kimi asked for a key outside any request",
+          "code": "NO_REQUEST_CONTEXT"
+        }
+      },
+      "upstream": []
+    }
+  },
+  {
+    "name": "L 整个实验里两个池的 resolveApiKey：每一次不是返回了上下文里的字符串 key 就是抛错，没有一次返回 undefined；同一个上下文里没有被调过第二次",
+    "ok": true,
+    "details": {
+      "forge-kimi": {
+        "calls": 18,
+        "returnedString": 11,
+        "threw": {
+          "NO_REQUEST_CONTEXT": 4,
+          "CONTEXT_CLOSED": 1,
+          "MISSING_CREDENTIAL": 1,
+          "CONTEXT_MISMATCH": 1
+        },
+        "otherOutcome": 0,
+        "repeatInContext": 0
+      },
+      "forge-kimi-p2": {
+        "calls": 8,
+        "returnedString": 8,
+        "threw": {},
+        "otherOutcome": 0,
+        "repeatInContext": 0
+      }
+    }
+  }
+]

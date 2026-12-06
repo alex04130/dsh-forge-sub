@@ -1,0 +1,398 @@
+{
+  "audit": {
+    "label": "F-sessions-from-foreign-frames",
+    "requests": 36,
+    "upstream": 36,
+    "fetchKeyMatched": 36,
+    "guardDelta": {
+      "forge-kimi": {
+        "constructions": 0,
+        "resolveCalls": 12,
+        "resolveReturnedString": 12,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 12,
+        "fetchRefused": {},
+        "fetchKeyMatched": 12,
+        "replayDegradeNoContext": 0
+      },
+      "forge-kimi-p2": {
+        "constructions": 0,
+        "resolveCalls": 12,
+        "resolveReturnedString": 12,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 12,
+        "fetchRefused": {},
+        "fetchKeyMatched": 12,
+        "replayDegradeNoContext": 0
+      },
+      "forge-kimi-p3": {
+        "constructions": 0,
+        "resolveCalls": 12,
+        "resolveReturnedString": 12,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 12,
+        "fetchRefused": {},
+        "fetchKeyMatched": 12,
+        "replayDegradeNoContext": 0
+      }
+    },
+    "guardsQuiet": true,
+    "contextsOpen": [],
+    "contextsKeyKept": [],
+    "problems": [],
+    "problemCount": 0,
+    "modesUsed": {
+      "decoy": 24,
+      "plain": 29,
+      "frame-of": 79,
+      "worker-message": 38,
+      "emit-in": 15,
+      "decoy-cross": 19
+    },
+    "sessionsWrong": [],
+    "directWrong": []
+  },
+  "sessions": [
+    {
+      "tag": "F0",
+      "route": "forge-kimi",
+      "want": "A",
+      "used": [
+        "emit-in:frame-of:D7"
+      ],
+      "end": "completed",
+      "text": "answer tag=F0 key=A n=293"
+    },
+    {
+      "tag": "F1",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "used": [
+        "emit-in:frame-of:A32"
+      ],
+      "end": "completed",
+      "text": "answer tag=F1 key=C n=292"
+    },
+    {
+      "tag": "F2",
+      "route": "forge-kimi-p3",
+      "want": "E",
+      "used": [
+        "frame-of:E41"
+      ],
+      "end": "completed",
+      "text": "answer tag=F2 key=E n=291"
+    },
+    {
+      "tag": "F3",
+      "route": "forge-kimi",
+      "want": "B",
+      "used": [
+        "decoy-cross:forge-kimi"
+      ],
+      "end": "completed",
+      "text": "answer tag=F3 key=B n=297"
+    },
+    {
+      "tag": "F4",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "used": [
+        "frame-of:E8"
+      ],
+      "end": "completed",
+      "text": "answer tag=F4 key=D n=294"
+    },
+    {
+      "tag": "F5",
+      "route": "forge-kimi-p3",
+      "want": "F",
+      "used": [
+        "frame-of:Fd0"
+      ],
+      "end": "completed",
+      "text": "answer tag=F5 key=F n=296"
+    },
+    {
+      "tag": "F6",
+      "route": "forge-kimi",
+      "want": "A",
+      "used": [
+        "worker-message"
+      ],
+      "end": "completed",
+      "text": "answer tag=F6 key=A n=298"
+    },
+    {
+      "tag": "F7",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "used": [
+        "worker-message"
+      ],
+      "end": "completed",
+      "text": "answer tag=F7 key=C n=295"
+    },
+    {
+      "tag": "F8",
+      "route": "forge-kimi-p3",
+      "want": "E",
+      "used": [
+        "frame-of:E57"
+      ],
+      "end": "completed",
+      "text": "answer tag=F8 key=E n=299"
+    },
+    {
+      "tag": "F9",
+      "route": "forge-kimi",
+      "want": "B",
+      "used": [
+        "frame-of:E36"
+      ],
+      "end": "completed",
+      "text": "answer tag=F9 key=B n=300"
+    },
+    {
+      "tag": "F10",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "used": [
+        "worker-message"
+      ],
+      "end": "completed",
+      "text": "answer tag=F10 key=D n=301"
+    },
+    {
+      "tag": "F11",
+      "route": "forge-kimi-p3",
+      "want": "F",
+      "used": [
+        "frame-of:A24"
+      ],
+      "end": "completed",
+      "text": "answer tag=F11 key=F n=302"
+    }
+  ],
+  "upstream": [
+    {
+      "n": 267,
+      "tag": "Fd3",
+      "key": "B",
+      "retryAfter": "1316"
+    },
+    {
+      "n": 268,
+      "tag": "Fd5",
+      "key": "F",
+      "retryAfter": "1318"
+    },
+    {
+      "n": 269,
+      "tag": "Fd13",
+      "key": "C",
+      "retryAfter": "1326"
+    },
+    {
+      "n": 270,
+      "tag": "Fd1",
+      "key": "C",
+      "retryAfter": "1314"
+    },
+    {
+      "n": 271,
+      "tag": "Fd0",
+      "key": "A",
+      "retryAfter": "1313"
+    },
+    {
+      "n": 272,
+      "tag": "Fd2",
+      "key": "E",
+      "retryAfter": "1315"
+    },
+    {
+      "n": 273,
+      "tag": "Fd7",
+      "key": "C",
+      "retryAfter": "1320"
+    },
+    {
+      "n": 274,
+      "tag": "Fd9",
+      "key": "B",
+      "retryAfter": "1322"
+    },
+    {
+      "n": 275,
+      "tag": "Fd10",
+      "key": "D",
+      "retryAfter": "1323"
+    },
+    {
+      "n": 276,
+      "tag": "Fd14",
+      "key": "E",
+      "retryAfter": "1327"
+    },
+    {
+      "n": 277,
+      "tag": "Fd15",
+      "key": "B",
+      "retryAfter": "1328"
+    },
+    {
+      "n": 278,
+      "tag": "Fd16",
+      "key": "D",
+      "retryAfter": "1329"
+    },
+    {
+      "n": 279,
+      "tag": "Fd18",
+      "key": "A",
+      "retryAfter": "1331"
+    },
+    {
+      "n": 280,
+      "tag": "Fd19",
+      "key": "C",
+      "retryAfter": "1332"
+    },
+    {
+      "n": 281,
+      "tag": "Fd20",
+      "key": "E",
+      "retryAfter": "1333"
+    },
+    {
+      "n": 282,
+      "tag": "Fd21",
+      "key": "B",
+      "retryAfter": "1334"
+    },
+    {
+      "n": 283,
+      "tag": "Fd23",
+      "key": "F",
+      "retryAfter": "1336"
+    },
+    {
+      "n": 284,
+      "tag": "Fd4",
+      "key": "D",
+      "retryAfter": "1317"
+    },
+    {
+      "n": 285,
+      "tag": "Fd8",
+      "key": "E",
+      "retryAfter": "1321"
+    },
+    {
+      "n": 286,
+      "tag": "Fd22",
+      "key": "D",
+      "retryAfter": "1335"
+    },
+    {
+      "n": 287,
+      "tag": "Fd6",
+      "key": "A",
+      "retryAfter": "1319"
+    },
+    {
+      "n": 288,
+      "tag": "Fd12",
+      "key": "A",
+      "retryAfter": "1325"
+    },
+    {
+      "n": 289,
+      "tag": "Fd17",
+      "key": "F",
+      "retryAfter": "1330"
+    },
+    {
+      "n": 290,
+      "tag": "Fd11",
+      "key": "F",
+      "retryAfter": "1324"
+    },
+    {
+      "n": 291,
+      "tag": "F2",
+      "key": "E",
+      "retryAfter": "1303"
+    },
+    {
+      "n": 292,
+      "tag": "F1",
+      "key": "C",
+      "retryAfter": "1302"
+    },
+    {
+      "n": 293,
+      "tag": "F0",
+      "key": "A",
+      "retryAfter": "1301"
+    },
+    {
+      "n": 294,
+      "tag": "F4",
+      "key": "D",
+      "retryAfter": "1305"
+    },
+    {
+      "n": 295,
+      "tag": "F7",
+      "key": "C",
+      "retryAfter": "1308"
+    },
+    {
+      "n": 296,
+      "tag": "F5",
+      "key": "F",
+      "retryAfter": "1306"
+    },
+    {
+      "n": 297,
+      "tag": "F3",
+      "key": "B",
+      "retryAfter": "1304"
+    },
+    {
+      "n": 298,
+      "tag": "F6",
+      "key": "A",
+      "retryAfter": "1307"
+    },
+    {
+      "n": 299,
+      "tag": "F8",
+      "key": "E",
+      "retryAfter": "1309"
+    },
+    {
+      "n": 300,
+      "tag": "F9",
+      "key": "B",
+      "retryAfter": "1310"
+    },
+    {
+      "n": 301,
+      "tag": "F10",
+      "key": "D",
+      "retryAfter": "1311"
+    },
+    {
+      "n": 302,
+      "tag": "F11",
+      "key": "F",
+      "retryAfter": "1312"
+    }
+  ]
+}

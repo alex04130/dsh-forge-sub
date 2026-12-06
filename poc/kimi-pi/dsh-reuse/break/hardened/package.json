@@ -1,0 +1,26 @@
+{
+  "name": "@forge/kimi-dsh-pi-reuse-probe",
+  "version": "0.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "独立核查用：probe/ 的副本，inner.js 按核查提的 H1–H4 收紧过（只在 break/hardened 里）。只在 seams 的临时 DSH_HOME 或独立 Node 里用。",
+  "exports": {
+    ".": "./plugin.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "engines": {
+    "node": ">=24",
+    "dsh": ">=0.2.3-alpha.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2",
+    "@earendil-works/pi-ai": "*"
+  }
+}

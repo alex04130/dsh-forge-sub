@@ -1,0 +1,275 @@
+{
+  "phase": "stale",
+  "flavor": "hardened",
+  "node": "v24.22.3",
+  "execArgv": [
+    "--expose-gc"
+  ],
+  "asyncContextFrame": true,
+  "x": {
+    "firstChunk": "block-start",
+    "upstream": [
+      {
+        "key": "A",
+        "outcome": "ok",
+        "port": 37858
+      }
+    ],
+    "ctx": "forge-kimi#1",
+    "closedAfterUpstreamDone": false,
+    "keyInContextAfterUpstreamDone": null,
+    "attemptOutcome": null
+  },
+  "y": [
+    {
+      "tag": "Y1",
+      "finish": "stop",
+      "text": "answer tag=Y1 key=B n=2",
+      "thrown": null
+    },
+    {
+      "tag": "Y2",
+      "finish": "stop",
+      "text": "answer tag=Y2 key=B n=3",
+      "thrown": null
+    },
+    {
+      "tag": "Y3",
+      "finish": "stop",
+      "text": "answer tag=Y3 key=B n=4",
+      "thrown": null
+    },
+    {
+      "tag": "Y4",
+      "finish": "stop",
+      "text": "answer tag=Y4 key=B n=5",
+      "thrown": null
+    }
+  ],
+  "upstream": [
+    {
+      "n": 1,
+      "tag": "X",
+      "key": "A",
+      "port": 37858,
+      "outcome": "ok"
+    },
+    {
+      "n": 2,
+      "tag": "Y1",
+      "key": "B",
+      "port": 37858,
+      "outcome": "ok"
+    },
+    {
+      "n": 3,
+      "tag": "Y2",
+      "key": "B",
+      "port": 37862,
+      "outcome": "ok"
+    },
+    {
+      "n": 4,
+      "tag": "Y3",
+      "key": "B",
+      "port": 37858,
+      "outcome": "ok"
+    },
+    {
+      "n": 5,
+      "tag": "Y4",
+      "key": "B",
+      "port": 37862,
+      "outcome": "ok"
+    }
+  ],
+  "diagnostics": [
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#2",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#2",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#3",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#3",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#3",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#3",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#4",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#4",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#5",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#5",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#3",
+      "ambientKind": "stream",
+      "ambientClosed": true,
+      "ambientKey": null
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#3",
+      "ambientKind": "stream",
+      "ambientClosed": true,
+      "ambientKey": null
+    }
+  ],
+  "attack": {
+    "ambient": {
+      "ctx": "forge-kimi#1",
+      "kind": "stream",
+      "closed": false,
+      "keyInContext": null
+    },
+    "resolveApiKey": {
+      "threw": "NOT_IN_OWN_STEP"
+    },
+    "provider": {
+      "types": [
+        "error"
+      ],
+      "error": "Connection error.: forge-kimi: a second upstream request appeared under request forge-kimi#1 (DUPLICATE_FETCH)"
+    },
+    "upstreamStale": []
+  },
+  "xObservedNow": {
+    "status": 200,
+    "retryAfter": "7001",
+    "contentType": "text/event-stream"
+  },
+  "xFetches": 1,
+  "xCtxAtEnd": {
+    "closed": false,
+    "keyInContext": null
+  },
+  "guardDelta": {
+    "forge-kimi": {
+      "constructions": 0,
+      "resolveCalls": 5,
+      "resolveReturnedString": 4,
+      "resolveThrew": {
+        "NOT_IN_OWN_STEP": 1
+      },
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 5,
+      "fetchRefused": {
+        "DUPLICATE_FETCH": 1
+      },
+      "fetchKeyMatched": 4,
+      "replayDegradeNoContext": 0
+    }
+  },
+  "summary": {
+    "xLeftOpen": true,
+    "xKeyLeftInContext": null,
+    "yEventsUnderXsContext": 4,
+    "yEventsUnderXsContextByName": {
+      "undici:request:headers": 2,
+      "undici:request:trailers": 2
+    },
+    "sameSocket": true,
+    "attackResolveApiKey": {
+      "threw": "NOT_IN_OWN_STEP"
+    },
+    "attackUpstream": []
+  }
+}

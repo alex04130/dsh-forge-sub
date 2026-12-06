@@ -1,0 +1,450 @@
+[
+  {
+    "point": "after-warmup-100",
+    "snapshot": "out/snap-pool-ah/after-warmup-100.heapsnapshot",
+    "wanted": "forge-kimi#1",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 48716,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "[1]"
+          },
+          {
+            "from": "synthetic (GC roots)",
+            "edge": "[10]"
+          },
+          {
+            "from": "synthetic (Global handles)",
+            "edge": "1"
+          },
+          {
+            "from": "object TCP",
+            "edge": "<symbol kAsyncLocalStorageContext>"
+          },
+          {
+            "from": "object Object",
+            "edge": "<symbol kResourceStore>"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-warmup-100",
+    "snapshot": "out/snap-pool-ah/after-warmup-100.heapsnapshot",
+    "wanted": "forge-kimi#2",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 82042,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "[1]"
+          },
+          {
+            "from": "synthetic (GC roots)",
+            "edge": "[10]"
+          },
+          {
+            "from": "synthetic (Global handles)",
+            "edge": "4"
+          },
+          {
+            "from": "object TCP",
+            "edge": "<symbol kAsyncLocalStorageContext>"
+          },
+          {
+            "from": "object Object",
+            "edge": "<symbol kResourceStore>"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-3000-sequential",
+    "snapshot": "out/snap-pool-ah/after-3000-sequential.heapsnapshot",
+    "wanted": "forge-kimi#1",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 43634,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "[1]"
+          },
+          {
+            "from": "synthetic (GC roots)",
+            "edge": "[10]"
+          },
+          {
+            "from": "synthetic (Global handles)",
+            "edge": "1"
+          },
+          {
+            "from": "object TCP",
+            "edge": "<symbol kAsyncLocalStorageContext>"
+          },
+          {
+            "from": "object Object",
+            "edge": "<symbol kResourceStore>"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-3000-sequential",
+    "snapshot": "out/snap-pool-ah/after-3000-sequential.heapsnapshot",
+    "wanted": "forge-kimi#2",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 108767,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "[1]"
+          },
+          {
+            "from": "synthetic (GC roots)",
+            "edge": "[10]"
+          },
+          {
+            "from": "synthetic (Global handles)",
+            "edge": "4"
+          },
+          {
+            "from": "object TCP",
+            "edge": "<symbol kAsyncLocalStorageContext>"
+          },
+          {
+            "from": "object Object",
+            "edge": "<symbol kResourceStore>"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-3000-overlapping",
+    "snapshot": "out/snap-pool-ah/after-3000-overlapping.heapsnapshot",
+    "wanted": "forge-kimi#1",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 64027,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "2"
+          },
+          {
+            "from": "object global",
+            "edge": "<symbol node:entry_point_module>"
+          },
+          {
+            "from": "object ModuleWrap",
+            "edge": "6"
+          },
+          {
+            "from": "object Array",
+            "edge": "[1]"
+          },
+          {
+            "from": "object ModuleWrap",
+            "edge": "2"
+          },
+          {
+            "from": "hidden system / SourceTextModule",
+            "edge": "[8]"
+          },
+          {
+            "from": "object Object",
+            "edge": "resolve"
+          },
+          {
+            "from": "closure resolve",
+            "edge": "context"
+          },
+          {
+            "from": "object system / Context",
+            "edge": "loader"
+          },
+          {
+            "from": "object ModuleLoader",
+            "edge": "loadCache"
+          },
+          {
+            "from": "object LoadCache",
+            "edge": "table"
+          },
+          {
+            "from": "array ",
+            "edge": "1559"
+          },
+          {
+            "from": "object Object",
+            "edge": "javascript"
+          },
+          {
+            "from": "object ModuleJob",
+            "edge": "modulePromise"
+          },
+          {
+            "from": "object Promise",
+            "edge": "<symbol kAsyncLocalStorageContext>"
+          },
+          {
+            "from": "object Object",
+            "edge": "<symbol kResourceStore>"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-3000-overlapping",
+    "snapshot": "out/snap-pool-ah/after-3000-overlapping.heapsnapshot",
+    "wanted": "forge-kimi#3103",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 327349,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "2"
+          },
+          {
+            "from": "object global",
+            "edge": "setTimeout"
+          },
+          {
+            "from": "closure setTimeout",
+            "edge": "context"
+          },
+          {
+            "from": "object system / Context",
+            "edge": "timerListMap"
+          },
+          {
+            "from": "object Object",
+            "edge": "[499]"
+          },
+          {
+            "from": "object TimersList",
+            "edge": "_idleNext"
+          },
+          {
+            "from": "object Timeout",
+            "edge": "<symbol kAsyncLocalStorageContext>"
+          },
+          {
+            "from": "object Object",
+            "edge": "<symbol kResourceStore>"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-6s-idle",
+    "snapshot": "out/snap-pool-ah/after-6s-idle.heapsnapshot",
+    "wanted": "forge-kimi#1",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 49083,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "2"
+          },
+          {
+            "from": "object global",
+            "edge": "<symbol node:entry_point_module>"
+          },
+          {
+            "from": "object ModuleWrap",
+            "edge": "6"
+          },
+          {
+            "from": "object Array",
+            "edge": "[1]"
+          },
+          {
+            "from": "object ModuleWrap",
+            "edge": "2"
+          },
+          {
+            "from": "hidden system / SourceTextModule",
+            "edge": "[8]"
+          },
+          {
+            "from": "object Object",
+            "edge": "resolve"
+          },
+          {
+            "from": "closure resolve",
+            "edge": "context"
+          },
+          {
+            "from": "object system / Context",
+            "edge": "loader"
+          },
+          {
+            "from": "object ModuleLoader",
+            "edge": "loadCache"
+          },
+          {
+            "from": "object LoadCache",
+            "edge": "table"
+          },
+          {
+            "from": "array ",
+            "edge": "944"
+          },
+          {
+            "from": "object Object",
+            "edge": "javascript"
+          },
+          {
+            "from": "object ModuleJob",
+            "edge": "modulePromise"
+          },
+          {
+            "from": "object Promise",
+            "edge": "<symbol kAsyncLocalStorageContext>"
+          },
+          {
+            "from": "object Object",
+            "edge": "<symbol kResourceStore>"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-upstream-closed",
+    "snapshot": "out/snap-pool-ah/after-upstream-closed.heapsnapshot",
+    "wanted": "forge-kimi#1",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 49084,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "2"
+          },
+          {
+            "from": "object global",
+            "edge": "<symbol node:entry_point_module>"
+          },
+          {
+            "from": "object ModuleWrap",
+            "edge": "6"
+          },
+          {
+            "from": "object Array",
+            "edge": "[1]"
+          },
+          {
+            "from": "object ModuleWrap",
+            "edge": "2"
+          },
+          {
+            "from": "hidden system / SourceTextModule",
+            "edge": "[8]"
+          },
+          {
+            "from": "object Object",
+            "edge": "resolve"
+          },
+          {
+            "from": "closure resolve",
+            "edge": "context"
+          },
+          {
+            "from": "object system / Context",
+            "edge": "loader"
+          },
+          {
+            "from": "object ModuleLoader",
+            "edge": "loadCache"
+          },
+          {
+            "from": "object LoadCache",
+            "edge": "table"
+          },
+          {
+            "from": "array ",
+            "edge": "944"
+          },
+          {
+            "from": "object Object",
+            "edge": "javascript"
+          },
+          {
+            "from": "object ModuleJob",
+            "edge": "modulePromise"
+          },
+          {
+            "from": "object Promise",
+            "edge": "<symbol kAsyncLocalStorageContext>"
+          },
+          {
+            "from": "object Object",
+            "edge": "<symbol kResourceStore>"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  }
+]

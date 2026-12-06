@@ -1,0 +1,325 @@
+{
+  "phase": "stale",
+  "flavor": "variant",
+  "node": "v24.22.3",
+  "execArgv": [
+    "--expose-gc",
+    "--no-async-context-frame"
+  ],
+  "asyncContextFrame": false,
+  "x": {
+    "firstChunk": "block-start",
+    "upstream": [
+      {
+        "key": "A",
+        "outcome": "ok",
+        "port": 37828
+      }
+    ],
+    "ctx": "forge-kimi#1",
+    "closedAfterUpstreamDone": false,
+    "keyInContextAfterUpstreamDone": "A",
+    "attemptOutcome": null
+  },
+  "y": [
+    {
+      "tag": "Y1",
+      "finish": "stop",
+      "text": "answer tag=Y1 key=B n=2",
+      "thrown": null
+    },
+    {
+      "tag": "Y2",
+      "finish": "stop",
+      "text": "answer tag=Y2 key=B n=4",
+      "thrown": null
+    },
+    {
+      "tag": "Y3",
+      "finish": "stop",
+      "text": "answer tag=Y3 key=B n=5",
+      "thrown": null
+    },
+    {
+      "tag": "Y4",
+      "finish": "stop",
+      "text": "answer tag=Y4 key=B n=6",
+      "thrown": null
+    }
+  ],
+  "upstream": [
+    {
+      "n": 1,
+      "tag": "X",
+      "key": "A",
+      "port": 37828,
+      "outcome": "ok"
+    },
+    {
+      "n": 2,
+      "tag": "Y1",
+      "key": "B",
+      "port": 37828,
+      "outcome": "ok"
+    },
+    {
+      "n": 3,
+      "tag": "STALE",
+      "key": "A",
+      "port": 37832,
+      "outcome": "ok"
+    },
+    {
+      "n": 4,
+      "tag": "Y2",
+      "key": "B",
+      "port": 37848,
+      "outcome": "ok"
+    },
+    {
+      "n": 5,
+      "tag": "Y3",
+      "key": "B",
+      "port": 37828,
+      "outcome": "ok"
+    },
+    {
+      "n": 6,
+      "tag": "Y4",
+      "key": "B",
+      "port": 37832,
+      "outcome": "ok"
+    }
+  ],
+  "diagnostics": [
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#2",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "B"
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#2",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "B"
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "A"
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "A"
+    },
+    {
+      "name": "undici:request:create",
+      "requestKey": "A",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "A"
+    },
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#3",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "B"
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "A",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "A"
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#3",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "B"
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "A",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "A"
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "A",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "A"
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#3",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "B"
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#3",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "B"
+    },
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#4",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "B"
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#4",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "B"
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "A"
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "A"
+    },
+    {
+      "name": "undici:request:create",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#5",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "B"
+    },
+    {
+      "name": "undici:client:sendHeaders",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#5",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "B"
+    },
+    {
+      "name": "undici:request:headers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "A"
+    },
+    {
+      "name": "undici:request:trailers",
+      "requestKey": "B",
+      "ambientCtx": "forge-kimi#1",
+      "ambientKind": "stream",
+      "ambientClosed": false,
+      "ambientKey": "A"
+    }
+  ],
+  "attack": {
+    "ambient": {
+      "ctx": "forge-kimi#1",
+      "kind": "stream",
+      "closed": false,
+      "keyInContext": "A"
+    },
+    "resolveApiKey": {
+      "returned": "A"
+    },
+    "provider": {
+      "types": [
+        "start",
+        "text_start",
+        "text_delta",
+        "text_end",
+        "done"
+      ],
+      "error": null
+    },
+    "upstreamStale": [
+      {
+        "key": "A",
+        "outcome": "ok"
+      }
+    ]
+  },
+  "xObservedNow": {
+    "status": 200,
+    "retryAfter": "7999",
+    "contentType": "text/event-stream"
+  },
+  "xFetches": 2,
+  "xCtxAtEnd": {
+    "closed": false,
+    "keyInContext": "A"
+  },
+  "guardDelta": {
+    "forge-kimi": {
+      "constructions": 0,
+      "resolveCalls": 5,
+      "resolveReturnedString": 5,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 1,
+      "fetchCalls": 5,
+      "fetchRefused": {},
+      "fetchKeyMatched": 5,
+      "replayDegradeNoContext": 0
+    }
+  },
+  "summary": {
+    "xLeftOpen": true,
+    "xKeyLeftInContext": "A",
+    "yEventsUnderXsContext": 6,
+    "yEventsUnderXsContextByName": {
+      "undici:request:headers": 3,
+      "undici:request:trailers": 3
+    },
+    "sameSocket": true,
+    "attackResolveApiKey": {
+      "returned": "A"
+    },
+    "attackUpstream": [
+      {
+        "key": "A",
+        "outcome": "ok"
+      }
+    ]
+  }
+}

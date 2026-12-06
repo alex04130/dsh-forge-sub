@@ -1,0 +1,4385 @@
+{
+  "label": "llm-N128",
+  "n": 128,
+  "ms": 426,
+  "gateTimedOut": false,
+  "arrivalOrder": [
+    "L128-r0",
+    "L128-r1",
+    "L128-r2",
+    "L128-r3",
+    "L128-r4",
+    "L128-r5",
+    "L128-r6",
+    "L128-r7",
+    "L128-r8",
+    "L128-r9",
+    "L128-r10",
+    "L128-r11",
+    "L128-r12",
+    "L128-r13",
+    "L128-r14",
+    "L128-r15",
+    "L128-r16",
+    "L128-r17",
+    "L128-r18",
+    "L128-r19",
+    "L128-r20",
+    "L128-r21",
+    "L128-r22",
+    "L128-r23",
+    "L128-r24",
+    "L128-r25",
+    "L128-r26",
+    "L128-r27",
+    "L128-r28",
+    "L128-r29",
+    "L128-r30",
+    "L128-r31",
+    "L128-r32",
+    "L128-r33",
+    "L128-r34",
+    "L128-r35",
+    "L128-r36",
+    "L128-r37",
+    "L128-r38",
+    "L128-r39",
+    "L128-r40",
+    "L128-r41",
+    "L128-r42",
+    "L128-r43",
+    "L128-r44",
+    "L128-r45",
+    "L128-r46",
+    "L128-r47",
+    "L128-r48",
+    "L128-r49",
+    "L128-r50",
+    "L128-r51",
+    "L128-r52",
+    "L128-r53",
+    "L128-r54",
+    "L128-r55",
+    "L128-r56",
+    "L128-r57",
+    "L128-r58",
+    "L128-r59",
+    "L128-r60",
+    "L128-r61",
+    "L128-r62",
+    "L128-r63",
+    "L128-r64",
+    "L128-r65",
+    "L128-r66",
+    "L128-r67",
+    "L128-r68",
+    "L128-r69",
+    "L128-r70",
+    "L128-r71",
+    "L128-r72",
+    "L128-r73",
+    "L128-r74",
+    "L128-r75",
+    "L128-r76",
+    "L128-r77",
+    "L128-r78",
+    "L128-r79",
+    "L128-r80",
+    "L128-r81",
+    "L128-r82",
+    "L128-r83",
+    "L128-r84",
+    "L128-r85",
+    "L128-r86",
+    "L128-r87",
+    "L128-r88",
+    "L128-r89",
+    "L128-r90",
+    "L128-r91",
+    "L128-r92",
+    "L128-r93",
+    "L128-r94",
+    "L128-r95",
+    "L128-r96",
+    "L128-r97",
+    "L128-r98",
+    "L128-r99",
+    "L128-r100",
+    "L128-r101",
+    "L128-r102",
+    "L128-r103",
+    "L128-r104",
+    "L128-r105",
+    "L128-r106",
+    "L128-r107",
+    "L128-r108",
+    "L128-r109",
+    "L128-r110",
+    "L128-r111",
+    "L128-r112",
+    "L128-r113",
+    "L128-r114",
+    "L128-r115",
+    "L128-r116",
+    "L128-r117",
+    "L128-r118",
+    "L128-r119",
+    "L128-r120",
+    "L128-r121",
+    "L128-r122",
+    "L128-r123",
+    "L128-r124",
+    "L128-r125",
+    "L128-r126",
+    "L128-r127"
+  ],
+  "answerOrder": [
+    "L128-r29",
+    "L128-r87",
+    "L128-r28",
+    "L128-r11",
+    "L128-r6",
+    "L128-r13",
+    "L128-r111",
+    "L128-r9",
+    "L128-r118",
+    "L128-r27",
+    "L128-r4",
+    "L128-r18",
+    "L128-r81",
+    "L128-r71",
+    "L128-r1",
+    "L128-r52",
+    "L128-r86",
+    "L128-r47",
+    "L128-r15",
+    "L128-r53",
+    "L128-r103",
+    "L128-r46",
+    "L128-r33",
+    "L128-r12",
+    "L128-r61",
+    "L128-r21",
+    "L128-r117",
+    "L128-r16",
+    "L128-r50",
+    "L128-r75",
+    "L128-r100",
+    "L128-r109",
+    "L128-r55",
+    "L128-r77",
+    "L128-r60",
+    "L128-r68",
+    "L128-r3",
+    "L128-r54",
+    "L128-r116",
+    "L128-r114",
+    "L128-r23",
+    "L128-r76",
+    "L128-r80",
+    "L128-r38",
+    "L128-r98",
+    "L128-r36",
+    "L128-r108",
+    "L128-r85",
+    "L128-r112",
+    "L128-r84",
+    "L128-r127",
+    "L128-r115",
+    "L128-r126",
+    "L128-r35",
+    "L128-r99",
+    "L128-r17",
+    "L128-r119",
+    "L128-r95",
+    "L128-r94",
+    "L128-r88",
+    "L128-r110",
+    "L128-r101",
+    "L128-r125",
+    "L128-r49",
+    "L128-r89",
+    "L128-r62",
+    "L128-r69",
+    "L128-r7",
+    "L128-r10",
+    "L128-r24",
+    "L128-r78",
+    "L128-r102",
+    "L128-r41",
+    "L128-r8",
+    "L128-r0",
+    "L128-r45",
+    "L128-r32",
+    "L128-r104",
+    "L128-r120",
+    "L128-r74",
+    "L128-r67",
+    "L128-r124",
+    "L128-r73",
+    "L128-r96",
+    "L128-r39",
+    "L128-r26",
+    "L128-r83",
+    "L128-r59",
+    "L128-r93",
+    "L128-r113",
+    "L128-r107",
+    "L128-r2",
+    "L128-r30",
+    "L128-r65",
+    "L128-r22",
+    "L128-r105",
+    "L128-r20",
+    "L128-r40",
+    "L128-r122",
+    "L128-r14",
+    "L128-r106",
+    "L128-r70",
+    "L128-r91",
+    "L128-r79",
+    "L128-r82",
+    "L128-r31",
+    "L128-r25",
+    "L128-r64",
+    "L128-r19",
+    "L128-r66",
+    "L128-r121",
+    "L128-r56",
+    "L128-r51",
+    "L128-r97",
+    "L128-r92",
+    "L128-r90",
+    "L128-r34",
+    "L128-r44",
+    "L128-r57",
+    "L128-r42",
+    "L128-r72",
+    "L128-r58",
+    "L128-r43",
+    "L128-r5",
+    "L128-r123",
+    "L128-r63",
+    "L128-r48",
+    "L128-r37"
+  ],
+  "upstream": [
+    {
+      "n": 83,
+      "tag": "L128-r0",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 84,
+      "tag": "L128-r1",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 85,
+      "tag": "L128-r2",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 86,
+      "tag": "L128-r3",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 87,
+      "tag": "L128-r4",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 88,
+      "tag": "L128-r5",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 89,
+      "tag": "L128-r6",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 90,
+      "tag": "L128-r7",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 91,
+      "tag": "L128-r8",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 92,
+      "tag": "L128-r9",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 93,
+      "tag": "L128-r10",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 94,
+      "tag": "L128-r11",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 95,
+      "tag": "L128-r12",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 96,
+      "tag": "L128-r13",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 97,
+      "tag": "L128-r14",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 98,
+      "tag": "L128-r15",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 99,
+      "tag": "L128-r16",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 100,
+      "tag": "L128-r17",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 101,
+      "tag": "L128-r18",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 102,
+      "tag": "L128-r19",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 103,
+      "tag": "L128-r20",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 104,
+      "tag": "L128-r21",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 105,
+      "tag": "L128-r22",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 106,
+      "tag": "L128-r23",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 107,
+      "tag": "L128-r24",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 108,
+      "tag": "L128-r25",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 109,
+      "tag": "L128-r26",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 110,
+      "tag": "L128-r27",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 111,
+      "tag": "L128-r28",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 112,
+      "tag": "L128-r29",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 113,
+      "tag": "L128-r30",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 114,
+      "tag": "L128-r31",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 115,
+      "tag": "L128-r32",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 116,
+      "tag": "L128-r33",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 117,
+      "tag": "L128-r34",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 118,
+      "tag": "L128-r35",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 119,
+      "tag": "L128-r36",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 120,
+      "tag": "L128-r37",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 121,
+      "tag": "L128-r38",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 122,
+      "tag": "L128-r39",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 123,
+      "tag": "L128-r40",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 124,
+      "tag": "L128-r41",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 125,
+      "tag": "L128-r42",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 126,
+      "tag": "L128-r43",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 127,
+      "tag": "L128-r44",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 128,
+      "tag": "L128-r45",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 129,
+      "tag": "L128-r46",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 130,
+      "tag": "L128-r47",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 131,
+      "tag": "L128-r48",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 132,
+      "tag": "L128-r49",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 133,
+      "tag": "L128-r50",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 134,
+      "tag": "L128-r51",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 135,
+      "tag": "L128-r52",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 136,
+      "tag": "L128-r53",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 137,
+      "tag": "L128-r54",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 138,
+      "tag": "L128-r55",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 139,
+      "tag": "L128-r56",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 140,
+      "tag": "L128-r57",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 141,
+      "tag": "L128-r58",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 142,
+      "tag": "L128-r59",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 143,
+      "tag": "L128-r60",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 144,
+      "tag": "L128-r61",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 145,
+      "tag": "L128-r62",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 146,
+      "tag": "L128-r63",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 147,
+      "tag": "L128-r64",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 148,
+      "tag": "L128-r65",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 149,
+      "tag": "L128-r66",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 150,
+      "tag": "L128-r67",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 151,
+      "tag": "L128-r68",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 152,
+      "tag": "L128-r69",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 153,
+      "tag": "L128-r70",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 154,
+      "tag": "L128-r71",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 155,
+      "tag": "L128-r72",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 156,
+      "tag": "L128-r73",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 157,
+      "tag": "L128-r74",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 158,
+      "tag": "L128-r75",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 159,
+      "tag": "L128-r76",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 160,
+      "tag": "L128-r77",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 161,
+      "tag": "L128-r78",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 162,
+      "tag": "L128-r79",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 163,
+      "tag": "L128-r80",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 164,
+      "tag": "L128-r81",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 165,
+      "tag": "L128-r82",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 166,
+      "tag": "L128-r83",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 167,
+      "tag": "L128-r84",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 168,
+      "tag": "L128-r85",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 169,
+      "tag": "L128-r86",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 170,
+      "tag": "L128-r87",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 171,
+      "tag": "L128-r88",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 172,
+      "tag": "L128-r89",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 173,
+      "tag": "L128-r90",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 174,
+      "tag": "L128-r91",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 175,
+      "tag": "L128-r92",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 176,
+      "tag": "L128-r93",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 177,
+      "tag": "L128-r94",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 178,
+      "tag": "L128-r95",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 179,
+      "tag": "L128-r96",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 180,
+      "tag": "L128-r97",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 181,
+      "tag": "L128-r98",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 182,
+      "tag": "L128-r99",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 183,
+      "tag": "L128-r100",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 184,
+      "tag": "L128-r101",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 185,
+      "tag": "L128-r102",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 186,
+      "tag": "L128-r103",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 187,
+      "tag": "L128-r104",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 188,
+      "tag": "L128-r105",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 189,
+      "tag": "L128-r106",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 190,
+      "tag": "L128-r107",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 191,
+      "tag": "L128-r108",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 192,
+      "tag": "L128-r109",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 193,
+      "tag": "L128-r110",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 194,
+      "tag": "L128-r111",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 195,
+      "tag": "L128-r112",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 196,
+      "tag": "L128-r113",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 197,
+      "tag": "L128-r114",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 198,
+      "tag": "L128-r115",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 199,
+      "tag": "L128-r116",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 200,
+      "tag": "L128-r117",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 201,
+      "tag": "L128-r118",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 202,
+      "tag": "L128-r119",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 203,
+      "tag": "L128-r120",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 204,
+      "tag": "L128-r121",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 205,
+      "tag": "L128-r122",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 206,
+      "tag": "L128-r123",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 207,
+      "tag": "L128-r124",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 208,
+      "tag": "L128-r125",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 209,
+      "tag": "L128-r126",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 210,
+      "tag": "L128-r127",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    }
+  ],
+  "results": [
+    {
+      "tag": "L128-r0",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r0 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r1",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r1 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r2",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r2 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r3",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r3 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r4",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r4 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r5",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r5 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r6",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r6 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r7",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r7 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r8",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r8 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r9",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r9 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r10",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r10 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r11",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r11 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r12",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r12 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r13",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r13 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r14",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r14 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r15",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r15 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r16",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r16 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r17",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r17 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r18",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r18 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r19",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r19 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r20",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r20 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r21",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r21 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r22",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r22 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r23",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r23 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r24",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r24 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r25",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r25 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r26",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r26 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r27",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r27 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r28",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r28 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r29",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r29 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r30",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r30 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r31",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r31 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r32",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r32 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r33",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r33 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r34",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r34 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r35",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r35 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r36",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r36 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r37",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r37 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r38",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r38 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r39",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r39 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r40",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r40 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r41",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r41 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r42",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r42 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r43",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r43 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r44",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r44 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r45",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r45 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r46",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r46 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r47",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r47 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r48",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r48 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r49",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r49 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r50",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r50 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r51",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r51 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r52",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r52 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r53",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r53 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r54",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r54 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r55",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r55 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r56",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r56 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r57",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r57 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r58",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r58 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r59",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r59 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r60",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r60 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r61",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r61 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r62",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r62 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r63",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r63 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r64",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r64 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r65",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r65 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r66",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r66 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r67",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r67 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r68",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r68 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r69",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r69 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r70",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r70 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r71",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r71 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r72",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r72 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r73",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r73 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r74",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r74 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r75",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r75 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r76",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r76 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r77",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r77 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r78",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r78 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r79",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r79 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r80",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r80 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r81",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r81 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r82",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r82 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r83",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r83 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r84",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r84 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r85",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r85 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r86",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r86 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r87",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r87 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r88",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r88 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r89",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r89 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r90",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r90 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r91",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r91 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r92",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r92 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r93",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r93 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r94",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r94 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r95",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r95 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r96",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r96 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r97",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r97 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r98",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r98 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r99",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r99 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r100",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r100 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r101",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r101 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r102",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r102 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r103",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r103 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r104",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r104 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r105",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r105 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r106",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r106 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r107",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r107 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r108",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r108 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r109",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r109 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r110",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r110 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r111",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r111 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r112",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r112 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r113",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r113 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r114",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r114 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r115",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r115 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r116",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r116 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r117",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r117 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r118",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r118 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r119",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r119 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r120",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r120 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r121",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r121 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r122",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r122 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r123",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r123 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r124",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r124 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r125",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r125 key=B",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r126",
+      "want": "A",
+      "finish": "stop",
+      "text": "answer tag=L128-r126 key=A",
+      "thrown": null
+    },
+    {
+      "tag": "L128-r127",
+      "want": "B",
+      "finish": "stop",
+      "text": "answer tag=L128-r127 key=B",
+      "thrown": null
+    }
+  ],
+  "attempts": [
+    {
+      "sessionId": "direct-llm-128-0",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-1",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-2",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-3",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-4",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-5",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-6",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-7",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-8",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-9",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-10",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-11",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-12",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-13",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-14",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-15",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-16",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-17",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-18",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-19",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-20",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-21",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-22",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-23",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-24",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-25",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-26",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-27",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-28",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-29",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-30",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-31",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-32",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-33",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-34",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-35",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-36",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-37",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-38",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-39",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-40",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-41",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-42",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-43",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-44",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-45",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-46",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-47",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-48",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-49",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-50",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-51",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-52",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-53",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-54",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-55",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-56",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-57",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-58",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-59",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-60",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-61",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-62",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-63",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-64",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-65",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-66",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-67",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-68",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-69",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-70",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-71",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-72",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-73",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-74",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-75",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-76",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-77",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-78",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-79",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-80",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-81",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-82",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-83",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-84",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-85",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-86",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-87",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-88",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-89",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-90",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-91",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-92",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-93",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-94",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-95",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-96",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-97",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-98",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-99",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-100",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-101",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-102",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-103",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-104",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-105",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-106",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-107",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-108",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-109",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-110",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-111",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-112",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-113",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-114",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-115",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-116",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-117",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-118",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-119",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-120",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-121",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-122",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-123",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-124",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-125",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-126",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "direct-llm-128-127",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    }
+  ],
+  "innerDelta": {
+    "forge-kimi": {
+      "constructions": 1,
+      "fetchKeyMatched": 128,
+      "fetchRefused": 0,
+      "resolveThrew": 0,
+      "resolveRepeatInContext": 0
+    },
+    "forge-kimi-p2": {
+      "constructions": 0,
+      "fetchKeyMatched": 0,
+      "fetchRefused": 0,
+      "resolveThrew": 0,
+      "resolveRepeatInContext": 0
+    }
+  },
+  "inOrder": false
+}

@@ -1,0 +1,300 @@
+[
+  {
+    "name": "P 两条路由的两轮都正常结束，上游各收到 3 个请求",
+    "ok": true,
+    "details": {
+      "turnEnds": {
+        "builtin": [
+          {
+            "kind": "completed"
+          },
+          {
+            "kind": "completed"
+          }
+        ],
+        "forge": [
+          {
+            "kind": "completed"
+          },
+          {
+            "kind": "completed"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "P 会话事件逐字段相同（会话 id、时间、uuid、取样时刻、路由名换成占位之后）",
+    "ok": true,
+    "details": []
+  },
+  {
+    "name": "P 不换路由名时的差别全都只是路由名本身（kimi-coding ↔ forge-kimi）",
+    "ok": true,
+    "details": [
+      "$[3].data.provider",
+      "$[13].data.header.config.provider",
+      "$[14].data.provider",
+      "$[16].data.message.source.provider",
+      "$[16].data.message.source.replayState.response.provider",
+      "$[16].data.stream[10].chunk.replayState.response.provider",
+      "$[21].data.message.source.provider",
+      "$[21].data.message.source.replayState.response.provider",
+      "$[21].data.stream[4].chunk.replayState.response.provider",
+      "$[29].data.message.source.provider",
+      "$[29].data.message.source.replayState.response.provider",
+      "$[29].data.stream[7].chunk.replayState.response.provider"
+    ]
+  },
+  {
+    "name": "P 上游收到的 3 个请求体逐字段相同（含第 2、3 次里回放的 reasoning_content 与工具调用）",
+    "ok": true,
+    "details": [
+      {
+        "request": 1,
+        "diffs": []
+      },
+      {
+        "request": 2,
+        "diffs": []
+      },
+      {
+        "request": 3,
+        "diffs": []
+      }
+    ]
+  },
+  {
+    "name": "P 请求头只差 authorization（user-agent、content-length 都相同）",
+    "ok": true,
+    "details": [
+      [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        }
+      ],
+      [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        }
+      ],
+      [
+        {
+          "header": "authorization",
+          "a": "Bearer sk-kimi-FAKE-builtin-route-000000000000",
+          "b": "Bearer sk-kimi-FAKE-forge-key-A-1111111111111111"
+        }
+      ]
+    ]
+  },
+  {
+    "name": "P forge-kimi 三次尝试用的是同一个内层实例、三个不同的上下文；交给 DSH 的块就是内层交来的对象本身；回放没有一条退化成外来消息",
+    "ok": true,
+    "details": [
+      {
+        "attempts": [
+          {
+            "key": "A",
+            "instanceSerial": 1,
+            "contextId": "forge-kimi#2",
+            "yielded": 15,
+            "yieldedSameObjects": true,
+            "replayDegraded": [],
+            "outcome": "ok"
+          }
+        ]
+      },
+      {
+        "attempts": [
+          {
+            "key": "A",
+            "instanceSerial": 1,
+            "contextId": "forge-kimi#5",
+            "yielded": 6,
+            "yieldedSameObjects": true,
+            "replayDegraded": [],
+            "outcome": "ok"
+          }
+        ]
+      },
+      {
+        "attempts": [
+          {
+            "key": "A",
+            "instanceSerial": 1,
+            "contextId": "forge-kimi#8",
+            "yielded": 10,
+            "yieldedSameObjects": true,
+            "replayDegraded": [],
+            "outcome": "ok"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "R1 第 1 轮用 A、第 2 轮用 B，都经同一个内层实例：发给 B 的请求照样回放第 1 轮的 reasoning_content 与工具调用；存下的回放状态里没有 key 的痕迹；没有退化",
+    "ok": true,
+    "details": {
+      "turnEnds": [
+        {
+          "kind": "completed"
+        },
+        {
+          "kind": "completed"
+        }
+      ],
+      "keys": [
+        "A",
+        "A",
+        "B"
+      ],
+      "turn2History": [
+        {
+          "role": "user",
+          "content": "[parts]"
+        },
+        {
+          "role": "user",
+          "content": "[parts]"
+        },
+        {
+          "role": "user",
+          "content": "[parts]"
+        },
+        {
+          "role": "user",
+          "content": "[parts]"
+        },
+        {
+          "role": "assistant",
+          "content": "Calling the echo tool now.",
+          "reasoning_content": "The user wants an echo. I will call the tool.",
+          "tool_calls": [
+            {
+              "id": "call_kd_echo_1",
+              "type": "function",
+              "function": {
+                "name": "kd_echo",
+                "arguments": "{\"text\":\"hello from kd\"}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "echo: hello from kd",
+          "tool_call_id": "call_kd_echo_1"
+        },
+        {
+          "role": "assistant",
+          "content": "Done: echo returned.",
+          "reasoning_content": ""
+        },
+        {
+          "role": "user",
+          "content": "[parts]"
+        }
+      ],
+      "turn2BodyVsP": [],
+      "storedReplayStates": [
+        {
+          "response": {
+            "kind": "pi-ai",
+            "version": 2,
+            "api": "openai-completions",
+            "provider": "forge-kimi",
+            "model": "kimi-for-coding",
+            "responseId": "chatcmpl-kd-pass-1",
+            "stopReason": "toolUse"
+          },
+          "blocks": [
+            {
+              "type": "reasoning",
+              "thinkingSignature": "reasoning_content"
+            },
+            {
+              "type": "text"
+            },
+            {
+              "type": "tool-call"
+            }
+          ]
+        },
+        {
+          "response": {
+            "kind": "pi-ai",
+            "version": 2,
+            "api": "openai-completions",
+            "provider": "forge-kimi",
+            "model": "kimi-for-coding",
+            "responseId": "chatcmpl-kd-pass-2",
+            "stopReason": "stop"
+          },
+          "blocks": [
+            {
+              "type": "text"
+            }
+          ]
+        },
+        {
+          "response": {
+            "kind": "pi-ai",
+            "version": 2,
+            "api": "openai-completions",
+            "provider": "forge-kimi",
+            "model": "kimi-for-coding",
+            "responseId": "chatcmpl-kd-pass-3",
+            "stopReason": "stop"
+          },
+          "blocks": [
+            {
+              "type": "reasoning",
+              "thinkingSignature": "reasoning_content"
+            },
+            {
+              "type": "text"
+            }
+          ]
+        }
+      ],
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "replayDegraded": []
+        },
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "replayDegraded": []
+        },
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "replayDegraded": []
+        }
+      ]
+    }
+  },
+  {
+    "name": "整个实验 forge-kimi 只建过一个内层实例；旁观 fetch 没拦过、resolveApiKey 没抛过",
+    "ok": true,
+    "details": {
+      "constructions": 1,
+      "resolveCalls": 6,
+      "resolveReturnedString": 6,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 6,
+      "fetchRefused": {},
+      "fetchKeyMatched": 6,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": 1
+    }
+  }
+]

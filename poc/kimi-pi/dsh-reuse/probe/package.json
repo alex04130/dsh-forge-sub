@@ -1,0 +1,26 @@
+{
+  "name": "@forge/kimi-dsh-pi-reuse-probe",
+  "version": "0.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "探针：forge-kimi 路由包一层 DSH 自己的 pi 适配器，一个 key 池一个内层 PiAiAdapter（建一次、复用），请求经 AsyncLocalStorage 带上自己的 key 与观察。只在 seams 的临时 DSH_HOME 里用。",
+  "exports": {
+    ".": "./plugin.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "engines": {
+    "node": ">=24",
+    "dsh": ">=0.2.3-alpha.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-llm-pi-ai": "0.2.3-alpha.2",
+    "@earendil-works/pi-ai": "*"
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "kimiApiKeyInProcessEnv": true,
+  "L1-stream-outside": {
+    "result": {
+      "thrown": {
+        "code": "NO_REQUEST_CONTEXT",
+        "message": "forge-kimi: the inner adapter of pool forge-kimi asked for a key outside any request"
+      },
+      "types": [],
+      "finish": null
+    },
+    "upstream": [],
+    "resolveThrew": {
+      "NO_REQUEST_CONTEXT": 1
+    },
+    "fetchRefused": {}
+  },
+  "L1b-created-inside-iterated-outside": {
+    "result": {
+      "thrown": {
+        "code": "NO_REQUEST_CONTEXT",
+        "message": "forge-kimi: the inner adapter of pool forge-kimi asked for a key outside any request"
+      },
+      "types": [],
+      "finish": null
+    },
+    "upstream": [],
+    "resolveThrew": {
+      "NO_REQUEST_CONTEXT": 1
+    },
+    "fetchRefused": {}
+  },
+  "L2-listModels-outside": {
+    "result": {
+      "thrown": "NO_REQUEST_CONTEXT"
+    },
+    "upstream": [],
+    "resolveThrew": {
+      "NO_REQUEST_CONTEXT": 1
+    },
+    "fetchRefused": {}
+  },
+  "L3-provider-direct-no-context": {
+    "result": {
+      "types": [
+        "error"
+      ],
+      "stopReason": "error",
+      "errorMessage": "Connection error.: forge-kimi: an upstream request of pool forge-kimi started outside any request (NO_REQUEST_CONTEXT)"
+    },
+    "upstream": [],
+    "resolveThrew": {},
+    "fetchRefused": {
+      "NO_REQUEST_CONTEXT": 1
+    }
+  },
+  "L4-closed-context": {
+    "result": {
+      "stream": {
+        "thrown": {
+          "code": "CONTEXT_CLOSED",
+          "message": "forge-kimi: the inner adapter asked for a key for request forge-kimi#41 after it ended"
+        },
+        "types": [],
+        "finish": null
+      },
+      "provider": {
+        "types": [
+          "error"
+        ],
+        "stopReason": "error",
+        "errorMessage": "Connection error.: forge-kimi: an upstream request started for request forge-kimi#41 after it ended (CONTEXT_CLOSED)"
+      }
+    },
+    "upstream": [],
+    "resolveThrew": {
+      "CONTEXT_CLOSED": 1
+    },
+    "fetchRefused": {
+      "CONTEXT_CLOSED": 1
+    }
+  },
+  "L5-catalog-context-fetch": {
+    "result": {
+      "types": [
+        "error"
+      ],
+      "stopReason": "error",
+      "errorMessage": "Connection error.: forge-kimi: an upstream request started under a catalog context (NOT_A_STREAM_CONTEXT)"
+    },
+    "upstream": [],
+    "resolveThrew": {},
+    "fetchRefused": {
+      "NOT_A_STREAM_CONTEXT": 1
+    }
+  },
+  "L6-key-not-chosen": {
+    "result": {
+      "types": [
+        "error"
+      ],
+      "stopReason": "error",
+      "errorMessage": "Connection error.: forge-kimi: request forge-kimi#43 would have sent a key it did not choose (KEY_MISMATCH)"
+    },
+    "upstream": [],
+    "resolveThrew": {},
+    "fetchRefused": {
+      "KEY_MISMATCH": 1
+    }
+  },
+  "L7-context-without-key": {
+    "result": {
+      "thrown": {
+        "code": "MISSING_CREDENTIAL",
+        "message": "forge-kimi: request forge-kimi#44 has no key"
+      },
+      "types": [],
+      "finish": null
+    },
+    "upstream": [],
+    "resolveThrew": {
+      "MISSING_CREDENTIAL": 1
+    },
+    "fetchRefused": {}
+  },
+  "L8-other-pool-context": {
+    "result": {
+      "thrown": {
+        "code": "CONTEXT_MISMATCH",
+        "message": "forge-kimi: a request context of pool forge-kimi-p2 reached the inner adapter of pool forge-kimi (provider forge-kimi)"
+      },
+      "types": [],
+      "finish": null
+    },
+    "upstream": [],
+    "resolveThrew": {
+      "CONTEXT_MISMATCH": 1
+    },
+    "fetchRefused": {}
+  },
+  "L9": {
+    "endReason": {
+      "kind": "error",
+      "error": {
+        "message": "forge-kimi: the inner adapter of pool forge-kimi asked for a key outside any request",
+        "code": "NO_REQUEST_CONTEXT"
+      }
+    },
+    "upstream": []
+  },
+  "resolveAccounting": {
+    "forge-kimi": {
+      "calls": 18,
+      "returnedString": 11,
+      "threw": {
+        "NO_REQUEST_CONTEXT": 4,
+        "CONTEXT_CLOSED": 1,
+        "MISSING_CREDENTIAL": 1,
+        "CONTEXT_MISMATCH": 1
+      },
+      "otherOutcome": 0,
+      "repeatInContext": 0
+    },
+    "forge-kimi-p2": {
+      "calls": 8,
+      "returnedString": 8,
+      "threw": {},
+      "otherOutcome": 0,
+      "repeatInContext": 0
+    }
+  }
+}

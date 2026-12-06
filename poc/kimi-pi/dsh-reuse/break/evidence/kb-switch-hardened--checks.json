@@ -1,0 +1,300 @@
+{
+  "run": "kb-switch-hardened-20261206-011152-1638309",
+  "verdict": "holds",
+  "checks": [
+    {
+      "name": "C 换号空隙里（A 已关、B 未建的那一刻）同步与经别人家的帧发起 16 个新请求、翻号 A→B、abort 三个、return() 两个、20 个 listModels，另 10 个请求的 abort 按时刻扫过 A 前/A 与 B 之间/B 在飞：上游第 k 个带某标签的请求的 key 都是那次 stream() 第 k 次尝试的上下文建时的 key，没有标签多出尝试数，观察都是自己的",
+      "ok": true,
+      "details": {
+        "inGapFired": true,
+        "problems": [],
+        "requests": 42,
+        "upstream": 60,
+        "byPattern": [
+          [
+            "A→B:ok",
+            13
+          ],
+          [
+            "A→B:finish-aborted-before-output",
+            4
+          ],
+          [
+            "A→B:null",
+            2
+          ],
+          [
+            "A:finish-aborted-before-output",
+            9
+          ],
+          [
+            "B:ok",
+            14
+          ]
+        ]
+      }
+    },
+    {
+      "name": "C 哨兵没动；上游请求数 = 旁观 fetch 放行数；所有尝试的上下文都关了、key 清了；listModels 只回 6 或 0",
+      "ok": true,
+      "details": {
+        "guardDelta": {
+          "forge-kimi": {
+            "constructions": 1,
+            "resolveCalls": 81,
+            "resolveReturnedString": 81,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 60,
+            "fetchRefused": {},
+            "fetchKeyMatched": 60,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p2": {
+            "constructions": 0,
+            "resolveCalls": 0,
+            "resolveReturnedString": 0,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 0,
+            "fetchRefused": {},
+            "fetchKeyMatched": 0,
+            "replayDegradeNoContext": 0
+          },
+          "forge-kimi-p3": {
+            "constructions": 0,
+            "resolveCalls": 0,
+            "resolveReturnedString": 0,
+            "resolveThrew": {},
+            "resolveRepeatInContext": 0,
+            "fetchCalls": 0,
+            "fetchRefused": {},
+            "fetchKeyMatched": 0,
+            "replayDegradeNoContext": 0
+          }
+        },
+        "fetchKeyMatched": 60,
+        "upstream": 60,
+        "ctxOpen": [],
+        "ctxKeyKept": [],
+        "catalog": [
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6,
+          6
+        ]
+      }
+    },
+    {
+      "name": "C 扫时刻的 abort：被 abort 的请求要么在 A 上就结束、要么根本没发 B、要么发的 B 带的就是 B（没有一个把 A 带到 B 的尝试上，也没有不带上下文的）",
+      "ok": true,
+      "details": [
+        {
+          "tag": "S0",
+          "off": "sync",
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "finish-aborted-before-output",
+              "observed": null
+            }
+          ],
+          "upstream": [
+            "A"
+          ],
+          "finish": "aborted",
+          "thrown": null,
+          "callOutcome": "finish-aborted-before-output"
+        },
+        {
+          "tag": "S1",
+          "off": "microtask",
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "finish-aborted-before-output",
+              "observed": null
+            }
+          ],
+          "upstream": [
+            "A"
+          ],
+          "finish": "aborted",
+          "thrown": null,
+          "callOutcome": "finish-aborted-before-output"
+        },
+        {
+          "tag": "S2",
+          "off": "immediate",
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "finish-aborted-before-output",
+              "observed": null
+            }
+          ],
+          "upstream": [
+            "A"
+          ],
+          "finish": "aborted",
+          "thrown": null,
+          "callOutcome": "finish-aborted-before-output"
+        },
+        {
+          "tag": "S3",
+          "off": 1,
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "finish-aborted-before-output",
+              "observed": null
+            }
+          ],
+          "upstream": [
+            "A"
+          ],
+          "finish": "aborted",
+          "thrown": null,
+          "callOutcome": "finish-aborted-before-output"
+        },
+        {
+          "tag": "S4",
+          "off": 2,
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "finish-aborted-before-output",
+              "observed": null
+            }
+          ],
+          "upstream": [
+            "A"
+          ],
+          "finish": "aborted",
+          "thrown": null,
+          "callOutcome": "finish-aborted-before-output"
+        },
+        {
+          "tag": "S5",
+          "off": 3,
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "finish-aborted-before-output",
+              "observed": null
+            }
+          ],
+          "upstream": [
+            "A"
+          ],
+          "finish": "aborted",
+          "thrown": null,
+          "callOutcome": "finish-aborted-before-output"
+        },
+        {
+          "tag": "S6",
+          "off": 5,
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "quota-before-output-switched",
+              "observed": 429
+            },
+            {
+              "key": "B",
+              "outcome": "finish-aborted-before-output",
+              "observed": null
+            }
+          ],
+          "upstream": [
+            "A",
+            "B"
+          ],
+          "finish": "aborted",
+          "thrown": null,
+          "callOutcome": "finish-aborted-before-output"
+        },
+        {
+          "tag": "S7",
+          "off": 8,
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "finish-aborted-before-output",
+              "observed": null
+            }
+          ],
+          "upstream": [
+            "A"
+          ],
+          "finish": "aborted",
+          "thrown": null,
+          "callOutcome": "finish-aborted-before-output"
+        },
+        {
+          "tag": "S8",
+          "off": 12,
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "quota-before-output-switched",
+              "observed": 429
+            },
+            {
+              "key": "B",
+              "outcome": "finish-aborted-before-output",
+              "observed": null
+            }
+          ],
+          "upstream": [
+            "A",
+            "B"
+          ],
+          "finish": "aborted",
+          "thrown": null,
+          "callOutcome": "finish-aborted-before-output"
+        },
+        {
+          "tag": "S9",
+          "off": 20,
+          "attempts": [
+            {
+              "key": "A",
+              "outcome": "quota-before-output-switched",
+              "observed": 429
+            },
+            {
+              "key": "B",
+              "outcome": "finish-aborted-before-output",
+              "observed": null
+            }
+          ],
+          "upstream": [
+            "A",
+            "B"
+          ],
+          "finish": "aborted",
+          "thrown": null,
+          "callOutcome": "finish-aborted-before-output"
+        }
+      ]
+    }
+  ],
+  "notes": []
+}

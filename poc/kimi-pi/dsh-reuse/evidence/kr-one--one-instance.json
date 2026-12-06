@@ -1,0 +1,336 @@
+{
+  "turns": [
+    {
+      "tag": "one-1",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=one-1 key=A"
+    },
+    {
+      "tag": "one-2",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=one-2 key=B"
+    },
+    {
+      "tag": "one-3",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=one-3 key=A"
+    },
+    {
+      "tag": "one-4",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=one-4 key=B"
+    },
+    {
+      "tag": "one-5",
+      "want": "C",
+      "end": "completed",
+      "text": "answer tag=one-5 key=C"
+    },
+    {
+      "tag": "one-6",
+      "want": "D",
+      "end": "completed",
+      "text": "answer tag=one-6 key=D"
+    },
+    {
+      "tag": "one-7",
+      "want": "C",
+      "end": "completed",
+      "text": "answer tag=one-7 key=C"
+    },
+    {
+      "tag": "one-8",
+      "want": "D",
+      "end": "completed",
+      "text": "answer tag=one-8 key=D"
+    },
+    {
+      "tag": "one-par-A",
+      "want": "A",
+      "end": "completed",
+      "text": "answer tag=one-par-A key=A"
+    },
+    {
+      "tag": "one-par-B",
+      "want": "B",
+      "end": "completed",
+      "text": "answer tag=one-par-B key=B"
+    },
+    {
+      "tag": "one-par-C",
+      "want": "C",
+      "end": "completed",
+      "text": "answer tag=one-par-C key=C"
+    },
+    {
+      "tag": "one-par-D",
+      "want": "D",
+      "end": "completed",
+      "text": "answer tag=one-par-D key=D"
+    }
+  ],
+  "upstream": [
+    {
+      "n": 1,
+      "tag": "one-1",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 2,
+      "tag": "one-2",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 3,
+      "tag": "one-3",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 4,
+      "tag": "one-4",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 5,
+      "tag": "one-5",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 6,
+      "tag": "one-6",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 7,
+      "tag": "one-7",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 8,
+      "tag": "one-8",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    },
+    {
+      "n": 9,
+      "tag": "one-par-A",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    },
+    {
+      "n": 10,
+      "tag": "one-par-C",
+      "want": "C",
+      "key": "C",
+      "outcome": "ok"
+    },
+    {
+      "n": 11,
+      "tag": "one-par-B",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 12,
+      "tag": "one-par-D",
+      "want": "D",
+      "key": "D",
+      "outcome": "ok"
+    }
+  ],
+  "attempts": [
+    {
+      "call": 1,
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "key": "A",
+      "instanceSerial": 2,
+      "contextId": "forge-kimi#2",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 2,
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "key": "B",
+      "instanceSerial": 2,
+      "contextId": "forge-kimi#4",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 3,
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "key": "A",
+      "instanceSerial": 2,
+      "contextId": "forge-kimi#7",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 4,
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "key": "B",
+      "instanceSerial": 2,
+      "contextId": "forge-kimi#10",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 5,
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "key": "C",
+      "instanceSerial": 3,
+      "contextId": "forge-kimi-p2#2",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 6,
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "key": "D",
+      "instanceSerial": 3,
+      "contextId": "forge-kimi-p2#4",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 7,
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "key": "C",
+      "instanceSerial": 3,
+      "contextId": "forge-kimi-p2#7",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 8,
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "key": "D",
+      "instanceSerial": 3,
+      "contextId": "forge-kimi-p2#10",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 9,
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "key": "A",
+      "instanceSerial": 2,
+      "contextId": "forge-kimi#15",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 10,
+      "pool": "forge-kimi-p2",
+      "chosen": "C",
+      "key": "C",
+      "instanceSerial": 3,
+      "contextId": "forge-kimi-p2#15",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 11,
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "key": "B",
+      "instanceSerial": 2,
+      "contextId": "forge-kimi#16",
+      "outcome": "ok",
+      "fetches": 1
+    },
+    {
+      "call": 12,
+      "pool": "forge-kimi-p2",
+      "chosen": "D",
+      "key": "D",
+      "instanceSerial": 3,
+      "contextId": "forge-kimi-p2#16",
+      "outcome": "ok",
+      "fetches": 1
+    }
+  ],
+  "credentialResolves": [
+    "FORGE_KIMI_KEY_A",
+    "FORGE_KIMI_KEY_B",
+    "FORGE_KIMI_KEY_A",
+    "FORGE_KIMI_KEY_B",
+    "FORGE_KIMI_KEY_C",
+    "FORGE_KIMI_KEY_D",
+    "FORGE_KIMI_KEY_C",
+    "FORGE_KIMI_KEY_D",
+    "FORGE_KIMI_KEY_A",
+    "FORGE_KIMI_KEY_C",
+    "FORGE_KIMI_KEY_B",
+    "FORGE_KIMI_KEY_D"
+  ],
+  "innerStats": {
+    "forge-kimi": {
+      "constructions": 1,
+      "resolveCalls": 6,
+      "resolveReturnedString": 6,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 6,
+      "fetchRefused": {},
+      "fetchKeyMatched": 6,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": 2
+    },
+    "forge-kimi-p2": {
+      "constructions": 1,
+      "resolveCalls": 6,
+      "resolveReturnedString": 6,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 6,
+      "fetchRefused": {},
+      "fetchKeyMatched": 6,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": 3
+    }
+  },
+  "perRequestStats": {
+    "constructions": 0,
+    "catalogConstructions": 0
+  },
+  "serials": {
+    "forge-kimi": [
+      2
+    ],
+    "forge-kimi-p2": [
+      3
+    ]
+  }
+}

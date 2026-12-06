@@ -1,0 +1,83 @@
+{
+  "innerStats": {
+    "forge-kimi": {
+      "constructions": 1,
+      "resolveCalls": 18,
+      "resolveReturnedString": 11,
+      "resolveThrew": {
+        "NO_REQUEST_CONTEXT": 4,
+        "CONTEXT_CLOSED": 1,
+        "MISSING_CREDENTIAL": 1,
+        "CONTEXT_MISMATCH": 1
+      },
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 12,
+      "fetchRefused": {
+        "NO_REQUEST_CONTEXT": 1,
+        "CONTEXT_CLOSED": 1,
+        "NOT_A_STREAM_CONTEXT": 1,
+        "KEY_MISMATCH": 1
+      },
+      "fetchKeyMatched": 8,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": 2
+    },
+    "forge-kimi-p2": {
+      "constructions": 1,
+      "resolveCalls": 8,
+      "resolveReturnedString": 8,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 6,
+      "fetchRefused": {},
+      "fetchKeyMatched": 6,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": 3
+    }
+  },
+  "census": {
+    "created": {
+      "context": 78,
+      "instance": 2
+    },
+    "finalized": {
+      "context": 0,
+      "instance": 0
+    },
+    "live": {
+      "context": 78,
+      "instance": 2
+    }
+  },
+  "atStart": {
+    "forge-kimi": {
+      "constructions": 0,
+      "resolveCalls": 0,
+      "resolveReturnedString": 0,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 0,
+      "fetchRefused": {},
+      "fetchKeyMatched": 0,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": null
+    },
+    "forge-kimi-p2": {
+      "constructions": 0,
+      "resolveCalls": 0,
+      "resolveReturnedString": 0,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 0,
+      "fetchRefused": {},
+      "fetchKeyMatched": 0,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": null
+    }
+  },
+  "process": {
+    "node": "v24.22.3",
+    "execArgv": [],
+    "nodeOptions": null
+  }
+}

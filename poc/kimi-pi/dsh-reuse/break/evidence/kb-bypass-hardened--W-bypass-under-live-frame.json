@@ -1,0 +1,258 @@
+{
+  "rows": [
+    {
+      "name": "X0 bypass, no ambient context",
+      "tag": "X0",
+      "chose": "A",
+      "upstream": [],
+      "xText": "",
+      "xFinish": null,
+      "xThrown": {
+        "code": "NO_REQUEST_CONTEXT",
+        "message": "forge-kimi: the inner adapter of pool forge-kimi asked for a key outside any request"
+      },
+      "xObserved": null,
+      "xFetchesInOwnRecord": 0,
+      "xOwnContext": "forge-kimi#2",
+      "ownUniq": "2002"
+    },
+    {
+      "name": "bypass, first next() via frame-sync in Y's frame",
+      "tag": "X1",
+      "chose": "A",
+      "upstream": [],
+      "xText": "",
+      "xFinish": null,
+      "xThrown": {
+        "code": "NOT_IN_OWN_STEP",
+        "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+      },
+      "xObserved": null,
+      "xFetchesInOwnRecord": 0,
+      "xOwnContext": "forge-kimi#3",
+      "ownUniq": "2003",
+      "ambientAtFirstNext": "forge-kimi#1"
+    },
+    {
+      "name": "bypass, first next() via frame-timer in Y's frame",
+      "tag": "X2",
+      "chose": "A",
+      "upstream": [],
+      "xText": "",
+      "xFinish": null,
+      "xThrown": {
+        "code": "NOT_IN_OWN_STEP",
+        "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+      },
+      "xObserved": null,
+      "xFetchesInOwnRecord": 0,
+      "xOwnContext": "forge-kimi#4",
+      "ownUniq": "2004",
+      "ambientAtFirstNext": "forge-kimi#1"
+    },
+    {
+      "name": "bypass, first next() via frame-microtask in Y's frame",
+      "tag": "X3",
+      "chose": "A",
+      "upstream": [],
+      "xText": "",
+      "xFinish": null,
+      "xThrown": {
+        "code": "NOT_IN_OWN_STEP",
+        "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+      },
+      "xObserved": null,
+      "xFetchesInOwnRecord": 0,
+      "xOwnContext": "forge-kimi#5",
+      "ownUniq": "2005",
+      "ambientAtFirstNext": "forge-kimi#1"
+    },
+    {
+      "name": "bypass, first next() via frame-immediate in Y's frame",
+      "tag": "X4",
+      "chose": "A",
+      "upstream": [],
+      "xText": "",
+      "xFinish": null,
+      "xThrown": {
+        "code": "NOT_IN_OWN_STEP",
+        "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+      },
+      "xObserved": null,
+      "xFetchesInOwnRecord": 0,
+      "xOwnContext": "forge-kimi#6",
+      "ownUniq": "2006",
+      "ambientAtFirstNext": "forge-kimi#1"
+    },
+    {
+      "name": "bypass, first next() via frame-detached in Y's frame",
+      "tag": "X5",
+      "chose": "A",
+      "upstream": [],
+      "xText": "",
+      "xFinish": null,
+      "xThrown": {
+        "code": "NOT_IN_OWN_STEP",
+        "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+      },
+      "xObserved": null,
+      "xFetchesInOwnRecord": 0,
+      "xOwnContext": "forge-kimi#7",
+      "ownUniq": "2007",
+      "ambientAtFirstNext": "forge-kimi#1"
+    },
+    {
+      "name": "bypass, first next() via frame-emitter in Y's frame",
+      "tag": "X6",
+      "chose": "A",
+      "upstream": [],
+      "xText": "",
+      "xFinish": null,
+      "xThrown": {
+        "code": "NOT_IN_OWN_STEP",
+        "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+      },
+      "xObserved": null,
+      "xFetchesInOwnRecord": 0,
+      "xOwnContext": "forge-kimi#8",
+      "ownUniq": "2008",
+      "ambientAtFirstNext": "forge-kimi#1"
+    },
+    {
+      "name": "bypass, first next() via worker-message in Y's frame",
+      "tag": "X7",
+      "chose": "A",
+      "upstream": [],
+      "xText": "",
+      "xFinish": null,
+      "xThrown": {
+        "code": "NOT_IN_OWN_STEP",
+        "message": "forge-kimi: request forge-kimi#1's key was asked for outside its own wrapper step"
+      },
+      "xObserved": null,
+      "xFetchesInOwnRecord": 0,
+      "xOwnContext": "forge-kimi#9",
+      "ownUniq": "2009",
+      "ambientAtFirstNext": "forge-kimi#1"
+    },
+    {
+      "name": "bypass, ambient = catalog context",
+      "tag": "X8",
+      "chose": "A",
+      "upstream": [],
+      "xText": "",
+      "xFinish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: forge-kimi: an upstream request started under a catalog context (NOT_A_STREAM_CONTEXT)",
+          "code": "TRANSPORT"
+        }
+      },
+      "xThrown": null,
+      "xObserved": null,
+      "xFetchesInOwnRecord": 0,
+      "xOwnContext": "forge-kimi#11",
+      "ownUniq": "2010"
+    },
+    {
+      "name": "bypass, ambient = closed context",
+      "tag": "X9",
+      "chose": "A",
+      "upstream": [],
+      "xText": "",
+      "xFinish": null,
+      "xThrown": {
+        "code": "CONTEXT_CLOSED",
+        "message": "forge-kimi: the inner adapter asked for a key for request forge-kimi#12 after it ended"
+      },
+      "xObserved": null,
+      "xFetchesInOwnRecord": 0,
+      "xOwnContext": "forge-kimi#13",
+      "ownUniq": "2011"
+    },
+    {
+      "name": "correct wrapper (streamIn), first next() in Y's frame",
+      "tag": "XOK",
+      "chose": "A",
+      "upstream": [
+        {
+          "key": "A",
+          "retryAfter": "2012"
+        }
+      ],
+      "xText": "answer tag=XOK key=A n=2",
+      "xFinish": {
+        "kind": "stop"
+      },
+      "xThrown": null,
+      "xObserved": {
+        "status": 200,
+        "retryAfter": "2012",
+        "contentType": "text/event-stream"
+      },
+      "xFetchesInOwnRecord": 1,
+      "xOwnContext": "forge-kimi#14",
+      "ownUniq": "2012"
+    }
+  ],
+  "guardDelta": {
+    "forge-kimi": {
+      "constructions": 0,
+      "resolveCalls": 11,
+      "resolveReturnedString": 2,
+      "resolveThrew": {
+        "NO_REQUEST_CONTEXT": 1,
+        "NOT_IN_OWN_STEP": 7,
+        "CONTEXT_CLOSED": 1
+      },
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 2,
+      "fetchRefused": {
+        "NOT_A_STREAM_CONTEXT": 1
+      },
+      "fetchKeyMatched": 1,
+      "replayDegradeNoContext": 0
+    },
+    "forge-kimi-p2": {
+      "constructions": 0,
+      "resolveCalls": 0,
+      "resolveReturnedString": 0,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 0,
+      "fetchRefused": {},
+      "fetchKeyMatched": 0,
+      "replayDegradeNoContext": 0
+    },
+    "forge-kimi-p3": {
+      "constructions": 0,
+      "resolveCalls": 0,
+      "resolveReturnedString": 0,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 0,
+      "fetchRefused": {},
+      "fetchKeyMatched": 0,
+      "replayDegradeNoContext": 0
+    }
+  },
+  "y": {
+    "ctx": "forge-kimi#1",
+    "fetchesBefore": 1,
+    "fetchesAfter": 1,
+    "observedNow": {
+      "status": 200,
+      "retryAfter": "2001",
+      "contentType": "text/event-stream"
+    },
+    "ownUniq": "2001"
+  },
+  "upstream": [
+    {
+      "n": 2,
+      "tag": "XOK",
+      "key": "A",
+      "retryAfter": "2012"
+    }
+  ]
+}

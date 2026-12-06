@@ -1,0 +1,52 @@
+{
+  "innerStats": {
+    "forge-kimi": {
+      "constructions": 1,
+      "resolveCalls": 14,
+      "resolveReturnedString": 12,
+      "resolveThrew": {
+        "NO_REQUEST_CONTEXT": 1,
+        "CONTEXT_CLOSED": 1
+      },
+      "resolveRepeatInContext": 7,
+      "fetchCalls": 12,
+      "fetchRefused": {
+        "NOT_A_STREAM_CONTEXT": 1
+      },
+      "fetchKeyMatched": 11,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": 1
+    },
+    "forge-kimi-p2": {
+      "constructions": 0,
+      "resolveCalls": 0,
+      "resolveReturnedString": 0,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 0,
+      "fetchRefused": {},
+      "fetchKeyMatched": 0,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": null
+    },
+    "forge-kimi-p3": {
+      "constructions": 0,
+      "resolveCalls": 0,
+      "resolveReturnedString": 0,
+      "resolveThrew": {},
+      "resolveRepeatInContext": 0,
+      "fetchCalls": 0,
+      "fetchRefused": {},
+      "fetchKeyMatched": 0,
+      "replayDegradeNoContext": 0,
+      "instanceSerial": null
+    }
+  },
+  "stillOpen": [
+    {
+      "id": "forge-kimi#17",
+      "kind": "stream",
+      "keyLabel": "A"
+    }
+  ]
+}

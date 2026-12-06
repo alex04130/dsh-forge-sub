@@ -1,0 +1,254 @@
+[
+  {
+    "point": "after-warmup-100",
+    "snapshot": "out/snap-pool/after-warmup-100.heapsnapshot",
+    "wanted": "forge-kimi#1",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 77095,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "[1]"
+          },
+          {
+            "from": "synthetic (GC roots)",
+            "edge": "[10]"
+          },
+          {
+            "from": "synthetic (Global handles)",
+            "edge": "6"
+          },
+          {
+            "from": "object TCP",
+            "edge": "2"
+          },
+          {
+            "from": "object AsyncContextFrame",
+            "edge": "table"
+          },
+          {
+            "from": "array ",
+            "edge": "6"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-warmup-100",
+    "snapshot": "out/snap-pool/after-warmup-100.heapsnapshot",
+    "wanted": "forge-kimi#2",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 96602,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "[1]"
+          },
+          {
+            "from": "synthetic (GC roots)",
+            "edge": "[10]"
+          },
+          {
+            "from": "synthetic (Global handles)",
+            "edge": "3"
+          },
+          {
+            "from": "object TCP",
+            "edge": "2"
+          },
+          {
+            "from": "object AsyncContextFrame",
+            "edge": "table"
+          },
+          {
+            "from": "array ",
+            "edge": "6"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-3000-sequential",
+    "snapshot": "out/snap-pool/after-3000-sequential.heapsnapshot",
+    "wanted": "forge-kimi#1",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 61329,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "[1]"
+          },
+          {
+            "from": "synthetic (GC roots)",
+            "edge": "[10]"
+          },
+          {
+            "from": "synthetic (Global handles)",
+            "edge": "6"
+          },
+          {
+            "from": "object TCP",
+            "edge": "2"
+          },
+          {
+            "from": "object AsyncContextFrame",
+            "edge": "table"
+          },
+          {
+            "from": "array ",
+            "edge": "6"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-3000-sequential",
+    "snapshot": "out/snap-pool/after-3000-sequential.heapsnapshot",
+    "wanted": "forge-kimi#2",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 72531,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "[1]"
+          },
+          {
+            "from": "synthetic (GC roots)",
+            "edge": "[10]"
+          },
+          {
+            "from": "synthetic (Global handles)",
+            "edge": "3"
+          },
+          {
+            "from": "object TCP",
+            "edge": "2"
+          },
+          {
+            "from": "object AsyncContextFrame",
+            "edge": "table"
+          },
+          {
+            "from": "array ",
+            "edge": "6"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-3000-overlapping",
+    "snapshot": "out/snap-pool/after-3000-overlapping.heapsnapshot",
+    "wanted": "forge-kimi#3564",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 375831,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "[1]"
+          },
+          {
+            "from": "synthetic (GC roots)",
+            "edge": "[10]"
+          },
+          {
+            "from": "synthetic (Global handles)",
+            "edge": "8041"
+          },
+          {
+            "from": "object TCP",
+            "edge": "2"
+          },
+          {
+            "from": "object AsyncContextFrame",
+            "edge": "table"
+          },
+          {
+            "from": "array ",
+            "edge": "6"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "point": "after-3000-overlapping",
+    "snapshot": "out/snap-pool/after-3000-overlapping.heapsnapshot",
+    "wanted": "forge-kimi#3565",
+    "targets": 1,
+    "paths": [
+      {
+        "target": 375833,
+        "reachedRoot": true,
+        "chain": [
+          {
+            "from": "synthetic ",
+            "edge": "[1]"
+          },
+          {
+            "from": "synthetic (GC roots)",
+            "edge": "[10]"
+          },
+          {
+            "from": "synthetic (Global handles)",
+            "edge": "8042"
+          },
+          {
+            "from": "object TCP",
+            "edge": "2"
+          },
+          {
+            "from": "object AsyncContextFrame",
+            "edge": "table"
+          },
+          {
+            "from": "array ",
+            "edge": "6"
+          },
+          {
+            "from": "object Object (the context)",
+            "edge": null
+          }
+        ]
+      }
+    ]
+  }
+]

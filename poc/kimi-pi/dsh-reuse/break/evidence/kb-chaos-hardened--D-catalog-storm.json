@@ -1,0 +1,745 @@
+{
+  "audit": {
+    "label": "D-catalog-storm",
+    "requests": 60,
+    "upstream": 60,
+    "fetchKeyMatched": 60,
+    "guardDelta": {
+      "forge-kimi": {
+        "constructions": 0,
+        "resolveCalls": 47,
+        "resolveReturnedString": 47,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 20,
+        "fetchRefused": {},
+        "fetchKeyMatched": 20,
+        "replayDegradeNoContext": 0
+      },
+      "forge-kimi-p2": {
+        "constructions": 0,
+        "resolveCalls": 56,
+        "resolveReturnedString": 56,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 20,
+        "fetchRefused": {},
+        "fetchKeyMatched": 20,
+        "replayDegradeNoContext": 0
+      },
+      "forge-kimi-p3": {
+        "constructions": 0,
+        "resolveCalls": 55,
+        "resolveReturnedString": 55,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 20,
+        "fetchRefused": {},
+        "fetchKeyMatched": 20,
+        "replayDegradeNoContext": 0
+      }
+    },
+    "guardsQuiet": true,
+    "contextsOpen": [],
+    "contextsKeyKept": [],
+    "problems": [],
+    "problemCount": 0,
+    "modesUsed": {
+      "frame-of": 194,
+      "decoy-cross": 80,
+      "emit-in": 44,
+      "plain": 51,
+      "decoy": 66,
+      "worker-message": 45
+    },
+    "catalog": {
+      "ops": 300,
+      "byKind": {
+        "listModels": {
+          "n": 48,
+          "values": [
+            "6",
+            "0"
+          ]
+        },
+        "resolveModel": {
+          "n": 69,
+          "values": [
+            "kimi-for-coding"
+          ]
+        },
+        "prepareCall": {
+          "n": 57,
+          "values": [
+            "kimi-for-coding"
+          ]
+        },
+        "imageRequestTarget": {
+          "n": 62,
+          "values": [
+            "{\"width\":64,\"height\":64,\"maxImageBytes\":"
+          ]
+        },
+        "llm.listModels": {
+          "n": 64,
+          "values": [
+            "6",
+            "0"
+          ]
+        }
+      },
+      "contexts": 286,
+      "contextsOpen": 0,
+      "contextsKeyKept": 0,
+      "rotations": 26
+    },
+    "a2Used": 3,
+    "wrongText": []
+  },
+  "listBad": [],
+  "resolveBad": [],
+  "catalogSample": [
+    {
+      "i": 5,
+      "kind": "imageRequestTarget",
+      "route": "forge-kimi-p2",
+      "used": "frame-of:A8",
+      "value": "{\"width\":64,\"height\":64,\"maxImageBytes\":"
+    },
+    {
+      "i": 3,
+      "kind": "resolveModel",
+      "route": "forge-kimi-p3",
+      "used": "decoy:forge-kimi-p3",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 9,
+      "kind": "resolveModel",
+      "route": "forge-kimi-p2",
+      "used": "decoy:forge-kimi-p2",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 2,
+      "kind": "prepareCall",
+      "route": "forge-kimi-p2",
+      "used": "frame-of:B45",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 7,
+      "kind": "listModels",
+      "route": "forge-kimi",
+      "used": "frame-of:B70",
+      "value": 6
+    },
+    {
+      "i": 4,
+      "kind": "llm.listModels",
+      "route": "forge-kimi-p2",
+      "used": "decoy-cross:forge-kimi-p2",
+      "value": 6
+    },
+    {
+      "i": 6,
+      "kind": "listModels",
+      "route": "forge-kimi-p2",
+      "used": "frame-of:A0",
+      "value": 6
+    },
+    {
+      "i": 10,
+      "kind": "resolveModel",
+      "route": "forge-kimi",
+      "used": "decoy:forge-kimi",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 14,
+      "kind": "resolveModel",
+      "route": "forge-kimi",
+      "used": "frame-of:A39",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 17,
+      "kind": "resolveModel",
+      "route": "forge-kimi",
+      "used": "decoy-cross:forge-kimi",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 11,
+      "kind": "prepareCall",
+      "route": "forge-kimi-p2",
+      "used": "frame-of:A57",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 13,
+      "kind": "prepareCall",
+      "route": "forge-kimi-p3",
+      "used": "decoy:forge-kimi-p3",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 19,
+      "kind": "resolveModel",
+      "route": "forge-kimi-p3",
+      "used": "emit-in:frame-of:B72",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 18,
+      "kind": "prepareCall",
+      "route": "forge-kimi",
+      "used": "frame-of:B46",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 15,
+      "kind": "llm.listModels",
+      "route": "forge-kimi",
+      "used": "frame-of:A65",
+      "value": 6
+    },
+    {
+      "i": 16,
+      "kind": "listModels",
+      "route": "forge-kimi-p3",
+      "used": "frame-of:A3",
+      "value": 6
+    },
+    {
+      "i": 0,
+      "kind": "resolveModel",
+      "route": "forge-kimi",
+      "used": "frame-of:A42",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 1,
+      "kind": "resolveModel",
+      "route": "forge-kimi",
+      "used": "frame-of:B6",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 8,
+      "kind": "llm.listModels",
+      "route": "forge-kimi-p2",
+      "used": "frame-of:B84",
+      "value": 6
+    },
+    {
+      "i": 12,
+      "kind": "resolveModel",
+      "route": "forge-kimi",
+      "used": "worker-message",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 23,
+      "kind": "imageRequestTarget",
+      "route": "forge-kimi-p2",
+      "used": "plain",
+      "value": "{\"width\":64,\"height\":64,\"maxImageBytes\":"
+    },
+    {
+      "i": 24,
+      "kind": "imageRequestTarget",
+      "route": "forge-kimi-p3",
+      "used": "plain",
+      "value": "{\"width\":64,\"height\":64,\"maxImageBytes\":"
+    },
+    {
+      "i": 29,
+      "kind": "resolveModel",
+      "route": "forge-kimi-p3",
+      "used": "decoy:forge-kimi-p3",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 21,
+      "kind": "prepareCall",
+      "route": "forge-kimi-p2",
+      "used": "decoy:forge-kimi-p2",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 25,
+      "kind": "prepareCall",
+      "route": "forge-kimi",
+      "used": "decoy-cross:forge-kimi",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 20,
+      "kind": "llm.listModels",
+      "route": "forge-kimi-p2",
+      "used": "decoy:forge-kimi-p2",
+      "value": 6
+    },
+    {
+      "i": 28,
+      "kind": "llm.listModels",
+      "route": "forge-kimi-p2",
+      "used": "decoy-cross:forge-kimi-p2",
+      "value": 6
+    },
+    {
+      "i": 22,
+      "kind": "llm.listModels",
+      "route": "forge-kimi",
+      "used": "worker-message",
+      "value": 6
+    },
+    {
+      "i": 26,
+      "kind": "resolveModel",
+      "route": "forge-kimi-p3",
+      "used": "worker-message",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 27,
+      "kind": "listModels",
+      "route": "forge-kimi",
+      "used": "frame-of:A10",
+      "value": 6
+    },
+    {
+      "i": 33,
+      "kind": "imageRequestTarget",
+      "route": "forge-kimi",
+      "used": "frame-of:A85",
+      "value": "{\"width\":64,\"height\":64,\"maxImageBytes\":"
+    },
+    {
+      "i": 32,
+      "kind": "resolveModel",
+      "route": "forge-kimi-p3",
+      "used": "decoy-cross:forge-kimi-p3",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 34,
+      "kind": "resolveModel",
+      "route": "forge-kimi",
+      "used": "decoy-cross:forge-kimi",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 30,
+      "kind": "resolveModel",
+      "route": "forge-kimi",
+      "used": "emit-in:frame-of:A85",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 36,
+      "kind": "prepareCall",
+      "route": "forge-kimi-p3",
+      "used": "decoy-cross:forge-kimi-p3",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 37,
+      "kind": "prepareCall",
+      "route": "forge-kimi",
+      "used": "decoy-cross:forge-kimi",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 39,
+      "kind": "prepareCall",
+      "route": "forge-kimi-p3",
+      "used": "decoy-cross:forge-kimi-p3",
+      "value": "kimi-for-coding"
+    },
+    {
+      "i": 31,
+      "kind": "listModels",
+      "route": "forge-kimi-p3",
+      "used": "frame-of:D0",
+      "value": 6
+    },
+    {
+      "i": 38,
+      "kind": "listModels",
+      "route": "forge-kimi-p3",
+      "used": "frame-of:A60",
+      "value": 6
+    },
+    {
+      "i": 35,
+      "kind": "resolveModel",
+      "route": "forge-kimi-p2",
+      "used": "frame-of:B20",
+      "value": "kimi-for-coding"
+    }
+  ],
+  "upstream": [
+    {
+      "n": 165,
+      "tag": "D0",
+      "key": "A",
+      "retryAfter": "1181"
+    },
+    {
+      "n": 166,
+      "tag": "D1",
+      "key": "C",
+      "retryAfter": "1182"
+    },
+    {
+      "n": 167,
+      "tag": "D2",
+      "key": "E",
+      "retryAfter": "1183"
+    },
+    {
+      "n": 168,
+      "tag": "D3",
+      "key": "B",
+      "retryAfter": "1184"
+    },
+    {
+      "n": 169,
+      "tag": "D4",
+      "key": "D",
+      "retryAfter": "1185"
+    },
+    {
+      "n": 170,
+      "tag": "D5",
+      "key": "F",
+      "retryAfter": "1186"
+    },
+    {
+      "n": 171,
+      "tag": "D6",
+      "key": "A",
+      "retryAfter": "1187"
+    },
+    {
+      "n": 172,
+      "tag": "D7",
+      "key": "C",
+      "retryAfter": "1188"
+    },
+    {
+      "n": 173,
+      "tag": "D8",
+      "key": "E",
+      "retryAfter": "1189"
+    },
+    {
+      "n": 174,
+      "tag": "D9",
+      "key": "B",
+      "retryAfter": "1190"
+    },
+    {
+      "n": 175,
+      "tag": "D10",
+      "key": "D",
+      "retryAfter": "1191"
+    },
+    {
+      "n": 176,
+      "tag": "D11",
+      "key": "F",
+      "retryAfter": "1192"
+    },
+    {
+      "n": 177,
+      "tag": "D12",
+      "key": "A",
+      "retryAfter": "1193"
+    },
+    {
+      "n": 178,
+      "tag": "D13",
+      "key": "C",
+      "retryAfter": "1194"
+    },
+    {
+      "n": 179,
+      "tag": "D14",
+      "key": "E",
+      "retryAfter": "1195"
+    },
+    {
+      "n": 180,
+      "tag": "D15",
+      "key": "B",
+      "retryAfter": "1196"
+    },
+    {
+      "n": 181,
+      "tag": "D16",
+      "key": "D",
+      "retryAfter": "1197"
+    },
+    {
+      "n": 182,
+      "tag": "D17",
+      "key": "F",
+      "retryAfter": "1198"
+    },
+    {
+      "n": 183,
+      "tag": "D18",
+      "key": "A2",
+      "retryAfter": "1199"
+    },
+    {
+      "n": 184,
+      "tag": "D19",
+      "key": "C",
+      "retryAfter": "1200"
+    },
+    {
+      "n": 185,
+      "tag": "D20",
+      "key": "E",
+      "retryAfter": "1201"
+    },
+    {
+      "n": 186,
+      "tag": "D21",
+      "key": "B",
+      "retryAfter": "1202"
+    },
+    {
+      "n": 187,
+      "tag": "D22",
+      "key": "D",
+      "retryAfter": "1203"
+    },
+    {
+      "n": 188,
+      "tag": "D23",
+      "key": "F",
+      "retryAfter": "1204"
+    },
+    {
+      "n": 189,
+      "tag": "D24",
+      "key": "A",
+      "retryAfter": "1205"
+    },
+    {
+      "n": 190,
+      "tag": "D25",
+      "key": "C",
+      "retryAfter": "1206"
+    },
+    {
+      "n": 191,
+      "tag": "D26",
+      "key": "E",
+      "retryAfter": "1207"
+    },
+    {
+      "n": 192,
+      "tag": "D27",
+      "key": "B",
+      "retryAfter": "1208"
+    },
+    {
+      "n": 193,
+      "tag": "D28",
+      "key": "D",
+      "retryAfter": "1209"
+    },
+    {
+      "n": 194,
+      "tag": "D29",
+      "key": "F",
+      "retryAfter": "1210"
+    },
+    {
+      "n": 195,
+      "tag": "D30",
+      "key": "A",
+      "retryAfter": "1211"
+    },
+    {
+      "n": 196,
+      "tag": "D31",
+      "key": "C",
+      "retryAfter": "1212"
+    },
+    {
+      "n": 197,
+      "tag": "D32",
+      "key": "E",
+      "retryAfter": "1213"
+    },
+    {
+      "n": 198,
+      "tag": "D33",
+      "key": "B",
+      "retryAfter": "1214"
+    },
+    {
+      "n": 199,
+      "tag": "D34",
+      "key": "D",
+      "retryAfter": "1215"
+    },
+    {
+      "n": 200,
+      "tag": "D35",
+      "key": "F",
+      "retryAfter": "1216"
+    },
+    {
+      "n": 201,
+      "tag": "D36",
+      "key": "A2",
+      "retryAfter": "1217"
+    },
+    {
+      "n": 202,
+      "tag": "D37",
+      "key": "C",
+      "retryAfter": "1218"
+    },
+    {
+      "n": 203,
+      "tag": "D38",
+      "key": "E",
+      "retryAfter": "1219"
+    },
+    {
+      "n": 204,
+      "tag": "D39",
+      "key": "B",
+      "retryAfter": "1220"
+    },
+    {
+      "n": 205,
+      "tag": "D40",
+      "key": "D",
+      "retryAfter": "1221"
+    },
+    {
+      "n": 206,
+      "tag": "D41",
+      "key": "F",
+      "retryAfter": "1222"
+    },
+    {
+      "n": 207,
+      "tag": "D42",
+      "key": "A",
+      "retryAfter": "1223"
+    },
+    {
+      "n": 208,
+      "tag": "D43",
+      "key": "C",
+      "retryAfter": "1224"
+    },
+    {
+      "n": 209,
+      "tag": "D44",
+      "key": "E",
+      "retryAfter": "1225"
+    },
+    {
+      "n": 210,
+      "tag": "D45",
+      "key": "B",
+      "retryAfter": "1226"
+    },
+    {
+      "n": 211,
+      "tag": "D46",
+      "key": "D",
+      "retryAfter": "1227"
+    },
+    {
+      "n": 212,
+      "tag": "D47",
+      "key": "F",
+      "retryAfter": "1228"
+    },
+    {
+      "n": 213,
+      "tag": "D48",
+      "key": "A2",
+      "retryAfter": "1229"
+    },
+    {
+      "n": 214,
+      "tag": "D49",
+      "key": "C",
+      "retryAfter": "1230"
+    },
+    {
+      "n": 215,
+      "tag": "D50",
+      "key": "E",
+      "retryAfter": "1231"
+    },
+    {
+      "n": 216,
+      "tag": "D51",
+      "key": "B",
+      "retryAfter": "1232"
+    },
+    {
+      "n": 217,
+      "tag": "D52",
+      "key": "D",
+      "retryAfter": "1233"
+    },
+    {
+      "n": 218,
+      "tag": "D53",
+      "key": "F",
+      "retryAfter": "1234"
+    },
+    {
+      "n": 219,
+      "tag": "D54",
+      "key": "A",
+      "retryAfter": "1235"
+    },
+    {
+      "n": 220,
+      "tag": "D55",
+      "key": "C",
+      "retryAfter": "1236"
+    },
+    {
+      "n": 221,
+      "tag": "D56",
+      "key": "E",
+      "retryAfter": "1237"
+    },
+    {
+      "n": 222,
+      "tag": "D57",
+      "key": "B",
+      "retryAfter": "1238"
+    },
+    {
+      "n": 223,
+      "tag": "D58",
+      "key": "D",
+      "retryAfter": "1239"
+    },
+    {
+      "n": 224,
+      "tag": "D59",
+      "key": "F",
+      "retryAfter": "1240"
+    }
+  ]
+}

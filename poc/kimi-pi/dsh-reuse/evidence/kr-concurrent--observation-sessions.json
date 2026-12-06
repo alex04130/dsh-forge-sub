@@ -1,0 +1,552 @@
+[
+  {
+    "label": "observation-round-0",
+    "gateTimedOut": false,
+    "arrivalOrder": [
+      "B0-concurrency",
+      "B0-quota",
+      "B0-ok"
+    ],
+    "answerOrder": [
+      "B0-quota",
+      "B0-concurrency",
+      "B0-ok"
+    ],
+    "perRequest": [
+      {
+        "tag": "B0-concurrency",
+        "role": "concurrency",
+        "want": "B",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "1",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "B",
+        "endMessage": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      },
+      {
+        "tag": "B0-quota",
+        "role": "quota",
+        "want": "A",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "30",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "A",
+        "endMessage": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}"
+      },
+      {
+        "tag": "B0-ok",
+        "role": "ok",
+        "want": "B",
+        "end": "completed",
+        "observed": {
+          "status": 200,
+          "retryAfter": null,
+          "contentType": "text/event-stream"
+        },
+        "upstreamKey": "B",
+        "endMessage": null
+      }
+    ]
+  },
+  {
+    "label": "observation-round-1",
+    "gateTimedOut": false,
+    "arrivalOrder": [
+      "B1-ok",
+      "B1-quota",
+      "B1-concurrency"
+    ],
+    "answerOrder": [
+      "B1-concurrency",
+      "B1-ok",
+      "B1-quota"
+    ],
+    "perRequest": [
+      {
+        "tag": "B1-ok",
+        "role": "ok",
+        "want": "B",
+        "end": "completed",
+        "observed": {
+          "status": 200,
+          "retryAfter": null,
+          "contentType": "text/event-stream"
+        },
+        "upstreamKey": "B",
+        "endMessage": null
+      },
+      {
+        "tag": "B1-quota",
+        "role": "quota",
+        "want": "A",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "30",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "A",
+        "endMessage": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}"
+      },
+      {
+        "tag": "B1-concurrency",
+        "role": "concurrency",
+        "want": "B",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "1",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "B",
+        "endMessage": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      }
+    ]
+  },
+  {
+    "label": "observation-round-2",
+    "gateTimedOut": false,
+    "arrivalOrder": [
+      "B2-concurrency",
+      "B2-quota",
+      "B2-ok"
+    ],
+    "answerOrder": [
+      "B2-concurrency",
+      "B2-ok",
+      "B2-quota"
+    ],
+    "perRequest": [
+      {
+        "tag": "B2-concurrency",
+        "role": "concurrency",
+        "want": "B",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "1",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "B",
+        "endMessage": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      },
+      {
+        "tag": "B2-quota",
+        "role": "quota",
+        "want": "A",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "30",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "A",
+        "endMessage": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}"
+      },
+      {
+        "tag": "B2-ok",
+        "role": "ok",
+        "want": "B",
+        "end": "completed",
+        "observed": {
+          "status": 200,
+          "retryAfter": null,
+          "contentType": "text/event-stream"
+        },
+        "upstreamKey": "B",
+        "endMessage": null
+      }
+    ]
+  },
+  {
+    "label": "observation-round-3",
+    "gateTimedOut": false,
+    "arrivalOrder": [
+      "B3-quota",
+      "B3-concurrency",
+      "B3-ok"
+    ],
+    "answerOrder": [
+      "B3-concurrency",
+      "B3-quota",
+      "B3-ok"
+    ],
+    "perRequest": [
+      {
+        "tag": "B3-quota",
+        "role": "quota",
+        "want": "A",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "30",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "A",
+        "endMessage": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}"
+      },
+      {
+        "tag": "B3-concurrency",
+        "role": "concurrency",
+        "want": "B",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "1",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "B",
+        "endMessage": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      },
+      {
+        "tag": "B3-ok",
+        "role": "ok",
+        "want": "B",
+        "end": "completed",
+        "observed": {
+          "status": 200,
+          "retryAfter": null,
+          "contentType": "text/event-stream"
+        },
+        "upstreamKey": "B",
+        "endMessage": null
+      }
+    ]
+  },
+  {
+    "label": "observation-round-4",
+    "gateTimedOut": false,
+    "arrivalOrder": [
+      "B4-ok",
+      "B4-quota",
+      "B4-concurrency"
+    ],
+    "answerOrder": [
+      "B4-concurrency",
+      "B4-quota",
+      "B4-ok"
+    ],
+    "perRequest": [
+      {
+        "tag": "B4-quota",
+        "role": "quota",
+        "want": "A",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "30",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "A",
+        "endMessage": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}"
+      },
+      {
+        "tag": "B4-ok",
+        "role": "ok",
+        "want": "B",
+        "end": "completed",
+        "observed": {
+          "status": 200,
+          "retryAfter": null,
+          "contentType": "text/event-stream"
+        },
+        "upstreamKey": "B",
+        "endMessage": null
+      },
+      {
+        "tag": "B4-concurrency",
+        "role": "concurrency",
+        "want": "B",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "1",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "B",
+        "endMessage": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      }
+    ]
+  },
+  {
+    "label": "observation-round-5",
+    "gateTimedOut": false,
+    "arrivalOrder": [
+      "B5-quota",
+      "B5-ok",
+      "B5-concurrency"
+    ],
+    "answerOrder": [
+      "B5-quota",
+      "B5-concurrency",
+      "B5-ok"
+    ],
+    "perRequest": [
+      {
+        "tag": "B5-quota",
+        "role": "quota",
+        "want": "A",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "30",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "A",
+        "endMessage": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}"
+      },
+      {
+        "tag": "B5-ok",
+        "role": "ok",
+        "want": "B",
+        "end": "completed",
+        "observed": {
+          "status": 200,
+          "retryAfter": null,
+          "contentType": "text/event-stream"
+        },
+        "upstreamKey": "B",
+        "endMessage": null
+      },
+      {
+        "tag": "B5-concurrency",
+        "role": "concurrency",
+        "want": "B",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "1",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "B",
+        "endMessage": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      }
+    ]
+  },
+  {
+    "label": "observation-round-6",
+    "gateTimedOut": false,
+    "arrivalOrder": [
+      "B6-concurrency",
+      "B6-quota",
+      "B6-ok"
+    ],
+    "answerOrder": [
+      "B6-ok",
+      "B6-quota",
+      "B6-concurrency"
+    ],
+    "perRequest": [
+      {
+        "tag": "B6-concurrency",
+        "role": "concurrency",
+        "want": "B",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "1",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "B",
+        "endMessage": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      },
+      {
+        "tag": "B6-quota",
+        "role": "quota",
+        "want": "A",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "30",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "A",
+        "endMessage": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}"
+      },
+      {
+        "tag": "B6-ok",
+        "role": "ok",
+        "want": "B",
+        "end": "completed",
+        "observed": {
+          "status": 200,
+          "retryAfter": null,
+          "contentType": "text/event-stream"
+        },
+        "upstreamKey": "B",
+        "endMessage": null
+      }
+    ]
+  },
+  {
+    "label": "observation-round-7",
+    "gateTimedOut": false,
+    "arrivalOrder": [
+      "B7-concurrency",
+      "B7-quota",
+      "B7-ok"
+    ],
+    "answerOrder": [
+      "B7-quota",
+      "B7-ok",
+      "B7-concurrency"
+    ],
+    "perRequest": [
+      {
+        "tag": "B7-concurrency",
+        "role": "concurrency",
+        "want": "B",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "1",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "B",
+        "endMessage": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      },
+      {
+        "tag": "B7-quota",
+        "role": "quota",
+        "want": "A",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "30",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "A",
+        "endMessage": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}"
+      },
+      {
+        "tag": "B7-ok",
+        "role": "ok",
+        "want": "B",
+        "end": "completed",
+        "observed": {
+          "status": 200,
+          "retryAfter": null,
+          "contentType": "text/event-stream"
+        },
+        "upstreamKey": "B",
+        "endMessage": null
+      }
+    ]
+  },
+  {
+    "label": "observation-round-8",
+    "gateTimedOut": false,
+    "arrivalOrder": [
+      "B8-concurrency",
+      "B8-ok",
+      "B8-quota"
+    ],
+    "answerOrder": [
+      "B8-quota",
+      "B8-ok",
+      "B8-concurrency"
+    ],
+    "perRequest": [
+      {
+        "tag": "B8-concurrency",
+        "role": "concurrency",
+        "want": "B",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "1",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "B",
+        "endMessage": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      },
+      {
+        "tag": "B8-ok",
+        "role": "ok",
+        "want": "B",
+        "end": "completed",
+        "observed": {
+          "status": 200,
+          "retryAfter": null,
+          "contentType": "text/event-stream"
+        },
+        "upstreamKey": "B",
+        "endMessage": null
+      },
+      {
+        "tag": "B8-quota",
+        "role": "quota",
+        "want": "A",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "30",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "A",
+        "endMessage": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}"
+      }
+    ]
+  },
+  {
+    "label": "observation-round-9",
+    "gateTimedOut": false,
+    "arrivalOrder": [
+      "B9-ok",
+      "B9-concurrency",
+      "B9-quota"
+    ],
+    "answerOrder": [
+      "B9-concurrency",
+      "B9-quota",
+      "B9-ok"
+    ],
+    "perRequest": [
+      {
+        "tag": "B9-ok",
+        "role": "ok",
+        "want": "B",
+        "end": "completed",
+        "observed": {
+          "status": 200,
+          "retryAfter": null,
+          "contentType": "text/event-stream"
+        },
+        "upstreamKey": "B",
+        "endMessage": null
+      },
+      {
+        "tag": "B9-concurrency",
+        "role": "concurrency",
+        "want": "B",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "1",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "B",
+        "endMessage": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}"
+      },
+      {
+        "tag": "B9-quota",
+        "role": "quota",
+        "want": "A",
+        "end": "error",
+        "observed": {
+          "status": 429,
+          "retryAfter": "30",
+          "contentType": "application/json"
+        },
+        "upstreamKey": "A",
+        "endMessage": "429: {\"message\":\"You've reached your 5-hour usage limit\",\"type\":\"exceeded_current_quota_error\"}"
+      }
+    ]
+  }
+]

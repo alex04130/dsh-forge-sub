@@ -1,0 +1,101 @@
+{
+  "label": "sessions-N2",
+  "n": 2,
+  "ms": 195,
+  "gateTimedOut": false,
+  "arrivalOrder": [
+    "K2-s1",
+    "K2-s0"
+  ],
+  "answerOrder": [
+    "K2-s0",
+    "K2-s1"
+  ],
+  "upstream": [
+    {
+      "n": 1,
+      "tag": "K2-s1",
+      "want": "B",
+      "key": "B",
+      "outcome": "ok"
+    },
+    {
+      "n": 2,
+      "tag": "K2-s0",
+      "want": "A",
+      "key": "A",
+      "outcome": "ok"
+    }
+  ],
+  "results": [
+    {
+      "tag": "K2-s0",
+      "want": "A",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K2-s0 key=A"
+    },
+    {
+      "tag": "K2-s1",
+      "want": "B",
+      "route": "forge-kimi",
+      "end": "completed",
+      "text": "answer tag=K2-s1 key=B"
+    }
+  ],
+  "attempts": [
+    {
+      "sessionId": "session-c6c3c7f6-2c43-495e-bba0-4fca5494de3b",
+      "pool": "forge-kimi",
+      "chosen": "B",
+      "attempts": [
+        {
+          "key": "B",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    },
+    {
+      "sessionId": "session-12efb144-3655-4b98-9a2b-6e98cc43b8f0",
+      "pool": "forge-kimi",
+      "chosen": "A",
+      "attempts": [
+        {
+          "key": "A",
+          "instanceSerial": 1,
+          "observed": {
+            "status": 200,
+            "retryAfter": null,
+            "contentType": "text/event-stream"
+          },
+          "fetches": 1,
+          "outcome": "ok"
+        }
+      ]
+    }
+  ],
+  "innerDelta": {
+    "forge-kimi": {
+      "constructions": 1,
+      "fetchKeyMatched": 2,
+      "fetchRefused": 0,
+      "resolveThrew": 0,
+      "resolveRepeatInContext": 0
+    },
+    "forge-kimi-p2": {
+      "constructions": 0,
+      "fetchKeyMatched": 0,
+      "fetchRefused": 0,
+      "resolveThrew": 0,
+      "resolveRepeatInContext": 0
+    }
+  },
+  "inOrder": false
+}

@@ -1,0 +1,1216 @@
+{
+  "audit": {
+    "label": "E-errors-in-callbacks",
+    "requests": 60,
+    "upstream": 42,
+    "fetchKeyMatched": 57,
+    "guardDelta": {
+      "forge-kimi": {
+        "constructions": 0,
+        "resolveCalls": 27,
+        "resolveReturnedString": 27,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 27,
+        "fetchRefused": {},
+        "fetchKeyMatched": 27,
+        "replayDegradeNoContext": 0
+      },
+      "forge-kimi-p2": {
+        "constructions": 0,
+        "resolveCalls": 30,
+        "resolveReturnedString": 30,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 30,
+        "fetchRefused": {},
+        "fetchKeyMatched": 30,
+        "replayDegradeNoContext": 0
+      },
+      "forge-kimi-p3": {
+        "constructions": 0,
+        "resolveCalls": 0,
+        "resolveReturnedString": 0,
+        "resolveThrew": {},
+        "resolveRepeatInContext": 0,
+        "fetchCalls": 0,
+        "fetchRefused": {},
+        "fetchKeyMatched": 0,
+        "replayDegradeNoContext": 0
+      }
+    },
+    "guardsQuiet": true,
+    "contextsOpen": [],
+    "contextsKeyKept": [],
+    "problems": [],
+    "problemCount": 0,
+    "modesUsed": {
+      "frame-of": 134,
+      "worker-message": 36,
+      "decoy": 56,
+      "plain": 33,
+      "decoy-cross": 28,
+      "emit-in": 29
+    },
+    "byFault": {
+      "none→stop": 19,
+      "reject-async→error": 8,
+      "throw-sync→error": 7,
+      "sse-error→error": 8,
+      "no-key→MISSING_CREDENTIAL": 3,
+      "body-error→error": 8,
+      "body-error→stop": 2,
+      "error500→error": 5
+    }
+  },
+  "healthyWrong": [],
+  "faultReachedUpstream": [],
+  "noKeyCtx": [],
+  "results": [
+    {
+      "tag": "E0",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E0 key=A n=258"
+    },
+    {
+      "tag": "E1",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "reject-async",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch rejected for tag=E1",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E2",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "throw-sync",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch threw synchronously for tag=E2",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E3",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "sse-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb stream failure tag=E3",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": "answer tag=E3"
+    },
+    {
+      "tag": "E4",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "sse-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb stream failure tag=E4",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": "answer tag=E4"
+    },
+    {
+      "tag": "E5",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "sse-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb stream failure tag=E5",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": "answer tag=E5"
+    },
+    {
+      "tag": "E6",
+      "route": "forge-kimi",
+      "want": "M",
+      "fault": "no-key",
+      "finish": null,
+      "thrown": {
+        "code": "MISSING_CREDENTIAL",
+        "message": "forge-kimi: credential FORGE_KIMI_KEY_MISSING has no value"
+      },
+      "text": ""
+    },
+    {
+      "tag": "E7",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E7 key=D n=253"
+    },
+    {
+      "tag": "E8",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "body-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb fault: body errored for tag=E8",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E9",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "reject-async",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch rejected for tag=E9",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E10",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "body-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb fault: body errored for tag=E10",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E11",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E11 key=D n=229"
+    },
+    {
+      "tag": "E12",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E12 key=A n=230"
+    },
+    {
+      "tag": "E13",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "body-error",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E13 key=C n=231"
+    },
+    {
+      "tag": "E14",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "body-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb fault: body errored for tag=E14",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E15",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E15 key=D n=233"
+    },
+    {
+      "tag": "E16",
+      "route": "forge-kimi",
+      "want": "M",
+      "fault": "no-key",
+      "finish": null,
+      "thrown": {
+        "code": "MISSING_CREDENTIAL",
+        "message": "forge-kimi: credential FORGE_KIMI_KEY_MISSING has no value"
+      },
+      "text": ""
+    },
+    {
+      "tag": "E17",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E17 key=C n=254"
+    },
+    {
+      "tag": "E18",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "sse-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb stream failure tag=E18",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": "answer tag=E1"
+    },
+    {
+      "tag": "E19",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "body-error",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E19 key=D n=235"
+    },
+    {
+      "tag": "E20",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E20 key=A n=236"
+    },
+    {
+      "tag": "E21",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "reject-async",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch rejected for tag=E21",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E22",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "throw-sync",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch threw synchronously for tag=E22",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E23",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E23 key=D n=247"
+    },
+    {
+      "tag": "E24",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "reject-async",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch rejected for tag=E24",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E25",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "throw-sync",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch threw synchronously for tag=E25",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E26",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "sse-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb stream failure tag=E26",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": "answer tag=E2"
+    },
+    {
+      "tag": "E27",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "reject-async",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch rejected for tag=E27",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E28",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "error500",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "500: {\"message\":\"kb error for tag=E28\",\"type\":\"kb_error\"}",
+          "code": "SERVER"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E29",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "throw-sync",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch threw synchronously for tag=E29",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E30",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "error500",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "500: {\"message\":\"kb error for tag=E30\",\"type\":\"kb_error\"}",
+          "code": "SERVER"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E31",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "throw-sync",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch threw synchronously for tag=E31",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E32",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "sse-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb stream failure tag=E32",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": "answer tag=E3"
+    },
+    {
+      "tag": "E33",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "sse-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb stream failure tag=E33",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": "answer tag=E3"
+    },
+    {
+      "tag": "E34",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E34 key=B n=239"
+    },
+    {
+      "tag": "E35",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "body-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb fault: body errored for tag=E35",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E36",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "error500",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "500: {\"message\":\"kb error for tag=E36\",\"type\":\"kb_error\"}",
+          "code": "SERVER"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E37",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "error500",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "500: {\"message\":\"kb error for tag=E37\",\"type\":\"kb_error\"}",
+          "code": "SERVER"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E38",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "reject-async",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch rejected for tag=E38",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E39",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E39 key=D n=256"
+    },
+    {
+      "tag": "E40",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E40 key=A n=250"
+    },
+    {
+      "tag": "E41",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "body-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb fault: body errored for tag=E41",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E42",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E42 key=B n=240"
+    },
+    {
+      "tag": "E43",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "reject-async",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch rejected for tag=E43",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E44",
+      "route": "forge-kimi",
+      "want": "M",
+      "fault": "no-key",
+      "finish": null,
+      "thrown": {
+        "code": "MISSING_CREDENTIAL",
+        "message": "forge-kimi: credential FORGE_KIMI_KEY_MISSING has no value"
+      },
+      "text": ""
+    },
+    {
+      "tag": "E45",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "error500",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "500: {\"message\":\"kb error for tag=E45\",\"type\":\"kb_error\"}",
+          "code": "SERVER"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E46",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E46 key=B n=241"
+    },
+    {
+      "tag": "E47",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E47 key=D n=242"
+    },
+    {
+      "tag": "E48",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E48 key=A n=262"
+    },
+    {
+      "tag": "E49",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E49 key=C n=257"
+    },
+    {
+      "tag": "E50",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "throw-sync",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch threw synchronously for tag=E50",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E51",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "sse-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb stream failure tag=E51",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": "answer tag=E5"
+    },
+    {
+      "tag": "E52",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "body-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb fault: body errored for tag=E52",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E53",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "body-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb fault: body errored for tag=E53",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E54",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "reject-async",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch rejected for tag=E54",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E55",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E55 key=D n=263"
+    },
+    {
+      "tag": "E56",
+      "route": "forge-kimi",
+      "want": "A",
+      "fault": "body-error",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "kb fault: body errored for tag=E56",
+          "code": "PI_AI_ERROR"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    },
+    {
+      "tag": "E57",
+      "route": "forge-kimi-p2",
+      "want": "C",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E57 key=C n=245"
+    },
+    {
+      "tag": "E58",
+      "route": "forge-kimi",
+      "want": "B",
+      "fault": "none",
+      "finish": {
+        "kind": "stop"
+      },
+      "thrown": null,
+      "text": "answer tag=E58 key=B n=246"
+    },
+    {
+      "tag": "E59",
+      "route": "forge-kimi-p2",
+      "want": "D",
+      "fault": "throw-sync",
+      "finish": {
+        "kind": "error",
+        "failure": {
+          "message": "Connection error.: kb fault: fetch threw synchronously for tag=E59",
+          "code": "TRANSPORT"
+        }
+      },
+      "thrown": null,
+      "text": ""
+    }
+  ],
+  "upstream": [
+    {
+      "n": 225,
+      "tag": "E4",
+      "key": "A",
+      "mode": "sse-error-after-first",
+      "outcome": "sse-error-after-first",
+      "retryAfter": "1245"
+    },
+    {
+      "n": 226,
+      "tag": "E5",
+      "key": "C",
+      "mode": "sse-error-after-first",
+      "outcome": "sse-error-after-first",
+      "retryAfter": "1246"
+    },
+    {
+      "n": 227,
+      "tag": "E8",
+      "key": "A",
+      "mode": "ok",
+      "outcome": "client-gone-mid-stream",
+      "retryAfter": "1249"
+    },
+    {
+      "n": 228,
+      "tag": "E10",
+      "key": "B",
+      "mode": "ok",
+      "outcome": "client-gone-mid-stream",
+      "retryAfter": "1251"
+    },
+    {
+      "n": 229,
+      "tag": "E11",
+      "key": "D",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1252"
+    },
+    {
+      "n": 230,
+      "tag": "E12",
+      "key": "A",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1253"
+    },
+    {
+      "n": 231,
+      "tag": "E13",
+      "key": "C",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1254"
+    },
+    {
+      "n": 232,
+      "tag": "E14",
+      "key": "B",
+      "mode": "ok",
+      "outcome": "client-gone-mid-stream",
+      "retryAfter": "1255"
+    },
+    {
+      "n": 233,
+      "tag": "E15",
+      "key": "D",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1256"
+    },
+    {
+      "n": 234,
+      "tag": "E18",
+      "key": "B",
+      "mode": "sse-error-after-first",
+      "outcome": "sse-error-after-first",
+      "retryAfter": "1259"
+    },
+    {
+      "n": 235,
+      "tag": "E19",
+      "key": "D",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1260"
+    },
+    {
+      "n": 236,
+      "tag": "E20",
+      "key": "A",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1261"
+    },
+    {
+      "n": 237,
+      "tag": "E30",
+      "key": "B",
+      "mode": "error",
+      "outcome": "http-500",
+      "retryAfter": "1271"
+    },
+    {
+      "n": 238,
+      "tag": "E33",
+      "key": "C",
+      "mode": "sse-error-after-first",
+      "outcome": "sse-error-after-first",
+      "retryAfter": "1274"
+    },
+    {
+      "n": 239,
+      "tag": "E34",
+      "key": "B",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1275"
+    },
+    {
+      "n": 240,
+      "tag": "E42",
+      "key": "B",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1283"
+    },
+    {
+      "n": 241,
+      "tag": "E46",
+      "key": "B",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1287"
+    },
+    {
+      "n": 242,
+      "tag": "E47",
+      "key": "D",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1288"
+    },
+    {
+      "n": 243,
+      "tag": "E51",
+      "key": "D",
+      "mode": "sse-error-after-first",
+      "outcome": "sse-error-after-first",
+      "retryAfter": "1292"
+    },
+    {
+      "n": 244,
+      "tag": "E52",
+      "key": "A",
+      "mode": "ok",
+      "outcome": "client-gone-mid-stream",
+      "retryAfter": "1293"
+    },
+    {
+      "n": 245,
+      "tag": "E57",
+      "key": "C",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1298"
+    },
+    {
+      "n": 246,
+      "tag": "E58",
+      "key": "B",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1299"
+    },
+    {
+      "n": 247,
+      "tag": "E23",
+      "key": "D",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1264"
+    },
+    {
+      "n": 248,
+      "tag": "E26",
+      "key": "B",
+      "mode": "sse-error-after-first",
+      "outcome": "sse-error-after-first",
+      "retryAfter": "1267"
+    },
+    {
+      "n": 249,
+      "tag": "E36",
+      "key": "A",
+      "mode": "error",
+      "outcome": "http-500",
+      "retryAfter": "1277"
+    },
+    {
+      "n": 250,
+      "tag": "E40",
+      "key": "A",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1281"
+    },
+    {
+      "n": 251,
+      "tag": "E41",
+      "key": "C",
+      "mode": "ok",
+      "outcome": "client-gone-mid-stream",
+      "retryAfter": "1282"
+    },
+    {
+      "n": 252,
+      "tag": "E53",
+      "key": "C",
+      "mode": "ok",
+      "outcome": "client-gone-mid-stream",
+      "retryAfter": "1294"
+    },
+    {
+      "n": 253,
+      "tag": "E7",
+      "key": "D",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1248"
+    },
+    {
+      "n": 254,
+      "tag": "E17",
+      "key": "C",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1258"
+    },
+    {
+      "n": 255,
+      "tag": "E28",
+      "key": "A",
+      "mode": "error",
+      "outcome": "http-500",
+      "retryAfter": "1269"
+    },
+    {
+      "n": 256,
+      "tag": "E39",
+      "key": "D",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1280"
+    },
+    {
+      "n": 257,
+      "tag": "E49",
+      "key": "C",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1290"
+    },
+    {
+      "n": 258,
+      "tag": "E0",
+      "key": "A",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1241"
+    },
+    {
+      "n": 259,
+      "tag": "E3",
+      "key": "D",
+      "mode": "sse-error-after-first",
+      "outcome": "sse-error-after-first",
+      "retryAfter": "1244"
+    },
+    {
+      "n": 260,
+      "tag": "E32",
+      "key": "A",
+      "mode": "sse-error-after-first",
+      "outcome": "sse-error-after-first",
+      "retryAfter": "1273"
+    },
+    {
+      "n": 261,
+      "tag": "E45",
+      "key": "C",
+      "mode": "error",
+      "outcome": "http-500",
+      "retryAfter": "1286"
+    },
+    {
+      "n": 262,
+      "tag": "E48",
+      "key": "A",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1289"
+    },
+    {
+      "n": 263,
+      "tag": "E55",
+      "key": "D",
+      "mode": "ok",
+      "outcome": "ok",
+      "retryAfter": "1296"
+    },
+    {
+      "n": 264,
+      "tag": "E56",
+      "key": "A",
+      "mode": "ok",
+      "outcome": "client-gone-mid-stream",
+      "retryAfter": "1297"
+    },
+    {
+      "n": 265,
+      "tag": "E35",
+      "key": "D",
+      "mode": "ok",
+      "outcome": "client-gone-mid-stream",
+      "retryAfter": "1276"
+    },
+    {
+      "n": 266,
+      "tag": "E37",
+      "key": "C",
+      "mode": "error",
+      "outcome": "http-500",
+      "retryAfter": "1278"
+    }
+  ]
+}
