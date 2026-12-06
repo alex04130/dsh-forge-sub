@@ -217,6 +217,7 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 **线上的样子，和 `kimi-coding` 的差别。**
 
 - 请求体、请求头、流的翻译、空闲看门狗（300 秒）、回放都是 DSH 的代码在 DSH 进程里做：本插件只选 key、认额度用尽、决定换不换。线上的 `user-agent` 是 DSH 自己盖上的 `deepseek-harness/<版本> (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/<profile>`。和同一个进程里 `kimi-coding` 发的请求比，17 个请求头的名字、顺序、值逐个相同，只差 `authorization`（在真 DSH 里、对回环上的假上游看到的），所以 Kimi 在线上分不出这两条路由。Kimi 今天收不收 DSH 的这个名字，还没用真 key 看过。
+- DSH 进程的环境变量对这两条路由一样起作用，本插件不拦也不加：`PI_CACHE_RETENTION=long` 时 pi-ai 按长缓存组请求体（缓存保留、缓存键），`OPENAI_ORG_ID`、`OPENAI_PROJECT_ID` 设了时 DSH 的 openai SDK 给请求加 `OpenAI-Organization`、`OpenAI-Project` 头（Kimi 走 pi-ai 的 `openai-completions`）。
 - 本插件读额度的 `GET /coding/v1/usages` 照旧由本插件自己发，只带 `authorization` 与 `accept`；线上是 Node 缺省的 `user-agent: node`，不是 DSH 的名字，也不是本插件的名字。
 - 模型目录就是 DSH 装着的 pi-ai 里 Kimi 的那份（今天六个：`k3`、`k3-256k`、`k3.1-pro`、`k3.1-pro-highspeed`、`kimi-for-coding`、`kimi-for-coding-highspeed`），和 `kimi-coding` 的同一份，随 DSH 升级变；选择器里再去掉在插件里停用的、allowlist 不放行任何启用 key 的，没有启用的 key 时一个不列。
 - 有意的不同：
