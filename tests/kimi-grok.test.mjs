@@ -43,11 +43,12 @@ async function service(t, { ready = true, experimental = false } = {}) {
   const reads = []
   const forgotten = []
   let finish = () => {}
+  let starts = 0
   const flow = (label) => ({
     ...(experimental ? { experimental: true } : {}),
     ready: async () => ready,
     methods: [{ id: 'device', label }],
-    start: async () => ({ done: new Promise((resolve) => { finish = resolve }), cancel: () => finish({ ok: false, state: 'cancelled', message: '已取消' }) }),
+    start: async () => { starts++; return { done: new Promise((resolve) => { finish = resolve }), cancel: () => finish({ ok: false, state: 'cancelled', message: '已取消' }) } },
   })
   const created = createService({
     state,
@@ -70,10 +71,25 @@ async function service(t, { ready = true, experimental = false } = {}) {
     fetch: async (url) => (String(url).includes('kimi') ? Response.json({ usages: { limit_5h: { used_ratio: 0.25 } } }) : Response.json({}, { status: 404 })),
     config: normalizeConfig({}).value,
   })
-  return { dir, state, secrets, forgotten, api: created.api, native: created.native, reads, finish: (result) => finish(result) }
+  return { dir, state, secrets, forgotten, api: created.api, native: created.native, reads, finish: (result) => finish(result), starts: () => starts }
 }
 const byId = (inventory, id) => inventory.providers.find((provider) => provider.id === id)
-const settle = () => new Promise((resolve) => setTimeout(resolve, 15))
+/**
+ * 等到 check() 为真：每 5 ms 看一次，最多 5 秒。不用固定的等待（原来是 15 ms），负载下登录驱动起得慢、收尾慢也不偶发失败。
+ * @param {() => boolean | Promise<boolean>} check
+ * @param {string} what
+ */
+async function until(check, what) {
+  const deadline = Date.now() + 5_000
+  while (!(await check())) {
+    if (Date.now() > deadline) assert.fail('等了 5 秒还没有：' + what)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+}
+/** 第 count 次登录的驱动起来了（h.finish 指向它）。 */
+const driverUp = (h, count) => until(() => h.starts() === count, '第 ' + count + ' 次登录的驱动起来')
+/** 这次登录收尾了（host/login.js 的四种结局之一）。 */
+const loginEnded = (h, id) => until(async () => ['authorized', 'failed', 'cancelled', 'expired'].includes((await h.api.loginStatus({ id })).login.state), '登录 ' + id + ' 收尾')
 
 test('一家两种账号：grok 先给登录、再给 API key；kimi 只有 API key；各自的账号按各自的办法读', async (t) => {
   const h = await service(t)
@@ -91,17 +107,17 @@ test('一家两种账号：grok 先给登录、再给 API key；kimi 只有 API 
   await assert.rejects(h.api.loginStart({ provider: 'grok', method: 'api-key' }), { code: 'BAD_REQUEST' })
 
   const started = await h.api.loginStart({ provider: 'grok' })
-  await settle()
+  await driverUp(h, 1)
   // secret 型的登录必须给出凭据；没给就算失败，不留下账号。
   h.finish({ ok: true })
-  await settle()
+  await loginEnded(h, started.login.id)
   assert.equal((await h.api.loginStatus({ id: started.login.id })).login.state, 'failed')
   assert.equal(byId(await h.api.inventory(), 'grok').accounts.length, 1)
 
   const again = await h.api.loginStart({ provider: 'grok' })
-  await settle()
+  await driverUp(h, 2)
   h.finish({ ok: true, secret: '{"bundle":"login-secret-value"}', account: { email: 'me@example.com' } })
-  await settle()
+  await loginEnded(h, again.login.id)
   const done = (await h.api.loginStatus({ id: again.login.id })).login
   assert.equal(done.state, 'authorized')
   const accounts = byId(done.inventory, 'grok').accounts
@@ -135,9 +151,9 @@ test('一家两种账号：grok 先给登录、再给 API key；kimi 只有 API 
   assert.deepEqual([refreshed.refreshed.length, refreshed.skipped.length], [1, 1])
   // 重新登录覆盖同一条；移除连同凭据库里那一条一起删掉。
   const relogin = await h.api.loginStart({ accountId: done.accountId })
-  await settle()
+  await driverUp(h, 3)
   h.finish({ ok: true, secret: '{"bundle":"second-login-value"}' })
-  await settle()
+  await loginEnded(h, relogin.login.id)
   assert.equal((await h.api.loginStatus({ id: relogin.login.id })).login.state, 'authorized')
   assert.equal(h.secrets[record.source.tokenRef], '{"bundle":"rotated-secret-value"}')
   assert.equal(Object.keys(h.secrets).filter((ref) => ref.startsWith('FORGE_SUBSCRIPTION_GROK_')).length, 1)
