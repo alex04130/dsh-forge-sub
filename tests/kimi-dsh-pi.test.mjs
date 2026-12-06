@@ -647,9 +647,10 @@ test('P9 key 只交一次、只在自己的步里：调两次的变体 KEY_ALREA
   assert.equal(s.inner.stats().openStreamContexts, 0)
 })
 
-test('P10 上游只放行一次、放行就清：放行之后在它的帧里再调提供方是 DUPLICATE_FETCH、再要 key 被拒；还没交 key 的上下文里带任何 key 调提供方是 KEY_MISMATCH；请求带的不是交出去的那把（改过 authorization 的坏提供方）是 KEY_MISMATCH', async () => {
+test('P10 上游只放行一次、放行就清：放行之后在它的帧里再调提供方是 DUPLICATE_FETCH、再要 key 被拒；还没交 key 的上下文里带任何 key 调提供方是 KEY_MISMATCH；请求带的不是交出去的那把（改过 authorization 的坏提供方）是 KEY_MISMATCH', { timeout: 20_000 }, async () => {
   const hold = gate()
-  const s = setup({ upstream: (entry) => upstreamResponse(textSpec('held', { hold: hold.promise }), entry.signal) })
+  // 只有被放行的那一个请求停在第一块之后；别的请求（守门坏了、被放行到上游的那几个）照常答完，这条测试就红而不是挂住
+  const s = setup({ upstream: (entry) => upstreamResponse(textSpec('held', { hold: entry.text === 'tag:admitted' ? hold.promise : Promise.resolve() }), entry.signal) })
   const key = keyOf('A')
   const it = s.inner.attempt(key, () => {}).stream(request('admitted'))[Symbol.asyncIterator]()
   await it.next()

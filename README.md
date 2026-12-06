@@ -30,7 +30,7 @@ dsh web --no-open                                         # 打印带 token 的�
 
 ```sh
 npm ci          # 装上 devDependencies（tsc 要用）
-npm test        # 先 tsc --noEmit，再 node --expose-gc --test tests/*.test.mjs；不联网、不需要任何账号、不起任何官方 CLI（Grok、ChatGPT、Kimi 的测试用假的 fetch 与本机的假服务）
+npm test        # 先 tsc --noEmit，再 node --expose-gc --test --test-timeout=120000 tests/*.test.mjs（一条测试两分钟没完就算失败，不挂住）；不联网、不需要任何账号、不起任何官方 CLI（Grok、ChatGPT、Kimi 的测试用假的 fetch 与本机的假服务）
 ```
 
 起真插件入口（`plugin.js` 的 `apply`）的测试，都要先调 `tests/kimi-harness.mjs` 的 `isolateRuntimes`（今天不盘点账号的也调）：插件盘点各家官方 runtime（`inventory`、`models`、填 key 都会盘点）时会在这台机器上找 `agy`、`~/.claude`，找到就用本机的登录起它们。
