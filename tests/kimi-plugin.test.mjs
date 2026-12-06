@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fakeKey, kimiRecord, kimiService } from './kimi-harness.mjs'
+import { fakeKey, isolateRuntimes, kimiRecord, kimiService, runtimeAccountsOf } from './kimi-harness.mjs'
 import { KIMI_USAGE_URL } from '../providers/key/index.js'
 import { kimiStatus } from '../providers/kimi/adapter.js'
 
@@ -30,10 +30,13 @@ test('插件入口：登记 forge-kimi（选择器里叫 forge-kimi）；测试�
   const attempted = []
   const guard = globalThis.fetch
   globalThis.fetch = async (url) => { attempted.push(String(url)); throw new TypeError('测试里不许联网') }
+  // 不起这台机器上主人的官方 CLI（agy、Claude Code）：HOME、CLAUDE_CONFIG_DIR 指到临时目录，命令指到不存在的路径
+  const isolated = isolateRuntimes(dir)
   const disposers = []
   t.after(async () => {
     for (const dispose of disposers.reverse()) await dispose?.()
     globalThis.fetch = guard
+    isolated.restore()
     await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
   })
   const registered = []
@@ -57,7 +60,7 @@ test('插件入口：登记 forge-kimi（选择器里叫 forge-kimi）；测试�
     on: () => () => {},
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
-  apply(ctx, { stateDir: dir })
+  apply(ctx, { stateDir: dir, commands: isolated.commands })
   const entry = registered.find((item) => item.routes.includes('forge-kimi'))
   assert.ok(entry, 'forge-kimi 登记了')
   assert.deepEqual(entry.routes, ['forge-kimi'])
@@ -82,8 +85,10 @@ test('插件入口：登记 forge-kimi（选择器里叫 forge-kimi）；测试�
   assert.deepEqual([kimi.state, kimi.reason], ['unknown', sentence])
   // 面板填第一把 Kimi key：让 DSH 重新列 forge-kimi
   emitted.length = 0
-  await services.forgeSubscription.credentialsSet({ provider: 'kimi', value: fakeKey('plugin') })
+  const filled = await services.forgeSubscription.credentialsSet({ provider: 'kimi', value: fakeKey('plugin') })
   assert.ok(emitted.some(([name, route]) => name === 'llm/models-updated' && route === 'forge-kimi'), JSON.stringify(emitted))
+  // 盘点（models() 与填 key 都做过）里官方 runtime 一个账号也没有：没有起任何官方 CLI
+  assert.deepEqual(runtimeAccountsOf(filled.inventory), [])
   // allowlist 一变也重新列（同原生路由）
   emitted.length = 0
   await services.forgeSubscription.setPolicy({ allowlist: { [MODEL]: [] } })

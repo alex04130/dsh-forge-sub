@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { KIMI_REFS, MINUTE, START, fakeKey, kimiId, kimiRecord, kimiService } from './kimi-harness.mjs'
+import { KIMI_REFS, MINUTE, START, fakeKey, isolateRuntimes, kimiId, kimiRecord, kimiService, runtimeAccountsOf } from './kimi-harness.mjs'
 import { POOLS, canonicalProviderId, keyPoolOf, poolOf, poolOfRoute } from '../core/ids.js'
 
 /** @param {any} inventory @param {string} id */
@@ -378,11 +378,14 @@ test('插件：面板的两条路由登记在 /api/subscription 下——GET /sw
   const dir = await mkdtemp(join(tmpdir(), 'fsub-panel-routes-'))
   const realFetch = globalThis.fetch
   globalThis.fetch = async () => { throw new TypeError('测试里不许联网') }
+  // 不起这台机器上主人的官方 CLI（agy、Claude Code）：GET /inventory 会盘点各家官方 runtime 并在后台读额度
+  const isolated = isolateRuntimes(dir)
   /** @type {Array<() => unknown>} */
   const disposers = []
   t.after(async () => {
     for (const dispose of disposers.reverse()) await dispose?.()
     globalThis.fetch = realFetch
+    isolated.restore()
     await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
   })
   /** @type {Map<string, (request: Request) => Promise<Response>>} */
@@ -400,7 +403,7 @@ test('插件：面板的两条路由登记在 /api/subscription 下——GET /sw
     on: () => () => {},
     inject: (/** @type {string[]} */ deps, /** @type {(scoped: any) => void} */ callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
-  apply(ctx, { stateDir: dir })
+  apply(ctx, { stateDir: dir, commands: isolated.commands })
   const call = async (/** @type {string} */ method, /** @type {string} */ path, /** @type {any} */ body) => {
     const handler = routes.get(method + ' /api/subscription' + path)
     assert.ok(handler, method + ' ' + path + ' 没有登记')
@@ -409,7 +412,10 @@ test('插件：面板的两条路由登记在 /api/subscription 下——GET /sw
   }
   assert.deepEqual(await call('GET', '/switches'), { status: 200, body: { switches: [] } })
   const kimiAutoSwitch = (/** @type {any} */ inventory) => kimiOf(inventory).autoSwitch
-  assert.equal(kimiAutoSwitch((await call('GET', '/inventory')).body), false)
+  const listed = (await call('GET', '/inventory')).body
+  assert.equal(kimiAutoSwitch(listed), false)
+  // 官方 runtime 一个账号也没盘点到：没有起任何官方 CLI，也没有后台读数在测试结束之后再写回临时目录
+  assert.deepEqual(runtimeAccountsOf(listed), [])
   const on = await call('POST', '/providers/auto-switch', { provider: 'kimi', enabled: true })
   assert.deepEqual([on.status, on.body.ok, on.body.provider, on.body.autoSwitch, kimiAutoSwitch(on.body.inventory)], [200, true, 'kimi', true, true])
   const off = await call('POST', '/providers/auto-switch', { provider: 'kimi', enabled: false })

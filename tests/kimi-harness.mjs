@@ -127,6 +127,39 @@ export async function kimiService(t, options = {}) {
   }
 }
 
+/** 官方 runtime 的命令一律指到不存在的路径（同 tests/kimi-grok.test.mjs）。 */
+export const NO_RUNTIME_COMMANDS = Object.freeze({ agy: '/nonexistent/agy', claude: '/nonexistent/claude' })
+
+/**
+ * 起真插件入口（plugin.js 的 apply）的测试先调它：HOME 与 CLAUDE_CONFIG_DIR 指到这个测试自己的临时目录（里面没有 .claude、.gemini、.local/bin），
+ * 交给 apply 的 commands 指到不存在的路径。不然插件盘点各家官方 runtime（inventory、models、填 key 都会盘点）时，会在这台机器上用主人的登录
+ * 起他的 agy 与 Claude Code——globalThis.fetch 的守门挡不住子进程。Claude 的发现只看 CLAUDE_CONFIG_DIR ?? ~/.claude，不看 commands.claude，
+ * 所以两样都要。返回 restore：在 t.after 里卸掉插件之后调，把两个环境变量还原。
+ * @param {string} dir 这个测试自己的临时目录
+ */
+export function isolateRuntimes(dir) {
+  const saved = { HOME: process.env.HOME, CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR }
+  process.env.HOME = dir
+  process.env.CLAUDE_CONFIG_DIR = join(dir, 'no-claude')
+  return {
+    commands: { ...NO_RUNTIME_COMMANDS },
+    restore() {
+      for (const [name, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[name]
+        else process.env[name] = value
+      }
+    },
+  }
+}
+
+/**
+ * 盘点里官方 runtime 那几家（claude、agy）的账号：起真插件入口的测试断言它是空的——一旦又盘点到了，就是又会起主人的官方 CLI。
+ * @param {{ providers?: Array<{ id: string, accounts?: Array<{ accountId: string }> }> }} inventory
+ */
+export const runtimeAccountsOf = (inventory) => (inventory.providers ?? [])
+  .filter((provider) => provider.id === 'claude' || provider.id === 'agy')
+  .flatMap((provider) => (provider.accounts ?? []).map((account) => provider.id + ':' + account.accountId))
+
 /**
  * Kimi key 账号的一条登记（和发现逻辑写的一样，名字缺省是引用名）。
  * @param {string} ref
