@@ -45,7 +45,7 @@
 
 grok、chatgpt 开关两种情形下都还有一条老规矩：在冷却的号（额度用尽、登录失效）被之后的请求跳过，落到池里别的号上（`current` 不动）；照 dsh-forge 的设计 `docs/design/02-subscription.md` §4.1、§4.2 重做选号时再改。限速、服务端与连接出错不记冷却，DSH 对同一步的重试不因它落到别的号上。
 
-面板只在它真改变插件行为的地方画这个开关：kimi、grok、chatgpt，而且这一家有照它换号的账号（kimi 的 key；grok、chatgpt 不在 `rotation: "none"` 池里、`origin` 不是 `credential` 的号），画在这一家详情页的账号下面；开关旁边一句话写明它在这一家做什么。盘点里的 `autoSwitch` 不是布尔值时写「查不到」，不画成关着的开关。Kimi 的那一条要等 `forge-kimi` 路由接上 key 池才在请求里起作用（路由的发送一侧还在做）；开关、设置与 key 池里的切号逻辑这一轮已经在。
+面板只在它真改变插件行为的地方画这个开关：kimi、grok、chatgpt，而且这一家有照它换号的账号（kimi 的 key；grok、chatgpt 不在 `rotation: "none"` 池里、`origin` 不是 `credential` 的号），画在这一家详情页的账号下面；开关旁边一句话写明它在这一家做什么。盘点里的 `autoSwitch` 不是布尔值时写「查不到」，不画成关着的开关。
 
 ### Pool（账号池）
 

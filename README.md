@@ -6,12 +6,13 @@ dsh-forge 的订阅模块。只管这几件事：
 - **模型与供应商**：各家的模型目录、启用 / 停用、额度池与 allowlist（宿主接口在；页面等模型桥做完再做）。
 - **Grok 订阅的模型路由**：经面板登录的 Grok 账号，在 DSH 里是一条模型路由 `forge-grok`（DSH 模型选择器里也叫 `forge-grok`），见下文「Grok 原生接入」。
 - **ChatGPT 订阅的模型路由**：经面板常规登录的 ChatGPT 账号，在 DSH 里是一条模型路由 `forge-chatgpt-codex`（DSH 模型选择器里叫 `forge-chatgpt`），见下文「ChatGPT 原生接入」。
+- **Kimi 号池的模型路由**：Kimi 的几把 API key 一个号池，在 DSH 里是一条模型路由 `forge-kimi`（选择器里也叫 `forge-kimi`），见下文「Kimi key 号池」。
 
 面板长什么样、为什么这样做，依据是规划期间的笔记：原型的逐元素规格（`prototype-spec.md`）、用户自己的话（`user-intent.md`）、各家官方登录流程的实测（`login-flows.md`）。这些笔记连同各家线上约定的整理，单独保存，不在本仓库里；本仓库的文档和代码注释里写作「规划笔记/sub/<文件名>」。宿主与面板之间的接口约定在 `docs/panel-contract.md`。
 
-它不碰会话、消息和 forge 的面板；forge 通过进程内服务 `ctx.forgeSubscription` 使用它。Grok 与 ChatGPT 的路由只经 DSH 的模型服务接进来，自己不读写会话。
+它不碰会话、消息和 forge 的面板；forge 通过进程内服务 `ctx.forgeSubscription` 使用它。Grok、ChatGPT 与 Kimi 号池的路由只经 DSH 的模型服务接进来，自己不读写会话。
 
-目标宿主：DSH 0.2.3-alpha.2 及以上。宿主半部是纯 ESM JavaScript，运行时不依赖任何 DSH 包，没有构建步骤。
+目标宿主：DSH 0.2.3-alpha.2 及以上。宿主半部是纯 ESM JavaScript，没有构建步骤。运行时只有 Kimi 路由 `forge-kimi` 用到 DSH 的包：它的请求由 DSH 自带的 pi 适配器（`@deepseek-ai/dsh-llm-pi-ai` 的 `PiAiAdapter`，连同它带的 `@earendil-works/pi-ai`）在 DSH 进程里发出，用的是 DSH 安装里的那一份（`package.json` 里写成可选的 `peerDependencies`，插件目录里不装），线上报 DSH 自己的名字（`deepseek-harness/<版本> (+…) dsh-profile/<profile>`）；这条路由上本插件不写、不传任何客户端标识。只有 `providers/kimi/dsh-pi.js` 一个文件碰这两个包。它载入时自查一遍：载不到、或用不了时，只有 `forge-kimi` 不可用并写明原因；版本不是测过的那一对（DSH 的 pi 包 0.2.3-alpha.2、pi-ai 1.6.0）时只告警。宿主半部别的功能都不依赖 DSH 的包。
 
 ## 安装与运行
 
@@ -38,8 +39,8 @@ npm test        # node --expose-gc --test tests/*.test.mjs，不联网、不需�
 | `claude` | runtime | 官方 Agent SDK 的结构化用量（不发消息、不发起对话回合、不消耗额度） | 缺省登录目录 `~/.claude`，或另加的 `CLAUDE_CONFIG_DIR` |
 | `chatgpt` | runtime（原生登录） | 插件自己读 `GET https://chatgpt.com/backend-api/wham/usage`（后台最多每 5 分钟一次），并在每次推理后读响应头 `x-codex-*` | 在面板里常规登录（插件原生的 OAuth 贴回或设备码，凭据进 DSH 凭据库）；不运行 `codex`，不看 `~/.codex` 或任何 `CODEX_HOME`，见「ChatGPT 原生接入」 |
 | `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度） | 缺省是当前用户的家目录，或另加的每账号一个 `HOME`（agy 的 `--app-data-dir` 只有 `agy acp` 认，换 `HOME` 才能让额度也读得到） |
-| `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` |
-| `kimi` | key | `GET https://api.kimi.com/coding/v1/usages`：两种写法都认——新套餐报 5 小时、7 天（可能没有）与两个月度窗口（月度额度不带 scope，code 带 scope `code`）；旧套餐报 5 小时与 7 天。没报的窗口不显示（写法取自第三方项目的问题报告与 Kimi 帮助中心，还没有对过真实响应） | 凭据引用 `KIMI_CODING_API_KEY` |
+| `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` … `OPENCODE_API_KEY_6` |
+| `kimi` | key | `GET https://api.kimi.com/coding/v1/usages`：两种写法都认——新套餐报 5 小时、7 天（可能没有）与两个月度窗口（月度额度不带 scope，code 带 scope `code`）；旧套餐报 5 小时与 7 天。没报的窗口不显示（写法取自第三方项目的问题报告与 Kimi 帮助中心；老套餐的写法 2026-12-03、12-05 对过真实响应；Kimi 不写值为 0 的计数字段） | 凭据引用 `KIMI_CODING_API_KEY`、`KIMI_CODING_API_KEY_2` … `KIMI_CODING_API_KEY_6` |
 | `grok` | key + 原生登录 | key：查不了，如实显示；登录账号：插件自己读 `GET https://cli-chat-proxy.grok.com/v1/billing?format=credits` | 凭据引用 `XAI_API_KEY`、`GROK_BUILD_ACCESS_TOKEN`；或在面板里登录（插件原生的设备码登录，凭据进 DSH 凭据库） |
 | `deepseek` | key | `GET https://api.deepseek.com/user/balance` | 凭据引用 `DEEPSEEK_API_KEY` |
 
@@ -149,7 +150,7 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 - **经官方 `codex` 登录的旧账号已经退役**（2026-11-27：主人把两个订阅都换成了常规登录、实测通过，旧账号经面板移除）。插件不再运行 `codex` 二进制，不看 `~/.codex` 或任何 `CODEX_HOME`；ChatGPT 的每个账号都是常规池（以后还有 SIWC 池）里的原生账号。`codex app-server` 的客户端、经它读额度与目录、官方 codex 的两种登录与回调转交、「只读的旧账号」（`pool: null`、只读卡、重新登录换成原生账号、不能设为当前）、配置项 `commands.codex` 都去掉了（配置里还写着 `commands.codex` 会被明确报出来，请删掉）。
 - 加载时的一步（`store/state.js` 的 `retireCodexHomeAccounts`，插件入口在打开状态之后、服务起来之前调）：状态文件里还有不属于任何池的 chatgpt 记录，就连同它们的读数、冷却、会话游标、allowlist 里的名字一起拿掉（置顶在记录里，一起没了），以前移除缺省登录时记下的 chatgpt 墓碑与不在任何池里的 chatgpt 切号记录也清掉，不为它们留任何记录；这样的记录若有目录、且在本插件 `accounts/chatgpt/` 之下，那是面板当年为它建的 `CODEX_HOME`，一并删掉。别处的路径一概不碰，`~/.codex` 也不碰。有事可做时记一行日志；再加载一次什么也不做、什么也不写。写盘中途失败时记录还在，下次加载再做。
 
-**leader 的切号接口。** 进程内（`ctx.forgeSubscription`）与 HTTP 各三样：`currentAccount({ provider, pool })` 查一个池的当前账号；`setCurrent({ provider, pool, accountId, by })` 把一个账号设为它所在池的当前账号（就是面板上的「设为当前」，记一条切号记录：谁、何时、从哪个号到哪个号，只留最近 200 条），在跑的会话下一步就用新号；`sessionsByAccount({ provider?, pool?, accountId? })` 看哪个会话最近在哪个账号上产出过内容（最多 500 条，是「最近一次」不是「此刻」）。没有「额度用尽时自动换下一个」的方法：什么时候换由调用方决定。不换号的池（SIWC）的选号只经它自己的路由，别的插件经 `acquire` 碰不到。
+**leader 的切号接口。** 进程内（`ctx.forgeSubscription`）与 HTTP 各三样：`currentAccount({ provider, pool })` 查一个池的当前账号；`setCurrent({ provider, pool, accountId, by })` 把一个账号设为它所在池的当前账号（就是面板上的「设为当前」，记一条切号记录：谁、何时、从哪个号到哪个号，只留最近 200 条），在跑的会话下一步就用新号；`sessionsByAccount({ provider?, pool?, accountId? })` 看哪个会话最近在哪个账号上产出过内容（最多 500 条，是「最近一次」不是「此刻」）。这里没有「额度用尽时自动换下一个」的方法。Kimi 号池是例外：开着自动切换时，路由在明确的额度用尽时自己换池的当前 key，并记一条 `by:'auto'` 的切号记录（见「Kimi key 号池」）。不换号的池（SIWC）的选号只经它自己的路由，别的插件经 `acquire` 碰不到。
 
 **配置项。**
 
@@ -162,7 +163,7 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 
 - **SIWC**（OpenAI 官方的 Sign in with ChatGPT，直连 `api.openai.com/v1/responses`）：实验性，等仓库公开之后再做首次真实登录；应用名暂定 `dsh-forge`，首次登录前要再确认一次（它一经注册就改不了）。它的登录、刷新、线上格式与路由 `forge-chatgpt-siwc` 都还没写；它要的「池里不自动换号、只用设为当前的那一个、额度用完只是失败」的选号规则已经在 `core/selection.js` 里，并由测试覆盖。
 - 两个 DSH 进程共用一个凭据库时没有跨进程的刷新锁（和 Grok 一样的已知缺口）：只跑一个 DSH 进程时不会触发。
-- 图片输入（第二期）。
+- 图片输入（第二期）：Grok、ChatGPT、Kimi 号池三条路由都只声明文字。
 
 **真账号实测清单（主人在面板里常规登录之后做；打码存档，做法同 `poc/grok-live-dsh.md`）。** 按 `规划笔记/sub/chatgpt-native-wire.md` 第 8.1 节第 14–20 项与「两条线都做」。2026-11-27 经 DSH 的实测（`poc/chatgpt-live-dsh.md`）与主人的两次登录（一次设备码、一次 OAuth 贴回）定下了标「已定」的部分；标「还没定」的还要真账号——主要是令牌刷新与轮换、注销、能出推理的档位下的推理回放、zstd 的 400、429 的正文。
 
@@ -175,6 +176,76 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 7. zstd、缓存、挑战页。**已定**：同一会话第二步起缓存命中 96.6–98%；两次登录都成了（auth.openai.com 没有把 devbox 的地址拦在挑战页外）。**还没定**：zstd 的 400——照 `openai/codex#60594` 评论的形状发一个未压缩 131,073 字节的合成请求（3 级压缩），看是否 400、换编码重发是否成功。
 8. 经 DSH 自己的界面。**已定**：文字、一次工具往返、追问回放、三次中途停止（到 chatgpt.com 的连接 0.6 秒内关掉，不记失败、不冷却）、标题请求、`/compact` 都正常，缺省模型已恢复（`poc/chatgpt-live-dsh.md`）。**还没定**：能出推理的档位下带推理的追问回放（同第 4 项）。
 
+## Kimi key 号池
+
+Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key 池）」），在 DSH 里是一条模型路由 `forge-kimi`（模型选择器里也叫 `forge-kimi`），所有会话共用池的当前 key。DSH 自带的 `kimi-coding` 照旧在、照旧能用：本插件不碰它的路由与设置，不藏它，也不劝人别用（主人：「自带的模型提供商不隐藏，不能做排外功能。」）。代码在 `providers/kimi/`、`host/key-pool.js`、`host/auto-switch.js`；号池的方法只在插件进程内交给这条路由，不在 `ctx.forgeSubscription` 里，也不在任何 HTTP 路由里。
+
+**key 与当前 key。**
+
+- 一个号池至多六把 key，凭据引用名 `KIMI_CODING_API_KEY`、`KIMI_CODING_API_KEY_2` … `KIMI_CODING_API_KEY_6`。在面板里「添加 API key」填的写进 DSH 凭据库（新 key 起名「Kimi <n>」）；DSH 凭据库或进程环境里已有这几个引用名的，也会被认出来。
+- 每个请求都从池的当前 key 起步，不按会话挑 key。当前 key 就是面板上「设为当前」的那一把，这样成为当前：
+  - 面板里填的 key 进一个没有别的启用 key 的池，它就是当前 key（切号记录 `by:'login'`）；
+  - 加载时池里只有一把启用的 key、没有当前 key、这个池又从没有过切号记录：把它设为当前（`by:'auto'`、`reason:'only-key'`）。只做这一回，有人取消了当前也不会被设回去；
+  - 人在面板上点「设为当前」，或 leader 经 `setCurrent`（`pool` 给 `key`）设；
+  - 开着自动切换时，额度用尽自动换（下面）。
+- 池里没有当前 key 时（比如有两把以上、谁也没被设为当前），`forge-kimi` 照实失败「forge-kimi 还没有设为当前的 key：请在「订阅与余额」里选一把点「设为当前」」，不挑一把来用。
+- 面板之外加的 key（DSH 凭据库或进程环境里新出现的引用名）要等有人打开一次面板（或调一次 `inventory()`、`models()`）才进号池、才列出模型：发现 key 只在这些调用里做，加载时不做，也没有定时器。
+- key 的值每次请求都从 DSH 凭据库现取，不缓存：在面板里给一把 key 换了值，下一次请求就用新值。
+
+**自动切换（面板上的「主动换号」）。** 缺省关，在「订阅与余额」的 Kimi 页打开（主人 2026-12-05：「自动切换默认是关，但是可以打开」）。只有**明确的额度用尽**会让请求用上当前 key 以外的 key（主人 2026-12-05：「非额度429不换号，没必要。换号一直都是明确额度错误」）：
+
+- 怎样认额度用尽：只读 DSH 的适配器交来的失败原文，加旁观到的状态码与 `retry-after`（`providers/kimi/failures.js`）。状态码是 429、403 或在流里报的，并且正文的 `type` 或 `code` 是 `exceeded_current_quota_error`，或原文是「You've reached your 5-hour / weekly (7-day) / monthly usage limit」「Your credit balance is insufficient」。DSH 自己的码分不出：429 额度是 `RATE_LIMIT`，403 额度是 `AUTH`，流里报的是 `PI_AI_ERROR`。这几句是照公开的说明拼的样本，Kimi 真实额度用尽时回什么还没在真 key 上看过；认不出的额度错当成别的失败，不换 key，原样交给 DSH。
+- 开着、出内容之前额度用尽：这把 key 记额度冷却（照 `retry-after`，没给就 5 分钟），池的当前 key 换成下一把能用的，记一条 `by:'auto'`、`reason:'quota-exhausted'` 的切号记录，所有会话的下一步一起换；这一次请求在同一次调用里用新 key 重发，DSH 看不见（一个请求，没有重试）。几个请求同时撞上同一把用尽的 key 时，都跟上池换好的那一把，当前 key 只换一次、切号只记一条（在真 DSH 里看过十个会话同时撞上：十轮都在第二把上完成，上游正好 20 个请求）。
+- 开着、池里没有下一把能用的：不换。最早恢复在 120 秒以内时交带等待的 `RATE_LIMIT`，DSH 静等后重试，等的这段时间不打上游；更久就交 `ACCOUNT_QUOTA`，这一轮结束。消息里照带上游原文。
+- 关着（缺省）：这把 key 照样记额度冷却，当前 key 不动，这一次不换，交 `ACCOUNT_QUOTA`（DSH 不重试），消息写明自动切换关着、去哪里换当前 key；冷却期间之后的请求也照实失败，不落到别的 key 上。
+- 出内容之后额度用尽：从不重发，失败原样交给 DSH；开着时池的当前 key 照样换。
+- 开着、当前 key 的新鲜读数显示用尽：请求跳过它、落到下一把，当前 key 不动、不记切号。关着时以 `ACCOUNT_QUOTA` 结束。
+
+**别的失败一律不换 key**，原样交给 DSH，由 DSH 照这条路由的重试策略在同一把当前 key 上处理，之后的请求也不因它们落到别的 key 上：
+
+- 限并发、上游忙（429）：不记冷却。DSH 在同一把 key 上重试 5 次（这一步上游 6 个请求）；Kimi 给的 `retry-after` 交不过去，DSH 用自己的退避（约 0.5、1、2、4、8 秒）。
+- key 被拒（401）：这把 key 记一小时冷却，面板上标「需更换 key」，DSH 不重试。它是当前 key 时，冷却期间之后的请求照实以 `AUTH` 失败、不打上游，不落到别的 key 上，直到冷却到点、有人设了别的当前 key，或在面板里给它填了新值（填新值就清掉这个冷却，下一次请求用新值）。
+- 当前 key 取不到值（比如引用名刚被删掉）：同样记一小时冷却，照实以 `MISSING_CREDENTIAL` 失败，不换。
+- 不认客户端（403）、服务端错误、断流、超时：不记冷却，不换；可重试的码由 DSH 重试。
+- 按停止：上游连接随即断开；停在两把 key 之间时，不再打下一把。
+- 每步上游请求的上界：别的失败至多 6 个，都在当前 key 上；额度用尽每次调用每把 key 至多一次。
+
+**线上的样子，和 `kimi-coding` 的差别。**
+
+- 请求体、请求头、流的翻译、空闲看门狗（300 秒）、回放都是 DSH 的代码在 DSH 进程里做：本插件只选 key、认额度用尽、决定换不换。线上的 `user-agent` 是 DSH 自己盖上的 `deepseek-harness/<版本> (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/<profile>`。和同一个进程里 `kimi-coding` 发的请求比，17 个请求头的名字、顺序、值逐个相同，只差 `authorization`（在真 DSH 里、对回环上的假上游看到的），所以 Kimi 在线上分不出这两条路由。Kimi 今天收不收 DSH 的这个名字，还没用真 key 看过。
+- 本插件读额度的 `GET /coding/v1/usages` 照旧由本插件自己发，只带 `authorization` 与 `accept`；线上是 Node 缺省的 `user-agent: node`，不是 DSH 的名字，也不是本插件的名字。
+- 模型目录就是 DSH 装着的 pi-ai 里 Kimi 的那份（今天六个：`k3`、`k3-256k`、`k3.1-pro`、`k3.1-pro-highspeed`、`kimi-for-coding`、`kimi-for-coding-highspeed`），和 `kimi-coding` 的同一份，随 DSH 升级变；选择器里再去掉在插件里停用的、allowlist 不放行任何启用 key 的，没有启用的 key 时一个不列。
+- 有意的不同：
+  - 只收文字：历史里的图片由 DSH 换成一句文字引用，带图的会话换到 `forge-kimi` 照样能发；
+  - 不接 DSH 的请求头挂钩（`llm-pi-ai/request-headers`）：别的插件经它加的头只到 `kimi-coding`；
+  - 号池与自动切换；
+  - 重试策略是本插件的那一份（同 Grok、ChatGPT：`STREAM_CLOSED` 也重试，最长等 120 秒）；`kimi-coding` 没配 `retryPolicy` 时用 DSH 的缺省（没有 `STREAM_CLOSED`，最长等 10 秒）。
+- 回放照 DSH 原样存、原样回放：两轮之间换了 key，上一轮的推理照样回放给新 key（回放状态里没有 key 的痕迹）。Kimi 收不收跨 key 的回放，还没用真 key 看过。
+- 新会话在 `forge-kimi` 上的第一轮是两个请求（主请求与 DSH 的标题请求），同一把当前 key，可能同时在飞；两个都撞上额度用尽、开着自动切换时，上游共 4 个请求，当前 key 只换一次。
+
+**一个号池一个 DSH 适配器实例。** 第一次用到时建，之后这个池的所有请求、所有 key 都复用它（主人 2026-12-05：「能不能按照key池，有几个池创建几个？然后复用？」）。每次请求的 key 不放在实例上，只放在这次请求自己的异步上下文（`AsyncLocalStorage`）里：取不到上下文、不在这次请求自己的步里、已经交过 key、上下文已关，内层一律拒绝，这次请求失败；从不改用别的 key、缺省值或进程环境里的 `KIMI_API_KEY`。每次拒绝都记一行日志并计数；`describe()` 的告警里出现「forge-kimi 的内层拒绝过请求：<码> <n> 次…（本插件的缺陷，请报告）」，就是本插件的缺陷，请报告。
+
+**载入时自查。** 插件加载时就在后台载入 DSH 的 pi 包并自查一遍，不联网，至多 5 秒：形状；位置（不能是从本插件目录里载的）；版本；再在一个临时的池上用罐头回应经同一套机制跑一遍文字、一遍额度用尽，以及按池复用的五段检查。查完之前 `describe()` 的告警写「forge-kimi 载入中」，列模型要等它查完。
+
+**DSH 的 pi 包载不到、或自查不过时，用户看到的：**
+
+- `forge-kimi` 照样登记，但一个模型也不列；
+- 已经在 `forge-kimi` 上的会话再发请求，以 `NO_ADAPTER` 失败，消息是「forge-kimi 不可用：<原因>」，比如「forge-kimi 不可用：载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND …）」；
+- `describe()`（`GET /describe`）的告警与日志各写同一句「forge-kimi 不可用：<原因>」；`GET /models` 里 Kimi 那一家是 `state:'unknown'`（查不到），`reason` 也是这一句；
+- 别的功能照常，DSH 自带的 `kimi-coding` 不受影响。
+
+版本不是测过的那一对，或 pi 包不在 DSH 的安装里（只在 npm 全局装法上验过；从源码启动、Desktop 版、经 profile 的 npm 装法都没验过）时，路由照常工作，只在 `describe()` 的告警与日志里各写一句。
+
+**DSH 或 Node 升级时。** 载入自查是第一道。之后复跑 `poc/kimi-pi/real/` 里的实验（真 DSH、回环上的假上游、编的 key，跑法见那里的 README）与 `npm test`；有一项不成立就要看。`npm test` 本身不需要 DSH 的包：Kimi 的测试用的是假的 DSH 适配器与罐头回应。
+
+**要知道的事实。** 同一个 Kimi 账号下的几把 key 共用一份额度。Kimi 会员权益页的原话：「所有登录设备和 API Key 共享同一套配额」。同一个账号的几把 key 放进号池，一把用尽了，换过去的那把也是用尽的，只是多失败一次；号池要多出额度，key 只能来自不同的账号。
+
+**还没做的。**
+
+- 两个 DSH 进程共用一个状态目录（同一个 `DSH_HOME`）时：一个进程自动换了当前 key，另一个进程看不到，照旧用它记着的那一把（在两个真 DSH 进程上看到过：一个切到第二把之后，另一个的下一轮上游带的仍是第一把）。两个进程写同一组状态文件时也没有锁，各自按自己内存里的那份写整份文件。跨进程的锁照 dsh-forge 的设计 `docs/design/02-subscription.md` §3.1 做，还没做。只跑一个 DSH 进程时不会触发。
+- 卸掉本插件之后，`forge-kimi` 撤掉、`kimi-coding` 照旧，到上游的连接不留；但在 `forge-kimi` 上跑过的会话还活着时，内层那个 DSH 适配器实例也还在内存里（看起来是这些会话拉着它），没有会话用过它时卸掉就收掉。
+- 图片输入（第二期）：要接 DSH 的附件服务，在台子上与 `kimi-coding` 比过之后再做。
+
 ## HTTP 路由（面板用，仅 owner）
 
 实际地址在 `/api/subscription/` 下（DSH 只在 `/api` 下提供仅 owner、自带请求体上限、随插件卸载自动清理的路由）。
@@ -183,7 +254,7 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 |---|---|---|
 | `GET /inventory` | | 盘点。每个读数带 `quotaSource`（`live` / `stale` / `unavailable`）、`ageMs`、`quotaError` |
 | `POST /refresh` | `{provider?, accountId?}` | 强制刷新。指定单个账号而没拿到实时读数时直接失败；批量时逐个上报 `refreshed` / `skipped` / `failures` |
-| `POST /accounts/{pin,unpin,enable,disable,remove}` | `{accountId, provider?}` | 账号动作；置顶（「设为当前」）在同一家、同一个池里只有一个（没有池的供应商整家一组）。`remove` 能注销的原生账号另回 `revoke` |
+| `POST /accounts/{pin,unpin,enable,disable,remove}` | `{accountId, provider?}` | 账号动作；置顶（「设为当前」）在同一家、同一个池里只有一个（没有池的供应商整家一组；Kimi 的 key 都在池 `key` 里）。`remove` 能注销的原生账号另回 `revoke` |
 | `POST /accounts/rename` | `{accountId, label?, multiplier?}` | 改名与倍数 |
 | `POST /accounts/relogin` | `{accountId, method?}` | 等同于 `POST /login/start` |
 | `POST /login/start` | `{provider, method?, accountId?, label?}` | 发起一次登录；不带 `accountId` 是新增账号。返回登录会话 |
@@ -210,7 +281,7 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 ctx.inject(['forgeSubscription'], (c) => c.forgeSubscription.inventory())
 ```
 
-方法：`describe` `inventory` `refresh` `accountAction` `setAutoSwitch` `models` `setModel` `setPolicy` `isModelEnabled`、登录与凭据（`loginStart` `loginStatus` `loginSubmit` `loginCancel` `credentialsSet` `credentialsUnset`），给模型桥用的选号接口 `acquire` `failBeforeOutput` `failAfterOutput` `commit` `release` `reportFailure` `cooldowns` `clearCooldown`，以及 leader 的切号接口 `currentAccount` `setCurrent` `sessionsByAccount`（见「ChatGPT 原生接入」）。全部是异步的。`acquire` 可以带 `pool`，但只能是自动换号的池；不带时碰不到不换号的池。`failBeforeOutput` `failAfterOutput` `commit` `release` 只认 `acquire` 给出去的绑定：插件自己的模型路由的绑定外面碰不到（不能替它记冷却、提交或放掉），给别的 id 回 `NOT_FOUND`；`release` 对已经放掉的绑定什么也不做。`reportFailure` 的 `provider` 写路由名（如 `forge-grok`、`forge-chatgpt-codex`）也行，按它所属的那一家记（以前写路由名记下的冷却对不上任何账号，现在会真的冷却那个号，这是有意的）；不换号的池里的号记不下。leader 接口里，有账号池的一家（chatgpt）必须给 `pool`：每个池各有自己的当前号。
+方法：`describe` `inventory` `refresh` `accountAction` `setAutoSwitch` `models` `setModel` `setPolicy` `isModelEnabled`、登录与凭据（`loginStart` `loginStatus` `loginSubmit` `loginCancel` `credentialsSet` `credentialsUnset`），给模型桥用的选号接口 `acquire` `failBeforeOutput` `failAfterOutput` `commit` `release` `reportFailure` `cooldowns` `clearCooldown`，以及 leader 的切号接口 `currentAccount` `setCurrent` `sessionsByAccount`（见「ChatGPT 原生接入」）。全部是异步的。`acquire` 可以带 `pool`，但只能是自动换号的池；不带时碰不到不换号的池。`failBeforeOutput` `failAfterOutput` `commit` `release` 只认 `acquire` 给出去的绑定：插件自己的模型路由的绑定外面碰不到（不能替它记冷却、提交或放掉），给别的 id 回 `NOT_FOUND`；`release` 对已经放掉的绑定什么也不做。`reportFailure` 的 `provider` 写路由名（如 `forge-grok`、`forge-chatgpt-codex`）也行，按它所属的那一家记（以前写路由名记下的冷却对不上任何账号，现在会真的冷却那个号，这是有意的）；不换号的池里的号记不下。`reportFailure` 和选号引擎别处一样，只为额度用尽与登录类失败（`AUTH`、`INVALID_CREDENTIAL`、`MISSING_CREDENTIAL`）记冷却；限速、服务端错误、超时、空回答、断流什么也不记，回 `null`。记下的冷却照旧让之后的请求跳过这个号，落到池里别的号上：Grok、ChatGPT 常规池与 `acquire` 都是这样，要让这些池每个请求都从当前号起步，得照 dsh-forge 的设计 `docs/design/02-subscription.md` §4.1、§4.2 重做选号，还没做（见「Grok 原生接入」）。Kimi 的 key 池每个请求都从当前 key 起步，只有额度用尽能让请求用上别的 key，见「Kimi key 号池」。leader 接口里，有账号池的一家（chatgpt、kimi）必须给 `pool`：每个池各有自己的当前号。
 
 Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度的入口只在插件进程内交给它们自己的适配器，不在这里，也不在任何 HTTP 路由里。
 
@@ -220,9 +291,9 @@ Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度
 
 | 文件 | 内容 |
 |---|---|
-| `accounts.json` | 账号登记：别名、置顶、停用、倍数、所在的池，被移除账号的记录，以及「设为当前」的切号记录（`switches`，最近 200 条） |
+| `accounts.json` | 账号登记：别名、置顶、停用、倍数、所在的池，被移除账号的记录，以及切号记录（`switches`，最近 200 条：「设为当前」、新登录或新 key 进空池，和 Kimi 号池自己写的 `by:'auto'`，后者带 `reason`：`quota-exhausted` 是额度用尽自动换，`only-key` 是加载时给唯一的一把 key 设为当前） |
 | `readings.json` | 额度读数与上次刷新失败的原因 |
-| `settings.json` | 每供应商的自动切换、模型启停、额度池、allowlist |
+| `settings.json` | 每供应商的自动切换（没设过是关）、模型启停、额度池、allowlist |
 | `selection.json` | 冷却表与会话游标 |
 | `accounts/` | 面板加的账号各自的专用目录（官方工具的登录状态在里面，由官方工具自己管理）；Grok 与 ChatGPT 的登录账号没有目录 |
 | `runtime-cwd/` | 官方 runtime 子进程的工作目录（空目录） |
@@ -233,8 +304,9 @@ Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度
 
 1. 只走官方 runtime 与官方登录。不自建 OAuth，不自己刷新 token，不拿 token 直连订阅后端或用量接口，不伪造客户端标识，不从厂商的配置文件里读 token。面板登录调起的是官方工具自己的流程；经手的秘密只有 `claude setup-token` 打在终端上的长期 token（它只进 DSH 凭据库、只作为 `CLAUDE_CODE_OAUTH_TOKEN` 交给官方二进制），不进日志、不进状态文件、不发给浏览器。
    **例外是 Grok 与 ChatGPT**（用户批准，只对这两家）：由插件原生接入，自己做登录与刷新。Grok 按 Grok Build 的方式直连 xAI 的 `cli-chat-proxy`（见上文「Grok 原生接入」）；ChatGPT 用 Codex 客户端的 OAuth 常规登录、直连 ChatGPT 订阅后端，`originator` 与 User-Agent 写本插件自己的名字，`version` 头写 Codex CLI 正常发布过的版本号（主人定；见上文「ChatGPT 原生接入」）。它们的凭据包同样只进 DSH 凭据库，不进日志、不进状态文件、不进任何错误信息与 HTTP 响应；ChatGPT「OAuth 登录」贴回的回调地址（含授权码）只交给插件自己的驱动，同样用完即丢。它们从不读 `~/.grok`、`~/.codex` 或其它应用的凭据文件。
+   Kimi 号池用的是 API key，不是登录令牌。它的请求由 DSH 自带的 pi 适配器在 DSH 进程里发出，线上是 DSH 自己的名字，这条路由上本插件不写客户端标识。
 2. 查不到就显示查不到。失败不拿旧值顶替；过期的「已用尽」读数不算证据；旧读数标出来源和年龄。
-3. 不重复投、不假装成功。换号只发生在本次请求尚未产出任何内容之前。
+3. 不重复投、不假装成功。换号重发只发生在本次请求尚未产出任何内容之前。Kimi 号池只为明确的额度用尽换 key：限速、上游忙、key 被拒、不认客户端、服务端错误、断流都不换，原样交给 DSH，之后的请求也不因它们落到别的 key 上（主人 2026-12-05）；出内容后遇到额度用尽、开着自动切换时，只换池的当前 key，这一次不重发。
 4. 状态全部落盘，只有一个状态目录；不写宿主会话日志，不读其它插件的私有文件。
 5. 名字避开 DSH 自带的 experimental forge 家族。
 
@@ -248,8 +320,11 @@ providers/runtime/     runtime 型在本阶段的形态：agy 的官方输出解
 providers/grok/        Grok 原生接入：oauth（设备码登录、刷新）、tokens（每账号的令牌管理）、wire（请求、SSE、错误）、catalog（目录、额度、套餐）、adapter（DSH 适配器）、index（对外入口）
 providers/responses/   从 Grok 分叉出的 Responses 核心（眼下只给 ChatGPT 用）：errors、sse、translate（翻译、用量、回放）、input（消息 → input）、turn（一次请求从发出到收尾）、http（有界读体）
 providers/chatgpt/     ChatGPT 原生接入（常规登录）：codex-oauth（OAuth 贴回、设备码、换令牌、刷新、注销）、tokens（每账号的令牌管理）、wire（请求、zstd、错误表）、codex-version（请求里发的 Codex 版本号：配置、npm 上的最新正式版、底线）、catalog（目录）、quota（wham/usage 与响应头额度）、adapter（DSH 适配器，一个池一个实例）、index（对外入口）
+providers/kimi/        Kimi 号池的路由 forge-kimi：dsh-pi（全仓库唯一碰 DSH 包的文件：DSH 的 pi 适配器一个号池一个、复用，载入自查）、failures（只认明确的额度用尽与 key 被拒）、adapter（DSH 适配器：选 key、换 key、交给 DSH 的失败）
+providers/retry-policy.js  直连上游的路由交给 DSH 的重试策略（forge-kimi 从这里取）
 store/                 状态文件
-host/                  配置、服务、路由、登录会话
+host/                  配置、服务、路由、登录会话；key-pool（Kimi 的 key 池）、auto-switch（key 池的全局切号）
+types/                 新代码的接口声明（运行时不加载，tsc 查）
 client/index.js        面板（订阅与余额、详情页、登录、浮动小人）
 client/assets/         小人图片
 docs/panel-contract.md 宿主与面板之间的接口约定

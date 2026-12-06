@@ -24,6 +24,10 @@
 
 读的版本：Codex CLI 提交 `58cb1ccf8def3b8e93407352f3aa5b46d3e4a3d5`（main，2026-11-26；与 0.172.0 的 tag `rust-v0.172.0` @ `3d86e43b075adeba2193ec5c22ac92f55afd82e6` 逐文件对过）；OpenCode 提交 `82d8fc5bec961043e47b4d2d3fcd03667f40148a`；OpenClaw 提交 `9239eeb2df3779992fc6c2b8a4501c9ed79e98ae`；Pi 提交 `b0628601d7265f77597c21cfe3be352047214a40`（均为 2026-11-26）。逐项对照是规划期间的笔记，不在本仓库里。
 
+## Kimi 号池的路由（`providers/kimi/`）
+
+- **DeepSeek Harness**（deepseek-ai/deepseek-harness，MIT，Copyright (c) 2026 DeepSeek）：`forge-kimi` 的请求由它的 `@deepseek-ai/dsh-llm-pi-ai`（`PiAiAdapter`）发出，连同它带的 **pi-ai**（`@earendil-works/pi-ai`，earendil-works/pi，MIT，Copyright (c) 2026 Earendil Inc.）。两者都用 DSH 安装里的那一份，本仓库不带它们的副本。`providers/kimi/dsh-pi.js` 里手拼的配置，照 DSH 0.2.3-alpha.2 `packages/llm/llm-pi-ai/src/config.ts` 的几个缺省值（空闲超时与图片上限）写；Kimi 额度错误的认法是对着它的错误写法自己写的。
+
 ## 面板的画面
 
 - 小人图片（`client/assets/`）与页面的样子来自仓库所有者自己的原型。
