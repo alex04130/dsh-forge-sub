@@ -42,6 +42,10 @@ async function main() {
   let cwds = 0
   const b = {
     config: { way: cfg.way, cred: cfg.credential.kind, port: cfg.port, model: cfg.model, label: cfg.label },
+    /** --args 给的 JSON（缺省 {}） */
+    args: cfg.caseArgs ?? {},
+    /** 本目录 fixtures/ 在运行目录里的副本（没有 fixtures/ 时是 null） */
+    fixturesDir: cfg.fixturesDir ?? null,
     runDir: cfg.runDir,
     resultsDir: results,
     upstream,

@@ -42,6 +42,7 @@ node run.mjs cases/e0-turn.mjs --way proxy --save evidence/e0/x  # 抄出去掉�
 | `--timeout` | 180 | 整次运行的秒数；case 自己的时限比它少 15 秒 |
 | `--model` | `claude-sonnet-4-6` | 交给 SDK 的 `model`；假上游照原样回在 `message_start` 里 |
 | `--label` | `<case id>-<way>-<cred>` | 运行目录名的前缀 |
+| `--args` | `{}` | 一段 JSON，case 里读 `b.args` |
 | `--no-debug` | 开着 | 不给 CLI `debugFile`（缺省开着，debug 日志在 `logs/cli-debug-*.log`） |
 | `--mcp-sdk` | 从 SDK 目录照 Node 的规则往上找 | `@modelcontextprotocol/sdk` 的包目录 |
 
@@ -62,7 +63,8 @@ node run.mjs cases/e0-turn.mjs --way proxy --save evidence/e0/x  # 抄出去掉�
 ## 写一个 case
 
 ```js
-// cases/x.mjs —— 模块顶层不要有副作用：runner 在宿主机上 import 它只为读 meta
+// cases/x.mjs —— 模块顶层不要有副作用：runner 在宿主机上 import 它只为读 meta。
+// 沙箱里 case 被复制成 bench/case.mjs，旁边只有 lib/ 与 fixtures/：别 import 本目录的别的文件
 export const meta = { id: 'x', title: '…' }
 export async function run(b) {
   const server = b.dshServer({
@@ -95,6 +97,7 @@ export async function run(b) {
 | `b.queue(pred, steps, { after, other })` / `b.hasTool(name)` | 常用编排：满足 `pred` 的请求依次取 `steps`，别的请求答 `other`（缺省一句 `ok`）。主循环请求才带 DSH 的工具，`hasTool` 用来认它 |
 | `b.newConfigDir()` / `b.newCwd()` | 运行目录里新的空 `CLAUDE_CONFIG_DIR` / 工作目录 |
 | `b.check(name, ok, details)`、`b.note`、`b.evidence(name, data)`、`b.verdict(v, why)` | 结论与证据（写进 `results/`，写之前去布局）。不给 `verdict` 就按 check 算 |
+| `b.args` / `b.fixturesDir` | `--args` 的 JSON / 本目录 `fixtures/` 在运行目录里的副本（没有时是 `null`） |
 | `b.now()`、`b.sleep`、`b.log`、`b.scrub`、`b.clip`、`b.config`、`b.runDir`、`b.resultsDir`、`b.sdk` | 其它。`b.now()` 与假上游记录里的 `t` 同一个零点 |
 
 ### 假上游的一步

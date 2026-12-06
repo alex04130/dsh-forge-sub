@@ -3,7 +3,7 @@
 // 起 lib/inside.mjs 跑一个 case、收尾查残留进程、把去掉开发机布局的证据写出来。
 //
 //   node run.mjs <case.mjs> [--way base-url|proxy] [--cred oauth|apikey] [--port 3250] [--timeout 180]
-//                [--model claude-sonnet-4-6] [--label x] [--no-debug] [--preflight-only] [--save <证据目录>]
+//                [--model claude-sonnet-4-6] [--label x] [--args '<JSON>'] [--no-debug] [--preflight-only] [--save <证据目录>]
 //
 // 位置从参数或环境变量读，没有缺省（不往上层目录碰运气找）：
 //   --seams-lib <接缝库的 lib/home.mjs>   或 CLAUDE_BENCH_SEAMS_LIB
@@ -13,7 +13,7 @@
 //
 // 这里从不在宿主机上起 claude 二进制或 SDK：二进制与 query() 只在 bwrap 沙箱里由 inside.mjs 起。
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdirSync, copyFileSync, writeFileSync, readFileSync, existsSync, statSync, readdirSync, readlinkSync, createReadStream } from 'node:fs'
+import { mkdirSync, copyFileSync, cpSync, writeFileSync, readFileSync, existsSync, statSync, readdirSync, readlinkSync, createReadStream } from 'node:fs'
 import { join, resolve, dirname, basename, isAbsolute, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
@@ -101,6 +101,8 @@ async function main() {
   const port = Number(flags.port ?? PORTS.first)
   if (!(port >= PORTS.first && port <= PORTS.last)) die(`--port 只能用 ${PORTS.first}–${PORTS.last}`)
   const timeoutS = Number(flags.timeout ?? 180)
+  let caseArgs = {}
+  try { caseArgs = flags.args ? JSON.parse(String(flags.args)) : {} } catch { die('--args 要是一段 JSON，例如 --args \'{"hold":150}\'') }
   const model = String(flags.model ?? 'claude-sonnet-4-6')
 
   const sdkPkg = JSON.parse(readFileSync(join(sdkDir, 'package.json'), 'utf8'))
@@ -126,6 +128,9 @@ async function main() {
   for (const f of readdirSync(join(HERE, 'lib'))) if (f.endsWith('.mjs')) copyFileSync(join(HERE, 'lib', f), join(benchDir, 'lib', f))
   const caseCopy = join(benchDir, 'case.mjs')
   copyFileSync(casePath, caseCopy)
+  // 沙箱看不见本目录（它在主人的 DSH 目录下，被盖住了），所以 case 要的夹具也一起复制：本目录的 fixtures/ → bench/fixtures/
+  const fixturesDir = existsSync(join(HERE, 'fixtures')) ? join(benchDir, 'fixtures') : null
+  if (fixturesDir) cpSync(join(HERE, 'fixtures'), fixturesDir, { recursive: true })
 
   const ownerHome = seams.OWNER_HOME
   const wanted = [
@@ -142,7 +147,7 @@ async function main() {
   const resultsDir = join(layout.results)
   const config = {
     label, way, port, model, runDir, resultsDir, sdkDir, mcpSdkDir, ownerHome, ownerDshHome: seams.OWNER_DSH_HOME,
-    casePath: caseCopy, covers, credential, tls, preflightOnly: Boolean(flags['preflight-only']), debugFile: !flags['no-debug'],
+    casePath: caseCopy, caseArgs, fixturesDir, covers, credential, tls, preflightOnly: Boolean(flags['preflight-only']), debugFile: !flags['no-debug'],
     caseTimeoutMs: Math.max(10_000, (timeoutS - 15) * 1000),
   }
   const configPath = join(benchDir, 'config.json')
