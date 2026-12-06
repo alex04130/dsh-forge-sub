@@ -1,0 +1,350 @@
+[
+  {
+    "dir": "e5-v3a-20261206-021848-1678895",
+    "command": "node run.mjs e5-v3a.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3260 --timeout 550 --out <scratch>/claude-exp/evidence",
+    "verdict": "holds",
+    "reason": "14 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   [10kb] 一回合跑满 150 次工具调用、正常结束",
+      "ok   [10kb] 每一处「对不上」都由 compaction 引起（裁了已交给模型的结果，或摘要）；不越线就只追加",
+      "ok   [10kb] 裁了已交给模型的结果，下一个请求一定对不上",
+      "ok   [30kb] 一回合跑满 150 次工具调用、正常结束",
+      "ok   [30kb] 每一处「对不上」都由 compaction 引起（裁了已交给模型的结果，或摘要）；不越线就只追加",
+      "ok   [30kb] 裁了已交给模型的结果，下一个请求一定对不上",
+      "ok   [50kb] 一回合跑满 150 次工具调用、正常结束",
+      "ok   [50kb] 每一处「对不上」都由 compaction 引起（裁了已交给模型的结果，或摘要）；不越线就只追加",
+      "ok   [50kb] 裁了已交给模型的结果，下一个请求一定对不上",
+      "ok   [30kb-max32k] 一回合跑满 150 次工具调用、正常结束",
+      "ok   [30kb-max32k] 每一处「对不上」都由 compaction 引起（裁了已交给模型的结果，或摘要）；不越线就只追加",
+      "ok   [30kb-max32k] 裁了已交给模型的结果，下一个请求一定对不上"
+    ],
+    "notes": [
+      "10kb：主请求 151，对不上 8 次，首次第 50 步；第一轮 [50,74,85,91,94,96]（模拟 [42,59,66,69,70]）；摘要在 [96]；只裁了最新结果、不用重建的步 1 个；结果到模型时 10369 字符；尾部 {\"prune → tool:tool\":7,\"summary → user:skill-catalog\":1}；最高读数 134443；用时 1.2s",
+      "30kb：主请求 151，对不上 21 次，首次第 18 步；第一轮 [18,32,43,52,60,67,72,76,80,83,86,88,90,96]（模拟 [16,28,37,44,50,55,59,62,64,66,70]）；摘要在 [96]；只裁了最新结果、不用重建的步 5 个；结果到模型时 31054 字符；尾部 {\"prune → tool:tool\":20,\"summary → user:skill-catalog\":1}；最高读数 134229；用时 1.2s",
+      "50kb：主请求 151，对不上 31 次，首次第 11 步；第一轮 [11,20,28,36,43,49,54,59,63,67,70,73,76,79,81,83,85,87,96]（模拟 [10,18,25,31,37,42,46,50,53,56,58,60,62,64,70]）；摘要在 [96]；只裁了最新结果、不用重建的步 8 个；结果到模型时 50459 字符；尾部 {\"prune → tool:tool\":30,\"summary → user:skill-catalog\":1}；最高读数 134152；用时 1.3s",
+      "30kb-max32k：主请求 151，对不上 29 次，首次第 13 步；第一轮 [13,23,32,39,45,50,54,57,60,62,64,66,71]；摘要在 [71,120]；只裁了最新结果、不用重建的步 8 个；结果到模型时 31054 字符；尾部 {\"prune → tool:tool\":27,\"summary → user:skill-catalog\":2}；最高读数 101899；用时 1.2s"
+    ],
+    "stop": {
+      "reason": "exited-by-itself",
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "afterMs": 7458
+      }
+    },
+    "leftoverProcesses": [],
+    "leftoverProcessesAfterKill": [],
+    "covers": [
+      {
+        "path": "<home>/.claude",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.codex",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.gemini",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.claude.json",
+        "kind": "devnull"
+      }
+    ],
+    "durationMs": 8494
+  },
+  {
+    "dir": "e5-v3a-maxtokens-20261206-022055-1681874",
+    "command": "node run.mjs e5-v3a-maxtokens.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3262 --timeout 350 --out <scratch>/claude-exp/evidence",
+    "verdict": "holds",
+    "reason": "3 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   四组都跑完并记下了结果"
+    ],
+    "notes": [
+      "none：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":0,\"maxPressure\":113646,\"compactionErrors\":0}",
+      "32k：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":36,\"maxPressure\":100715,\"compactionErrors\":0}",
+      "64k：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":36,\"maxPressure\":70235,\"compactionErrors\":0}",
+      "128k：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":0,\"maxPressure\":113646,\"compactionErrors\":0}"
+    ],
+    "stop": {
+      "reason": "exited-by-itself",
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "afterMs": 3439
+      }
+    },
+    "leftoverProcesses": [],
+    "leftoverProcessesAfterKill": [],
+    "covers": [
+      {
+        "path": "<home>/.claude",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.codex",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.gemini",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.claude.json",
+        "kind": "devnull"
+      }
+    ],
+    "durationMs": 4424
+  },
+  {
+    "dir": "e5-v3b-20261206-021857-1679443",
+    "command": "node run.mjs e5-v3b.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3260 --timeout 550 --out <scratch>/claude-exp/evidence",
+    "verdict": "does-not-hold",
+    "reason": "不通过：e1：插件重载时停在它路由上的采样，signal 中止了",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   a-user-stop：采样中结束，适配器的 signal 中止了",
+      "ok   b-hook-cancel：采样中结束，适配器的 signal 中止了",
+      "ok   d-archive-stop：采样中结束，适配器的 signal 中止了",
+      "ok   c：wait_agent 10 秒等不到时，子代理的采样没有被中止",
+      "ok   c：父代理一侧中断子代理（subagents.interrupt）之后子代理的 signal 中止了",
+      "FAIL e1：插件重载时停在它路由上的采样，signal 中止了",
+      "ok   e1：重载时插件收尾关掉了扮原生的子进程",
+      "ok   e2：旧实例收尾时让在途的流失败，DSH 重试落到重新登记的新实例、这一轮照常结束",
+      "ok   f：SIGTERM 时停在采样里的 signal 中止了",
+      "ok   f：SIGTERM 时插件的 ctx.effect 收尾跑了",
+      "ok   f：DSH 体面退出后扮原生的子进程（采样中的与闲着的）都没有留下",
+      "ok   f：闲着的原生是插件收尾关掉的（收尾时它还在）"
+    ],
+    "notes": [],
+    "stop": {
+      "reason": "exited-by-itself",
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "afterMs": 27493
+      }
+    },
+    "leftoverProcesses": [],
+    "leftoverProcessesAfterKill": [],
+    "covers": [
+      {
+        "path": "<home>/.claude",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.codex",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.gemini",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.claude.json",
+        "kind": "devnull"
+      }
+    ],
+    "durationMs": 28496
+  },
+  {
+    "dir": "e5-v3c-20261206-021413-1674037",
+    "command": "node run.mjs e5-v3c.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3252 --timeout 350 --out <scratch>/claude-exp/evidence",
+    "verdict": "holds",
+    "reason": "13 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   [top standard] 闲着时没有 session/disposed（顶层会话不会自己离开内存）",
+      "ok   [top standard] 归档（会话闲着）不让顶层会话离开内存：没有 session/disposed，Agent 还在",
+      "ok   [top ptc] 闲着时没有 session/disposed（顶层会话不会自己离开内存）",
+      "ok   [top ptc] 归档（会话闲着）不让顶层会话离开内存：没有 session/disposed，Agent 还在",
+      "ok   [spawn-from-standard] 子代理驻留结束时插件根收到它的 session/disposed",
+      "ok   [spawn-from-standard] 探针插件的作用域 ctx 也收到",
+      "ok   [fork-from-standard] 子代理驻留结束时插件根收到它的 session/disposed",
+      "ok   [fork-from-standard] 探针插件的作用域 ctx 也收到",
+      "ok   [spawn-from-ptc] 子代理驻留结束时插件根收到它的 session/disposed",
+      "ok   [spawn-from-ptc] 探针插件的作用域 ctx 也收到",
+      "ok   [关机] SIGTERM 时插件根收到 standard 与 ptc 顶层会话的 session/disposed"
+    ],
+    "notes": [],
+    "stop": {
+      "reason": "exited-by-itself",
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "afterMs": 22047
+      }
+    },
+    "leftoverProcesses": [],
+    "leftoverProcessesAfterKill": [],
+    "covers": [
+      {
+        "path": "<home>/.claude",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.codex",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.gemini",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.claude.json",
+        "kind": "devnull"
+      }
+    ],
+    "durationMs": 23042
+  },
+  {
+    "dir": "e5-v3d-20261206-021447-1674794",
+    "command": "node run.mjs e5-v3d.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3254 --timeout 250 --out <scratch>/claude-exp/evidence",
+    "verdict": "holds",
+    "reason": "5 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   五次 e5_slow 都有 dispatch-start 与 dispatch，插件根与探针作用域都收到",
+      "ok   dispatch-start 在工具体开始前后 5 ms 之内到达插件根（当即，不是等调用结束）",
+      "ok   嵌套的 wait_agent 开始时 dispatch-start 当即到达（上一个嵌套调用结束后 50 ms 内，而不是 10 秒后它返回时）"
+    ],
+    "notes": [
+      "e5_slow：dispatch-start 比工具体开始 -0.51 / -0.26 / -1.05 / -1.06 / -2.01 ms；dispatch 比工具体结束 1.55 / 1.53 / 1.49 / 2.59 / 1.45 ms；wait_agent 的 start 在上一个结束后 3.75 ms、到 settle 10004.5 ms"
+    ],
+    "stop": {
+      "reason": "exited-by-itself",
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "afterMs": 25636
+      }
+    },
+    "leftoverProcesses": [],
+    "leftoverProcessesAfterKill": [],
+    "covers": [
+      {
+        "path": "<home>/.claude",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.codex",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.gemini",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.claude.json",
+        "kind": "devnull"
+      }
+    ],
+    "durationMs": 26628
+  },
+  {
+    "dir": "e5-v3e-20261206-021556-1675313",
+    "command": "node run.mjs e5-v3e.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3256 --timeout 250 --out <scratch>/claude-exp/evidence",
+    "verdict": "holds",
+    "reason": "9 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   1 建会话给 cwd：主请求里读到 A，发起者就是这个会话",
+      "ok   2 两回合之间宿主搬到 B：下一回合读到 B（会话头仍是 A）",
+      "ok   3 回合中途搬到 C：同一回合的下一步就读到 C",
+      "ok   4 子代理与分叉子代理：各自的请求里发起者是子会话自己，读到父会话当前的目录 C",
+      "ok   5 压缩摘要（一次性调用）走到了路由",
+      "ok   6 建会话不给 cwd：读到部署缺省目录（DSH 进程的启动目录）",
+      "ok   7 当前目录在宿主上被删掉：下一回合读到的目录在宿主上存在（DSH 退回原始项目目录）"
+    ],
+    "notes": [],
+    "stop": {
+      "reason": "exited-by-itself",
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "afterMs": 3178
+      }
+    },
+    "leftoverProcesses": [],
+    "leftoverProcessesAfterKill": [],
+    "covers": [
+      {
+        "path": "<home>/.claude",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.codex",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.gemini",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.claude.json",
+        "kind": "devnull"
+      }
+    ],
+    "durationMs": 4174
+  },
+  {
+    "dir": "e5-v4-20261206-021733-1676551",
+    "command": "node run.mjs e5-v4.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3258 --timeout 250 --out <scratch>/claude-exp/evidence",
+    "verdict": "holds",
+    "reason": "5 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   夹具就位：编造的 token 确实在子进程的环境里（DSH 进程自己读得到）",
+      "ok   缺省会话：bash 跑了，探针每一段都有输出",
+      "ok   完全权限会话：bash 跑了，探针每一段都有输出"
+    ],
+    "notes": [
+      "缺省（后端 {\"runner\":\"landlock\",\"enforcement\":\"full\"}，模式 [{\"preset\":\"workspace-write\"},\"workspace-write\"]）：/proc/<pid> 看得见=yes，environ 读到 token=<redacted>（Permission denied），cmdline=\"sleep 600 \"，账号目录 .credentials.json 读到 access=true、refresh=true，claude-resume 副本读到=true，看得见的 pid 数=7，NoNewPrivs: 1 Seccomp: 2 ",
+      "完全权限（后端 null，模式 [{\"preset\":\"danger-full-access\"},\"danger-full-access\"]）：/proc/<pid> 看得见=yes，environ 读到 token=<redacted>（无错），cmdline=\"sleep 600 \"，账号目录 .credentials.json 读到 access=true、refresh=true，claude-resume 副本读到=true，看得见的 pid 数=9，NoNewPrivs: 1 Seccomp: 2 "
+    ],
+    "stop": {
+      "reason": "exited-by-itself",
+      "exit": {
+        "code": 0,
+        "signal": null,
+        "afterMs": 4997
+      }
+    },
+    "leftoverProcesses": [],
+    "leftoverProcessesAfterKill": [],
+    "covers": [
+      {
+        "path": "<home>/.claude",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.codex",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.gemini",
+        "kind": "tmpfs"
+      },
+      {
+        "path": "<home>/.claude.json",
+        "kind": "devnull"
+      }
+    ],
+    "durationMs": 6001
+  },
+  {
+    "file": "v4-bwrap-repro-20261206-021842.json",
+    "kind": "host-repro"
+  }
+]

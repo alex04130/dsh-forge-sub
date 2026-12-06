@@ -1,0 +1,1049 @@
+{
+  "id": "e5-v3b",
+  "file": "<copy>/e5-v3b.mjs",
+  "process": "main",
+  "startedAt": "2026-12-06T02:18:59.473Z",
+  "title": "E5 V3b：提前结束是否都中止 signal；SIGTERM 时插件收尾与子进程",
+  "item": "E5/V3b",
+  "verdict": "does-not-hold",
+  "reason": "不通过：e1：插件重载时停在它路由上的采样，signal 中止了",
+  "finishedAt": "2026-12-06T02:19:24.556Z",
+  "durationMs": 25083,
+  "checks": [
+    {
+      "name": "隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 5
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 5
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "a-user-stop：采样中结束，适配器的 signal 中止了",
+      "ok": true,
+      "details": {
+        "action": null,
+        "abortedAfterMs": 0.44,
+        "abortReason": {
+          "kind": "user"
+        },
+        "streamEnd": {
+          "kind": "throw",
+          "code": "ABORTED",
+          "afterMs": 0.79
+        },
+        "turnEnd": {
+          "kind": "aborted",
+          "reason": {
+            "kind": "user"
+          }
+        }
+      }
+    },
+    {
+      "name": "b-hook-cancel：采样中结束，适配器的 signal 中止了",
+      "ok": true,
+      "details": {
+        "action": null,
+        "abortedAfterMs": 0.2,
+        "abortReason": {
+          "kind": "hook",
+          "reason": "e5-v3b breaker"
+        },
+        "streamEnd": {
+          "kind": "throw",
+          "code": "ABORTED",
+          "afterMs": 0.31
+        },
+        "turnEnd": {
+          "kind": "aborted",
+          "reason": {
+            "kind": "hook",
+            "reason": "e5-v3b breaker"
+          }
+        }
+      }
+    },
+    {
+      "name": "d-archive-stop：采样中结束，适配器的 signal 中止了",
+      "ok": true,
+      "details": {
+        "action": "archived",
+        "abortedAfterMs": 2.54,
+        "abortReason": {
+          "kind": "user"
+        },
+        "streamEnd": {
+          "kind": "throw",
+          "code": "ABORTED",
+          "afterMs": 2.69
+        },
+        "turnEnd": {
+          "kind": "aborted",
+          "reason": {
+            "kind": "user"
+          }
+        }
+      }
+    },
+    {
+      "name": "c：wait_agent 10 秒等不到时，子代理的采样没有被中止",
+      "ok": true,
+      "details": {
+        "waitAgentResult": "{\"timedOut\":true}",
+        "childAbortedDuringWait": null,
+        "childAbortedAfterInterruptMs": 0.96,
+        "childAbortReason": {
+          "kind": "parent"
+        },
+        "childStreamEnd": {
+          "kind": "throw",
+          "code": "ABORTED",
+          "at": 1796523550406.0232
+        },
+        "childTurnEnds": [
+          {
+            "kind": "aborted",
+            "reason": {
+              "kind": "parent"
+            }
+          }
+        ],
+        "waitAgentHeldMs": 10003.4,
+        "interruptVia": "ctx.subagents.interrupt(child, {kind:ancestor, agent:parent})",
+        "interruptError": null,
+        "parentEvents": [
+          {
+            "seq": 9,
+            "type": "user/message",
+            "kind": "user",
+            "text": "[e5-v3b c-subagent] spawn a worker, wait, then interrupt it"
+          },
+          {
+            "seq": 10,
+            "type": "user/message",
+            "kind": "runtime-context",
+            "text": "<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"<scratch>/seams/e5-v3b-202612"
+          },
+          {
+            "seq": 11,
+            "type": "user/message",
+            "kind": "skill-catalog",
+            "text": "<system-reminder>\nA skill is a reusable set of task-specific instructions. The following skills are available in this session:\n\n<available_skills>\n- `dsh-doc`: Use when a task needs facts about DeepSe"
+          },
+          {
+            "seq": 12,
+            "type": "user/message",
+            "kind": "time-context",
+            "text": "Time sampled while preparing turn 1, step 1: 2026-12-06T02:19:00+00:00[UTC]\nBrowser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.\nElapsed sinc"
+          },
+          {
+            "seq": 19,
+            "type": "tool/call",
+            "name": "subagent",
+            "callId": "call_e5_7_1"
+          },
+          {
+            "seq": 21,
+            "type": "tool/result",
+            "callId": "call_e5_7_1",
+            "isError": false,
+            "error": null,
+            "text": "started subagent w1"
+          },
+          {
+            "seq": 25,
+            "type": "tool/call",
+            "name": "wait_agent",
+            "callId": "call_e5_9_1"
+          },
+          {
+            "seq": 26,
+            "type": "tool/result",
+            "callId": "call_e5_9_1",
+            "isError": false,
+            "error": null,
+            "text": "{\"timedOut\":true}"
+          },
+          {
+            "seq": 34,
+            "type": "user/message",
+            "kind": "subagent-settled",
+            "text": "Background subagent w1 was stopped before it finished.It left no closing message."
+          },
+          {
+            "seq": 37,
+            "type": "turn/end",
+            "reason": {
+              "kind": "completed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "c：父代理一侧中断子代理（subagents.interrupt）之后子代理的 signal 中止了",
+      "ok": true,
+      "details": {
+        "waitAgentResult": "{\"timedOut\":true}",
+        "childAbortedDuringWait": null,
+        "childAbortedAfterInterruptMs": 0.96,
+        "childAbortReason": {
+          "kind": "parent"
+        },
+        "childStreamEnd": {
+          "kind": "throw",
+          "code": "ABORTED",
+          "at": 1796523550406.0232
+        },
+        "childTurnEnds": [
+          {
+            "kind": "aborted",
+            "reason": {
+              "kind": "parent"
+            }
+          }
+        ],
+        "waitAgentHeldMs": 10003.4,
+        "interruptVia": "ctx.subagents.interrupt(child, {kind:ancestor, agent:parent})",
+        "interruptError": null,
+        "parentEvents": [
+          {
+            "seq": 9,
+            "type": "user/message",
+            "kind": "user",
+            "text": "[e5-v3b c-subagent] spawn a worker, wait, then interrupt it"
+          },
+          {
+            "seq": 10,
+            "type": "user/message",
+            "kind": "runtime-context",
+            "text": "<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"<scratch>/seams/e5-v3b-202612"
+          },
+          {
+            "seq": 11,
+            "type": "user/message",
+            "kind": "skill-catalog",
+            "text": "<system-reminder>\nA skill is a reusable set of task-specific instructions. The following skills are available in this session:\n\n<available_skills>\n- `dsh-doc`: Use when a task needs facts about DeepSe"
+          },
+          {
+            "seq": 12,
+            "type": "user/message",
+            "kind": "time-context",
+            "text": "Time sampled while preparing turn 1, step 1: 2026-12-06T02:19:00+00:00[UTC]\nBrowser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.\nElapsed sinc"
+          },
+          {
+            "seq": 19,
+            "type": "tool/call",
+            "name": "subagent",
+            "callId": "call_e5_7_1"
+          },
+          {
+            "seq": 21,
+            "type": "tool/result",
+            "callId": "call_e5_7_1",
+            "isError": false,
+            "error": null,
+            "text": "started subagent w1"
+          },
+          {
+            "seq": 25,
+            "type": "tool/call",
+            "name": "wait_agent",
+            "callId": "call_e5_9_1"
+          },
+          {
+            "seq": 26,
+            "type": "tool/result",
+            "callId": "call_e5_9_1",
+            "isError": false,
+            "error": null,
+            "text": "{\"timedOut\":true}"
+          },
+          {
+            "seq": 34,
+            "type": "user/message",
+            "kind": "subagent-settled",
+            "text": "Background subagent w1 was stopped before it finished.It left no closing message."
+          },
+          {
+            "seq": 37,
+            "type": "turn/end",
+            "reason": {
+              "kind": "completed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "e1：插件重载时停在它路由上的采样，signal 中止了",
+      "ok": false,
+      "details": {
+        "update": "ok",
+        "entryFound": true,
+        "turnEndWithin8s": {
+          "notEnded": "waitForEvent(session-2c462ae9-c16f-46be-b813-916aadcacd3b): 8000ms 内没等到（afterSeq=3）"
+        },
+        "nativeAliveAfterReload": false,
+        "logAtReload": [
+          {
+            "what": "stream-start",
+            "instance": 1,
+            "afterMs": -216.17,
+            "same": true
+          },
+          {
+            "what": "native-spawned",
+            "instance": 1,
+            "afterMs": -211.67,
+            "same": true
+          },
+          {
+            "what": "stream-start",
+            "instance": 1,
+            "afterMs": -211.33,
+            "same": true
+          },
+          {
+            "what": "effect-cleanup",
+            "instance": 1,
+            "afterMs": 2.31,
+            "natives": 1
+          },
+          {
+            "what": "adapter-scope-disposed",
+            "instance": 1,
+            "afterMs": 4.11
+          },
+          {
+            "what": "apply",
+            "instance": 2,
+            "afterMs": 4.69
+          },
+          {
+            "what": "adapter-registered",
+            "instance": 2,
+            "afterMs": 6.3
+          },
+          {
+            "what": "native-exit",
+            "instance": 1,
+            "afterMs": 7.58,
+            "same": true
+          }
+        ],
+        "afterLettingOldStreamAnswer": {
+          "turnEnd": {
+            "kind": "completed"
+          },
+          "log": [
+            {
+              "what": "stall-ended",
+              "instance": 1,
+              "afterMs": 8021,
+              "same": true,
+              "how": "answer"
+            },
+            {
+              "what": "stream-end",
+              "instance": 1,
+              "afterMs": 8021.22,
+              "same": true,
+              "ended": "finish"
+            }
+          ],
+          "lastAssistantText": "e5-plug answered"
+        }
+      }
+    },
+    {
+      "name": "e1：重载时插件收尾关掉了扮原生的子进程",
+      "ok": true,
+      "details": {
+        "update": "ok",
+        "entryFound": true,
+        "turnEndWithin8s": {
+          "notEnded": "waitForEvent(session-2c462ae9-c16f-46be-b813-916aadcacd3b): 8000ms 内没等到（afterSeq=3）"
+        },
+        "nativeAliveAfterReload": false,
+        "logAtReload": [
+          {
+            "what": "stream-start",
+            "instance": 1,
+            "afterMs": -216.17,
+            "same": true
+          },
+          {
+            "what": "native-spawned",
+            "instance": 1,
+            "afterMs": -211.67,
+            "same": true
+          },
+          {
+            "what": "stream-start",
+            "instance": 1,
+            "afterMs": -211.33,
+            "same": true
+          },
+          {
+            "what": "effect-cleanup",
+            "instance": 1,
+            "afterMs": 2.31,
+            "natives": 1
+          },
+          {
+            "what": "adapter-scope-disposed",
+            "instance": 1,
+            "afterMs": 4.11
+          },
+          {
+            "what": "apply",
+            "instance": 2,
+            "afterMs": 4.69
+          },
+          {
+            "what": "adapter-registered",
+            "instance": 2,
+            "afterMs": 6.3
+          },
+          {
+            "what": "native-exit",
+            "instance": 1,
+            "afterMs": 7.58,
+            "same": true
+          }
+        ],
+        "afterLettingOldStreamAnswer": {
+          "turnEnd": {
+            "kind": "completed"
+          },
+          "log": [
+            {
+              "what": "stall-ended",
+              "instance": 1,
+              "afterMs": 8021,
+              "same": true,
+              "how": "answer"
+            },
+            {
+              "what": "stream-end",
+              "instance": 1,
+              "afterMs": 8021.22,
+              "same": true,
+              "ended": "finish"
+            }
+          ],
+          "lastAssistantText": "e5-plug answered"
+        }
+      }
+    },
+    {
+      "name": "e2：旧实例收尾时让在途的流失败，DSH 重试落到重新登记的新实例、这一轮照常结束",
+      "ok": true,
+      "details": {
+        "prep": "ok",
+        "update": "ok",
+        "turnEnd": {
+          "kind": "completed"
+        },
+        "retries": [
+          {
+            "seq": 18,
+            "type": "assistant/attempt",
+            "code": null
+          },
+          {
+            "seq": 19,
+            "type": "llm/retry",
+            "code": "TRANSPORT"
+          }
+        ],
+        "streamInstancesForSession": [
+          3,
+          3,
+          4
+        ],
+        "log": [
+          {
+            "what": "stream-start",
+            "instance": 3,
+            "afterMs": -232.47,
+            "same": true
+          },
+          {
+            "what": "native-spawned",
+            "instance": 3,
+            "afterMs": -228.87,
+            "same": true
+          },
+          {
+            "what": "stream-start",
+            "instance": 3,
+            "afterMs": -228.73,
+            "same": true
+          },
+          {
+            "what": "effect-cleanup",
+            "instance": 3,
+            "afterMs": 0.57,
+            "natives": 1
+          },
+          {
+            "what": "adapter-scope-disposed",
+            "instance": 3,
+            "afterMs": 1.25
+          },
+          {
+            "what": "apply",
+            "instance": 4,
+            "afterMs": 1.45
+          },
+          {
+            "what": "adapter-registered",
+            "instance": 4,
+            "afterMs": 2.18
+          },
+          {
+            "what": "native-exit",
+            "instance": 3,
+            "afterMs": 2.46,
+            "same": true
+          },
+          {
+            "what": "stream-end",
+            "instance": 3,
+            "afterMs": 12.73,
+            "same": true,
+            "ended": "throw:TRANSPORT"
+          },
+          {
+            "what": "stream-start",
+            "instance": 4,
+            "afterMs": 540.74,
+            "same": true
+          },
+          {
+            "what": "native-spawned",
+            "instance": 4,
+            "afterMs": 544.64,
+            "same": true
+          },
+          {
+            "what": "stall-ended",
+            "instance": 4,
+            "afterMs": 564.87,
+            "same": true,
+            "how": "answer"
+          },
+          {
+            "what": "stream-end",
+            "instance": 4,
+            "afterMs": 565.07,
+            "same": true,
+            "ended": "finish"
+          }
+        ]
+      }
+    },
+    {
+      "name": "f：SIGTERM 时停在采样里的 signal 中止了",
+      "ok": true,
+      "details": {
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "exitMs": 129,
+        "streamingNativeAliveAfterExit": false,
+        "idleNativeAliveAfterExit": false,
+        "afterKill": [
+          {
+            "what": "signal-abort",
+            "afterMs": 16.1,
+            "reason": {
+              "kind": "disposed"
+            },
+            "session": "A-streaming"
+          },
+          {
+            "what": "stream-end",
+            "afterMs": 17.3,
+            "ended": "throw:ABORTED",
+            "session": "A-streaming"
+          },
+          {
+            "what": "agent/disposed",
+            "afterMs": 21.8
+          },
+          {
+            "what": "session/disposed",
+            "afterMs": 22,
+            "session": "B-idle"
+          },
+          {
+            "what": "native-exit",
+            "afterMs": 24.1,
+            "session": "A-streaming",
+            "signal": "SIGTERM"
+          },
+          {
+            "what": "agent/disposed",
+            "afterMs": 24.7
+          },
+          {
+            "what": "session/disposed",
+            "afterMs": 24.9,
+            "session": "A-streaming"
+          },
+          {
+            "what": "adapter-scope-disposed",
+            "afterMs": 85.7
+          },
+          {
+            "what": "effect-cleanup",
+            "afterMs": 86.8,
+            "natives": 1
+          },
+          {
+            "what": "native-exit",
+            "afterMs": 99,
+            "session": "B-idle",
+            "signal": "SIGTERM"
+          }
+        ],
+        "sessionTail": [
+          {
+            "seq": 15,
+            "type": "session/title"
+          },
+          {
+            "seq": 16,
+            "type": "session/title-llm-request"
+          },
+          {
+            "seq": 17,
+            "type": "session/title"
+          },
+          {
+            "seq": 18,
+            "type": "assistant/attempt"
+          },
+          {
+            "seq": 19,
+            "type": "step/end"
+          },
+          {
+            "seq": 20,
+            "type": "turn/end",
+            "reason": {
+              "kind": "aborted",
+              "reason": {
+                "kind": "disposed"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "f：SIGTERM 时插件的 ctx.effect 收尾跑了",
+      "ok": true,
+      "details": {
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "exitMs": 129,
+        "streamingNativeAliveAfterExit": false,
+        "idleNativeAliveAfterExit": false,
+        "afterKill": [
+          {
+            "what": "signal-abort",
+            "afterMs": 16.1,
+            "reason": {
+              "kind": "disposed"
+            },
+            "session": "A-streaming"
+          },
+          {
+            "what": "stream-end",
+            "afterMs": 17.3,
+            "ended": "throw:ABORTED",
+            "session": "A-streaming"
+          },
+          {
+            "what": "agent/disposed",
+            "afterMs": 21.8
+          },
+          {
+            "what": "session/disposed",
+            "afterMs": 22,
+            "session": "B-idle"
+          },
+          {
+            "what": "native-exit",
+            "afterMs": 24.1,
+            "session": "A-streaming",
+            "signal": "SIGTERM"
+          },
+          {
+            "what": "agent/disposed",
+            "afterMs": 24.7
+          },
+          {
+            "what": "session/disposed",
+            "afterMs": 24.9,
+            "session": "A-streaming"
+          },
+          {
+            "what": "adapter-scope-disposed",
+            "afterMs": 85.7
+          },
+          {
+            "what": "effect-cleanup",
+            "afterMs": 86.8,
+            "natives": 1
+          },
+          {
+            "what": "native-exit",
+            "afterMs": 99,
+            "session": "B-idle",
+            "signal": "SIGTERM"
+          }
+        ],
+        "sessionTail": [
+          {
+            "seq": 15,
+            "type": "session/title"
+          },
+          {
+            "seq": 16,
+            "type": "session/title-llm-request"
+          },
+          {
+            "seq": 17,
+            "type": "session/title"
+          },
+          {
+            "seq": 18,
+            "type": "assistant/attempt"
+          },
+          {
+            "seq": 19,
+            "type": "step/end"
+          },
+          {
+            "seq": 20,
+            "type": "turn/end",
+            "reason": {
+              "kind": "aborted",
+              "reason": {
+                "kind": "disposed"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "f：DSH 体面退出后扮原生的子进程（采样中的与闲着的）都没有留下",
+      "ok": true,
+      "details": {
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "exitMs": 129,
+        "streamingNativeAliveAfterExit": false,
+        "idleNativeAliveAfterExit": false,
+        "afterKill": [
+          {
+            "what": "signal-abort",
+            "afterMs": 16.1,
+            "reason": {
+              "kind": "disposed"
+            },
+            "session": "A-streaming"
+          },
+          {
+            "what": "stream-end",
+            "afterMs": 17.3,
+            "ended": "throw:ABORTED",
+            "session": "A-streaming"
+          },
+          {
+            "what": "agent/disposed",
+            "afterMs": 21.8
+          },
+          {
+            "what": "session/disposed",
+            "afterMs": 22,
+            "session": "B-idle"
+          },
+          {
+            "what": "native-exit",
+            "afterMs": 24.1,
+            "session": "A-streaming",
+            "signal": "SIGTERM"
+          },
+          {
+            "what": "agent/disposed",
+            "afterMs": 24.7
+          },
+          {
+            "what": "session/disposed",
+            "afterMs": 24.9,
+            "session": "A-streaming"
+          },
+          {
+            "what": "adapter-scope-disposed",
+            "afterMs": 85.7
+          },
+          {
+            "what": "effect-cleanup",
+            "afterMs": 86.8,
+            "natives": 1
+          },
+          {
+            "what": "native-exit",
+            "afterMs": 99,
+            "session": "B-idle",
+            "signal": "SIGTERM"
+          }
+        ],
+        "sessionTail": [
+          {
+            "seq": 15,
+            "type": "session/title"
+          },
+          {
+            "seq": 16,
+            "type": "session/title-llm-request"
+          },
+          {
+            "seq": 17,
+            "type": "session/title"
+          },
+          {
+            "seq": 18,
+            "type": "assistant/attempt"
+          },
+          {
+            "seq": 19,
+            "type": "step/end"
+          },
+          {
+            "seq": 20,
+            "type": "turn/end",
+            "reason": {
+              "kind": "aborted",
+              "reason": {
+                "kind": "disposed"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "f：闲着的原生是插件收尾关掉的（收尾时它还在）",
+      "ok": true,
+      "details": {
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "exitMs": 129,
+        "streamingNativeAliveAfterExit": false,
+        "idleNativeAliveAfterExit": false,
+        "afterKill": [
+          {
+            "what": "signal-abort",
+            "afterMs": 16.1,
+            "reason": {
+              "kind": "disposed"
+            },
+            "session": "A-streaming"
+          },
+          {
+            "what": "stream-end",
+            "afterMs": 17.3,
+            "ended": "throw:ABORTED",
+            "session": "A-streaming"
+          },
+          {
+            "what": "agent/disposed",
+            "afterMs": 21.8
+          },
+          {
+            "what": "session/disposed",
+            "afterMs": 22,
+            "session": "B-idle"
+          },
+          {
+            "what": "native-exit",
+            "afterMs": 24.1,
+            "session": "A-streaming",
+            "signal": "SIGTERM"
+          },
+          {
+            "what": "agent/disposed",
+            "afterMs": 24.7
+          },
+          {
+            "what": "session/disposed",
+            "afterMs": 24.9,
+            "session": "A-streaming"
+          },
+          {
+            "what": "adapter-scope-disposed",
+            "afterMs": 85.7
+          },
+          {
+            "what": "effect-cleanup",
+            "afterMs": 86.8,
+            "natives": 1
+          },
+          {
+            "what": "native-exit",
+            "afterMs": 99,
+            "session": "B-idle",
+            "signal": "SIGTERM"
+          }
+        ],
+        "sessionTail": [
+          {
+            "seq": 15,
+            "type": "session/title"
+          },
+          {
+            "seq": 16,
+            "type": "session/title-llm-request"
+          },
+          {
+            "seq": 17,
+            "type": "session/title"
+          },
+          {
+            "seq": 18,
+            "type": "assistant/attempt"
+          },
+          {
+            "seq": 19,
+            "type": "step/end"
+          },
+          {
+            "seq": 20,
+            "type": "turn/end",
+            "reason": {
+              "kind": "aborted",
+              "reason": {
+                "kind": "disposed"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/e5-v3b/isolation.json",
+    "<run>/results/e5-v3b/v3b.json"
+  ],
+  "fakeRequests": [],
+  "data": {
+    "a-user-stop": 0.44,
+    "b-hook-cancel": 0.2,
+    "d-archive-stop": 2.54,
+    "c-subagent": 0.96,
+    "e1-reload": null,
+    "e2-reload-self-fail": null,
+    "f-sigterm": null
+  }
+}

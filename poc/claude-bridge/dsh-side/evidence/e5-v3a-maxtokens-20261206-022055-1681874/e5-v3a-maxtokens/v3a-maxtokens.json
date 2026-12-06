@@ -1,0 +1,78 @@
+{
+  "none": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "mainRequests": 41,
+    "summaries": 0,
+    "compactionErrors": [],
+    "prunes": 0,
+    "maxPressure": 113646,
+    "turnEndEvents": [
+      {
+        "seq": 220,
+        "type": "turn/end",
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    ]
+  },
+  "32k": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "mainRequests": 41,
+    "summaries": 0,
+    "compactionErrors": [],
+    "prunes": 36,
+    "maxPressure": 100715,
+    "turnEndEvents": [
+      {
+        "seq": 293,
+        "type": "turn/end",
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    ]
+  },
+  "64k": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "mainRequests": 41,
+    "summaries": 0,
+    "compactionErrors": [],
+    "prunes": 36,
+    "maxPressure": 70235,
+    "turnEndEvents": [
+      {
+        "seq": 294,
+        "type": "turn/end",
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    ]
+  },
+  "128k": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "mainRequests": 41,
+    "summaries": 0,
+    "compactionErrors": [],
+    "prunes": 0,
+    "maxPressure": 113646,
+    "turnEndEvents": [
+      {
+        "seq": 220,
+        "type": "turn/end",
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    ]
+  }
+}

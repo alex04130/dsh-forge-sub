@@ -1,0 +1,34 @@
+{
+  "dshBwrapProbe": {
+    "command": "bwrap --ro-bind / / --dev /dev --unshare-pid --proc /proc --die-with-parent -- true",
+    "status": 0,
+    "stderr": ""
+  },
+  "hostView": {
+    "procVisible": "yes"
+  },
+  "workspaceWrite": {
+    "status": 0,
+    "procVisible": "no",
+    "environTokenLines": "0",
+    "pidsVisible": "5",
+    "accountFileUnderTmp": "unreadable",
+    "resumeCopyUnderTmp": "unreadable",
+    "homeFileReadable": "yes",
+    "stderr": ""
+  },
+  "readOnly": {
+    "status": 0,
+    "procVisible": "no",
+    "environTokenLines": "0",
+    "pidsVisible": "5",
+    "accountFileUnderTmp": "1",
+    "resumeCopyUnderTmp": "1",
+    "homeFileReadable": "yes",
+    "stderr": ""
+  },
+  "extraArgs": [
+    "--unshare-net",
+    "4 处遮盖"
+  ]
+}

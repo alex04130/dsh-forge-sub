@@ -1,0 +1,84 @@
+{
+  "runDir": "<run>",
+  "copyDir": "<copy>",
+  "command": "node run.mjs e5-v3b.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3260 --timeout 550 --out <scratch>/claude-exp/evidence",
+  "port": 3260,
+  "durationMs": 28496,
+  "stop": {
+    "reason": "exited-by-itself",
+    "exit": {
+      "code": 0,
+      "signal": null,
+      "afterMs": 27493
+    }
+  },
+  "preflight": {
+    "providers": [
+      "e5-plug",
+      "seams-fake",
+      "deepseek-official",
+      "deepseek-account"
+    ],
+    "fakeRouteListed": true,
+    "fakeModels": [
+      "scripted",
+      "echo"
+    ],
+    "defaultModel": {
+      "provider": "seams-fake",
+      "model": "scripted"
+    },
+    "defaultIsFake": true
+  },
+  "covers": [
+    {
+      "path": "<home>/.claude",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.codex",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.gemini",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.claude.json",
+      "kind": "devnull"
+    }
+  ],
+  "leftoverProcesses": [],
+  "leftoverProcessesAfterKill": [],
+  "ownerDshHome": {
+    "changedCount": 0,
+    "note": "沙箱里主人的 DSH home 盖成空 tmpfs，DSH 写不到；这里数到的是同一时间别的代理在仓库里改的文件",
+    "underThisDir": 0
+  },
+  "experiment": {
+    "id": "e5-v3b",
+    "verdict": "does-not-hold",
+    "reason": "不通过：e1：插件重载时停在它路由上的采样，signal 中止了",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   a-user-stop：采样中结束，适配器的 signal 中止了",
+      "ok   b-hook-cancel：采样中结束，适配器的 signal 中止了",
+      "ok   d-archive-stop：采样中结束，适配器的 signal 中止了",
+      "ok   c：wait_agent 10 秒等不到时，子代理的采样没有被中止",
+      "ok   c：父代理一侧中断子代理（subagents.interrupt）之后子代理的 signal 中止了",
+      "FAIL e1：插件重载时停在它路由上的采样，signal 中止了",
+      "ok   e1：重载时插件收尾关掉了扮原生的子进程",
+      "ok   e2：旧实例收尾时让在途的流失败，DSH 重试落到重新登记的新实例、这一轮照常结束",
+      "ok   f：SIGTERM 时停在采样里的 signal 中止了",
+      "ok   f：SIGTERM 时插件的 ctx.effect 收尾跑了",
+      "ok   f：DSH 体面退出后扮原生的子进程（采样中的与闲着的）都没有留下",
+      "ok   f：闲着的原生是插件收尾关掉的（收尾时它还在）"
+    ],
+    "notes": [],
+    "evidence": [
+      "<run>/results/e5-v3b/isolation.json",
+      "<run>/results/e5-v3b/v3b.json"
+    ]
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "runDir": "<run>",
+  "copyDir": "<copy>",
+  "command": "node run.mjs e5-v3a-maxtokens.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3262 --timeout 350 --out <scratch>/claude-exp/evidence",
+  "port": 3262,
+  "durationMs": 4424,
+  "stop": {
+    "reason": "exited-by-itself",
+    "exit": {
+      "code": 0,
+      "signal": null,
+      "afterMs": 3439
+    }
+  },
+  "preflight": {
+    "providers": [
+      "seams-fake",
+      "deepseek-official",
+      "deepseek-account"
+    ],
+    "fakeRouteListed": true,
+    "fakeModels": [
+      "scripted",
+      "echo"
+    ],
+    "defaultModel": {
+      "provider": "seams-fake",
+      "model": "scripted"
+    },
+    "defaultIsFake": true
+  },
+  "covers": [
+    {
+      "path": "<home>/.claude",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.codex",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.gemini",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.claude.json",
+      "kind": "devnull"
+    }
+  ],
+  "leftoverProcesses": [],
+  "leftoverProcessesAfterKill": [],
+  "ownerDshHome": {
+    "changedCount": 2,
+    "note": "沙箱里主人的 DSH home 盖成空 tmpfs，DSH 写不到；这里数到的是同一时间别的代理在仓库里改的文件",
+    "underThisDir": 2
+  },
+  "experiment": {
+    "id": "e5-v3a-maxtokens",
+    "verdict": "holds",
+    "reason": "3 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   四组都跑完并记下了结果"
+    ],
+    "notes": [
+      "none：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":0,\"maxPressure\":113646,\"compactionErrors\":0}",
+      "32k：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":36,\"maxPressure\":100715,\"compactionErrors\":0}",
+      "64k：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":36,\"maxPressure\":70235,\"compactionErrors\":0}",
+      "128k：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":0,\"maxPressure\":113646,\"compactionErrors\":0}"
+    ],
+    "evidence": [
+      "<run>/results/e5-v3a-maxtokens/isolation.json",
+      "<run>/results/e5-v3a-maxtokens/v3a-maxtokens.json"
+    ]
+  }
+}

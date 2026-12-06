@@ -1,0 +1,329 @@
+{
+  "id": "e5-v3d",
+  "file": "<copy>/e5-v3d.mjs",
+  "process": "main",
+  "startedAt": "2026-12-06T02:14:49.994Z",
+  "title": "E5 V3d：PTC 嵌套调用开始时 tool/ptc-dispatch-start 是否当即到达插件",
+  "item": "E5/V3d",
+  "verdict": "holds",
+  "reason": "5 条 check 全部通过",
+  "finishedAt": "2026-12-06T02:15:13.256Z",
+  "durationMs": 23262,
+  "checks": [
+    {
+      "name": "隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 5
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 5
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "五次 e5_slow 都有 dispatch-start 与 dispatch，插件根与探针作用域都收到",
+      "ok": true,
+      "details": {
+        "slow": [
+          {
+            "name": "e5_slow",
+            "i": 0,
+            "subCallId": "call_e5_1_1:ptc:1",
+            "rootStartMinusBodyStartMs": -0.51,
+            "scopedStartMinusBodyStartMs": -0.27,
+            "rootSettleMinusBodyEndMs": 1.55,
+            "startToSettleAtRootMs": 3003.1,
+            "startSinceSayMs": 130.5,
+            "settled": true
+          },
+          {
+            "name": "e5_slow",
+            "i": 1,
+            "subCallId": "call_e5_1_1:ptc:2",
+            "rootStartMinusBodyStartMs": -0.26,
+            "scopedStartMinusBodyStartMs": -0.16,
+            "rootSettleMinusBodyEndMs": 1.53,
+            "startToSettleAtRootMs": 3001.5,
+            "startSinceSayMs": 3134.4,
+            "settled": true
+          },
+          {
+            "name": "e5_slow",
+            "i": 2,
+            "subCallId": "call_e5_1_1:ptc:3",
+            "rootStartMinusBodyStartMs": -1.05,
+            "scopedStartMinusBodyStartMs": -0.6,
+            "rootSettleMinusBodyEndMs": 1.49,
+            "startToSettleAtRootMs": 3002.8,
+            "startSinceSayMs": 6138.1,
+            "settled": true
+          },
+          {
+            "name": "e5_slow",
+            "i": 10,
+            "subCallId": "call_e5_1_1:ptc:4",
+            "rootStartMinusBodyStartMs": -1.06,
+            "scopedStartMinusBodyStartMs": -0.63,
+            "rootSettleMinusBodyEndMs": 2.59,
+            "startToSettleAtRootMs": 2003.2,
+            "startSinceSayMs": 9142.9,
+            "settled": true
+          },
+          {
+            "name": "e5_slow",
+            "i": 11,
+            "subCallId": "call_e5_1_1:ptc:5",
+            "rootStartMinusBodyStartMs": -2.01,
+            "scopedStartMinusBodyStartMs": -1.43,
+            "rootSettleMinusBodyEndMs": 1.45,
+            "startToSettleAtRootMs": 2003.6,
+            "startSinceSayMs": 11145,
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "dispatch-start 在工具体开始前后 5 ms 之内到达插件根（当即，不是等调用结束）",
+      "ok": true,
+      "details": {
+        "maxLead": 2.01,
+        "slow": [
+          {
+            "name": "e5_slow",
+            "i": 0,
+            "subCallId": "call_e5_1_1:ptc:1",
+            "rootStartMinusBodyStartMs": -0.51,
+            "scopedStartMinusBodyStartMs": -0.27,
+            "rootSettleMinusBodyEndMs": 1.55,
+            "startToSettleAtRootMs": 3003.1,
+            "startSinceSayMs": 130.5,
+            "settled": true
+          },
+          {
+            "name": "e5_slow",
+            "i": 1,
+            "subCallId": "call_e5_1_1:ptc:2",
+            "rootStartMinusBodyStartMs": -0.26,
+            "scopedStartMinusBodyStartMs": -0.16,
+            "rootSettleMinusBodyEndMs": 1.53,
+            "startToSettleAtRootMs": 3001.5,
+            "startSinceSayMs": 3134.4,
+            "settled": true
+          },
+          {
+            "name": "e5_slow",
+            "i": 2,
+            "subCallId": "call_e5_1_1:ptc:3",
+            "rootStartMinusBodyStartMs": -1.05,
+            "scopedStartMinusBodyStartMs": -0.6,
+            "rootSettleMinusBodyEndMs": 1.49,
+            "startToSettleAtRootMs": 3002.8,
+            "startSinceSayMs": 6138.1,
+            "settled": true
+          },
+          {
+            "name": "e5_slow",
+            "i": 10,
+            "subCallId": "call_e5_1_1:ptc:4",
+            "rootStartMinusBodyStartMs": -1.06,
+            "scopedStartMinusBodyStartMs": -0.63,
+            "rootSettleMinusBodyEndMs": 2.59,
+            "startToSettleAtRootMs": 2003.2,
+            "startSinceSayMs": 9142.9,
+            "settled": true
+          },
+          {
+            "name": "e5_slow",
+            "i": 11,
+            "subCallId": "call_e5_1_1:ptc:5",
+            "rootStartMinusBodyStartMs": -2.01,
+            "scopedStartMinusBodyStartMs": -1.43,
+            "rootSettleMinusBodyEndMs": 1.45,
+            "startToSettleAtRootMs": 2003.6,
+            "startSinceSayMs": 11145,
+            "settled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "嵌套的 wait_agent 开始时 dispatch-start 当即到达（上一个嵌套调用结束后 50 ms 内，而不是 10 秒后它返回时）",
+      "ok": true,
+      "details": {
+        "wait": {
+          "name": "wait_agent",
+          "i": null,
+          "subCallId": "call_e5_1_1:ptc:6",
+          "rootStartMinusBodyStartMs": null,
+          "scopedStartMinusBodyStartMs": null,
+          "rootSettleMinusBodyEndMs": null,
+          "startToSettleAtRootMs": 10004.5,
+          "startSinceSayMs": 13150.7,
+          "settled": true
+        },
+        "after": 3.75
+      }
+    }
+  ],
+  "notes": [
+    "e5_slow：dispatch-start 比工具体开始 -0.51 / -0.26 / -1.05 / -1.06 / -2.01 ms；dispatch 比工具体结束 1.55 / 1.53 / 1.49 / 2.59 / 1.45 ms；wait_agent 的 start 在上一个结束后 3.75 ms、到 settle 10004.5 ms"
+  ],
+  "evidence": [
+    "<run>/results/e5-v3d/isolation.json",
+    "<run>/results/e5-v3d/v3d.json"
+  ],
+  "fakeRequests": [],
+  "data": {
+    "rows": [
+      {
+        "name": "e5_slow",
+        "i": 0,
+        "subCallId": "call_e5_1_1:ptc:1",
+        "rootStartMinusBodyStartMs": -0.51,
+        "scopedStartMinusBodyStartMs": -0.27,
+        "rootSettleMinusBodyEndMs": 1.55,
+        "startToSettleAtRootMs": 3003.1,
+        "startSinceSayMs": 130.5,
+        "settled": true
+      },
+      {
+        "name": "e5_slow",
+        "i": 1,
+        "subCallId": "call_e5_1_1:ptc:2",
+        "rootStartMinusBodyStartMs": -0.26,
+        "scopedStartMinusBodyStartMs": -0.16,
+        "rootSettleMinusBodyEndMs": 1.53,
+        "startToSettleAtRootMs": 3001.5,
+        "startSinceSayMs": 3134.4,
+        "settled": true
+      },
+      {
+        "name": "e5_slow",
+        "i": 2,
+        "subCallId": "call_e5_1_1:ptc:3",
+        "rootStartMinusBodyStartMs": -1.05,
+        "scopedStartMinusBodyStartMs": -0.6,
+        "rootSettleMinusBodyEndMs": 1.49,
+        "startToSettleAtRootMs": 3002.8,
+        "startSinceSayMs": 6138.1,
+        "settled": true
+      },
+      {
+        "name": "e5_slow",
+        "i": 10,
+        "subCallId": "call_e5_1_1:ptc:4",
+        "rootStartMinusBodyStartMs": -1.06,
+        "scopedStartMinusBodyStartMs": -0.63,
+        "rootSettleMinusBodyEndMs": 2.59,
+        "startToSettleAtRootMs": 2003.2,
+        "startSinceSayMs": 9142.9,
+        "settled": true
+      },
+      {
+        "name": "e5_slow",
+        "i": 11,
+        "subCallId": "call_e5_1_1:ptc:5",
+        "rootStartMinusBodyStartMs": -2.01,
+        "scopedStartMinusBodyStartMs": -1.43,
+        "rootSettleMinusBodyEndMs": 1.45,
+        "startToSettleAtRootMs": 2003.6,
+        "startSinceSayMs": 11145,
+        "settled": true
+      },
+      {
+        "name": "wait_agent",
+        "i": null,
+        "subCallId": "call_e5_1_1:ptc:6",
+        "rootStartMinusBodyStartMs": null,
+        "scopedStartMinusBodyStartMs": null,
+        "rootSettleMinusBodyEndMs": null,
+        "startToSettleAtRootMs": 10004.5,
+        "startSinceSayMs": 13150.7,
+        "settled": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,1750 @@
+{
+  "label": "30kb",
+  "extra": false,
+  "model": "w200k",
+  "sessionId": "session-865366b4-059b-4289-b79f-b1e016c5533d",
+  "turnEnd": {
+    "kind": "completed"
+  },
+  "durationMs": 1235,
+  "mainRequests": 151,
+  "summaryRequests": 1,
+  "summaryRequestViews": [
+    {
+      "initiatorIsSession": true,
+      "cwdReadable": true
+    }
+  ],
+  "toolCharsAtModel": 31054,
+  "crossingCount": 21,
+  "crossingSteps": [
+    18,
+    32,
+    43,
+    52,
+    60,
+    67,
+    72,
+    76,
+    80,
+    83,
+    86,
+    88,
+    90,
+    96,
+    108,
+    118,
+    127,
+    134,
+    140,
+    145,
+    149
+  ],
+  "firstCrossing": 18,
+  "firstRoundSteps": [
+    18,
+    32,
+    43,
+    52,
+    60,
+    67,
+    72,
+    76,
+    80,
+    83,
+    86,
+    88,
+    90,
+    96
+  ],
+  "simulatedFirstRound": [
+    16,
+    28,
+    37,
+    44,
+    50,
+    55,
+    59,
+    62,
+    64,
+    66,
+    70
+  ],
+  "summarySteps": [
+    96
+  ],
+  "pruneOnlyCrossingSteps": [
+    18,
+    32,
+    43,
+    52,
+    60,
+    67,
+    72,
+    76,
+    80,
+    83,
+    86,
+    88,
+    90,
+    108,
+    118,
+    127,
+    134,
+    140,
+    145,
+    149
+  ],
+  "prunedFreshOnlySteps": [
+    91,
+    92,
+    93,
+    94,
+    95
+  ],
+  "gaps": [
+    14,
+    11,
+    9,
+    8,
+    7,
+    5,
+    4,
+    4,
+    3,
+    3,
+    2,
+    2,
+    6,
+    12,
+    10,
+    9,
+    7,
+    6,
+    5,
+    4
+  ],
+  "tails": {
+    "prune → tool:tool": 20,
+    "summary → user:skill-catalog": 1
+  },
+  "maxPressureSeen": 134229,
+  "pressureSeries": [
+    [
+      1,
+      10219,
+      5
+    ],
+    [
+      2,
+      17927,
+      7
+    ],
+    [
+      3,
+      25635,
+      9
+    ],
+    [
+      4,
+      33343,
+      11
+    ],
+    [
+      5,
+      41051,
+      13
+    ],
+    [
+      6,
+      48759,
+      15
+    ],
+    [
+      7,
+      56467,
+      17
+    ],
+    [
+      8,
+      64175,
+      19
+    ],
+    [
+      9,
+      71883,
+      21
+    ],
+    [
+      10,
+      79591,
+      23
+    ],
+    [
+      11,
+      87299,
+      25
+    ],
+    [
+      12,
+      95007,
+      27
+    ],
+    [
+      13,
+      102715,
+      29
+    ],
+    [
+      14,
+      110423,
+      31
+    ],
+    [
+      15,
+      118131,
+      33
+    ],
+    [
+      16,
+      125839,
+      35
+    ],
+    [
+      17,
+      133547,
+      37
+    ],
+    [
+      18,
+      32625,
+      39
+    ],
+    [
+      19,
+      40333,
+      41
+    ],
+    [
+      20,
+      48041,
+      43
+    ],
+    [
+      21,
+      55749,
+      45
+    ],
+    [
+      22,
+      63457,
+      47
+    ],
+    [
+      23,
+      71165,
+      49
+    ],
+    [
+      24,
+      78873,
+      51
+    ],
+    [
+      25,
+      86581,
+      53
+    ],
+    [
+      26,
+      94289,
+      55
+    ],
+    [
+      27,
+      101997,
+      57
+    ],
+    [
+      28,
+      109705,
+      59
+    ],
+    [
+      29,
+      117413,
+      61
+    ],
+    [
+      30,
+      125121,
+      63
+    ],
+    [
+      31,
+      132829,
+      65
+    ],
+    [
+      32,
+      51077,
+      67
+    ],
+    [
+      33,
+      58785,
+      69
+    ],
+    [
+      34,
+      66493,
+      71
+    ],
+    [
+      35,
+      74201,
+      73
+    ],
+    [
+      36,
+      81909,
+      75
+    ],
+    [
+      37,
+      89617,
+      77
+    ],
+    [
+      38,
+      97325,
+      79
+    ],
+    [
+      39,
+      105033,
+      81
+    ],
+    [
+      40,
+      112741,
+      83
+    ],
+    [
+      41,
+      120449,
+      85
+    ],
+    [
+      42,
+      128157,
+      87
+    ],
+    [
+      43,
+      65575,
+      89
+    ],
+    [
+      44,
+      73283,
+      91
+    ],
+    [
+      45,
+      80991,
+      93
+    ],
+    [
+      46,
+      88699,
+      95
+    ],
+    [
+      47,
+      96407,
+      97
+    ],
+    [
+      48,
+      104115,
+      99
+    ],
+    [
+      49,
+      111823,
+      101
+    ],
+    [
+      50,
+      119531,
+      103
+    ],
+    [
+      51,
+      127239,
+      105
+    ],
+    [
+      52,
+      77437,
+      107
+    ],
+    [
+      53,
+      85145,
+      109
+    ],
+    [
+      54,
+      92853,
+      111
+    ],
+    [
+      55,
+      100561,
+      113
+    ],
+    [
+      56,
+      108269,
+      115
+    ],
+    [
+      57,
+      115977,
+      117
+    ],
+    [
+      58,
+      123685,
+      119
+    ],
+    [
+      59,
+      131393,
+      121
+    ],
+    [
+      60,
+      87981,
+      123
+    ],
+    [
+      61,
+      95689,
+      125
+    ],
+    [
+      62,
+      103397,
+      127
+    ],
+    [
+      63,
+      111105,
+      129
+    ],
+    [
+      64,
+      118813,
+      131
+    ],
+    [
+      65,
+      126521,
+      133
+    ],
+    [
+      66,
+      134229,
+      135
+    ],
+    [
+      67,
+      97207,
+      137
+    ],
+    [
+      68,
+      104915,
+      139
+    ],
+    [
+      69,
+      112623,
+      141
+    ],
+    [
+      70,
+      120331,
+      143
+    ],
+    [
+      71,
+      128039,
+      145
+    ],
+    [
+      72,
+      103797,
+      147
+    ],
+    [
+      73,
+      111505,
+      149
+    ],
+    [
+      74,
+      119213,
+      151
+    ],
+    [
+      75,
+      126921,
+      153
+    ],
+    [
+      76,
+      109069,
+      155
+    ],
+    [
+      77,
+      116777,
+      157
+    ],
+    [
+      78,
+      124485,
+      159
+    ],
+    [
+      79,
+      132193,
+      161
+    ],
+    [
+      80,
+      114341,
+      163
+    ],
+    [
+      81,
+      122049,
+      165
+    ],
+    [
+      82,
+      129757,
+      167
+    ],
+    [
+      83,
+      118295,
+      169
+    ],
+    [
+      84,
+      126003,
+      171
+    ],
+    [
+      85,
+      133711,
+      173
+    ],
+    [
+      86,
+      122249,
+      175
+    ],
+    [
+      87,
+      129957,
+      177
+    ],
+    [
+      88,
+      124885,
+      179
+    ],
+    [
+      89,
+      132593,
+      181
+    ],
+    [
+      90,
+      127521,
+      183
+    ],
+    [
+      91,
+      128839,
+      185
+    ],
+    [
+      92,
+      130157,
+      187
+    ],
+    [
+      93,
+      131475,
+      189
+    ],
+    [
+      94,
+      132793,
+      191
+    ],
+    [
+      95,
+      134111,
+      193
+    ],
+    [
+      96,
+      43182,
+      54
+    ],
+    [
+      97,
+      50890,
+      56
+    ],
+    [
+      98,
+      58598,
+      58
+    ],
+    [
+      99,
+      66306,
+      60
+    ],
+    [
+      100,
+      74014,
+      62
+    ],
+    [
+      101,
+      81723,
+      64
+    ],
+    [
+      102,
+      89432,
+      66
+    ],
+    [
+      103,
+      97141,
+      68
+    ],
+    [
+      104,
+      104850,
+      70
+    ],
+    [
+      105,
+      112559,
+      72
+    ],
+    [
+      106,
+      120268,
+      74
+    ],
+    [
+      107,
+      127977,
+      76
+    ],
+    [
+      108,
+      59006,
+      78
+    ],
+    [
+      109,
+      66715,
+      80
+    ],
+    [
+      110,
+      74424,
+      82
+    ],
+    [
+      111,
+      82133,
+      84
+    ],
+    [
+      112,
+      89842,
+      86
+    ],
+    [
+      113,
+      97551,
+      88
+    ],
+    [
+      114,
+      105260,
+      90
+    ],
+    [
+      115,
+      112969,
+      92
+    ],
+    [
+      116,
+      120678,
+      94
+    ],
+    [
+      117,
+      128387,
+      96
+    ],
+    [
+      118,
+      72196,
+      98
+    ],
+    [
+      119,
+      79905,
+      100
+    ],
+    [
+      120,
+      87614,
+      102
+    ],
+    [
+      121,
+      95323,
+      104
+    ],
+    [
+      122,
+      103032,
+      106
+    ],
+    [
+      123,
+      110741,
+      108
+    ],
+    [
+      124,
+      118450,
+      110
+    ],
+    [
+      125,
+      126159,
+      112
+    ],
+    [
+      126,
+      133868,
+      114
+    ],
+    [
+      127,
+      84067,
+      116
+    ],
+    [
+      128,
+      91776,
+      118
+    ],
+    [
+      129,
+      99485,
+      120
+    ],
+    [
+      130,
+      107194,
+      122
+    ],
+    [
+      131,
+      114903,
+      124
+    ],
+    [
+      132,
+      122612,
+      126
+    ],
+    [
+      133,
+      130321,
+      128
+    ],
+    [
+      134,
+      93300,
+      130
+    ],
+    [
+      135,
+      101009,
+      132
+    ],
+    [
+      136,
+      108718,
+      134
+    ],
+    [
+      137,
+      116427,
+      136
+    ],
+    [
+      138,
+      124136,
+      138
+    ],
+    [
+      139,
+      131845,
+      140
+    ],
+    [
+      140,
+      101214,
+      142
+    ],
+    [
+      141,
+      108923,
+      144
+    ],
+    [
+      142,
+      116632,
+      146
+    ],
+    [
+      143,
+      124341,
+      148
+    ],
+    [
+      144,
+      132050,
+      150
+    ],
+    [
+      145,
+      107809,
+      152
+    ],
+    [
+      146,
+      115518,
+      154
+    ],
+    [
+      147,
+      123227,
+      156
+    ],
+    [
+      148,
+      130936,
+      158
+    ],
+    [
+      149,
+      113085,
+      160
+    ],
+    [
+      150,
+      120794,
+      162
+    ],
+    [
+      151,
+      128503,
+      164
+    ]
+  ],
+  "compactionEvents": [
+    {
+      "seq": 700,
+      "type": "compaction/start",
+      "data": {
+        "compactionId": "f07c1cab-9e3c-4070-aab9-4b57f973af82",
+        "turn": 1
+      }
+    },
+    {
+      "seq": 701,
+      "type": "compaction/summary",
+      "data": {
+        "shadowedSeqCount": 144,
+        "shadowedTokenCount": 93252,
+        "provider": "e5-win",
+        "model": "w200k",
+        "maxTokens": 65536
+      }
+    },
+    {
+      "seq": 703,
+      "type": "compaction/end",
+      "data": {
+        "compactionId": "f07c1cab-9e3c-4070-aab9-4b57f973af82",
+        "turn": 1
+      }
+    }
+  ],
+  "steps": [
+    {
+      "step": 18,
+      "crossing": true,
+      "pressureBefore": 133547,
+      "pressureNow": 32625,
+      "pruned": 17,
+      "prunedAlreadySent": 16,
+      "summary": false,
+      "firstDiff": 6,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 37,
+      "curCount": 39,
+      "changedInPlace": 16,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=17 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=17 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 32,
+      "crossing": true,
+      "pressureBefore": 132829,
+      "pressureNow": 51077,
+      "pruned": 14,
+      "prunedAlreadySent": 13,
+      "summary": false,
+      "firstDiff": 40,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 65,
+      "curCount": 67,
+      "changedInPlace": 13,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=31 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=31 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 43,
+      "crossing": true,
+      "pressureBefore": 128157,
+      "pressureNow": 65575,
+      "pruned": 11,
+      "prunedAlreadySent": 10,
+      "summary": false,
+      "firstDiff": 68,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 87,
+      "curCount": 89,
+      "changedInPlace": 10,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=42 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=42 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 52,
+      "crossing": true,
+      "pressureBefore": 127239,
+      "pressureNow": 77437,
+      "pruned": 9,
+      "prunedAlreadySent": 8,
+      "summary": false,
+      "firstDiff": 90,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 105,
+      "curCount": 107,
+      "changedInPlace": 8,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=51 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=51 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 60,
+      "crossing": true,
+      "pressureBefore": 131393,
+      "pressureNow": 87981,
+      "pruned": 8,
+      "prunedAlreadySent": 7,
+      "summary": false,
+      "firstDiff": 108,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 121,
+      "curCount": 123,
+      "changedInPlace": 7,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=59 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=59 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 67,
+      "crossing": true,
+      "pressureBefore": 134229,
+      "pressureNow": 97207,
+      "pruned": 7,
+      "prunedAlreadySent": 6,
+      "summary": false,
+      "firstDiff": 124,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 135,
+      "curCount": 137,
+      "changedInPlace": 6,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=66 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=66 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 72,
+      "crossing": true,
+      "pressureBefore": 128039,
+      "pressureNow": 103797,
+      "pruned": 5,
+      "prunedAlreadySent": 4,
+      "summary": false,
+      "firstDiff": 138,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 145,
+      "curCount": 147,
+      "changedInPlace": 4,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=71 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=71 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 76,
+      "crossing": true,
+      "pressureBefore": 126921,
+      "pressureNow": 109069,
+      "pruned": 4,
+      "prunedAlreadySent": 3,
+      "summary": false,
+      "firstDiff": 148,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 153,
+      "curCount": 155,
+      "changedInPlace": 3,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=75 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=75 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 80,
+      "crossing": true,
+      "pressureBefore": 132193,
+      "pressureNow": 114341,
+      "pruned": 4,
+      "prunedAlreadySent": 3,
+      "summary": false,
+      "firstDiff": 156,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 161,
+      "curCount": 163,
+      "changedInPlace": 3,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=79 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=79 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 83,
+      "crossing": true,
+      "pressureBefore": 129757,
+      "pressureNow": 118295,
+      "pruned": 3,
+      "prunedAlreadySent": 2,
+      "summary": false,
+      "firstDiff": 164,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 167,
+      "curCount": 169,
+      "changedInPlace": 2,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=82 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=82 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 86,
+      "crossing": true,
+      "pressureBefore": 133711,
+      "pressureNow": 122249,
+      "pruned": 3,
+      "prunedAlreadySent": 2,
+      "summary": false,
+      "firstDiff": 170,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 173,
+      "curCount": 175,
+      "changedInPlace": 2,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=85 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=85 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 88,
+      "crossing": true,
+      "pressureBefore": 129957,
+      "pressureNow": 124885,
+      "pruned": 2,
+      "prunedAlreadySent": 1,
+      "summary": false,
+      "firstDiff": 176,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 177,
+      "curCount": 179,
+      "changedInPlace": 1,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=87 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=87 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 90,
+      "crossing": true,
+      "pressureBefore": 132593,
+      "pressureNow": 127521,
+      "pruned": 2,
+      "prunedAlreadySent": 1,
+      "summary": false,
+      "firstDiff": 180,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 181,
+      "curCount": 183,
+      "changedInPlace": 1,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=89 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=89 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 91,
+      "crossing": false,
+      "pressureBefore": 127521,
+      "pressureNow": 128839,
+      "pruned": 1,
+      "prunedAlreadySent": 0,
+      "summary": false,
+      "firstDiff": null,
+      "firstDiffWas": null,
+      "prevCount": 183,
+      "curCount": 185,
+      "changedInPlace": 0,
+      "changedRoles": [],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=90 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=90 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 92,
+      "crossing": false,
+      "pressureBefore": 128839,
+      "pressureNow": 130157,
+      "pruned": 1,
+      "prunedAlreadySent": 0,
+      "summary": false,
+      "firstDiff": null,
+      "firstDiffWas": null,
+      "prevCount": 185,
+      "curCount": 187,
+      "changedInPlace": 0,
+      "changedRoles": [],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=91 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=91 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 93,
+      "crossing": false,
+      "pressureBefore": 130157,
+      "pressureNow": 131475,
+      "pruned": 1,
+      "prunedAlreadySent": 0,
+      "summary": false,
+      "firstDiff": null,
+      "firstDiffWas": null,
+      "prevCount": 187,
+      "curCount": 189,
+      "changedInPlace": 0,
+      "changedRoles": [],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=92 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=92 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 94,
+      "crossing": false,
+      "pressureBefore": 131475,
+      "pressureNow": 132793,
+      "pruned": 1,
+      "prunedAlreadySent": 0,
+      "summary": false,
+      "firstDiff": null,
+      "firstDiffWas": null,
+      "prevCount": 189,
+      "curCount": 191,
+      "changedInPlace": 0,
+      "changedRoles": [],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=93 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=93 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 95,
+      "crossing": false,
+      "pressureBefore": 132793,
+      "pressureNow": 134111,
+      "pruned": 1,
+      "prunedAlreadySent": 0,
+      "summary": false,
+      "firstDiff": null,
+      "firstDiffWas": null,
+      "prevCount": 191,
+      "curCount": 193,
+      "changedInPlace": 0,
+      "changedRoles": [],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=94 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the q\ne5 30KB blob k=94 line 0001: abcdefghijklmnopqrstuvwxyz 0123"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 96,
+      "crossing": true,
+      "pressureBefore": 134111,
+      "pressureNow": 43182,
+      "pruned": 1,
+      "prunedAlreadySent": 0,
+      "summary": true,
+      "firstDiff": 1,
+      "firstDiffWas": {
+        "role": "user",
+        "kind": "user",
+        "chars": 69
+      },
+      "prevCount": 193,
+      "curCount": 54,
+      "changedInPlace": 53,
+      "changedRoles": [
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "user",
+        "kind": "skill-catalog",
+        "text": "<system-reminder>\nThe available skill catalog changed. This complete catalog replaces every earlier available-skills list in this session:\n\n<available_skills>\n-"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "user:runtime-context",
+        "user:skill-catalog"
+      ]
+    },
+    {
+      "step": 108,
+      "crossing": true,
+      "pressureBefore": 127977,
+      "pressureNow": 59006,
+      "pruned": 12,
+      "prunedAlreadySent": 11,
+      "summary": false,
+      "firstDiff": 55,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 76,
+      "curCount": 78,
+      "changedInPlace": 11,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=107 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the \ne5 30KB blob k=107 line 0001: abcdefghijklmnopqrstuvwxyz 012"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 118,
+      "crossing": true,
+      "pressureBefore": 128387,
+      "pressureNow": 72196,
+      "pruned": 10,
+      "prunedAlreadySent": 9,
+      "summary": false,
+      "firstDiff": 79,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 96,
+      "curCount": 98,
+      "changedInPlace": 9,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=117 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the \ne5 30KB blob k=117 line 0001: abcdefghijklmnopqrstuvwxyz 012"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 127,
+      "crossing": true,
+      "pressureBefore": 133868,
+      "pressureNow": 84067,
+      "pruned": 9,
+      "prunedAlreadySent": 8,
+      "summary": false,
+      "firstDiff": 99,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 114,
+      "curCount": 116,
+      "changedInPlace": 8,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=126 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the \ne5 30KB blob k=126 line 0001: abcdefghijklmnopqrstuvwxyz 012"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 134,
+      "crossing": true,
+      "pressureBefore": 130321,
+      "pressureNow": 93300,
+      "pruned": 7,
+      "prunedAlreadySent": 6,
+      "summary": false,
+      "firstDiff": 117,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 128,
+      "curCount": 130,
+      "changedInPlace": 6,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=133 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the \ne5 30KB blob k=133 line 0001: abcdefghijklmnopqrstuvwxyz 012"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 140,
+      "crossing": true,
+      "pressureBefore": 131845,
+      "pressureNow": 101214,
+      "pruned": 6,
+      "prunedAlreadySent": 5,
+      "summary": false,
+      "firstDiff": 131,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 140,
+      "curCount": 142,
+      "changedInPlace": 5,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=139 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the \ne5 30KB blob k=139 line 0001: abcdefghijklmnopqrstuvwxyz 012"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 145,
+      "crossing": true,
+      "pressureBefore": 132050,
+      "pressureNow": 107809,
+      "pruned": 5,
+      "prunedAlreadySent": 4,
+      "summary": false,
+      "firstDiff": 143,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 150,
+      "curCount": 152,
+      "changedInPlace": 4,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=144 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the \ne5 30KB blob k=144 line 0001: abcdefghijklmnopqrstuvwxyz 012"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    },
+    {
+      "step": 149,
+      "crossing": true,
+      "pressureBefore": 130936,
+      "pressureNow": 113085,
+      "pruned": 4,
+      "prunedAlreadySent": 3,
+      "summary": false,
+      "firstDiff": 153,
+      "firstDiffWas": {
+        "role": "tool",
+        "kind": "tool",
+        "chars": 31054
+      },
+      "prevCount": 158,
+      "curCount": 160,
+      "changedInPlace": 3,
+      "changedRoles": [
+        "tool"
+      ],
+      "systemChanged": false,
+      "tail": {
+        "role": "tool",
+        "kind": "tool",
+        "text": "e5 30KB blob k=148 line 0000: abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ the \ne5 30KB blob k=148 line 0001: abcdefghijklmnopqrstuvwxyz 012"
+      },
+      "lastFour": [
+        "assistant:model",
+        "tool:tool",
+        "assistant:model",
+        "tool:tool"
+      ]
+    }
+  ]
+}

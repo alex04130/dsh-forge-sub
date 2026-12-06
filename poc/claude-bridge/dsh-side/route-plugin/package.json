@@ -1,0 +1,15 @@
+{
+  "name": "@forge/e5-route",
+  "version": "0.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "E5 的夹具宿主插件：登记一条会停住的路由 e5-plug，扮桥在 DSH 一侧的样子——每次采样起一个子进程（扮 CLI），signal 中止时杀掉它；插件 ctx.effect 收尾时关掉本实例的全部子进程；插件根 ctx 上记 session/disposed 与 PTC 嵌套调用事件。只在临时 DSH_HOME 的测试 profile 里用。",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

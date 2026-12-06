@@ -1,0 +1,308 @@
+{
+  "turnEnd": {
+    "kind": "completed"
+  },
+  "tools": [
+    "run_code"
+  ],
+  "rows": [
+    {
+      "name": "e5_slow",
+      "i": 0,
+      "subCallId": "call_e5_1_1:ptc:1",
+      "rootStartMinusBodyStartMs": -0.51,
+      "scopedStartMinusBodyStartMs": -0.27,
+      "rootSettleMinusBodyEndMs": 1.55,
+      "startToSettleAtRootMs": 3003.1,
+      "startSinceSayMs": 130.5,
+      "settled": true
+    },
+    {
+      "name": "e5_slow",
+      "i": 1,
+      "subCallId": "call_e5_1_1:ptc:2",
+      "rootStartMinusBodyStartMs": -0.26,
+      "scopedStartMinusBodyStartMs": -0.16,
+      "rootSettleMinusBodyEndMs": 1.53,
+      "startToSettleAtRootMs": 3001.5,
+      "startSinceSayMs": 3134.4,
+      "settled": true
+    },
+    {
+      "name": "e5_slow",
+      "i": 2,
+      "subCallId": "call_e5_1_1:ptc:3",
+      "rootStartMinusBodyStartMs": -1.05,
+      "scopedStartMinusBodyStartMs": -0.6,
+      "rootSettleMinusBodyEndMs": 1.49,
+      "startToSettleAtRootMs": 3002.8,
+      "startSinceSayMs": 6138.1,
+      "settled": true
+    },
+    {
+      "name": "e5_slow",
+      "i": 10,
+      "subCallId": "call_e5_1_1:ptc:4",
+      "rootStartMinusBodyStartMs": -1.06,
+      "scopedStartMinusBodyStartMs": -0.63,
+      "rootSettleMinusBodyEndMs": 2.59,
+      "startToSettleAtRootMs": 2003.2,
+      "startSinceSayMs": 9142.9,
+      "settled": true
+    },
+    {
+      "name": "e5_slow",
+      "i": 11,
+      "subCallId": "call_e5_1_1:ptc:5",
+      "rootStartMinusBodyStartMs": -2.01,
+      "scopedStartMinusBodyStartMs": -1.43,
+      "rootSettleMinusBodyEndMs": 1.45,
+      "startToSettleAtRootMs": 2003.6,
+      "startSinceSayMs": 11145,
+      "settled": true
+    },
+    {
+      "name": "wait_agent",
+      "i": null,
+      "subCallId": "call_e5_1_1:ptc:6",
+      "rootStartMinusBodyStartMs": null,
+      "scopedStartMinusBodyStartMs": null,
+      "rootSettleMinusBodyEndMs": null,
+      "startToSettleAtRootMs": 10004.5,
+      "startSinceSayMs": 13150.7,
+      "settled": true
+    }
+  ],
+  "waitAgentStartAfterPreviousNestedEndMs": 3.75,
+  "events": [
+    {
+      "seq": 19,
+      "type": "tool/call",
+      "name": "run_code",
+      "callId": "call_e5_1_1"
+    },
+    {
+      "seq": 20,
+      "type": "tool/ptc-dispatch-start",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:1",
+        "name": "e5_slow",
+        "arguments": {
+          "ms": 3000,
+          "i": 0
+        }
+      }
+    },
+    {
+      "seq": 21,
+      "type": "tool/ptc-dispatch",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:1",
+        "name": "e5_slow",
+        "arguments": {
+          "ms": 3000,
+          "i": 0
+        },
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "slow 0 done"
+          }
+        ]
+      }
+    },
+    {
+      "seq": 22,
+      "type": "tool/ptc-dispatch-start",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:2",
+        "name": "e5_slow",
+        "arguments": {
+          "ms": 3000,
+          "i": 1
+        }
+      }
+    },
+    {
+      "seq": 23,
+      "type": "tool/ptc-dispatch",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:2",
+        "name": "e5_slow",
+        "arguments": {
+          "ms": 3000,
+          "i": 1
+        },
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "slow 1 done"
+          }
+        ]
+      }
+    },
+    {
+      "seq": 24,
+      "type": "tool/ptc-dispatch-start",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:3",
+        "name": "e5_slow",
+        "arguments": {
+          "ms": 3000,
+          "i": 2
+        }
+      }
+    },
+    {
+      "seq": 25,
+      "type": "tool/ptc-dispatch",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:3",
+        "name": "e5_slow",
+        "arguments": {
+          "ms": 3000,
+          "i": 2
+        },
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "slow 2 done"
+          }
+        ]
+      }
+    },
+    {
+      "seq": 26,
+      "type": "tool/ptc-dispatch-start",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:4",
+        "name": "e5_slow",
+        "arguments": {
+          "ms": 2000,
+          "i": 10
+        }
+      }
+    },
+    {
+      "seq": 27,
+      "type": "tool/ptc-dispatch-start",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:5",
+        "name": "e5_slow",
+        "arguments": {
+          "ms": 2000,
+          "i": 11
+        }
+      }
+    },
+    {
+      "seq": 28,
+      "type": "tool/ptc-dispatch",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:4",
+        "name": "e5_slow",
+        "arguments": {
+          "ms": 2000,
+          "i": 10
+        },
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "slow 10 done"
+          }
+        ]
+      }
+    },
+    {
+      "seq": 29,
+      "type": "tool/ptc-dispatch",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:5",
+        "name": "e5_slow",
+        "arguments": {
+          "ms": 2000,
+          "i": 11
+        },
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "slow 11 done"
+          }
+        ]
+      }
+    },
+    {
+      "seq": 30,
+      "type": "tool/ptc-dispatch-start",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:6",
+        "name": "wait_agent",
+        "arguments": {
+          "timeout_ms": 10000
+        }
+      }
+    },
+    {
+      "seq": 31,
+      "type": "tool/ptc-dispatch",
+      "data": {
+        "rootCallId": "call_e5_1_1",
+        "parentCallId": "call_e5_1_1",
+        "subCallId": "call_e5_1_1:ptc:6",
+        "name": "wait_agent",
+        "arguments": {
+          "timeout_ms": 10000
+        },
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"timedOut\":true}"
+          }
+        ]
+      }
+    },
+    {
+      "seq": 32,
+      "type": "tool/result",
+      "callId": "call_e5_1_1",
+      "isError": false,
+      "error": null,
+      "text": "slow 0 done\nslow 1 done\nslow 2 done\n[ 'slow 10 done', 'slow 11 done' ]\n{\"timedOut\":true}\n"
+    },
+    {
+      "seq": 37,
+      "type": "turn/end",
+      "reason": {
+        "kind": "completed"
+      }
+    }
+  ]
+}

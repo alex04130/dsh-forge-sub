@@ -1,0 +1,112 @@
+{
+  "1-created-with-cwd": {
+    "main": {
+      "seq": 1,
+      "purpose": null,
+      "sessionIsInitiator": true,
+      "initiator": "self",
+      "cwd": "<run>/work/v3e-a",
+      "headerCwd": "<run>/work/v3e-a",
+      "cwdExists": true,
+      "last": "time-context"
+    },
+    "title": {
+      "seq": 2,
+      "purpose": "session-title",
+      "sessionIsInitiator": true,
+      "initiator": "self",
+      "cwd": "<run>/work/v3e-a",
+      "headerCwd": "<run>/work/v3e-a",
+      "cwdExists": true,
+      "last": "dsh-session-title-llm"
+    }
+  },
+  "2-moved-between-turns": {
+    "seq": 3,
+    "purpose": null,
+    "sessionIsInitiator": true,
+    "initiator": "self",
+    "cwd": "<run>/work/v3e-b",
+    "headerCwd": "<run>/work/v3e-a",
+    "cwdExists": true,
+    "last": "runtime-context"
+  },
+  "3-moved-mid-turn": [
+    {
+      "seq": 4,
+      "purpose": null,
+      "sessionIsInitiator": true,
+      "initiator": "self",
+      "cwd": "<run>/work/v3e-b",
+      "headerCwd": "<run>/work/v3e-a",
+      "cwdExists": true,
+      "last": "user"
+    },
+    {
+      "seq": 5,
+      "purpose": null,
+      "sessionIsInitiator": true,
+      "initiator": "self",
+      "cwd": "<run>/work/v3e-c",
+      "headerCwd": "<run>/work/v3e-a",
+      "cwdExists": true,
+      "last": "runtime-context"
+    }
+  ],
+  "4-subagents": {
+    "spawn": {
+      "seq": 8,
+      "purpose": null,
+      "sessionIsInitiator": true,
+      "initiator": "self",
+      "cwd": "<run>/work/v3e-c",
+      "headerCwd": "<run>/work/v3e-a",
+      "cwdExists": true,
+      "last": "time-context"
+    },
+    "fork": {
+      "seq": 9,
+      "purpose": null,
+      "sessionIsInitiator": true,
+      "initiator": "self",
+      "cwd": "<run>/work/v3e-c",
+      "headerCwd": "<run>/work/v3e-a",
+      "cwdExists": true,
+      "last": "runtime-context"
+    }
+  },
+  "5-one-shot-compaction": {
+    "compactError": null,
+    "request": {
+      "seq": 12,
+      "purpose": "compaction",
+      "sessionIsInitiator": false,
+      "initiator": null,
+      "cwd": null,
+      "headerCwd": null,
+      "cwdExists": null,
+      "last": "user"
+    }
+  },
+  "6-created-without-cwd": {
+    "seq": 13,
+    "purpose": null,
+    "sessionIsInitiator": true,
+    "initiator": "self",
+    "cwd": "<run>/work",
+    "headerCwd": "<run>/work",
+    "cwdExists": true,
+    "last": "time-context",
+    "defaultDirectory": "<run>/work"
+  },
+  "7-directory-removed": {
+    "seq": 16,
+    "purpose": null,
+    "sessionIsInitiator": true,
+    "initiator": "self",
+    "cwd": "<run>/work/v3e-a",
+    "headerCwd": "<run>/work/v3e-a",
+    "cwdExists": true,
+    "last": "working-directory"
+  }
+}

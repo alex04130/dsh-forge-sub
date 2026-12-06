@@ -1,0 +1,277 @@
+{
+  "id": "e5-v3a-maxtokens",
+  "file": "<copy>/e5-v3a-maxtokens.mjs",
+  "process": "main",
+  "startedAt": "2026-12-06T02:20:57.540Z",
+  "title": "E5 V3a 附加：目录报的 defaultMaxTokens 对压缩阈值的影响",
+  "item": "E5/V3a（附加）",
+  "verdict": "holds",
+  "reason": "3 条 check 全部通过",
+  "finishedAt": "2026-12-06T02:20:58.621Z",
+  "durationMs": 1081,
+  "checks": [
+    {
+      "name": "隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 5
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 5
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "四组都跑完并记下了结果",
+      "ok": true,
+      "details": {
+        "none": {
+          "turnEnd": {
+            "kind": "completed"
+          },
+          "mainRequests": 41,
+          "summaries": 0,
+          "compactionErrors": [],
+          "prunes": 0,
+          "maxPressure": 113646,
+          "turnEndEvents": [
+            {
+              "seq": 220,
+              "type": "turn/end",
+              "reason": {
+                "kind": "completed"
+              }
+            }
+          ]
+        },
+        "32k": {
+          "turnEnd": {
+            "kind": "completed"
+          },
+          "mainRequests": 41,
+          "summaries": 0,
+          "compactionErrors": [],
+          "prunes": 36,
+          "maxPressure": 100715,
+          "turnEndEvents": [
+            {
+              "seq": 293,
+              "type": "turn/end",
+              "reason": {
+                "kind": "completed"
+              }
+            }
+          ]
+        },
+        "64k": {
+          "turnEnd": {
+            "kind": "completed"
+          },
+          "mainRequests": 41,
+          "summaries": 0,
+          "compactionErrors": [],
+          "prunes": 36,
+          "maxPressure": 70235,
+          "turnEndEvents": [
+            {
+              "seq": 294,
+              "type": "turn/end",
+              "reason": {
+                "kind": "completed"
+              }
+            }
+          ]
+        },
+        "128k": {
+          "turnEnd": {
+            "kind": "completed"
+          },
+          "mainRequests": 41,
+          "summaries": 0,
+          "compactionErrors": [],
+          "prunes": 0,
+          "maxPressure": 113646,
+          "turnEndEvents": [
+            {
+              "seq": 220,
+              "type": "turn/end",
+              "reason": {
+                "kind": "completed"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "notes": [
+    "none：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":0,\"maxPressure\":113646,\"compactionErrors\":0}",
+    "32k：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":36,\"maxPressure\":100715,\"compactionErrors\":0}",
+    "64k：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":36,\"maxPressure\":70235,\"compactionErrors\":0}",
+    "128k：{\"turnEnd\":{\"kind\":\"completed\"},\"mainRequests\":41,\"summaries\":0,\"prunes\":0,\"maxPressure\":113646,\"compactionErrors\":0}"
+  ],
+  "evidence": [
+    "<run>/results/e5-v3a-maxtokens/isolation.json",
+    "<run>/results/e5-v3a-maxtokens/v3a-maxtokens.json"
+  ],
+  "fakeRequests": [],
+  "data": {
+    "none": {
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "mainRequests": 41,
+      "summaries": 0,
+      "compactionErrors": [],
+      "prunes": 0,
+      "maxPressure": 113646,
+      "turnEndEvents": [
+        {
+          "seq": 220,
+          "type": "turn/end",
+          "reason": {
+            "kind": "completed"
+          }
+        }
+      ]
+    },
+    "32k": {
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "mainRequests": 41,
+      "summaries": 0,
+      "compactionErrors": [],
+      "prunes": 36,
+      "maxPressure": 100715,
+      "turnEndEvents": [
+        {
+          "seq": 293,
+          "type": "turn/end",
+          "reason": {
+            "kind": "completed"
+          }
+        }
+      ]
+    },
+    "64k": {
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "mainRequests": 41,
+      "summaries": 0,
+      "compactionErrors": [],
+      "prunes": 36,
+      "maxPressure": 70235,
+      "turnEndEvents": [
+        {
+          "seq": 294,
+          "type": "turn/end",
+          "reason": {
+            "kind": "completed"
+          }
+        }
+      ]
+    },
+    "128k": {
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "mainRequests": 41,
+      "summaries": 0,
+      "compactionErrors": [],
+      "prunes": 0,
+      "maxPressure": 113646,
+      "turnEndEvents": [
+        {
+          "seq": 220,
+          "type": "turn/end",
+          "reason": {
+            "kind": "completed"
+          }
+        }
+      ]
+    }
+  }
+}

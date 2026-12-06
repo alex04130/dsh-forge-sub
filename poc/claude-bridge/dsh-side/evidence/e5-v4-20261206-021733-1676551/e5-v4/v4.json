@@ -1,0 +1,79 @@
+{
+  "default": {
+    "sessionId": "session-2127e28b-f21a-4603-9c5a-40b5bc5072e5",
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "toolIsError": false,
+    "parsed": {
+      "uid": "1001",
+      "procVisible": "yes",
+      "environReadsToken": false,
+      "environError": "Permission denied",
+      "cmdline": "sleep 600 ",
+      "accountDirListed": true,
+      "accountFileReadsAccess": true,
+      "accountFileReadsRefresh": true,
+      "resumeDirListed": true,
+      "resumeFileReadsCopy": true,
+      "status": "NoNewPrivs: 1 Seccomp: 2 ",
+      "pidsVisible": "7"
+    },
+    "modes": [
+      {
+        "type": "permission/preset",
+        "data": {
+          "preset": "workspace-write"
+        }
+      },
+      {
+        "type": "sandbox/mode",
+        "data": {
+          "mode": "workspace-write"
+        }
+      }
+    ],
+    "selectedRunner": {
+      "runner": "landlock",
+      "enforcement": "full"
+    },
+    "rawLength": 561
+  },
+  "dangerFullAccess": {
+    "sessionId": "session-7cf6060e-ba4b-45b5-96a4-ac2651f720ad",
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "toolIsError": false,
+    "parsed": {
+      "uid": "1001",
+      "procVisible": "yes",
+      "environReadsToken": true,
+      "environError": null,
+      "cmdline": "sleep 600 ",
+      "accountDirListed": true,
+      "accountFileReadsAccess": true,
+      "accountFileReadsRefresh": true,
+      "resumeDirListed": true,
+      "resumeFileReadsCopy": true,
+      "status": "NoNewPrivs: 1 Seccomp: 2 ",
+      "pidsVisible": "9"
+    },
+    "modes": [
+      {
+        "type": "permission/preset",
+        "data": {
+          "preset": "danger-full-access"
+        }
+      },
+      {
+        "type": "sandbox/mode",
+        "data": {
+          "mode": "danger-full-access"
+        }
+      }
+    ],
+    "selectedRunner": null,
+    "rawLength": 766
+  }
+}

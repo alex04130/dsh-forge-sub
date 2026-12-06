@@ -1,0 +1,362 @@
+{
+  "id": "e5-v3e",
+  "file": "<copy>/e5-v3e.mjs",
+  "process": "main",
+  "startedAt": "2026-12-06T02:15:58.103Z",
+  "title": "E5 V3e：stream() 里读会话工作目录",
+  "item": "E5/V3e",
+  "verdict": "holds",
+  "reason": "9 条 check 全部通过",
+  "finishedAt": "2026-12-06T02:15:58.926Z",
+  "durationMs": 823,
+  "checks": [
+    {
+      "name": "隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 5
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 5
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "1 建会话给 cwd：主请求里读到 A，发起者就是这个会话",
+      "ok": true,
+      "details": {
+        "main": {
+          "seq": 1,
+          "purpose": null,
+          "sessionIsInitiator": true,
+          "initiator": "self",
+          "cwd": "<run>/work/v3e-a",
+          "headerCwd": "<run>/work/v3e-a",
+          "cwdExists": true,
+          "last": "time-context"
+        },
+        "title": {
+          "seq": 2,
+          "purpose": "session-title",
+          "sessionIsInitiator": true,
+          "initiator": "self",
+          "cwd": "<run>/work/v3e-a",
+          "headerCwd": "<run>/work/v3e-a",
+          "cwdExists": true,
+          "last": "dsh-session-title-llm"
+        }
+      }
+    },
+    {
+      "name": "2 两回合之间宿主搬到 B：下一回合读到 B（会话头仍是 A）",
+      "ok": true,
+      "details": {
+        "seq": 3,
+        "purpose": null,
+        "sessionIsInitiator": true,
+        "initiator": "self",
+        "cwd": "<run>/work/v3e-b",
+        "headerCwd": "<run>/work/v3e-a",
+        "cwdExists": true,
+        "last": "runtime-context"
+      }
+    },
+    {
+      "name": "3 回合中途搬到 C：同一回合的下一步就读到 C",
+      "ok": true,
+      "details": [
+        {
+          "seq": 4,
+          "purpose": null,
+          "sessionIsInitiator": true,
+          "initiator": "self",
+          "cwd": "<run>/work/v3e-b",
+          "headerCwd": "<run>/work/v3e-a",
+          "cwdExists": true,
+          "last": "user"
+        },
+        {
+          "seq": 5,
+          "purpose": null,
+          "sessionIsInitiator": true,
+          "initiator": "self",
+          "cwd": "<run>/work/v3e-c",
+          "headerCwd": "<run>/work/v3e-a",
+          "cwdExists": true,
+          "last": "runtime-context"
+        }
+      ]
+    },
+    {
+      "name": "4 子代理与分叉子代理：各自的请求里发起者是子会话自己，读到父会话当前的目录 C",
+      "ok": true,
+      "details": {
+        "spawn": {
+          "seq": 8,
+          "purpose": null,
+          "sessionIsInitiator": true,
+          "initiator": "self",
+          "cwd": "<run>/work/v3e-c",
+          "headerCwd": "<run>/work/v3e-a",
+          "cwdExists": true,
+          "last": "time-context"
+        },
+        "fork": {
+          "seq": 9,
+          "purpose": null,
+          "sessionIsInitiator": true,
+          "initiator": "self",
+          "cwd": "<run>/work/v3e-c",
+          "headerCwd": "<run>/work/v3e-a",
+          "cwdExists": true,
+          "last": "runtime-context"
+        }
+      }
+    },
+    {
+      "name": "5 压缩摘要（一次性调用）走到了路由",
+      "ok": true,
+      "details": {
+        "compactError": null,
+        "request": {
+          "seq": 12,
+          "purpose": "compaction",
+          "sessionIsInitiator": false,
+          "initiator": null,
+          "cwd": null,
+          "headerCwd": null,
+          "cwdExists": null,
+          "last": "user"
+        }
+      }
+    },
+    {
+      "name": "6 建会话不给 cwd：读到部署缺省目录（DSH 进程的启动目录）",
+      "ok": true,
+      "details": {
+        "seq": 13,
+        "purpose": null,
+        "sessionIsInitiator": true,
+        "initiator": "self",
+        "cwd": "<run>/work",
+        "headerCwd": "<run>/work",
+        "cwdExists": true,
+        "last": "time-context",
+        "defaultDirectory": "<run>/work"
+      }
+    },
+    {
+      "name": "7 当前目录在宿主上被删掉：下一回合读到的目录在宿主上存在（DSH 退回原始项目目录）",
+      "ok": true,
+      "details": {
+        "seq": 16,
+        "purpose": null,
+        "sessionIsInitiator": true,
+        "initiator": "self",
+        "cwd": "<run>/work/v3e-a",
+        "headerCwd": "<run>/work/v3e-a",
+        "cwdExists": true,
+        "last": "working-directory"
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/e5-v3e/isolation.json",
+    "<run>/results/e5-v3e/v3e.json"
+  ],
+  "fakeRequests": [],
+  "data": {
+    "1-created-with-cwd": {
+      "main": {
+        "seq": 1,
+        "purpose": null,
+        "sessionIsInitiator": true,
+        "initiator": "self",
+        "cwd": "<run>/work/v3e-a",
+        "headerCwd": "<run>/work/v3e-a",
+        "cwdExists": true,
+        "last": "time-context"
+      },
+      "title": {
+        "seq": 2,
+        "purpose": "session-title",
+        "sessionIsInitiator": true,
+        "initiator": "self",
+        "cwd": "<run>/work/v3e-a",
+        "headerCwd": "<run>/work/v3e-a",
+        "cwdExists": true,
+        "last": "dsh-session-title-llm"
+      }
+    },
+    "2-moved-between-turns": {
+      "seq": 3,
+      "purpose": null,
+      "sessionIsInitiator": true,
+      "initiator": "self",
+      "cwd": "<run>/work/v3e-b",
+      "headerCwd": "<run>/work/v3e-a",
+      "cwdExists": true,
+      "last": "runtime-context"
+    },
+    "3-moved-mid-turn": [
+      {
+        "seq": 4,
+        "purpose": null,
+        "sessionIsInitiator": true,
+        "initiator": "self",
+        "cwd": "<run>/work/v3e-b",
+        "headerCwd": "<run>/work/v3e-a",
+        "cwdExists": true,
+        "last": "user"
+      },
+      {
+        "seq": 5,
+        "purpose": null,
+        "sessionIsInitiator": true,
+        "initiator": "self",
+        "cwd": "<run>/work/v3e-c",
+        "headerCwd": "<run>/work/v3e-a",
+        "cwdExists": true,
+        "last": "runtime-context"
+      }
+    ],
+    "4-subagents": {
+      "spawn": {
+        "seq": 8,
+        "purpose": null,
+        "sessionIsInitiator": true,
+        "initiator": "self",
+        "cwd": "<run>/work/v3e-c",
+        "headerCwd": "<run>/work/v3e-a",
+        "cwdExists": true,
+        "last": "time-context"
+      },
+      "fork": {
+        "seq": 9,
+        "purpose": null,
+        "sessionIsInitiator": true,
+        "initiator": "self",
+        "cwd": "<run>/work/v3e-c",
+        "headerCwd": "<run>/work/v3e-a",
+        "cwdExists": true,
+        "last": "runtime-context"
+      }
+    },
+    "5-one-shot-compaction": {
+      "compactError": null,
+      "request": {
+        "seq": 12,
+        "purpose": "compaction",
+        "sessionIsInitiator": false,
+        "initiator": null,
+        "cwd": null,
+        "headerCwd": null,
+        "cwdExists": null,
+        "last": "user"
+      }
+    },
+    "6-created-without-cwd": {
+      "seq": 13,
+      "purpose": null,
+      "sessionIsInitiator": true,
+      "initiator": "self",
+      "cwd": "<run>/work",
+      "headerCwd": "<run>/work",
+      "cwdExists": true,
+      "last": "time-context",
+      "defaultDirectory": "<run>/work"
+    },
+    "7-directory-removed": {
+      "seq": 16,
+      "purpose": null,
+      "sessionIsInitiator": true,
+      "initiator": "self",
+      "cwd": "<run>/work/v3e-a",
+      "headerCwd": "<run>/work/v3e-a",
+      "cwdExists": true,
+      "last": "working-directory"
+    }
+  }
+}

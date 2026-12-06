@@ -1,0 +1,349 @@
+{
+  "id": "e5-v3c",
+  "file": "<copy>/e5-v3c.mjs",
+  "process": "main",
+  "startedAt": "2026-12-06T02:14:15.667Z",
+  "title": "E5 V3c：插件根 ctx 收不收得到 standard、ptc 预设与子代理会话的 session/disposed",
+  "item": "E5/V3c",
+  "verdict": "holds",
+  "reason": "13 条 check 全部通过",
+  "finishedAt": "2026-12-06T02:14:35.311Z",
+  "durationMs": 19644,
+  "checks": [
+    {
+      "name": "隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 6
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 6
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "[top standard] 闲着时没有 session/disposed（顶层会话不会自己离开内存）",
+      "ok": true,
+      "details": {
+        "turnEnd": {
+          "kind": "completed"
+        },
+        "disposedWhileIdle3s": {
+          "root": false,
+          "scoped": false
+        },
+        "archived": "ok",
+        "rootAfterArchiveMs": null,
+        "scopedAfterArchiveMs": null,
+        "liveAfterArchive": true
+      }
+    },
+    {
+      "name": "[top standard] 归档（会话闲着）不让顶层会话离开内存：没有 session/disposed，Agent 还在",
+      "ok": true,
+      "details": {
+        "turnEnd": {
+          "kind": "completed"
+        },
+        "disposedWhileIdle3s": {
+          "root": false,
+          "scoped": false
+        },
+        "archived": "ok",
+        "rootAfterArchiveMs": null,
+        "scopedAfterArchiveMs": null,
+        "liveAfterArchive": true
+      }
+    },
+    {
+      "name": "[top ptc] 闲着时没有 session/disposed（顶层会话不会自己离开内存）",
+      "ok": true,
+      "details": {
+        "turnEnd": {
+          "kind": "completed"
+        },
+        "disposedWhileIdle3s": {
+          "root": false,
+          "scoped": false
+        },
+        "archived": "ok",
+        "rootAfterArchiveMs": null,
+        "scopedAfterArchiveMs": null,
+        "liveAfterArchive": true
+      }
+    },
+    {
+      "name": "[top ptc] 归档（会话闲着）不让顶层会话离开内存：没有 session/disposed，Agent 还在",
+      "ok": true,
+      "details": {
+        "turnEnd": {
+          "kind": "completed"
+        },
+        "disposedWhileIdle3s": {
+          "root": false,
+          "scoped": false
+        },
+        "archived": "ok",
+        "rootAfterArchiveMs": null,
+        "scopedAfterArchiveMs": null,
+        "liveAfterArchive": true
+      }
+    },
+    {
+      "name": "[spawn-from-standard] 子代理驻留结束时插件根收到它的 session/disposed",
+      "ok": true,
+      "details": {
+        "childStarted": true,
+        "child": "d814468f-871d-4730-a770-86357e82d275",
+        "childTurnEnd": {
+          "kind": "completed"
+        },
+        "rootAfterChildTurnEndMs": 0.8,
+        "scopedAfterChildTurnEndMs": 1.3,
+        "parentDisposed": false
+      }
+    },
+    {
+      "name": "[spawn-from-standard] 探针插件的作用域 ctx 也收到",
+      "ok": true,
+      "details": {
+        "childStarted": true,
+        "child": "d814468f-871d-4730-a770-86357e82d275",
+        "childTurnEnd": {
+          "kind": "completed"
+        },
+        "rootAfterChildTurnEndMs": 0.8,
+        "scopedAfterChildTurnEndMs": 1.3,
+        "parentDisposed": false
+      }
+    },
+    {
+      "name": "[fork-from-standard] 子代理驻留结束时插件根收到它的 session/disposed",
+      "ok": true,
+      "details": {
+        "childStarted": true,
+        "child": "c3f084bb-002e-4766-8280-3bbfd6421028",
+        "childTurnEnd": {
+          "kind": "completed"
+        },
+        "rootAfterChildTurnEndMs": -37.9,
+        "scopedAfterChildTurnEndMs": -37.5,
+        "parentDisposed": false
+      }
+    },
+    {
+      "name": "[fork-from-standard] 探针插件的作用域 ctx 也收到",
+      "ok": true,
+      "details": {
+        "childStarted": true,
+        "child": "c3f084bb-002e-4766-8280-3bbfd6421028",
+        "childTurnEnd": {
+          "kind": "completed"
+        },
+        "rootAfterChildTurnEndMs": -37.9,
+        "scopedAfterChildTurnEndMs": -37.5,
+        "parentDisposed": false
+      }
+    },
+    {
+      "name": "[spawn-from-ptc] 子代理驻留结束时插件根收到它的 session/disposed",
+      "ok": true,
+      "details": {
+        "childStarted": true,
+        "child": "c4290c4e-a8eb-48cd-9d91-288f3085804c",
+        "childTurnEnd": {
+          "kind": "completed"
+        },
+        "rootAfterChildTurnEndMs": -12,
+        "scopedAfterChildTurnEndMs": -11.6,
+        "parentDisposed": false
+      }
+    },
+    {
+      "name": "[spawn-from-ptc] 探针插件的作用域 ctx 也收到",
+      "ok": true,
+      "details": {
+        "childStarted": true,
+        "child": "c4290c4e-a8eb-48cd-9d91-288f3085804c",
+        "childTurnEnd": {
+          "kind": "completed"
+        },
+        "rootAfterChildTurnEndMs": -12,
+        "scopedAfterChildTurnEndMs": -11.6,
+        "parentDisposed": false
+      }
+    },
+    {
+      "name": "[关机] SIGTERM 时插件根收到 standard 与 ptc 顶层会话的 session/disposed",
+      "ok": true,
+      "details": {
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "disposedAfterSigtermMs": {
+          "standard": 21.8,
+          "ptc": 20.7
+        },
+        "agentDisposedAtRoot": 2
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/e5-v3c/isolation.json",
+    "<run>/results/e5-v3c/v3c.json"
+  ],
+  "fakeRequests": [],
+  "data": {
+    "top-standard": {
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "disposedWhileIdle3s": {
+        "root": false,
+        "scoped": false
+      },
+      "archived": "ok",
+      "rootAfterArchiveMs": null,
+      "scopedAfterArchiveMs": null,
+      "liveAfterArchive": true
+    },
+    "top-ptc": {
+      "turnEnd": {
+        "kind": "completed"
+      },
+      "disposedWhileIdle3s": {
+        "root": false,
+        "scoped": false
+      },
+      "archived": "ok",
+      "rootAfterArchiveMs": null,
+      "scopedAfterArchiveMs": null,
+      "liveAfterArchive": true
+    },
+    "spawn-from-standard": {
+      "childStarted": true,
+      "child": "d814468f-871d-4730-a770-86357e82d275",
+      "childTurnEnd": {
+        "kind": "completed"
+      },
+      "rootAfterChildTurnEndMs": 0.8,
+      "scopedAfterChildTurnEndMs": 1.3,
+      "parentDisposed": false
+    },
+    "fork-from-standard": {
+      "childStarted": true,
+      "child": "c3f084bb-002e-4766-8280-3bbfd6421028",
+      "childTurnEnd": {
+        "kind": "completed"
+      },
+      "rootAfterChildTurnEndMs": -37.9,
+      "scopedAfterChildTurnEndMs": -37.5,
+      "parentDisposed": false
+    },
+    "spawn-from-ptc": {
+      "childStarted": true,
+      "child": "c4290c4e-a8eb-48cd-9d91-288f3085804c",
+      "childTurnEnd": {
+        "kind": "completed"
+      },
+      "rootAfterChildTurnEndMs": -12,
+      "scopedAfterChildTurnEndMs": -11.6,
+      "parentDisposed": false
+    },
+    "shutdown-top-level": {
+      "exit": {
+        "code": 0,
+        "signal": null
+      },
+      "disposedAfterSigtermMs": {
+        "standard": 21.8,
+        "ptc": 20.7
+      },
+      "agentDisposedAtRoot": 2
+    },
+    "agentDisposedSeenAtRoot": 3
+  }
+}

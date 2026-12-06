@@ -1,0 +1,77 @@
+{
+  "runDir": "<run>",
+  "copyDir": "<copy>",
+  "command": "node run.mjs e5-v3d.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3254 --timeout 250 --out <scratch>/claude-exp/evidence",
+  "port": 3254,
+  "durationMs": 26628,
+  "stop": {
+    "reason": "exited-by-itself",
+    "exit": {
+      "code": 0,
+      "signal": null,
+      "afterMs": 25636
+    }
+  },
+  "preflight": {
+    "providers": [
+      "e5-plug",
+      "seams-fake",
+      "deepseek-official",
+      "deepseek-account"
+    ],
+    "fakeRouteListed": true,
+    "fakeModels": [
+      "scripted",
+      "echo"
+    ],
+    "defaultModel": {
+      "provider": "seams-fake",
+      "model": "scripted"
+    },
+    "defaultIsFake": true
+  },
+  "covers": [
+    {
+      "path": "<home>/.claude",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.codex",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.gemini",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.claude.json",
+      "kind": "devnull"
+    }
+  ],
+  "leftoverProcesses": [],
+  "leftoverProcessesAfterKill": [],
+  "ownerDshHome": {
+    "changedCount": 3,
+    "note": "沙箱里主人的 DSH home 盖成空 tmpfs，DSH 写不到；这里数到的是同一时间别的代理在仓库里改的文件",
+    "underThisDir": 0
+  },
+  "experiment": {
+    "id": "e5-v3d",
+    "verdict": "holds",
+    "reason": "5 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   五次 e5_slow 都有 dispatch-start 与 dispatch，插件根与探针作用域都收到",
+      "ok   dispatch-start 在工具体开始前后 5 ms 之内到达插件根（当即，不是等调用结束）",
+      "ok   嵌套的 wait_agent 开始时 dispatch-start 当即到达（上一个嵌套调用结束后 50 ms 内，而不是 10 秒后它返回时）"
+    ],
+    "notes": [
+      "e5_slow：dispatch-start 比工具体开始 -0.51 / -0.26 / -1.05 / -1.06 / -2.01 ms；dispatch 比工具体结束 1.55 / 1.53 / 1.49 / 2.59 / 1.45 ms；wait_agent 的 start 在上一个结束后 3.75 ms、到 settle 10004.5 ms"
+    ],
+    "evidence": [
+      "<run>/results/e5-v3d/isolation.json",
+      "<run>/results/e5-v3d/v3d.json"
+    ]
+  }
+}

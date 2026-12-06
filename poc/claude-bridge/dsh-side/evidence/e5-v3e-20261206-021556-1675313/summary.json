@@ -1,0 +1,78 @@
+{
+  "runDir": "<run>",
+  "copyDir": "<copy>",
+  "command": "node run.mjs e5-v3e.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3256 --timeout 250 --out <scratch>/claude-exp/evidence",
+  "port": 3256,
+  "durationMs": 4174,
+  "stop": {
+    "reason": "exited-by-itself",
+    "exit": {
+      "code": 0,
+      "signal": null,
+      "afterMs": 3178
+    }
+  },
+  "preflight": {
+    "providers": [
+      "seams-fake",
+      "deepseek-official",
+      "deepseek-account"
+    ],
+    "fakeRouteListed": true,
+    "fakeModels": [
+      "scripted",
+      "echo"
+    ],
+    "defaultModel": {
+      "provider": "seams-fake",
+      "model": "scripted"
+    },
+    "defaultIsFake": true
+  },
+  "covers": [
+    {
+      "path": "<home>/.claude",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.codex",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.gemini",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.claude.json",
+      "kind": "devnull"
+    }
+  ],
+  "leftoverProcesses": [],
+  "leftoverProcessesAfterKill": [],
+  "ownerDshHome": {
+    "changedCount": 4,
+    "note": "沙箱里主人的 DSH home 盖成空 tmpfs，DSH 写不到；这里数到的是同一时间别的代理在仓库里改的文件",
+    "underThisDir": 2
+  },
+  "experiment": {
+    "id": "e5-v3e",
+    "verdict": "holds",
+    "reason": "9 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   1 建会话给 cwd：主请求里读到 A，发起者就是这个会话",
+      "ok   2 两回合之间宿主搬到 B：下一回合读到 B（会话头仍是 A）",
+      "ok   3 回合中途搬到 C：同一回合的下一步就读到 C",
+      "ok   4 子代理与分叉子代理：各自的请求里发起者是子会话自己，读到父会话当前的目录 C",
+      "ok   5 压缩摘要（一次性调用）走到了路由",
+      "ok   6 建会话不给 cwd：读到部署缺省目录（DSH 进程的启动目录）",
+      "ok   7 当前目录在宿主上被删掉：下一回合读到的目录在宿主上存在（DSH 退回原始项目目录）"
+    ],
+    "notes": [],
+    "evidence": [
+      "<run>/results/e5-v3e/isolation.json",
+      "<run>/results/e5-v3e/v3e.json"
+    ]
+  }
+}

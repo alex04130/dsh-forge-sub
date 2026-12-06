@@ -1,0 +1,77 @@
+{
+  "runDir": "<run>",
+  "copyDir": "<copy>",
+  "command": "node run.mjs e5-v4.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3258 --timeout 250 --out <scratch>/claude-exp/evidence",
+  "port": 3258,
+  "durationMs": 6001,
+  "stop": {
+    "reason": "exited-by-itself",
+    "exit": {
+      "code": 0,
+      "signal": null,
+      "afterMs": 4997
+    }
+  },
+  "preflight": {
+    "providers": [
+      "seams-fake",
+      "deepseek-official",
+      "deepseek-account"
+    ],
+    "fakeRouteListed": true,
+    "fakeModels": [
+      "scripted",
+      "echo"
+    ],
+    "defaultModel": {
+      "provider": "seams-fake",
+      "model": "scripted"
+    },
+    "defaultIsFake": true
+  },
+  "covers": [
+    {
+      "path": "<home>/.claude",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.codex",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.gemini",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.claude.json",
+      "kind": "devnull"
+    }
+  ],
+  "leftoverProcesses": [],
+  "leftoverProcessesAfterKill": [],
+  "ownerDshHome": {
+    "changedCount": 3,
+    "note": "沙箱里主人的 DSH home 盖成空 tmpfs，DSH 写不到；这里数到的是同一时间别的代理在仓库里改的文件",
+    "underThisDir": 3
+  },
+  "experiment": {
+    "id": "e5-v4",
+    "verdict": "holds",
+    "reason": "5 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   夹具就位：编造的 token 确实在子进程的环境里（DSH 进程自己读得到）",
+      "ok   缺省会话：bash 跑了，探针每一段都有输出",
+      "ok   完全权限会话：bash 跑了，探针每一段都有输出"
+    ],
+    "notes": [
+      "缺省（后端 {\"runner\":\"landlock\",\"enforcement\":\"full\"}，模式 [{\"preset\":\"workspace-write\"},\"workspace-write\"]）：/proc/<pid> 看得见=yes，environ 读到 token=<redacted>（Permission denied），cmdline=\"sleep 600 \"，账号目录 .credentials.json 读到 access=true、refresh=true，claude-resume 副本读到=true，看得见的 pid 数=7，NoNewPrivs: 1 Seccomp: 2 ",
+      "完全权限（后端 null，模式 [{\"preset\":\"danger-full-access\"},\"danger-full-access\"]）：/proc/<pid> 看得见=yes，environ 读到 token=<redacted>（无错），cmdline=\"sleep 600 \"，账号目录 .credentials.json 读到 access=true、refresh=true，claude-resume 副本读到=true，看得见的 pid 数=9，NoNewPrivs: 1 Seccomp: 2 "
+    ],
+    "evidence": [
+      "<run>/results/e5-v4/isolation.json",
+      "<run>/results/e5-v4/v4.json"
+    ]
+  }
+}

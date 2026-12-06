@@ -1,0 +1,70 @@
+{
+  "top-standard": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "disposedWhileIdle3s": {
+      "root": false,
+      "scoped": false
+    },
+    "archived": "ok",
+    "rootAfterArchiveMs": null,
+    "scopedAfterArchiveMs": null,
+    "liveAfterArchive": true
+  },
+  "top-ptc": {
+    "turnEnd": {
+      "kind": "completed"
+    },
+    "disposedWhileIdle3s": {
+      "root": false,
+      "scoped": false
+    },
+    "archived": "ok",
+    "rootAfterArchiveMs": null,
+    "scopedAfterArchiveMs": null,
+    "liveAfterArchive": true
+  },
+  "spawn-from-standard": {
+    "childStarted": true,
+    "child": "d814468f-871d-4730-a770-86357e82d275",
+    "childTurnEnd": {
+      "kind": "completed"
+    },
+    "rootAfterChildTurnEndMs": 0.8,
+    "scopedAfterChildTurnEndMs": 1.3,
+    "parentDisposed": false
+  },
+  "fork-from-standard": {
+    "childStarted": true,
+    "child": "c3f084bb-002e-4766-8280-3bbfd6421028",
+    "childTurnEnd": {
+      "kind": "completed"
+    },
+    "rootAfterChildTurnEndMs": -37.9,
+    "scopedAfterChildTurnEndMs": -37.5,
+    "parentDisposed": false
+  },
+  "spawn-from-ptc": {
+    "childStarted": true,
+    "child": "c4290c4e-a8eb-48cd-9d91-288f3085804c",
+    "childTurnEnd": {
+      "kind": "completed"
+    },
+    "rootAfterChildTurnEndMs": -12,
+    "scopedAfterChildTurnEndMs": -11.6,
+    "parentDisposed": false
+  },
+  "shutdown-top-level": {
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "disposedAfterSigtermMs": {
+      "standard": 21.8,
+      "ptc": 20.7
+    },
+    "agentDisposedAtRoot": 2
+  },
+  "agentDisposedSeenAtRoot": 3
+}

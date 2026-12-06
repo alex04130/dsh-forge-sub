@@ -1,0 +1,83 @@
+{
+  "runDir": "<run>",
+  "copyDir": "<copy>",
+  "command": "node run.mjs e5-v3c.mjs --seams <seams> --copy-root <scratch>/claude-exp --port 3252 --timeout 350 --out <scratch>/claude-exp/evidence",
+  "port": 3252,
+  "durationMs": 23042,
+  "stop": {
+    "reason": "exited-by-itself",
+    "exit": {
+      "code": 0,
+      "signal": null,
+      "afterMs": 22047
+    }
+  },
+  "preflight": {
+    "providers": [
+      "e5-plug",
+      "seams-fake",
+      "deepseek-official",
+      "deepseek-account"
+    ],
+    "fakeRouteListed": true,
+    "fakeModels": [
+      "scripted",
+      "echo"
+    ],
+    "defaultModel": {
+      "provider": "seams-fake",
+      "model": "scripted"
+    },
+    "defaultIsFake": true
+  },
+  "covers": [
+    {
+      "path": "<home>/.claude",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.codex",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.gemini",
+      "kind": "tmpfs"
+    },
+    {
+      "path": "<home>/.claude.json",
+      "kind": "devnull"
+    }
+  ],
+  "leftoverProcesses": [],
+  "leftoverProcessesAfterKill": [],
+  "ownerDshHome": {
+    "changedCount": 347,
+    "note": "沙箱里主人的 DSH home 盖成空 tmpfs，DSH 写不到；这里数到的是同一时间别的代理在仓库里改的文件",
+    "underThisDir": 0
+  },
+  "experiment": {
+    "id": "e5-v3c",
+    "verdict": "holds",
+    "reason": "13 条 check 全部通过",
+    "checks": [
+      "ok   隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok   隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok   [top standard] 闲着时没有 session/disposed（顶层会话不会自己离开内存）",
+      "ok   [top standard] 归档（会话闲着）不让顶层会话离开内存：没有 session/disposed，Agent 还在",
+      "ok   [top ptc] 闲着时没有 session/disposed（顶层会话不会自己离开内存）",
+      "ok   [top ptc] 归档（会话闲着）不让顶层会话离开内存：没有 session/disposed，Agent 还在",
+      "ok   [spawn-from-standard] 子代理驻留结束时插件根收到它的 session/disposed",
+      "ok   [spawn-from-standard] 探针插件的作用域 ctx 也收到",
+      "ok   [fork-from-standard] 子代理驻留结束时插件根收到它的 session/disposed",
+      "ok   [fork-from-standard] 探针插件的作用域 ctx 也收到",
+      "ok   [spawn-from-ptc] 子代理驻留结束时插件根收到它的 session/disposed",
+      "ok   [spawn-from-ptc] 探针插件的作用域 ctx 也收到",
+      "ok   [关机] SIGTERM 时插件根收到 standard 与 ptc 顶层会话的 session/disposed"
+    ],
+    "notes": [],
+    "evidence": [
+      "<run>/results/e5-v3c/isolation.json",
+      "<run>/results/e5-v3c/v3c.json"
+    ]
+  }
+}

@@ -1,0 +1,356 @@
+{
+  "id": "e5-v3a",
+  "file": "<copy>/e5-v3a.mjs",
+  "process": "main",
+  "startedAt": "2026-12-06T02:18:50.935Z",
+  "title": "E5 V3a：200000 窗口下 10/30/50 KB × 150 步的越线与尾部形状",
+  "item": "E5/V3a",
+  "verdict": "holds",
+  "reason": "14 条 check 全部通过",
+  "finishedAt": "2026-12-06T02:18:56.014Z",
+  "durationMs": 5079,
+  "checks": [
+    {
+      "name": "隔离：runner 盖住的主人厂商目录与文件在沙箱里都是遮盖（tmpfs 或 /dev/null）",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 5
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "隔离：沙箱里公网地址连不上、DNS 解析不了、只有回环网卡",
+      "ok": true,
+      "details": {
+        "coveredCount": 4,
+        "covers": [
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "tmpfs",
+            "ok": true,
+            "fsType": "tmpfs"
+          },
+          {
+            "kind": "devnull",
+            "ok": true
+          }
+        ],
+        "connects": [
+          {
+            "host": "1.1.1.1",
+            "result": "ENETUNREACH",
+            "ms": 5
+          },
+          {
+            "host": "2606:4700:4700::1111",
+            "result": "ENETUNREACH",
+            "ms": 1
+          }
+        ],
+        "lookup": {
+          "result": "EAI_AGAIN"
+        },
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "[10kb] 一回合跑满 150 次工具调用、正常结束",
+      "ok": true,
+      "details": {
+        "mainRequests": 151,
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    },
+    {
+      "name": "[10kb] 每一处「对不上」都由 compaction 引起（裁了已交给模型的结果，或摘要）；不越线就只追加",
+      "ok": true,
+      "details": {
+        "unexplained": [],
+        "crossingWithoutSentPrune": []
+      }
+    },
+    {
+      "name": "[10kb] 裁了已交给模型的结果，下一个请求一定对不上",
+      "ok": true,
+      "details": {
+        "prunedSentNoCrossing": []
+      }
+    },
+    {
+      "name": "[30kb] 一回合跑满 150 次工具调用、正常结束",
+      "ok": true,
+      "details": {
+        "mainRequests": 151,
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    },
+    {
+      "name": "[30kb] 每一处「对不上」都由 compaction 引起（裁了已交给模型的结果，或摘要）；不越线就只追加",
+      "ok": true,
+      "details": {
+        "unexplained": [],
+        "crossingWithoutSentPrune": []
+      }
+    },
+    {
+      "name": "[30kb] 裁了已交给模型的结果，下一个请求一定对不上",
+      "ok": true,
+      "details": {
+        "prunedSentNoCrossing": []
+      }
+    },
+    {
+      "name": "[50kb] 一回合跑满 150 次工具调用、正常结束",
+      "ok": true,
+      "details": {
+        "mainRequests": 151,
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    },
+    {
+      "name": "[50kb] 每一处「对不上」都由 compaction 引起（裁了已交给模型的结果，或摘要）；不越线就只追加",
+      "ok": true,
+      "details": {
+        "unexplained": [],
+        "crossingWithoutSentPrune": []
+      }
+    },
+    {
+      "name": "[50kb] 裁了已交给模型的结果，下一个请求一定对不上",
+      "ok": true,
+      "details": {
+        "prunedSentNoCrossing": []
+      }
+    },
+    {
+      "name": "[30kb-max32k] 一回合跑满 150 次工具调用、正常结束",
+      "ok": true,
+      "details": {
+        "mainRequests": 151,
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    },
+    {
+      "name": "[30kb-max32k] 每一处「对不上」都由 compaction 引起（裁了已交给模型的结果，或摘要）；不越线就只追加",
+      "ok": true,
+      "details": {
+        "unexplained": [],
+        "crossingWithoutSentPrune": []
+      }
+    },
+    {
+      "name": "[30kb-max32k] 裁了已交给模型的结果，下一个请求一定对不上",
+      "ok": true,
+      "details": {
+        "prunedSentNoCrossing": []
+      }
+    }
+  ],
+  "notes": [
+    "10kb：主请求 151，对不上 8 次，首次第 50 步；第一轮 [50,74,85,91,94,96]（模拟 [42,59,66,69,70]）；摘要在 [96]；只裁了最新结果、不用重建的步 1 个；结果到模型时 10369 字符；尾部 {\"prune → tool:tool\":7,\"summary → user:skill-catalog\":1}；最高读数 134443；用时 1.2s",
+    "30kb：主请求 151，对不上 21 次，首次第 18 步；第一轮 [18,32,43,52,60,67,72,76,80,83,86,88,90,96]（模拟 [16,28,37,44,50,55,59,62,64,66,70]）；摘要在 [96]；只裁了最新结果、不用重建的步 5 个；结果到模型时 31054 字符；尾部 {\"prune → tool:tool\":20,\"summary → user:skill-catalog\":1}；最高读数 134229；用时 1.2s",
+    "50kb：主请求 151，对不上 31 次，首次第 11 步；第一轮 [11,20,28,36,43,49,54,59,63,67,70,73,76,79,81,83,85,87,96]（模拟 [10,18,25,31,37,42,46,50,53,56,58,60,62,64,70]）；摘要在 [96]；只裁了最新结果、不用重建的步 8 个；结果到模型时 50459 字符；尾部 {\"prune → tool:tool\":30,\"summary → user:skill-catalog\":1}；最高读数 134152；用时 1.3s",
+    "30kb-max32k：主请求 151，对不上 29 次，首次第 13 步；第一轮 [13,23,32,39,45,50,54,57,60,62,64,66,71]；摘要在 [71,120]；只裁了最新结果、不用重建的步 8 个；结果到模型时 31054 字符；尾部 {\"prune → tool:tool\":27,\"summary → user:skill-catalog\":2}；最高读数 101899；用时 1.2s"
+  ],
+  "evidence": [
+    "<run>/results/e5-v3a/isolation.json",
+    "<run>/results/e5-v3a/v3a-10kb.json",
+    "<run>/results/e5-v3a/v3a-30kb.json",
+    "<run>/results/e5-v3a/v3a-50kb.json",
+    "<run>/results/e5-v3a/v3a-30kb-max32k.json"
+  ],
+  "fakeRequests": [],
+  "data": {
+    "10kb": {
+      "crossingSteps": [
+        50,
+        74,
+        85,
+        91,
+        94,
+        96,
+        132,
+        149
+      ],
+      "summarySteps": [
+        96
+      ],
+      "tails": {
+        "prune → tool:tool": 7,
+        "summary → user:skill-catalog": 1
+      }
+    },
+    "30kb": {
+      "crossingSteps": [
+        18,
+        32,
+        43,
+        52,
+        60,
+        67,
+        72,
+        76,
+        80,
+        83,
+        86,
+        88,
+        90,
+        96,
+        108,
+        118,
+        127,
+        134,
+        140,
+        145,
+        149
+      ],
+      "summarySteps": [
+        96
+      ],
+      "tails": {
+        "prune → tool:tool": 20,
+        "summary → user:skill-catalog": 1
+      }
+    },
+    "50kb": {
+      "crossingSteps": [
+        11,
+        20,
+        28,
+        36,
+        43,
+        49,
+        54,
+        59,
+        63,
+        67,
+        70,
+        73,
+        76,
+        79,
+        81,
+        83,
+        85,
+        87,
+        96,
+        104,
+        111,
+        117,
+        123,
+        128,
+        132,
+        136,
+        140,
+        143,
+        146,
+        149,
+        151
+      ],
+      "summarySteps": [
+        96
+      ],
+      "tails": {
+        "prune → tool:tool": 30,
+        "summary → user:skill-catalog": 1
+      }
+    },
+    "30kb-max32k": {
+      "crossingSteps": [
+        13,
+        23,
+        32,
+        39,
+        45,
+        50,
+        54,
+        57,
+        60,
+        62,
+        64,
+        66,
+        71,
+        80,
+        87,
+        93,
+        98,
+        102,
+        106,
+        109,
+        111,
+        113,
+        115,
+        120,
+        129,
+        136,
+        142,
+        147,
+        151
+      ],
+      "summarySteps": [
+        71,
+        120
+      ],
+      "tails": {
+        "prune → tool:tool": 27,
+        "summary → user:skill-catalog": 2
+      }
+    }
+  }
+}
