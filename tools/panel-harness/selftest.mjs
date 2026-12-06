@@ -756,6 +756,10 @@ const MUTATIONS = [
     from: "'rotation.note.pool': '开着时：额度用尽，这一次请求换同一个池里的另一个账号重发。开关开着关着都一样：额度用尽或登录失效、还在冷却的号，之后的请求跳过它，用同一个池里别的号。',", to: "'rotation.note.pool': '开着时：额度用尽，这一次请求换同一个池里的另一个账号重发。',",
   },
   {
+    name: "rotation-note-request-english", rule: "Grok 的英文那句话也照实说（只为额度用尽换号，冷却的号之后跳过）", expect: "旁边那句话应为",
+    from: "'rotation.note.request': 'When on: if the quota runs out, that request is resent on another account of this provider. On or off: an account still cooling down after its quota ran out or its sign-in failed is skipped by later requests, which use another account of this provider.',", to: "'rotation.note.request': 'When a request fails before output, it is resent on another account.',",
+  },
+  {
     name: "kimi-no-current-silent", rule: "Kimi 的 key 池没有当前 key：Kimi 页写明 forge-kimi 的请求都会失败", expect: "forge-kimi 的情形画了",
     from: "if (noCurrentKey(provider)) notes.push(", to: "if (false) notes.push(",
   },

@@ -3348,6 +3348,16 @@ await scenario('30-rotation-where', { inventory: fixtures.full(), switches: [{ a
   await s.dump('ChatGPT 开着')
 })
 
+// 英文的 Grok 详情页（插件原生登录的号）：开关旁边那句英文也照实说（规则按盘点核对中英两种说法）。ChatGPT 的英文在 28-chatgpt-two-pools-english、10-english。
+await scenario('30-rotation-grok-english', { inventory: fixtures.full(), locale: 'en' }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('grok')
+  s.equal(app.$$('[data-account]').map((card) => card.getAttribute('data-account')), ['grok-login'], '一个插件原生登录的 Grok 号')
+  s.equal(rotationOf(app, 'grok'), ['Auto-switch', 'false', 'When on: if the quota runs out, that request is resent on another account of this provider. On or off: an account still cooling down after its quota ran out or its sign-in failed is skipped by later requests, which use another account of this provider.'], '英文：Grok 的「主动换号」那句话')
+  await s.dump('英文 Grok 详情')
+})
+
 await scenario('30-rotation-two-pools', { inventory: fixtures.chatgptPools('twoPools') }, async (s) => {
   const { app } = s
   await app.mount()
