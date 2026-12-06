@@ -127,11 +127,11 @@ export async function kimiService(t, options = {}) {
   }
 }
 
-/** 官方 runtime 的命令一律指到不存在的路径（同 tests/kimi-grok.test.mjs）。 */
+/** 官方 runtime 的命令一律指到不存在的路径。 */
 export const NO_RUNTIME_COMMANDS = Object.freeze({ agy: '/nonexistent/agy', claude: '/nonexistent/claude' })
 
 /**
- * 起真插件入口（plugin.js 的 apply）的测试先调它：HOME 与 CLAUDE_CONFIG_DIR 指到这个测试自己的临时目录（里面没有 .claude、.gemini、.local/bin），
+ * 起真插件入口（plugin.js 的 apply）的测试都先调它（今天不盘点的也调：以后改它的人加一次盘点也起不了官方 CLI）：HOME 与 CLAUDE_CONFIG_DIR 指到这个测试自己的临时目录（里面没有 .claude、.gemini、.local/bin），
  * 交给 apply 的 commands 指到不存在的路径。不然插件盘点各家官方 runtime（inventory、models、填 key 都会盘点）时，会在这台机器上用主人的登录
  * 起他的 agy 与 Claude Code——globalThis.fetch 的守门挡不住子进程。Claude 的发现只看 CLAUDE_CONFIG_DIR ?? ~/.claude，不看 commands.claude，
  * 所以两样都要。返回 restore：在 t.after 里卸掉插件之后调，把两个环境变量还原。

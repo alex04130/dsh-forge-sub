@@ -162,3 +162,18 @@ test('服务：盘点里 kimi 一家带 routeStatus（插件入口的 kimiRoute�
     assert.ok(!('routeStatus' in kimiOf(await h.api.inventory())), label)
   }
 })
+
+test('守门：起真插件入口的测试都先隔离官方 runtime——tests/ 下 import 插件入口（../plugin.js）的测试文件，每一处 apply(ctx, …) 都带 commands，文件里调了 isolateRuntimes', async () => {
+  const { readdir, readFile } = await import('node:fs/promises')
+  const dir = new URL('./', import.meta.url)
+  const offenders = []
+  for (const name of (await readdir(dir)).filter((file) => file.endsWith('.test.mjs')).sort()) {
+    const text = await readFile(new URL(name, dir), 'utf8')
+    if (!/import\(\s*'\.\.\/plugin\.js'\s*\)|from\s+'\.\.\/plugin\.js'/.test(text)) continue
+    const calls = text.match(/\bapply\(ctx,\s*\{[^}]*\}\s*\)/g) ?? []
+    if (calls.length === 0) offenders.push(name + '：import 了插件入口，却认不出它的 apply 调用（守门认不出就算不过）')
+    for (const call of calls) if (!/\bcommands\b/.test(call)) offenders.push(name + '：' + call)
+    if (!/\bisolateRuntimes\(/.test(text)) offenders.push(name + '：没有调 isolateRuntimes')
+  }
+  assert.deepEqual(offenders, [])
+})

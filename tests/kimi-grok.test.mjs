@@ -11,6 +11,7 @@ import { normalizeConfig } from '../host/config.js'
 import { KEY_PROVIDERS } from '../providers/key/index.js'
 import { openState } from '../store/state.js'
 import { accountIdFor } from '../core/ids.js'
+import { isolateRuntimes } from './kimi-harness.mjs'
 
 test('供应商表：Kimi 没有官方登录（只用 API key）；grok 是原生接入，不要 CLI、没有目录', async () => {
   const { kimi, grok } = createRuntimeProviders()
@@ -164,8 +165,9 @@ test('官方 CLI 没装：不提供它的登录方式，发起时说明原因；
 /**
  * 用一个假的 ctx 装上插件入口，等它起来（setAutoSwitch 回的是只读快照：不发现、不起任何官方 CLI）。
  * @param {string} dir 状态目录
+ * @param {{ agy: string, claude: string }} commands 官方 runtime 的命令：给 isolateRuntimes 回的那一份（指到不存在的路径）
  */
-async function loadPlugin(dir) {
+async function loadPlugin(dir, commands) {
   const { apply } = await import('../plugin.js')
   const logged = []
   const disposers = []
@@ -178,7 +180,7 @@ async function loadPlugin(dir) {
     emit: () => {},
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
-  apply(ctx, { stateDir: dir, commands: { agy: '/nonexistent/agy', claude: '/nonexistent/claude' } })
+  apply(ctx, { stateDir: dir, commands })
   const { inventory } = await services.forgeSubscription.setAutoSwitch({ provider: 'kimi', enabled: true })
   return {
     inventory,
@@ -195,14 +197,16 @@ test('插件入口：加载时拿掉以前经官方 Kimi Code CLI 登录的 Kimi
   const attempted = []
   const guard = globalThis.fetch
   globalThis.fetch = async (url) => { attempted.push(String(url)); throw new TypeError('测试里不许联网') }
-  t.after(() => { globalThis.fetch = guard; return rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }) })
+  // 不起这台机器上主人的官方 CLI：HOME、CLAUDE_CONFIG_DIR 指到临时目录，命令指到不存在的路径（同 kimi-plugin.test.mjs）
+  const isolated = isolateRuntimes(dir)
+  t.after(() => { globalThis.fetch = guard; isolated.restore(); return rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }) })
   const home = join(dir, 'accounts', 'kimi', 'abcd1234')
   await mkdir(home, { recursive: true })
   await writeFile(join(home, 'config.toml'), 'region = "x"\n')
   const key = { ...KIMI_KEY_RECORD }
   const login = { provider: 'kimi', accountId: 'bbbbbbbbbbbb', identity: 'slot:' + home, label: 'Kimi 2', enabled: true, pinned: true, multiplier: 1, source: { kind: 'runtime-slot', slot: home, auth: 'device', managed: true }, createdAt: 2 }
   await writeFile(join(dir, 'accounts.json'), JSON.stringify({ version: 1, accounts: [key, login], removed: [] }, null, 2) + '\n')
-  const plugin = await loadPlugin(dir)
+  const plugin = await loadPlugin(dir, isolated.commands)
   const kimi = byId(plugin.inventory, 'kimi')
   assert.deepEqual(kimi.accounts.map((account) => [account.accountId, account.origin, account.auth]), [[key.accountId, 'credential', 'api-key']])
   await assert.rejects(readdir(home), { code: 'ENOENT' })
@@ -222,7 +226,8 @@ test('插件入口：accounts/kimi/ 下的目录删不掉时记一条告警（�
   const attempted = []
   const guard = globalThis.fetch
   globalThis.fetch = async (url) => { attempted.push(String(url)); throw new TypeError('测试里不许联网') }
-  t.after(async () => { globalThis.fetch = guard; await chmod(parent, 0o755).catch(() => {}); await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }) })
+  const isolated = isolateRuntimes(dir)
+  t.after(async () => { globalThis.fetch = guard; isolated.restore(); await chmod(parent, 0o755).catch(() => {}); await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }) })
   // 写完账号登记、还没删目录时进程被杀留下的样子：记录已经没了，目录（里面是官方 CLI 的登录令牌）还在。
   const home = join(parent, 'abcd1234')
   await mkdir(join(home, 'credentials'), { recursive: true })
@@ -231,7 +236,7 @@ test('插件入口：accounts/kimi/ 下的目录删不掉时记一条告警（�
   const accountsText = await readFile(join(dir, 'accounts.json'), 'utf8')
   // 父目录只读：目录里的东西删得掉，目录本身从 accounts/kimi 里拿不掉。
   await chmod(parent, 0o555)
-  const first = await loadPlugin(dir)
+  const first = await loadPlugin(dir, isolated.commands)
   assert.deepEqual(first.logged(), [['warn', 'forge-subscription: Kimi 只用 API key，清理以前经官方 Kimi Code CLI 登录留下的账号与目录：有 1 个没删掉（下次加载再删）：' + home + '：EACCES']])
   await first.unload()
   assert.deepEqual(await readdir(parent), ['abcd1234'])
@@ -241,11 +246,11 @@ test('插件入口：accounts/kimi/ 下的目录删不掉时记一条告警（�
   assert.deepEqual(pinned.accounts, JSON.parse(accountsText).accounts.map((account) => ({ ...account, pinned: true })))
   assert.deepEqual(pinned.switches.map(({ at: _at, ...entry }) => entry), [{ by: 'auto', provider: 'kimi', pool: 'key', from: null, to: KIMI_KEY_RECORD.accountId, reason: 'only-key' }])
   await chmod(parent, 0o755)
-  const second = await loadPlugin(dir)
+  const second = await loadPlugin(dir, isolated.commands)
   assert.deepEqual(second.logged(), [['info', 'forge-subscription: Kimi 只用 API key，清理以前经官方 Kimi Code CLI 登录留下的账号与目录：删掉 accounts/kimi/ 下的目录 1 个']])
   await second.unload()
   assert.deepEqual(await readdir(parent), [])
-  const third = await loadPlugin(dir)
+  const third = await loadPlugin(dir, isolated.commands)
   assert.deepEqual(third.logged(), [])
   await third.unload()
   // 之后的加载不再写账号登记。

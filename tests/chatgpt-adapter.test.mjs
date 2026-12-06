@@ -23,6 +23,7 @@ import { openState, upsertDiscovered } from '../store/state.js'
 import { createChatgptProvider, createCodexVersionSource, buildCodexBundle, parseCodexBundle, ChatgptWireError, CODEX_ROUTE, CODEX_ROUTE_NAME, CODEX_DIST_TAGS_URL, RETRY_POLICY } from '../providers/chatgpt/index.js'
 import { PLUGIN_VERSION } from '../providers/chatgpt/wire.js'
 import { AUTH_COOLDOWN_MS } from '../core/selection.js'
+import { isolateRuntimes } from './kimi-harness.mjs'
 
 // 防线：哪一处忘了注入 fetch，都在这里失败，而不是真的连到 OpenAI。
 globalThis.fetch = () => { throw new Error('测试里不许真的联网') }
@@ -1052,9 +1053,16 @@ test('插件入口：有 DSH 的模型服务时登记 forge-chatgpt-codex（每�
   const attempted = []
   const guard = globalThis.fetch
   globalThis.fetch = async (url) => { attempted.push(String(url)); throw new TypeError('测试里不许联网') }
-  t.after(() => { globalThis.fetch = guard; return rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }) })
+  // 不起这台机器上主人的官方 CLI（agy、Claude Code）：今天这条测试不盘点，以后改它的人加一次盘点也起不了（同 kimi-plugin.test.mjs）
+  const isolated = isolateRuntimes(dir)
   const registered = []
   const disposers = []
+  t.after(async () => {
+    for (const dispose of disposers.splice(0).reverse()) await dispose?.()
+    globalThis.fetch = guard
+    isolated.restore()
+    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+  })
   const services = { llm: { registerAdapter: (routes, adapter) => { registered.push({ routes, adapter }); return () => {} }, listProviders: () => [], listModels: async () => [] } }
   const emitted = []
   const ctx = {
@@ -1065,7 +1073,7 @@ test('插件入口：有 DSH 的模型服务时登记 forge-chatgpt-codex（每�
     emit: (...args) => { emitted.push(args) },
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
-  apply(ctx, { stateDir: dir })
+  apply(ctx, { stateDir: dir, commands: isolated.commands })
   const routes = registered.map((entry) => entry.routes)
   assert.deepEqual(routes.filter((list) => list.some((route) => route.startsWith('forge-chatgpt'))), [[CODEX_ROUTE]])
   const { adapter } = registered.find((entry) => entry.routes[0] === CODEX_ROUTE)
@@ -1081,7 +1089,7 @@ test('插件入口：有 DSH 的模型服务时登记 forge-chatgpt-codex（每�
   // allowlist 一变，两家原生路由都重新列（这里只看 ChatGPT 这条）。
   await services.forgeSubscription.setPolicy({ allowlist: { [MODEL]: [] } })
   assert.deepEqual(emitted.filter(([, route]) => route === CODEX_ROUTE), [['llm/models-updated', CODEX_ROUTE]])
-  for (const dispose of disposers.reverse()) await dispose?.()
+  for (const dispose of disposers.splice(0).reverse()) await dispose?.()
   assert.equal((await collect(adapter.stream(request()))).error.code, 'NO_ADAPTER')
   // 卸载之后再有账号变化，也不再为已经撤掉的路由发通知。查 Codex 最新正式版的计时器启动后要等一会儿才到点，卸载时已经停掉：
   // 整个过程一个网络请求也没有（npm 也没有）。

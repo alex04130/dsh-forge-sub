@@ -19,6 +19,7 @@ import { openState, upsertDiscovered } from '../store/state.js'
 import { createGrokProvider, parseBundle, buildBundle, GrokWireError, GROK_ROUTE, GROK_ROUTE_NAME, RETRY_POLICY } from '../providers/grok/index.js'
 import { FALLBACK_MODELS, cents, parseBilling, parseModelPage, parseModelRow, parseUser, proxyHeaders, usableRow } from '../providers/grok/catalog.js'
 import { AUTH_COOLDOWN_MS } from '../core/selection.js'
+import { isolateRuntimes } from './kimi-harness.mjs'
 
 const PROXY = 'https://cli-chat-proxy.grok.com/v1'
 const AUTH = 'https://auth.x.ai'
@@ -1110,10 +1111,17 @@ test('插件入口：有 DSH 的模型服务时登记 forge-grok，卸载时撤�
   const realFetch = globalThis.fetch
   const attempted = []
   globalThis.fetch = async (url) => { attempted.push(String(url)); throw new TypeError('测试里不许联网') }
-  t.after(() => { globalThis.fetch = realFetch; return rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 }) })
+  // 不起这台机器上主人的官方 CLI（agy、Claude Code）：今天这条测试不盘点，以后改它的人加一次盘点也起不了（同 kimi-plugin.test.mjs）
+  const isolated = isolateRuntimes(dir)
   const registered = []
   /** @type {Array<() => unknown>} */
   const disposers = []
+  t.after(async () => {
+    for (const dispose of disposers.splice(0).reverse()) await dispose?.()
+    globalThis.fetch = realFetch
+    isolated.restore()
+    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+  })
   const services = {
     llm: { registerAdapter: (routes, adapter) => { registered.push({ routes, adapter }); return () => {} }, listProviders: () => [], listModels: async () => [] },
   }
@@ -1128,7 +1136,7 @@ test('插件入口：有 DSH 的模型服务时登记 forge-grok，卸载时撤�
     on: (name) => { listened.push(name); return () => {} },
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
-  apply(ctx, { stateDir: dir, grokClientVersion: '1.0.99' })
+  apply(ctx, { stateDir: dir, grokClientVersion: '1.0.99', commands: isolated.commands })
   assert.deepEqual(listened, [], '插件入口不听 DSH 的任何事件')
   // 另两条是 ChatGPT 常规登录的路由（见 chatgpt-adapter.test.mjs）与 Kimi key 池的 forge-kimi（见 kimi-plugin.test.mjs）。
   assert.deepEqual(registered.map((entry) => entry.routes), [[GROK_ROUTE], ['forge-chatgpt-codex'], ['forge-kimi']])
@@ -1147,7 +1155,7 @@ test('插件入口：有 DSH 的模型服务时登记 forge-grok，卸载时撤�
   await services.forgeSubscription.setPolicy({ allowlist: { 'grok-4.6': [] } })
   await services.forgeSubscription.setPolicy({ limits: {} })
   assert.deepEqual(emitted.filter(([, route]) => route === GROK_ROUTE), [['llm/models-updated', GROK_ROUTE]])
-  for (const dispose of disposers.reverse()) await dispose?.()
+  for (const dispose of disposers.splice(0).reverse()) await dispose?.()
   const afterDispose = await collect(adapter.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')] }))
   assert.equal(afterDispose.error.code, 'NO_ADAPTER')
   assert.deepEqual(attempted, [])

@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { POOLS, poolInfo, routeDisplayName, ROUTE_SERIES } from '../core/ids.js'
 import { GROK_ROUTE, GROK_ROUTE_NAME } from '../providers/grok/index.js'
 import { CODEX_ROUTE, CODEX_ROUTE_NAME } from '../providers/chatgpt/index.js'
+import { isolateRuntimes } from './kimi-harness.mjs'
 
 const FORM = /^forge-[a-z][a-z0-9]*$/
 
@@ -31,11 +32,14 @@ test('插件登记给 DSH 的每条路由，选择器里的名字都是 forge-<�
   const dir = await mkdtemp(join(tmpdir(), 'fsub-route-names-'))
   const realFetch = globalThis.fetch
   globalThis.fetch = async () => { throw new TypeError('测试里不许联网') }
+  // 不起这台机器上主人的官方 CLI（agy、Claude Code）：今天这条测试不盘点，以后改它的人加一次盘点也起不了（同 kimi-plugin.test.mjs）
+  const isolated = isolateRuntimes(dir)
   /** @type {Array<() => unknown>} */
   const disposers = []
   t.after(async () => {
     for (const dispose of disposers.reverse()) await dispose?.()
     globalThis.fetch = realFetch
+    isolated.restore()
     await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
   })
   const registered = []
@@ -49,7 +53,7 @@ test('插件登记给 DSH 的每条路由，选择器里的名字都是 forge-<�
     on: () => () => {},
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
-  apply(ctx, { stateDir: dir })
+  apply(ctx, { stateDir: dir, commands: isolated.commands })
   assert.ok(registered.length > 0)
   // forge-kimi 在测试里载不到 DSH 的 pi 包，也照样登记（不列模型）。
   assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi'])
