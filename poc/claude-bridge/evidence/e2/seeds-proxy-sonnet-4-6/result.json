@@ -1,0 +1,368 @@
+{
+  "label": "e2-seeds-proxy-oauth",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "cresume：起了一次采样（假上游收到主请求），回合答完",
+      "ok": true,
+      "details": {
+        "main": 1,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 1,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "result": "VALUE=OTTER-7731"
+        }
+      }
+    },
+    {
+      "name": "cresume：首个主请求带着种子的工具结果（OTTER-7731）",
+      "ok": true,
+      "details": {
+        "tool_result": {
+          "mi": 2,
+          "text": "OTTER-7731\n<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/1\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n</system-reminder>\n<system-reminder>\nYou are powered by the model named Sonnet 4.6. The exact model ID is claude-sonnet-4-6. Assistant knowledge cutoff is August 2025.\n</system-reminder>\n<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>"
+        }
+      }
+    },
+    {
+      "name": "cresume：续跑话「Continue from where you left off.」在首个主请求里（模型看得到）",
+      "ok": true,
+      "details": {
+        "cont": {
+          "mi": 2,
+          "role": "user",
+          "sameMessageAsToolResult": true,
+          "text": "Continue from where you left off."
+        }
+      }
+    },
+    {
+      "name": "cresume：首个主请求带 mcp__dsh__lookup，DSH 工具没有被 defer_loading",
+      "ok": true,
+      "details": {
+        "tools": [
+          "mcp__dsh__lookup"
+        ],
+        "deferLoading": []
+      }
+    },
+    {
+      "name": "nrr：恰好一次主请求，回合答完",
+      "ok": true,
+      "details": {
+        "main": 1,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 1,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "result": "OTTER-7731"
+        }
+      }
+    },
+    {
+      "name": "nrr：「No response requested.」作为助手块进了模型输入，位置在工具结果与推入的 user 之间",
+      "ok": true,
+      "details": {
+        "nrr": {
+          "mi": 3,
+          "role": "assistant",
+          "text": "No response requested."
+        },
+        "toolResultAt": 2,
+        "userAt": 4
+      }
+    },
+    {
+      "name": "nrr：没有续跑话",
+      "ok": true,
+      "details": {
+        "cont": null
+      }
+    },
+    {
+      "name": "cresume3：起了一次采样，回合答完",
+      "ok": true,
+      "details": {
+        "main": 1,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 1,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "result": "ALPHA-101 BETA-202 GAMMA-303"
+        }
+      }
+    },
+    {
+      "name": "cresume3：三个调用都在、三个结果都在、id 与内容一一对上",
+      "ok": true,
+      "details": {
+        "toolUses": [
+          "toolu_seed_alpha_0001",
+          "toolu_seed_beta_00002",
+          "toolu_seed_gamma_0003"
+        ],
+        "results": [
+          {
+            "id": "toolu_seed_gamma_0003",
+            "mi": 2,
+            "text": "GAMMA-303"
+          },
+          {
+            "id": "toolu_seed_alpha_0001",
+            "mi": 2,
+            "text": "ALPHA-101"
+          },
+          {
+            "id": "toolu_seed_beta_00002",
+            "mi": 2,
+            "text": "BETA-202\n<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/5\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n</system-reminder>\n<system-reminder>\nYou are powered by the model named Sonnet 4.6. The exact model ID is claude-sonnet-4-6. Assistant knowledge cutoff is August 2025.\n</system-reminder>\n<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cresume3：续跑话在请求里",
+      "ok": true,
+      "details": {
+        "cont": {
+          "mi": 2,
+          "role": "user"
+        }
+      }
+    },
+    {
+      "name": "cresume3：首个主请求带 mcp__dsh__lookup，DSH 工具没有被 defer_loading",
+      "ok": true,
+      "details": {
+        "tools": [
+          "mcp__dsh__lookup"
+        ],
+        "deferLoading": []
+      }
+    },
+    {
+      "name": "mid-push：挂起中推的 priority:'next' user 每次都进了交结果之后的那个主请求（3 次，模型看得到）",
+      "ok": true,
+      "details": [
+        {
+          "name": "mid-push-next-0",
+          "where": [
+            [],
+            [
+              {
+                "mi": 2,
+                "role": "user",
+                "in": "tool_result(toolu_bench_0001)",
+                "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+              }
+            ]
+          ],
+          "transcript": [
+            {
+              "type": "attachment",
+              "sub": "queued_command",
+              "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+            }
+          ]
+        },
+        {
+          "name": "mid-push-next-1",
+          "where": [
+            [],
+            [
+              {
+                "mi": 2,
+                "role": "user",
+                "in": "tool_result(toolu_bench_0002)",
+                "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+              }
+            ]
+          ],
+          "transcript": [
+            {
+              "type": "attachment",
+              "sub": "queued_command",
+              "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+            }
+          ]
+        },
+        {
+          "name": "mid-push-next-2",
+          "where": [
+            [],
+            [
+              {
+                "mi": 2,
+                "role": "user",
+                "in": "tool_result(toolu_bench_0003)",
+                "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+              }
+            ]
+          ],
+          "transcript": [
+            {
+              "type": "attachment",
+              "sub": "queued_command",
+              "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "maxtok：唯一的完整调用被派发给 MCP，且挂起的 30 s 里 CLI 不发任何 Messages 请求",
+      "ok": true,
+      "details": {
+        "calls": [
+          {
+            "name": "lookup",
+            "args": {
+              "key": "otter"
+            },
+            "toolUseId": "toolu_bench_0013",
+            "t": 263
+          }
+        ],
+        "during": [
+          {
+            "seq": 219,
+            "t": 10100,
+            "method": "POST",
+            "path": "/api/event_logging/v2/batch",
+            "reqClass": null,
+            "outcome": "refused:not-messages"
+          },
+          {
+            "seq": 220,
+            "t": 10614,
+            "method": "POST",
+            "path": "/api/event_logging/v2/batch",
+            "reqClass": null,
+            "outcome": "refused:not-messages"
+          },
+          {
+            "seq": 221,
+            "t": 12631,
+            "method": "POST",
+            "path": "/api/event_logging/v2/batch",
+            "reqClass": null,
+            "outcome": "refused:not-messages"
+          },
+          {
+            "seq": 222,
+            "t": 17142,
+            "method": "POST",
+            "path": "/api/event_logging/v2/batch",
+            "reqClass": null,
+            "outcome": "refused:not-messages"
+          },
+          {
+            "seq": 224,
+            "t": 25165,
+            "method": "POST",
+            "path": "/api/event_logging/v2/batch",
+            "reqClass": null,
+            "outcome": "refused:not-messages"
+          }
+        ]
+      }
+    },
+    {
+      "name": "maxtok：答复之后的下一个主请求以这个调用的结果结尾",
+      "ok": true,
+      "details": {
+        "secondRequest": [
+          {
+            "i": 1,
+            "role": "assistant",
+            "extraKeys": {},
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "other",
+                "bytes": 14,
+                "text": "Looking it up."
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_bench_0013",
+                "name": "mcp__dsh__lookup",
+                "input": {
+                  "key": "otter"
+                },
+                "bytes": 93
+              }
+            ]
+          },
+          {
+            "i": 2,
+            "role": "user",
+            "extraKeys": {},
+            "blocks": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_bench_0013",
+                "is_error": null,
+                "bytes": 267,
+                "parts": [
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 11,
+                    "text": "OTTER-7731\n"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:total_tokens",
+                    "bytes": 86,
+                    "text": "<system-reminder>\n<total_tokens>14999301 tokens left</total_tokens>\n</system-reminder>"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "maxtok-cut：只派发了完整的那个调用（toolu_bench_cutA），半截的那个没派发",
+      "ok": true,
+      "details": {
+        "calls": [
+          {
+            "name": "lookup",
+            "args": {
+              "key": "alpha"
+            },
+            "toolUseId": "toolu_bench_cutA",
+            "t": 286
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "cresume3：结果在请求里的次序 gamma,alpha,beta；所在消息 2；续跑话所在消息 2",
+    "merged-tail：主请求 1 个；续跑话 有；NRR 无；T 的文字 在（与工具结果同一条 user）；drain result",
+    "mid-push priority next：3 次里 3 次进了交结果之后的主请求，3 次进了任一主请求；位置 [\"req1:user:tool_result(toolu_bench_0001)\",\"req1:user:tool_result(toolu_bench_0002)\",\"req1:user:tool_result(toolu_bench_0003)\"]；主请求数 [2,2,2]；user_message_uuids [[2],[2],[2]]",
+    "mid-push priority none：3 次里 3 次进了交结果之后的主请求，3 次进了任一主请求；位置 [\"req1:user:tool_result(toolu_bench_0004)\",\"req1:user:tool_result(toolu_bench_0005)\",\"req1:user:tool_result(toolu_bench_0006)\"]；主请求数 [2,2,2]；user_message_uuids [[2],[2],[2]]",
+    "mid-push priority now：3 次里 3 次进了交结果之后的主请求，3 次进了任一主请求；位置 [\"req1:user:text-block\"]；主请求数 [2,2,2]；user_message_uuids [[1,1],[1,1],[1,1]]",
+    "mid-push priority later：3 次里 0 次进了交结果之后的主请求，3 次进了任一主请求；位置 [\"req2:user:text-block\"]；主请求数 [3,3,3]；user_message_uuids [[1,1],[1,1],[1,1]]",
+    "maxtok：MCP 调用 1 次；挂起的 30 s 里假上游收到 5 个请求（POST /api/event_logging/v2/batch :refused:not-messages, POST /api/event_logging/v2/batch :refused:not-messages, POST /api/event_logging/v2/batch :refused:not-messages, POST /api/event_logging/v2/batch :refused:not-messages, POST /api/event_logging/v2/batch :refused:not-messages）；主请求共 2 个",
+    "maxtok：第二个主请求里 CLI 另加的文字：[\"Look up the key 'otter' with the lookup tool, then reply VALUE=<value>.\"]",
+    "maxtok-cut：MCP 调用 [\"toolu_bench_cutA\"]；主请求 2 个；result {\"subtype\":\"success\",\"is_error\":false,\"num_turns\":2,\"stop_reason\":\"end_turn\",\"terminal_reason\":\"completed\",\"result\":\"done 2\"}",
+    "maxtok-cut：第二个主请求里有没有半截调用 toolu_bench_cutB：tool_use 无，tool_result 无",
+    "maxtok-text：主请求 2 个；第二个主请求末尾的 user 文字：[\"Write a long essay.\",\"<system-reminder>\\nOutput token limit hit. Resume directly — no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces.\\n</system-reminder>\"]；第二个请求的 max_tokens 32000（第一个 32000）"
+  ],
+  "ms": 112907
+}

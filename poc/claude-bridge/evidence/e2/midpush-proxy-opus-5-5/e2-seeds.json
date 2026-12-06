@@ -1,0 +1,2425 @@
+{
+  "version": "2.1.332",
+  "model": "claude-opus-5-5",
+  "way": "proxy",
+  "holdMs": 30000,
+  "parts": {
+    "mid-push-next-0": {
+      "how": "result",
+      "sessionId": "<session>",
+      "seedFile": null,
+      "timeline": [
+        {
+          "seq": 1,
+          "t": 103,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 2,
+          "t": 104,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 3,
+          "t": 108,
+          "method": "GET",
+          "path": "/api/claude_code/settings",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 4,
+          "t": 112,
+          "method": "GET",
+          "path": "/api/claude_code/policy_limits",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 5,
+          "t": 186,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 6,
+          "t": 192,
+          "method": "POST",
+          "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 7,
+          "t": 295,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 8,
+          "t": 304,
+          "method": "GET",
+          "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-opus-5-5",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 9,
+          "t": 400,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 10,
+          "t": 403,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:tool_use",
+          "toolNames": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 11,
+          "t": 2784,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:after-2",
+          "toolNames": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 12,
+          "t": 6812,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 13,
+          "t": 6814,
+          "method": "POST",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        }
+      ],
+      "mainRequests": [
+        {
+          "t": 403,
+          "anatomy": {
+            "totalJsonBytes": 2710,
+            "topLevelBytes": {
+              "model": 15,
+              "messages": 1300,
+              "system": 487,
+              "tools": 429,
+              "metadata": 176,
+              "max_tokens": 6,
+              "thinking": 42,
+              "context_management": 59,
+              "output_config": 19,
+              "diagnostics": 28,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 191,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=17b65; cc_prompt_id=69f3a27e-382f-48cc-b0b3-ec2f531d9552; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 2,
+              "jsonBytes": 429,
+              "names": [
+                "DeferredToolPlaceholder",
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [
+                "DeferredToolPlaceholder"
+              ],
+              "nonDsh": [
+                {
+                  "name": "DeferredToolPlaceholder",
+                  "defer_loading": true,
+                  "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+                  "input_schema": {
+                    "type": "object",
+                    "properties": {}
+                  }
+                }
+              ],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "defer_loading",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+                  }
+                ]
+              },
+              {
+                "i": 1,
+                "role": "system",
+                "extraKeys": {
+                  "output_config": {
+                    "effort": "medium"
+                  }
+                },
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment+model+date",
+                    "bytes": 1047,
+                    "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/1\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06.",
+                    "cache_control": {
+                      "type": "ephemeral",
+                      "ttl": "1h"
+                    }
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-opus-5-5",
+              "max_tokens": 128000,
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "output_config": {
+                "effort": "medium"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": null
+              }
+            }
+          }
+        },
+        {
+          "t": 2784,
+          "anatomy": {
+            "totalJsonBytes": 3338,
+            "topLevelBytes": {
+              "model": 15,
+              "messages": 1888,
+              "system": 515,
+              "tools": 429,
+              "metadata": 176,
+              "max_tokens": 6,
+              "thinking": 42,
+              "context_management": 59,
+              "output_config": 19,
+              "diagnostics": 40,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 219,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=84e73; cc_prev_req=req_bench_0001; cc_prompt_id=69f3a27e-382f-48cc-b0b3-ec2f531d9552; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 2,
+              "jsonBytes": 429,
+              "names": [
+                "DeferredToolPlaceholder",
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [
+                "DeferredToolPlaceholder"
+              ],
+              "nonDsh": [
+                {
+                  "name": "DeferredToolPlaceholder",
+                  "defer_loading": true,
+                  "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+                  "input_schema": {
+                    "type": "object",
+                    "properties": {}
+                  }
+                }
+              ],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "defer_loading",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+                  }
+                ]
+              },
+              {
+                "i": 1,
+                "role": "system",
+                "extraKeys": {
+                  "output_config": {
+                    "effort": "medium"
+                  }
+                },
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment+model+date",
+                    "bytes": 1047,
+                    "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/1\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06."
+                  }
+                ]
+              },
+              {
+                "i": 2,
+                "role": "assistant",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_use",
+                    "id": "toolu_bench_0001",
+                    "name": "mcp__dsh__lookup",
+                    "input": {
+                      "key": "otter"
+                    },
+                    "bytes": 93
+                  }
+                ]
+              },
+              {
+                "i": 3,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_bench_0001",
+                    "is_error": null,
+                    "bytes": 103,
+                    "parts": [
+                      {
+                        "type": "text",
+                        "origin": "dsh",
+                        "bytes": 10,
+                        "text": "OTTER-7731"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:mid-turn-wrapper+user-text",
+                    "bytes": 325,
+                    "text": "The user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.",
+                    "cache_control": {
+                      "type": "ephemeral",
+                      "ttl": "1h"
+                    }
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-opus-5-5",
+              "max_tokens": 128000,
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "output_config": {
+                "effort": "medium"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": "msg_bench_0001"
+              }
+            }
+          }
+        }
+      ],
+      "mcpCalls": [
+        {
+          "name": "lookup",
+          "args": {
+            "key": "otter"
+          },
+          "toolUseId": "toolu_bench_0001",
+          "t": 431
+        }
+      ],
+      "sdkMessages": [
+        "system/session_title_changed",
+        "command_lifecycle",
+        "command_lifecycle",
+        "system/init",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(tool_use)",
+        "stream_event:message_stop",
+        "rate_limit_event",
+        "command_lifecycle",
+        "user",
+        "command_lifecycle",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(end_turn)",
+        "stream_event:message_stop",
+        "command_lifecycle",
+        "result/success",
+        "command_lifecycle"
+      ],
+      "assistantTexts": [
+        {
+          "type": "tool_use",
+          "name": "mcp__dsh__lookup",
+          "id": "toolu_bench_0001"
+        },
+        {
+          "text": "VALUE=OTTER-7731 kiwi"
+        }
+      ],
+      "userEchoes": [
+        {
+          "isMeta": null,
+          "isSynthetic": null,
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0001"
+            }
+          ]
+        }
+      ],
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 2,
+        "stop_reason": "end_turn",
+        "terminal_reason": "completed",
+        "result": "VALUE=OTTER-7731 kiwi"
+      },
+      "cliRowsAfterSeed": [
+        {
+          "type": "custom-title",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "dequeue",
+          "role": null
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "environment",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "model",
+          "role": null,
+          "attachmentText": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026."
+        },
+        {
+          "type": "atis-latch",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "session_context",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "date",
+          "role": null
+        },
+        {
+          "type": "api-request-shape",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "system",
+          "content": [
+            {
+              "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/1\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linu …[917 chars]…  knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06."
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "tools-used",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "tool_use": "mcp__dsh__lookup",
+              "id": "toolu_bench_0001"
+            }
+          ]
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0001"
+            }
+          ]
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "remove",
+          "role": null,
+          "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "queued_command",
+          "role": null,
+          "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0001"
+            },
+            {
+              "text": "The user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongs …[323 chars]… n turn. Address the message above as you continue this turn."
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "text": "VALUE=OTTER-7731 kiwi"
+            }
+          ]
+        },
+        {
+          "type": "last-prompt",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "cost-state",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        }
+      ],
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-opus-5-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "close": {
+        "closeToGoneMs": 41,
+        "stillAlive": []
+      },
+      "midPush": {
+        "name": "mid-push-next-0",
+        "priority": "next",
+        "mainRequests": 2,
+        "pushedAt": 1371,
+        "where": [
+          [],
+          [
+            {
+              "mi": 3,
+              "role": "user",
+              "in": "text-block",
+              "text": "The user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+            }
+          ]
+        ],
+        "secondRequestLastMessage": {
+          "role": "user",
+          "content": [
+            {
+              "tool_use_id": "toolu_bench_0001",
+              "type": "tool_result",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "OTTER-7731"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "The user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.",
+              "cache_control": {
+                "type": "ephemeral",
+                "ttl": "1h"
+              }
+            }
+          ]
+        },
+        "inSecondRequest": true,
+        "inAnyRequest": true,
+        "userMessageUuids": [
+          2
+        ],
+        "transcript": [
+          {
+            "type": "attachment",
+            "sub": "queued_command",
+            "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+          }
+        ]
+      }
+    },
+    "mid-push-next-1": {
+      "how": "result",
+      "sessionId": "<session>",
+      "seedFile": null,
+      "timeline": [
+        {
+          "seq": 14,
+          "t": 139,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 15,
+          "t": 139,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 16,
+          "t": 144,
+          "method": "GET",
+          "path": "/api/claude_code/settings",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 17,
+          "t": 147,
+          "method": "GET",
+          "path": "/api/claude_code/policy_limits",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 18,
+          "t": 181,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 19,
+          "t": 183,
+          "method": "POST",
+          "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 20,
+          "t": 233,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 21,
+          "t": 259,
+          "method": "GET",
+          "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-opus-5-5",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 22,
+          "t": 294,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 23,
+          "t": 297,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:tool_use",
+          "toolNames": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 24,
+          "t": 2660,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:after-2",
+          "toolNames": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 25,
+          "t": 6688,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 26,
+          "t": 6689,
+          "method": "POST",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        }
+      ],
+      "mainRequests": [
+        {
+          "t": 297,
+          "anatomy": {
+            "totalJsonBytes": 2710,
+            "topLevelBytes": {
+              "model": 15,
+              "messages": 1300,
+              "system": 487,
+              "tools": 429,
+              "metadata": 176,
+              "max_tokens": 6,
+              "thinking": 42,
+              "context_management": 59,
+              "output_config": 19,
+              "diagnostics": 28,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 191,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=de8eb; cc_prompt_id=aaad7076-c36a-4896-be9e-c808c03d458a; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 2,
+              "jsonBytes": 429,
+              "names": [
+                "DeferredToolPlaceholder",
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [
+                "DeferredToolPlaceholder"
+              ],
+              "nonDsh": [
+                {
+                  "name": "DeferredToolPlaceholder",
+                  "defer_loading": true,
+                  "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+                  "input_schema": {
+                    "type": "object",
+                    "properties": {}
+                  }
+                }
+              ],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "defer_loading",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+                  }
+                ]
+              },
+              {
+                "i": 1,
+                "role": "system",
+                "extraKeys": {
+                  "output_config": {
+                    "effort": "medium"
+                  }
+                },
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment+model+date",
+                    "bytes": 1047,
+                    "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/3\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06.",
+                    "cache_control": {
+                      "type": "ephemeral",
+                      "ttl": "1h"
+                    }
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-opus-5-5",
+              "max_tokens": 128000,
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "output_config": {
+                "effort": "medium"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": null
+              }
+            }
+          }
+        },
+        {
+          "t": 2660,
+          "anatomy": {
+            "totalJsonBytes": 3338,
+            "topLevelBytes": {
+              "model": 15,
+              "messages": 1888,
+              "system": 515,
+              "tools": 429,
+              "metadata": 176,
+              "max_tokens": 6,
+              "thinking": 42,
+              "context_management": 59,
+              "output_config": 19,
+              "diagnostics": 40,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 219,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=f933c; cc_prev_req=req_bench_0003; cc_prompt_id=aaad7076-c36a-4896-be9e-c808c03d458a; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 2,
+              "jsonBytes": 429,
+              "names": [
+                "DeferredToolPlaceholder",
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [
+                "DeferredToolPlaceholder"
+              ],
+              "nonDsh": [
+                {
+                  "name": "DeferredToolPlaceholder",
+                  "defer_loading": true,
+                  "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+                  "input_schema": {
+                    "type": "object",
+                    "properties": {}
+                  }
+                }
+              ],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "defer_loading",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+                  }
+                ]
+              },
+              {
+                "i": 1,
+                "role": "system",
+                "extraKeys": {
+                  "output_config": {
+                    "effort": "medium"
+                  }
+                },
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment+model+date",
+                    "bytes": 1047,
+                    "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/3\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06."
+                  }
+                ]
+              },
+              {
+                "i": 2,
+                "role": "assistant",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_use",
+                    "id": "toolu_bench_0002",
+                    "name": "mcp__dsh__lookup",
+                    "input": {
+                      "key": "otter"
+                    },
+                    "bytes": 93
+                  }
+                ]
+              },
+              {
+                "i": 3,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_bench_0002",
+                    "is_error": null,
+                    "bytes": 103,
+                    "parts": [
+                      {
+                        "type": "text",
+                        "origin": "dsh",
+                        "bytes": 10,
+                        "text": "OTTER-7731"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:mid-turn-wrapper+user-text",
+                    "bytes": 325,
+                    "text": "The user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.",
+                    "cache_control": {
+                      "type": "ephemeral",
+                      "ttl": "1h"
+                    }
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-opus-5-5",
+              "max_tokens": 128000,
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "output_config": {
+                "effort": "medium"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": "msg_bench_0003"
+              }
+            }
+          }
+        }
+      ],
+      "mcpCalls": [
+        {
+          "name": "lookup",
+          "args": {
+            "key": "otter"
+          },
+          "toolUseId": "toolu_bench_0002",
+          "t": 315
+        }
+      ],
+      "sdkMessages": [
+        "system/session_title_changed",
+        "command_lifecycle",
+        "command_lifecycle",
+        "system/init",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(tool_use)",
+        "stream_event:message_stop",
+        "rate_limit_event",
+        "command_lifecycle",
+        "user",
+        "command_lifecycle",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(end_turn)",
+        "stream_event:message_stop",
+        "command_lifecycle",
+        "result/success",
+        "command_lifecycle"
+      ],
+      "assistantTexts": [
+        {
+          "type": "tool_use",
+          "name": "mcp__dsh__lookup",
+          "id": "toolu_bench_0002"
+        },
+        {
+          "text": "VALUE=OTTER-7731 kiwi"
+        }
+      ],
+      "userEchoes": [
+        {
+          "isMeta": null,
+          "isSynthetic": null,
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0002"
+            }
+          ]
+        }
+      ],
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 2,
+        "stop_reason": "end_turn",
+        "terminal_reason": "completed",
+        "result": "VALUE=OTTER-7731 kiwi"
+      },
+      "cliRowsAfterSeed": [
+        {
+          "type": "custom-title",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "dequeue",
+          "role": null
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "environment",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "model",
+          "role": null,
+          "attachmentText": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026."
+        },
+        {
+          "type": "atis-latch",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "session_context",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "date",
+          "role": null
+        },
+        {
+          "type": "api-request-shape",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "system",
+          "content": [
+            {
+              "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/3\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linu …[917 chars]…  knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06."
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "tools-used",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "tool_use": "mcp__dsh__lookup",
+              "id": "toolu_bench_0002"
+            }
+          ]
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0002"
+            }
+          ]
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "remove",
+          "role": null,
+          "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "queued_command",
+          "role": null,
+          "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0002"
+            },
+            {
+              "text": "The user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongs …[323 chars]… n turn. Address the message above as you continue this turn."
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "text": "VALUE=OTTER-7731 kiwi"
+            }
+          ]
+        },
+        {
+          "type": "last-prompt",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "cost-state",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        }
+      ],
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-opus-5-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "close": {
+        "closeToGoneMs": 41,
+        "stillAlive": []
+      },
+      "midPush": {
+        "name": "mid-push-next-1",
+        "priority": "next",
+        "mainRequests": 2,
+        "pushedAt": 8096,
+        "where": [
+          [],
+          [
+            {
+              "mi": 3,
+              "role": "user",
+              "in": "text-block",
+              "text": "The user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+            }
+          ]
+        ],
+        "secondRequestLastMessage": {
+          "role": "user",
+          "content": [
+            {
+              "tool_use_id": "toolu_bench_0002",
+              "type": "tool_result",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "OTTER-7731"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "The user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.",
+              "cache_control": {
+                "type": "ephemeral",
+                "ttl": "1h"
+              }
+            }
+          ]
+        },
+        "inSecondRequest": true,
+        "inAnyRequest": true,
+        "userMessageUuids": [
+          2
+        ],
+        "transcript": [
+          {
+            "type": "attachment",
+            "sub": "queued_command",
+            "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+          }
+        ]
+      }
+    },
+    "mid-push-next-2": {
+      "how": "result",
+      "sessionId": "<session>",
+      "seedFile": null,
+      "timeline": [
+        {
+          "seq": 27,
+          "t": 124,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 28,
+          "t": 124,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 29,
+          "t": 129,
+          "method": "GET",
+          "path": "/api/claude_code/settings",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 30,
+          "t": 133,
+          "method": "GET",
+          "path": "/api/claude_code/policy_limits",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 31,
+          "t": 182,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 32,
+          "t": 184,
+          "method": "POST",
+          "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 33,
+          "t": 265,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 34,
+          "t": 291,
+          "method": "GET",
+          "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-opus-5-5",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 35,
+          "t": 321,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 36,
+          "t": 323,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:tool_use",
+          "toolNames": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 37,
+          "t": 2673,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:after-2",
+          "toolNames": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 38,
+          "t": 6705,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 39,
+          "t": 6706,
+          "method": "POST",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        }
+      ],
+      "mainRequests": [
+        {
+          "t": 323,
+          "anatomy": {
+            "totalJsonBytes": 2710,
+            "topLevelBytes": {
+              "model": 15,
+              "messages": 1300,
+              "system": 487,
+              "tools": 429,
+              "metadata": 176,
+              "max_tokens": 6,
+              "thinking": 42,
+              "context_management": 59,
+              "output_config": 19,
+              "diagnostics": 28,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 191,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=dbad2; cc_prompt_id=05e601a4-33fc-4247-8e07-94bf82a32579; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 2,
+              "jsonBytes": 429,
+              "names": [
+                "DeferredToolPlaceholder",
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [
+                "DeferredToolPlaceholder"
+              ],
+              "nonDsh": [
+                {
+                  "name": "DeferredToolPlaceholder",
+                  "defer_loading": true,
+                  "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+                  "input_schema": {
+                    "type": "object",
+                    "properties": {}
+                  }
+                }
+              ],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "defer_loading",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+                  }
+                ]
+              },
+              {
+                "i": 1,
+                "role": "system",
+                "extraKeys": {
+                  "output_config": {
+                    "effort": "medium"
+                  }
+                },
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment+model+date",
+                    "bytes": 1047,
+                    "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/5\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06.",
+                    "cache_control": {
+                      "type": "ephemeral",
+                      "ttl": "1h"
+                    }
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-opus-5-5",
+              "max_tokens": 128000,
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "output_config": {
+                "effort": "medium"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": null
+              }
+            }
+          }
+        },
+        {
+          "t": 2673,
+          "anatomy": {
+            "totalJsonBytes": 3338,
+            "topLevelBytes": {
+              "model": 15,
+              "messages": 1888,
+              "system": 515,
+              "tools": 429,
+              "metadata": 176,
+              "max_tokens": 6,
+              "thinking": 42,
+              "context_management": 59,
+              "output_config": 19,
+              "diagnostics": 40,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 219,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=00297; cc_prev_req=req_bench_0005; cc_prompt_id=05e601a4-33fc-4247-8e07-94bf82a32579; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 2,
+              "jsonBytes": 429,
+              "names": [
+                "DeferredToolPlaceholder",
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [
+                "DeferredToolPlaceholder"
+              ],
+              "nonDsh": [
+                {
+                  "name": "DeferredToolPlaceholder",
+                  "defer_loading": true,
+                  "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+                  "input_schema": {
+                    "type": "object",
+                    "properties": {}
+                  }
+                }
+              ],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "defer_loading",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+                  }
+                ]
+              },
+              {
+                "i": 1,
+                "role": "system",
+                "extraKeys": {
+                  "output_config": {
+                    "effort": "medium"
+                  }
+                },
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment+model+date",
+                    "bytes": 1047,
+                    "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/5\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06."
+                  }
+                ]
+              },
+              {
+                "i": 2,
+                "role": "assistant",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_use",
+                    "id": "toolu_bench_0003",
+                    "name": "mcp__dsh__lookup",
+                    "input": {
+                      "key": "otter"
+                    },
+                    "bytes": 93
+                  }
+                ]
+              },
+              {
+                "i": 3,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_bench_0003",
+                    "is_error": null,
+                    "bytes": 103,
+                    "parts": [
+                      {
+                        "type": "text",
+                        "origin": "dsh",
+                        "bytes": 10,
+                        "text": "OTTER-7731"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:mid-turn-wrapper+user-text",
+                    "bytes": 325,
+                    "text": "The user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.",
+                    "cache_control": {
+                      "type": "ephemeral",
+                      "ttl": "1h"
+                    }
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-opus-5-5",
+              "max_tokens": 128000,
+              "thinking": {
+                "type": "adaptive",
+                "display": "summarized"
+              },
+              "output_config": {
+                "effort": "medium"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": "msg_bench_0005"
+              }
+            }
+          }
+        }
+      ],
+      "mcpCalls": [
+        {
+          "name": "lookup",
+          "args": {
+            "key": "otter"
+          },
+          "toolUseId": "toolu_bench_0003",
+          "t": 341
+        }
+      ],
+      "sdkMessages": [
+        "system/session_title_changed",
+        "command_lifecycle",
+        "command_lifecycle",
+        "system/init",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(tool_use)",
+        "stream_event:message_stop",
+        "rate_limit_event",
+        "command_lifecycle",
+        "user",
+        "command_lifecycle",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(end_turn)",
+        "stream_event:message_stop",
+        "command_lifecycle",
+        "result/success",
+        "command_lifecycle"
+      ],
+      "assistantTexts": [
+        {
+          "type": "tool_use",
+          "name": "mcp__dsh__lookup",
+          "id": "toolu_bench_0003"
+        },
+        {
+          "text": "VALUE=OTTER-7731 kiwi"
+        }
+      ],
+      "userEchoes": [
+        {
+          "isMeta": null,
+          "isSynthetic": null,
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0003"
+            }
+          ]
+        }
+      ],
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 2,
+        "stop_reason": "end_turn",
+        "terminal_reason": "completed",
+        "result": "VALUE=OTTER-7731 kiwi"
+      },
+      "cliRowsAfterSeed": [
+        {
+          "type": "custom-title",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "dequeue",
+          "role": null
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "environment",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "model",
+          "role": null,
+          "attachmentText": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026."
+        },
+        {
+          "type": "atis-latch",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "session_context",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "date",
+          "role": null
+        },
+        {
+          "type": "api-request-shape",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "system",
+          "content": [
+            {
+              "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/5\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linu …[917 chars]…  knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06."
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "tools-used",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "tool_use": "mcp__dsh__lookup",
+              "id": "toolu_bench_0003"
+            }
+          ]
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0003"
+            }
+          ]
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "remove",
+          "role": null,
+          "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "queued_command",
+          "role": null,
+          "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0003"
+            },
+            {
+              "text": "The user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongs …[323 chars]… n turn. Address the message above as you continue this turn."
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "text": "VALUE=OTTER-7731 kiwi"
+            }
+          ]
+        },
+        {
+          "type": "last-prompt",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "cost-state",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        }
+      ],
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-opus-5-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "close": {
+        "closeToGoneMs": 40,
+        "stillAlive": []
+      },
+      "midPush": {
+        "name": "mid-push-next-2",
+        "priority": "next",
+        "mainRequests": 2,
+        "pushedAt": 14839,
+        "where": [
+          [],
+          [
+            {
+              "mi": 3,
+              "role": "user",
+              "in": "text-block",
+              "text": "The user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+            }
+          ]
+        ],
+        "secondRequestLastMessage": {
+          "role": "user",
+          "content": [
+            {
+              "tool_use_id": "toolu_bench_0003",
+              "type": "tool_result",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "OTTER-7731"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "The user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.",
+              "cache_control": {
+                "type": "ephemeral",
+                "ttl": "1h"
+              }
+            }
+          ]
+        },
+        "inSecondRequest": true,
+        "inAnyRequest": true,
+        "userMessageUuids": [
+          2
+        ],
+        "transcript": [
+          {
+            "type": "attachment",
+            "sub": "queued_command",
+            "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+          }
+        ]
+      }
+    }
+  },
+  "midPushSummary": [
+    {
+      "name": "mid-push-next-0",
+      "priority": "next",
+      "mainRequests": 2,
+      "pushedAt": 1371,
+      "where": [
+        [],
+        [
+          {
+            "mi": 3,
+            "role": "user",
+            "in": "text-block",
+            "text": "The user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+          }
+        ]
+      ],
+      "secondRequestLastMessage": {
+        "role": "user",
+        "content": [
+          {
+            "tool_use_id": "toolu_bench_0001",
+            "type": "tool_result",
+            "content": [
+              {
+                "type": "text",
+                "text": "OTTER-7731"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "The user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.",
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ]
+      },
+      "inSecondRequest": true,
+      "inAnyRequest": true,
+      "userMessageUuids": [
+        2
+      ],
+      "transcript": [
+        {
+          "type": "attachment",
+          "sub": "queued_command",
+          "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+        }
+      ]
+    },
+    {
+      "name": "mid-push-next-1",
+      "priority": "next",
+      "mainRequests": 2,
+      "pushedAt": 8096,
+      "where": [
+        [],
+        [
+          {
+            "mi": 3,
+            "role": "user",
+            "in": "text-block",
+            "text": "The user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+          }
+        ]
+      ],
+      "secondRequestLastMessage": {
+        "role": "user",
+        "content": [
+          {
+            "tool_use_id": "toolu_bench_0002",
+            "type": "tool_result",
+            "content": [
+              {
+                "type": "text",
+                "text": "OTTER-7731"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "The user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.",
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ]
+      },
+      "inSecondRequest": true,
+      "inAnyRequest": true,
+      "userMessageUuids": [
+        2
+      ],
+      "transcript": [
+        {
+          "type": "attachment",
+          "sub": "queued_command",
+          "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+        }
+      ]
+    },
+    {
+      "name": "mid-push-next-2",
+      "priority": "next",
+      "mainRequests": 2,
+      "pushedAt": 14839,
+      "where": [
+        [],
+        [
+          {
+            "mi": 3,
+            "role": "user",
+            "in": "text-block",
+            "text": "The user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+          }
+        ]
+      ],
+      "secondRequestLastMessage": {
+        "role": "user",
+        "content": [
+          {
+            "tool_use_id": "toolu_bench_0003",
+            "type": "tool_result",
+            "content": [
+              {
+                "type": "text",
+                "text": "OTTER-7731"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "The user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.",
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ]
+      },
+      "inSecondRequest": true,
+      "inAnyRequest": true,
+      "userMessageUuids": [
+        2
+      ],
+      "transcript": [
+        {
+          "type": "attachment",
+          "sub": "queued_command",
+          "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+        }
+      ]
+    }
+  ]
+}

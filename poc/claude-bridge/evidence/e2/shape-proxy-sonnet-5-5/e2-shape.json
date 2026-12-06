@@ -1,0 +1,2381 @@
+{
+  "model": "claude-sonnet-5-5",
+  "way": "proxy",
+  "parts": {
+    "standard-4push": {
+      "preset": "standard",
+      "how": "timeout",
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__ask_user_question",
+            "mcp__dsh__bash",
+            "mcp__dsh__cordis_inspect",
+            "mcp__dsh__create_goal",
+            "mcp__dsh__edit",
+            "mcp__dsh__get_goal",
+            "mcp__dsh__glob",
+            "mcp__dsh__grep",
+            "mcp__dsh__job_kill",
+            "mcp__dsh__job_list",
+            "mcp__dsh__job_output",
+            "mcp__dsh__list_agents",
+            "mcp__dsh__list_subagent_models",
+            "mcp__dsh__plugin_manager",
+            "mcp__dsh__present",
+            "mcp__dsh__read",
+            "mcp__dsh__read_image",
+            "mcp__dsh__schedule_create",
+            "mcp__dsh__schedule_edit",
+            "mcp__dsh__schedule_list",
+            "mcp__dsh__schedule_view",
+            "mcp__dsh__send_message",
+            "mcp__dsh__skill",
+            "mcp__dsh__subagent",
+            "mcp__dsh__subagent_fork",
+            "mcp__dsh__todo_write",
+            "mcp__dsh__update_goal",
+            "mcp__dsh__wait_agent",
+            "mcp__dsh__web_fetch",
+            "mcp__dsh__workflow",
+            "mcp__dsh__write"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-sonnet-5-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "userPlacement": [
+        {
+          "k": 0,
+          "bytes": 7,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 1,
+          "bytes": 1164,
+          "hits": [
+            {
+              "req": 1,
+              "role": "system",
+              "in": "text-block",
+              "wrapped": true
+            }
+          ]
+        },
+        {
+          "k": 2,
+          "bytes": 2437,
+          "hits": [
+            {
+              "req": 1,
+              "role": "system",
+              "in": "text-block",
+              "wrapped": true
+            }
+          ]
+        },
+        {
+          "k": 3,
+          "bytes": 251,
+          "hits": [
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": true
+            }
+          ]
+        }
+      ],
+      "mainRequests": 2,
+      "mainAt": [
+        328,
+        375
+      ],
+      "mcpCalls": [
+        "read"
+      ],
+      "otherRequests": [
+        "GET /api/claude_code/policy_limits  refused:not-messages",
+        "GET /api/claude_code/settings  refused:not-messages",
+        "POST /api/eval/sdk-zAZezfDKGoZuXXKe  refused:not-messages",
+        "GET /api/claude_cli/bootstrap  refused:not-messages",
+        "POST /api/event_logging/v2/batch  refused:not-messages"
+      ],
+      "ledger": {
+        "requestJsonBytes": 40347,
+        "notModelInputBytes": {
+          "model": 17,
+          "max_tokens": 6,
+          "thinking": 42,
+          "metadata": 176,
+          "context_management": 59,
+          "output_config": 19,
+          "diagnostics": 28,
+          "stream": 4
+        },
+        "system": [
+          {
+            "kind": "attribution",
+            "textBytes": 191,
+            "cache_control": null
+          },
+          {
+            "kind": "cli:identity",
+            "textBytes": 62,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          },
+          {
+            "kind": "custom",
+            "textBytes": 5937,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ],
+        "toolsJsonBytes": 32236,
+        "deferredToolsJsonBytes": 206,
+        "messagesJsonBytes": 1240,
+        "cliAddedTextInFirstRequest": {
+          "bytes": 1051,
+          "blocks": [
+            {
+              "role": "system",
+              "origin": "cli:environment+model+date",
+              "bytes": 1051
+            }
+          ]
+        },
+        "dshDirect": {
+          "system": 5937,
+          "tools": 30822,
+          "users": 3859
+        },
+        "perToolExtra": {
+          "namePrefixBytes": 8,
+          "eagerInputStreaming": 27,
+          "tools": 32,
+          "toolsJsonMinusDshDirect": 1414
+        },
+        "identityBytes": 62,
+        "attributionBytes": 191,
+        "bridgeExtraModelInputBytes": 2512
+      },
+      "firstRequest": {
+        "system": [
+          {
+            "kind": "attribution",
+            "textBytes": 191,
+            "cache_control": null,
+            "fields": [
+              {
+                "key": "cc_version",
+                "value": "2.1.332.9a2"
+              },
+              {
+                "key": "cc_entrypoint",
+                "value": "sdk-ts"
+              },
+              {
+                "key": "cch",
+                "value": "<5 chars>"
+              },
+              {
+                "key": "cc_prompt_id",
+                "value": "<36 chars>"
+              },
+              {
+                "key": "cc_turn_origin",
+                "value": "sdk"
+              },
+              {
+                "key": "cc_prompt_index",
+                "value": "0"
+              },
+              {
+                "key": "cc_turn_index",
+                "value": "1"
+              }
+            ]
+          },
+          {
+            "kind": "cli:identity",
+            "textBytes": 62,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            },
+            "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+          },
+          {
+            "kind": "custom",
+            "textBytes": 5937,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            },
+            "text": "You are an AI agent powered by DeepSeek Harness.…[5917 chars]"
+          }
+        ],
+        "tools": {
+          "count": 32,
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming",
+            "defer_loading"
+          ],
+          "jsonBytes": 32236
+        },
+        "messages": [
+          {
+            "i": 0,
+            "role": "user",
+            "extraKeys": {},
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 7,
+                "text": "Say ok."
+              }
+            ]
+          },
+          {
+            "i": 1,
+            "role": "system",
+            "extraKeys": {
+              "output_config": {
+                "effort": "medium"
+              }
+            },
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "cli:environment+model+date",
+                "bytes": 1051,
+                "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/1\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06.",
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                }
+              }
+            ]
+          }
+        ],
+        "params": {
+          "model": "claude-sonnet-5-5",
+          "max_tokens": 128000,
+          "thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          },
+          "output_config": {
+            "effort": "medium"
+          },
+          "context_management": {
+            "edits": [
+              {
+                "type": "clear_thinking_20251015",
+                "keep": "all"
+              }
+            ]
+          },
+          "stream": true,
+          "metadataKeys": [
+            "user_id"
+          ],
+          "diagnostics": {
+            "previous_message_id": null
+          }
+        },
+        "topLevelBytes": {
+          "model": 17,
+          "messages": 1240,
+          "system": 6375,
+          "tools": 32236,
+          "metadata": 176,
+          "max_tokens": 6,
+          "thinking": 42,
+          "context_management": 59,
+          "output_config": 19,
+          "diagnostics": 28,
+          "stream": 4
+        }
+      },
+      "secondRequestTail": [
+        {
+          "i": 2,
+          "role": "assistant",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "tool_use",
+              "id": "toolu_bench_0001",
+              "name": "mcp__dsh__read",
+              "input": {
+                "file_path": "/work/notes.txt"
+              },
+              "bytes": 107
+            }
+          ]
+        },
+        {
+          "i": 3,
+          "role": "user",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0001",
+              "is_error": null,
+              "bytes": 2253,
+              "parts": [
+                {
+                  "type": "text",
+                  "origin": "dsh",
+                  "bytes": 2070,
+                  "text": "line of the bench file\nline of the bench file\nli…[2070 chars]"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "origin": "cli:mid-turn-wrapper+user-text",
+              "bytes": 535,
+              "text": "The user sent a new message while you were working:\nTime sampled while preparing turn 1, step 1: 2026-12-06T06:25:49+00:00[UTC]\nBrowser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.\nElapsed since the preceding model-visible message: unavailable.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+            }
+          ]
+        },
+        {
+          "i": 4,
+          "role": "system",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "text",
+              "origin": "cli:mid-turn-wrapper+user-text",
+              "bytes": 4171,
+              "text": "The user sent a new message while you were working:\n<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"<tmp-path>\".\n\nCurrent DSH file policy: workspace-write. Any available operation enforced by the DSH file sandbox may modify files under the session workspace: \"<tmp-path>\". Some platform temporary areas may also be writable.\n\nApproval prompts are enabled in this session: operations that require approval may ask through the configured answerers; without an available answerer, the request fails closed.\n\nYou are the root agent. Your name is \"lead\".\n\nTo message other agents, use send_message({ agent: \"<agent-name>\", message: \"...\" }).\nUse list_agents({}) to find your collaborator agents and their names.\n\nCurrent DeepSeek Harness implementation checkout: \"/usr/local/lib/node_modules/@deepseek-ai/dsh/\".\n\nCurrent DeepSeek Harness Web GUI URL: \"http://127.0.0.1:3260\".\n</system-reminder>\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n\nThe user sent a new message while you were working:\n<system-reminder>\nA skill is a reusable set of task-specific instructions. The following skills are available in this session:\n\n<available_skills>\n- `dsh-doc`: Use when a task needs facts about DeepSeek Harness (DSH) itself, such as how a feature, setting, plugin, agent preset, tool, or Cordis API of the running installation works; when the user asks to design, review, build, install, enable, or debug a DSH plugin, bundle, MCP connection, agent preset, plugin icon or detail page, or a DSH tool definition or skill; and when upgrading a plugin or profile to a newer DSH release. Loading it grants no permission to change files or the profile.\n- `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable office_render, office_convert, and office_recalculate.\n- `official-plugins`: Check DSH’s optional plugins when the user asks how to do or use something in this app, whether it can, or says a capability is missing or should change: tools, input, thinking or title display, session search, terminals, worktrees, agent teams, desktop control, automation, access, approvals, badges or signatures, plugins or plugin sources. Not a request to develop DSH, even in its own repository: load before reading files or source. Not for ordinary tasks, quoted wishes or declined offers.\n- `personalized-pages`: Plan an optional page or small tool when the user asks for a page, tab, panel, tool or interface in this app (even for one-off use), wants something to keep, revisit or update later, will keep changing data in your answer, or wants a live view of this app’s own data (Sessions, tasks, logs, workspace). Load this before reading any files or source; it says how to submit the proposal. Not for requested files or code, ordinary answers, existing-feature questions, quoted wishes or declined offers.\n</available_skills>\n\nIf the user names a skill, or the task clearly matches a skill's description, call the `skill` tool with the exact skill name before taking task actions. Load all applicable skills, then follow their full instructions. This catalog contains summaries only; do not infer or follow a skill's instructions until it has been loaded.\nA user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.\n</system-reminder>\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.",
+              "cache_control": {
+                "type": "ephemeral",
+                "ttl": "1h"
+              }
+            }
+          ]
+        }
+      ],
+      "laterRequests": [
+        {
+          "totalJsonBytes": 47629,
+          "messages": 5,
+          "roles": [
+            "user",
+            "system",
+            "assistant",
+            "user",
+            "system"
+          ],
+          "system": [
+            {
+              "kind": "attribution",
+              "textBytes": 219,
+              "fields": [
+                {
+                  "key": "cc_version",
+                  "value": "2.1.332.9a2"
+                },
+                {
+                  "key": "cc_entrypoint",
+                  "value": "sdk-ts"
+                },
+                {
+                  "key": "cch",
+                  "value": "<5 chars>"
+                },
+                {
+                  "key": "cc_prev_req",
+                  "value": "<14 chars>"
+                },
+                {
+                  "key": "cc_prompt_id",
+                  "value": "<36 chars>"
+                },
+                {
+                  "key": "cc_turn_origin",
+                  "value": "sdk"
+                },
+                {
+                  "key": "cc_prompt_index",
+                  "value": "0"
+                },
+                {
+                  "key": "cc_turn_index",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "kind": "cli:identity",
+              "textBytes": 62
+            },
+            {
+              "kind": "custom",
+              "textBytes": 5937
+            }
+          ]
+        }
+      ],
+      "close": {
+        "closeToGoneMs": 525,
+        "stillAlive": []
+      }
+    },
+    "standard-1push": {
+      "preset": "standard",
+      "how": "result",
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__ask_user_question",
+            "mcp__dsh__bash",
+            "mcp__dsh__cordis_inspect",
+            "mcp__dsh__create_goal",
+            "mcp__dsh__edit",
+            "mcp__dsh__get_goal",
+            "mcp__dsh__glob",
+            "mcp__dsh__grep",
+            "mcp__dsh__job_kill",
+            "mcp__dsh__job_list",
+            "mcp__dsh__job_output",
+            "mcp__dsh__list_agents",
+            "mcp__dsh__list_subagent_models",
+            "mcp__dsh__plugin_manager",
+            "mcp__dsh__present",
+            "mcp__dsh__read",
+            "mcp__dsh__read_image",
+            "mcp__dsh__schedule_create",
+            "mcp__dsh__schedule_edit",
+            "mcp__dsh__schedule_list",
+            "mcp__dsh__schedule_view",
+            "mcp__dsh__send_message",
+            "mcp__dsh__skill",
+            "mcp__dsh__subagent",
+            "mcp__dsh__subagent_fork",
+            "mcp__dsh__todo_write",
+            "mcp__dsh__update_goal",
+            "mcp__dsh__wait_agent",
+            "mcp__dsh__web_fetch",
+            "mcp__dsh__workflow",
+            "mcp__dsh__write"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-sonnet-5-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "userPlacement": [
+        {
+          "k": 0,
+          "bytes": 7,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 1,
+          "bytes": 1164,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 2,
+          "bytes": 2437,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 3,
+          "bytes": 251,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        }
+      ],
+      "mainRequests": 2,
+      "mainAt": [
+        360,
+        405
+      ],
+      "mcpCalls": [
+        "read"
+      ],
+      "otherRequests": [
+        "GET /api/claude_code/settings  refused:not-messages",
+        "GET /api/claude_code/policy_limits  refused:not-messages",
+        "POST /api/eval/sdk-zAZezfDKGoZuXXKe  refused:not-messages",
+        "GET /api/claude_cli/bootstrap  refused:not-messages",
+        "POST /api/event_logging/v2/batch  refused:not-messages"
+      ],
+      "ledger": {
+        "requestJsonBytes": 44347,
+        "notModelInputBytes": {
+          "model": 17,
+          "max_tokens": 6,
+          "thinking": 42,
+          "metadata": 176,
+          "context_management": 59,
+          "output_config": 19,
+          "diagnostics": 28,
+          "stream": 4
+        },
+        "system": [
+          {
+            "kind": "attribution",
+            "textBytes": 191,
+            "cache_control": null
+          },
+          {
+            "kind": "cli:identity",
+            "textBytes": 62,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          },
+          {
+            "kind": "custom",
+            "textBytes": 5937,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ],
+        "toolsJsonBytes": 32236,
+        "deferredToolsJsonBytes": 206,
+        "messagesJsonBytes": 5240,
+        "cliAddedTextInFirstRequest": {
+          "bytes": 1051,
+          "blocks": [
+            {
+              "role": "system",
+              "origin": "cli:environment+model+date",
+              "bytes": 1051
+            }
+          ]
+        },
+        "dshDirect": {
+          "system": 5937,
+          "tools": 30822,
+          "users": 3859
+        },
+        "perToolExtra": {
+          "namePrefixBytes": 8,
+          "eagerInputStreaming": 27,
+          "tools": 32,
+          "toolsJsonMinusDshDirect": 1414
+        },
+        "identityBytes": 62,
+        "attributionBytes": 191,
+        "bridgeExtraModelInputBytes": 2512
+      },
+      "firstRequest": {
+        "system": [
+          {
+            "kind": "attribution",
+            "textBytes": 191,
+            "cache_control": null,
+            "fields": [
+              {
+                "key": "cc_version",
+                "value": "2.1.332.9a2"
+              },
+              {
+                "key": "cc_entrypoint",
+                "value": "sdk-ts"
+              },
+              {
+                "key": "cch",
+                "value": "<5 chars>"
+              },
+              {
+                "key": "cc_prompt_id",
+                "value": "<36 chars>"
+              },
+              {
+                "key": "cc_turn_origin",
+                "value": "sdk"
+              },
+              {
+                "key": "cc_prompt_index",
+                "value": "0"
+              },
+              {
+                "key": "cc_turn_index",
+                "value": "1"
+              }
+            ]
+          },
+          {
+            "kind": "cli:identity",
+            "textBytes": 62,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            },
+            "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+          },
+          {
+            "kind": "custom",
+            "textBytes": 5937,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            },
+            "text": "You are an AI agent powered by DeepSeek Harness.…[5917 chars]"
+          }
+        ],
+        "tools": {
+          "count": 32,
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming",
+            "defer_loading"
+          ],
+          "jsonBytes": 32236
+        },
+        "messages": [
+          {
+            "i": 0,
+            "role": "user",
+            "extraKeys": {},
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 7,
+                "text": "Say ok."
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 1164,
+                "text": "<system-reminder>\nThe following information desc…[1164 chars]"
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 2437,
+                "text": "<system-reminder>\nA skill is a reusable set of t…[2433 chars]"
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 251,
+                "text": "Time sampled while preparing turn 1, step 1: 202…[251 chars]"
+              }
+            ]
+          },
+          {
+            "i": 1,
+            "role": "system",
+            "extraKeys": {
+              "output_config": {
+                "effort": "medium"
+              }
+            },
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "cli:environment+model+date",
+                "bytes": 1051,
+                "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/2\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06.",
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                }
+              }
+            ]
+          }
+        ],
+        "params": {
+          "model": "claude-sonnet-5-5",
+          "max_tokens": 128000,
+          "thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          },
+          "output_config": {
+            "effort": "medium"
+          },
+          "context_management": {
+            "edits": [
+              {
+                "type": "clear_thinking_20251015",
+                "keep": "all"
+              }
+            ]
+          },
+          "stream": true,
+          "metadataKeys": [
+            "user_id"
+          ],
+          "diagnostics": {
+            "previous_message_id": null
+          }
+        },
+        "topLevelBytes": {
+          "model": 17,
+          "messages": 5240,
+          "system": 6375,
+          "tools": 32236,
+          "metadata": 176,
+          "max_tokens": 6,
+          "thinking": 42,
+          "context_management": 59,
+          "output_config": 19,
+          "diagnostics": 28,
+          "stream": 4
+        }
+      },
+      "secondRequestTail": [
+        {
+          "i": 2,
+          "role": "assistant",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "tool_use",
+              "id": "toolu_bench_0002",
+              "name": "mcp__dsh__read",
+              "input": {
+                "file_path": "/work/notes.txt"
+              },
+              "bytes": 107
+            }
+          ]
+        },
+        {
+          "i": 3,
+          "role": "user",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0002",
+              "is_error": null,
+              "bytes": 2301,
+              "parts": [
+                {
+                  "type": "text",
+                  "origin": "dsh",
+                  "bytes": 2070,
+                  "text": "line of the bench file\nline of the bench file\nli…[2070 chars]"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "laterRequests": [
+        {
+          "totalJsonBytes": 46785,
+          "messages": 4,
+          "roles": [
+            "user",
+            "system",
+            "assistant",
+            "user"
+          ],
+          "system": [
+            {
+              "kind": "attribution",
+              "textBytes": 219,
+              "fields": [
+                {
+                  "key": "cc_version",
+                  "value": "2.1.332.9a2"
+                },
+                {
+                  "key": "cc_entrypoint",
+                  "value": "sdk-ts"
+                },
+                {
+                  "key": "cch",
+                  "value": "<5 chars>"
+                },
+                {
+                  "key": "cc_prev_req",
+                  "value": "<14 chars>"
+                },
+                {
+                  "key": "cc_prompt_id",
+                  "value": "<36 chars>"
+                },
+                {
+                  "key": "cc_turn_origin",
+                  "value": "sdk"
+                },
+                {
+                  "key": "cc_prompt_index",
+                  "value": "0"
+                },
+                {
+                  "key": "cc_turn_index",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "kind": "cli:identity",
+              "textBytes": 62
+            },
+            {
+              "kind": "custom",
+              "textBytes": 5937
+            }
+          ]
+        }
+      ],
+      "close": {
+        "closeToGoneMs": 567,
+        "stillAlive": []
+      }
+    },
+    "standard-nometa": {
+      "preset": "standard",
+      "how": "result",
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__ask_user_question",
+            "mcp__dsh__bash",
+            "mcp__dsh__cordis_inspect",
+            "mcp__dsh__create_goal",
+            "mcp__dsh__edit",
+            "mcp__dsh__get_goal",
+            "mcp__dsh__glob",
+            "mcp__dsh__grep",
+            "mcp__dsh__job_kill",
+            "mcp__dsh__job_list",
+            "mcp__dsh__job_output",
+            "mcp__dsh__list_agents",
+            "mcp__dsh__list_subagent_models",
+            "mcp__dsh__plugin_manager",
+            "mcp__dsh__present",
+            "mcp__dsh__read",
+            "mcp__dsh__read_image",
+            "mcp__dsh__schedule_create",
+            "mcp__dsh__schedule_edit",
+            "mcp__dsh__schedule_list",
+            "mcp__dsh__schedule_view",
+            "mcp__dsh__send_message",
+            "mcp__dsh__skill",
+            "mcp__dsh__subagent",
+            "mcp__dsh__subagent_fork",
+            "mcp__dsh__todo_write",
+            "mcp__dsh__update_goal",
+            "mcp__dsh__wait_agent",
+            "mcp__dsh__web_fetch",
+            "mcp__dsh__workflow",
+            "mcp__dsh__write"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-sonnet-5-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "userPlacement": [
+        {
+          "k": 0,
+          "bytes": 7,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 1,
+          "bytes": 1164,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 2,
+          "bytes": 2437,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 3,
+          "bytes": 251,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        }
+      ],
+      "mainRequests": 2,
+      "mainAt": [
+        237,
+        271
+      ],
+      "mcpCalls": [
+        "read"
+      ],
+      "otherRequests": [
+        "GET /api/claude_code/settings  refused:not-messages",
+        "GET /api/claude_code/policy_limits  refused:not-messages",
+        "POST /api/eval/sdk-zAZezfDKGoZuXXKe  refused:not-messages",
+        "GET /api/claude_cli/bootstrap  refused:not-messages",
+        "POST /api/event_logging/v2/batch  refused:not-messages"
+      ],
+      "ledger": {
+        "requestJsonBytes": 44347,
+        "notModelInputBytes": {
+          "model": 17,
+          "max_tokens": 6,
+          "thinking": 42,
+          "metadata": 176,
+          "context_management": 59,
+          "output_config": 19,
+          "diagnostics": 28,
+          "stream": 4
+        },
+        "system": [
+          {
+            "kind": "attribution",
+            "textBytes": 191,
+            "cache_control": null
+          },
+          {
+            "kind": "cli:identity",
+            "textBytes": 62,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          },
+          {
+            "kind": "custom",
+            "textBytes": 5937,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ],
+        "toolsJsonBytes": 32236,
+        "deferredToolsJsonBytes": 206,
+        "messagesJsonBytes": 5240,
+        "cliAddedTextInFirstRequest": {
+          "bytes": 1051,
+          "blocks": [
+            {
+              "role": "system",
+              "origin": "cli:environment+model+date",
+              "bytes": 1051
+            }
+          ]
+        },
+        "dshDirect": {
+          "system": 5937,
+          "tools": 30822,
+          "users": 3859
+        },
+        "perToolExtra": {
+          "namePrefixBytes": 8,
+          "eagerInputStreaming": 27,
+          "tools": 32,
+          "toolsJsonMinusDshDirect": 1414
+        },
+        "identityBytes": 62,
+        "attributionBytes": 191,
+        "bridgeExtraModelInputBytes": 2512
+      },
+      "firstRequest": {
+        "system": [
+          {
+            "kind": "attribution",
+            "textBytes": 191,
+            "cache_control": null,
+            "fields": [
+              {
+                "key": "cc_version",
+                "value": "2.1.332.9a2"
+              },
+              {
+                "key": "cc_entrypoint",
+                "value": "sdk-ts"
+              },
+              {
+                "key": "cch",
+                "value": "<5 chars>"
+              },
+              {
+                "key": "cc_prompt_id",
+                "value": "<36 chars>"
+              },
+              {
+                "key": "cc_turn_origin",
+                "value": "sdk"
+              },
+              {
+                "key": "cc_prompt_index",
+                "value": "0"
+              },
+              {
+                "key": "cc_turn_index",
+                "value": "1"
+              }
+            ]
+          },
+          {
+            "kind": "cli:identity",
+            "textBytes": 62,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            },
+            "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+          },
+          {
+            "kind": "custom",
+            "textBytes": 5937,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            },
+            "text": "You are an AI agent powered by DeepSeek Harness.…[5917 chars]"
+          }
+        ],
+        "tools": {
+          "count": 32,
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming",
+            "defer_loading"
+          ],
+          "jsonBytes": 32236
+        },
+        "messages": [
+          {
+            "i": 0,
+            "role": "user",
+            "extraKeys": {},
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 7,
+                "text": "Say ok."
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 1164,
+                "text": "<system-reminder>\nThe following information desc…[1164 chars]"
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 2437,
+                "text": "<system-reminder>\nA skill is a reusable set of t…[2433 chars]"
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 251,
+                "text": "Time sampled while preparing turn 1, step 1: 202…[251 chars]"
+              }
+            ]
+          },
+          {
+            "i": 1,
+            "role": "system",
+            "extraKeys": {
+              "output_config": {
+                "effort": "medium"
+              }
+            },
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "cli:environment+model+date",
+                "bytes": 1051,
+                "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/3\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06.",
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                }
+              }
+            ]
+          }
+        ],
+        "params": {
+          "model": "claude-sonnet-5-5",
+          "max_tokens": 128000,
+          "thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          },
+          "output_config": {
+            "effort": "medium"
+          },
+          "context_management": {
+            "edits": [
+              {
+                "type": "clear_thinking_20251015",
+                "keep": "all"
+              }
+            ]
+          },
+          "stream": true,
+          "metadataKeys": [
+            "user_id"
+          ],
+          "diagnostics": {
+            "previous_message_id": null
+          }
+        },
+        "topLevelBytes": {
+          "model": 17,
+          "messages": 5240,
+          "system": 6375,
+          "tools": 32236,
+          "metadata": 176,
+          "max_tokens": 6,
+          "thinking": 42,
+          "context_management": 59,
+          "output_config": 19,
+          "diagnostics": 28,
+          "stream": 4
+        }
+      },
+      "secondRequestTail": [
+        {
+          "i": 2,
+          "role": "assistant",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "tool_use",
+              "id": "toolu_bench_0003",
+              "name": "mcp__dsh__read",
+              "input": {
+                "file_path": "/work/notes.txt"
+              },
+              "bytes": 107
+            }
+          ]
+        },
+        {
+          "i": 3,
+          "role": "user",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0003",
+              "is_error": null,
+              "bytes": 2301,
+              "parts": [
+                {
+                  "type": "text",
+                  "origin": "dsh",
+                  "bytes": 2070,
+                  "text": "line of the bench file\nline of the bench file\nli…[2070 chars]"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "laterRequests": [
+        {
+          "totalJsonBytes": 46785,
+          "messages": 4,
+          "roles": [
+            "user",
+            "system",
+            "assistant",
+            "user"
+          ],
+          "system": [
+            {
+              "kind": "attribution",
+              "textBytes": 219,
+              "fields": [
+                {
+                  "key": "cc_version",
+                  "value": "2.1.332.9a2"
+                },
+                {
+                  "key": "cc_entrypoint",
+                  "value": "sdk-ts"
+                },
+                {
+                  "key": "cch",
+                  "value": "<5 chars>"
+                },
+                {
+                  "key": "cc_prev_req",
+                  "value": "<14 chars>"
+                },
+                {
+                  "key": "cc_prompt_id",
+                  "value": "<36 chars>"
+                },
+                {
+                  "key": "cc_turn_origin",
+                  "value": "sdk"
+                },
+                {
+                  "key": "cc_prompt_index",
+                  "value": "0"
+                },
+                {
+                  "key": "cc_turn_index",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "kind": "cli:identity",
+              "textBytes": 62
+            },
+            {
+              "kind": "custom",
+              "textBytes": 5937
+            }
+          ]
+        }
+      ],
+      "close": {
+        "closeToGoneMs": 527,
+        "stillAlive": []
+      }
+    },
+    "standard-notoolsearch": {
+      "preset": "standard",
+      "how": "result",
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__ask_user_question",
+            "mcp__dsh__bash",
+            "mcp__dsh__cordis_inspect",
+            "mcp__dsh__create_goal",
+            "mcp__dsh__edit",
+            "mcp__dsh__get_goal",
+            "mcp__dsh__glob",
+            "mcp__dsh__grep",
+            "mcp__dsh__job_kill",
+            "mcp__dsh__job_list",
+            "mcp__dsh__job_output",
+            "mcp__dsh__list_agents",
+            "mcp__dsh__list_subagent_models",
+            "mcp__dsh__plugin_manager",
+            "mcp__dsh__present",
+            "mcp__dsh__read",
+            "mcp__dsh__read_image",
+            "mcp__dsh__schedule_create",
+            "mcp__dsh__schedule_edit",
+            "mcp__dsh__schedule_list",
+            "mcp__dsh__schedule_view",
+            "mcp__dsh__send_message",
+            "mcp__dsh__skill",
+            "mcp__dsh__subagent",
+            "mcp__dsh__subagent_fork",
+            "mcp__dsh__todo_write",
+            "mcp__dsh__update_goal",
+            "mcp__dsh__wait_agent",
+            "mcp__dsh__web_fetch",
+            "mcp__dsh__workflow",
+            "mcp__dsh__write"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-sonnet-5-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "userPlacement": [
+        {
+          "k": 0,
+          "bytes": 7,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 1,
+          "bytes": 1164,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 2,
+          "bytes": 2437,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 3,
+          "bytes": 251,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        }
+      ],
+      "mainRequests": 2,
+      "mainAt": [
+        271,
+        306
+      ],
+      "mcpCalls": [
+        "read"
+      ],
+      "otherRequests": [
+        "GET /api/claude_code/settings  refused:not-messages",
+        "GET /api/claude_code/policy_limits  refused:not-messages",
+        "POST /api/eval/sdk-zAZezfDKGoZuXXKe  refused:not-messages",
+        "GET /api/claude_cli/bootstrap  refused:not-messages",
+        "POST /api/event_logging/v2/batch  refused:not-messages"
+      ],
+      "ledger": {
+        "requestJsonBytes": 44142,
+        "notModelInputBytes": {
+          "model": 17,
+          "max_tokens": 6,
+          "thinking": 42,
+          "metadata": 176,
+          "context_management": 59,
+          "output_config": 19,
+          "diagnostics": 28,
+          "stream": 4
+        },
+        "system": [
+          {
+            "kind": "attribution",
+            "textBytes": 191,
+            "cache_control": null
+          },
+          {
+            "kind": "cli:identity",
+            "textBytes": 62,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          },
+          {
+            "kind": "custom",
+            "textBytes": 5937,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ],
+        "toolsJsonBytes": 32031,
+        "deferredToolsJsonBytes": 2,
+        "messagesJsonBytes": 5240,
+        "cliAddedTextInFirstRequest": {
+          "bytes": 1051,
+          "blocks": [
+            {
+              "role": "system",
+              "origin": "cli:environment+model+date",
+              "bytes": 1051
+            }
+          ]
+        },
+        "dshDirect": {
+          "system": 5937,
+          "tools": 30822,
+          "users": 3859
+        },
+        "perToolExtra": {
+          "namePrefixBytes": 8,
+          "eagerInputStreaming": 27,
+          "tools": 31,
+          "toolsJsonMinusDshDirect": 1209
+        },
+        "identityBytes": 62,
+        "attributionBytes": 191,
+        "bridgeExtraModelInputBytes": 2511
+      },
+      "firstRequest": {
+        "system": [
+          {
+            "kind": "attribution",
+            "textBytes": 191,
+            "cache_control": null,
+            "fields": [
+              {
+                "key": "cc_version",
+                "value": "2.1.332.9a2"
+              },
+              {
+                "key": "cc_entrypoint",
+                "value": "sdk-ts"
+              },
+              {
+                "key": "cch",
+                "value": "<5 chars>"
+              },
+              {
+                "key": "cc_prompt_id",
+                "value": "<36 chars>"
+              },
+              {
+                "key": "cc_turn_origin",
+                "value": "sdk"
+              },
+              {
+                "key": "cc_prompt_index",
+                "value": "0"
+              },
+              {
+                "key": "cc_turn_index",
+                "value": "1"
+              }
+            ]
+          },
+          {
+            "kind": "cli:identity",
+            "textBytes": 62,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            },
+            "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+          },
+          {
+            "kind": "custom",
+            "textBytes": 5937,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            },
+            "text": "You are an AI agent powered by DeepSeek Harness.…[5917 chars]"
+          }
+        ],
+        "tools": {
+          "count": 31,
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ],
+          "jsonBytes": 32031
+        },
+        "messages": [
+          {
+            "i": 0,
+            "role": "user",
+            "extraKeys": {},
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 7,
+                "text": "Say ok."
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 1164,
+                "text": "<system-reminder>\nThe following information desc…[1164 chars]"
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 2437,
+                "text": "<system-reminder>\nA skill is a reusable set of t…[2433 chars]"
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 251,
+                "text": "Time sampled while preparing turn 1, step 1: 202…[251 chars]"
+              }
+            ]
+          },
+          {
+            "i": 1,
+            "role": "system",
+            "extraKeys": {
+              "output_config": {
+                "effort": "medium"
+              }
+            },
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "cli:environment+model+date",
+                "bytes": 1051,
+                "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/4\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06.",
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                }
+              }
+            ]
+          }
+        ],
+        "params": {
+          "model": "claude-sonnet-5-5",
+          "max_tokens": 128000,
+          "thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          },
+          "output_config": {
+            "effort": "medium"
+          },
+          "context_management": {
+            "edits": [
+              {
+                "type": "clear_thinking_20251015",
+                "keep": "all"
+              }
+            ]
+          },
+          "stream": true,
+          "metadataKeys": [
+            "user_id"
+          ],
+          "diagnostics": {
+            "previous_message_id": null
+          }
+        },
+        "topLevelBytes": {
+          "model": 17,
+          "messages": 5240,
+          "system": 6375,
+          "tools": 32031,
+          "metadata": 176,
+          "max_tokens": 6,
+          "thinking": 42,
+          "context_management": 59,
+          "output_config": 19,
+          "diagnostics": 28,
+          "stream": 4
+        }
+      },
+      "secondRequestTail": [
+        {
+          "i": 2,
+          "role": "assistant",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "tool_use",
+              "id": "toolu_bench_0004",
+              "name": "mcp__dsh__read",
+              "input": {
+                "file_path": "/work/notes.txt"
+              },
+              "bytes": 107
+            }
+          ]
+        },
+        {
+          "i": 3,
+          "role": "user",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0004",
+              "is_error": null,
+              "bytes": 2301,
+              "parts": [
+                {
+                  "type": "text",
+                  "origin": "dsh",
+                  "bytes": 2070,
+                  "text": "line of the bench file\nline of the bench file\nli…[2070 chars]"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "laterRequests": [
+        {
+          "totalJsonBytes": 46580,
+          "messages": 4,
+          "roles": [
+            "user",
+            "system",
+            "assistant",
+            "user"
+          ],
+          "system": [
+            {
+              "kind": "attribution",
+              "textBytes": 219,
+              "fields": [
+                {
+                  "key": "cc_version",
+                  "value": "2.1.332.9a2"
+                },
+                {
+                  "key": "cc_entrypoint",
+                  "value": "sdk-ts"
+                },
+                {
+                  "key": "cch",
+                  "value": "<5 chars>"
+                },
+                {
+                  "key": "cc_prev_req",
+                  "value": "<14 chars>"
+                },
+                {
+                  "key": "cc_prompt_id",
+                  "value": "<36 chars>"
+                },
+                {
+                  "key": "cc_turn_origin",
+                  "value": "sdk"
+                },
+                {
+                  "key": "cc_prompt_index",
+                  "value": "0"
+                },
+                {
+                  "key": "cc_turn_index",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "kind": "cli:identity",
+              "textBytes": 62
+            },
+            {
+              "kind": "custom",
+              "textBytes": 5937
+            }
+          ]
+        }
+      ],
+      "close": {
+        "closeToGoneMs": 525,
+        "stillAlive": []
+      }
+    },
+    "ptc-1push": {
+      "preset": "ptc",
+      "how": "result",
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__run_code"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-sonnet-5-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "userPlacement": [
+        {
+          "k": 0,
+          "bytes": 7,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 1,
+          "bytes": 1164,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 2,
+          "bytes": 2437,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        },
+        {
+          "k": 3,
+          "bytes": 251,
+          "hits": [
+            {
+              "req": 0,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            },
+            {
+              "req": 1,
+              "role": "user",
+              "in": "text-block",
+              "wrapped": false
+            }
+          ]
+        }
+      ],
+      "mainRequests": 2,
+      "mainAt": [
+        235,
+        268
+      ],
+      "mcpCalls": [
+        "run_code"
+      ],
+      "otherRequests": [
+        "GET /api/claude_code/settings  refused:not-messages",
+        "GET /api/claude_code/policy_limits  refused:not-messages",
+        "POST /api/eval/sdk-zAZezfDKGoZuXXKe  refused:not-messages",
+        "GET /api/claude_cli/bootstrap  refused:not-messages",
+        "POST /api/event_logging/v2/batch  refused:not-messages"
+      ],
+      "ledger": {
+        "requestJsonBytes": 69177,
+        "notModelInputBytes": {
+          "model": 17,
+          "max_tokens": 6,
+          "thinking": 42,
+          "metadata": 176,
+          "context_management": 59,
+          "output_config": 19,
+          "diagnostics": 28,
+          "stream": 4
+        },
+        "system": [
+          {
+            "kind": "attribution",
+            "textBytes": 191,
+            "cache_control": null
+          },
+          {
+            "kind": "cli:identity",
+            "textBytes": 62,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          },
+          {
+            "kind": "custom",
+            "textBytes": 55895,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ],
+        "toolsJsonBytes": 4965,
+        "deferredToolsJsonBytes": 206,
+        "messagesJsonBytes": 5240,
+        "cliAddedTextInFirstRequest": {
+          "bytes": 1051,
+          "blocks": [
+            {
+              "role": "system",
+              "origin": "cli:environment+model+date",
+              "bytes": 1051
+            }
+          ]
+        },
+        "dshDirect": {
+          "system": 55895,
+          "tools": 4721,
+          "users": 3859
+        },
+        "perToolExtra": {
+          "namePrefixBytes": 8,
+          "eagerInputStreaming": 27,
+          "tools": 2,
+          "toolsJsonMinusDshDirect": 244
+        },
+        "identityBytes": 62,
+        "attributionBytes": 191,
+        "bridgeExtraModelInputBytes": 1342
+      },
+      "firstRequest": {
+        "system": [
+          {
+            "kind": "attribution",
+            "textBytes": 191,
+            "cache_control": null,
+            "fields": [
+              {
+                "key": "cc_version",
+                "value": "2.1.332.9a2"
+              },
+              {
+                "key": "cc_entrypoint",
+                "value": "sdk-ts"
+              },
+              {
+                "key": "cch",
+                "value": "<5 chars>"
+              },
+              {
+                "key": "cc_prompt_id",
+                "value": "<36 chars>"
+              },
+              {
+                "key": "cc_turn_origin",
+                "value": "sdk"
+              },
+              {
+                "key": "cc_prompt_index",
+                "value": "0"
+              },
+              {
+                "key": "cc_turn_index",
+                "value": "1"
+              }
+            ]
+          },
+          {
+            "kind": "cli:identity",
+            "textBytes": 62,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            },
+            "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+          },
+          {
+            "kind": "custom",
+            "textBytes": 55895,
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            },
+            "text": "You are an AI agent powered by DeepSeek Harness.…[55847 chars]"
+          }
+        ],
+        "tools": {
+          "count": 2,
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ],
+          "jsonBytes": 4965
+        },
+        "messages": [
+          {
+            "i": 0,
+            "role": "user",
+            "extraKeys": {},
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 7,
+                "text": "Say ok."
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 1164,
+                "text": "<system-reminder>\nThe following information desc…[1164 chars]"
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 2437,
+                "text": "<system-reminder>\nA skill is a reusable set of t…[2433 chars]"
+              },
+              {
+                "type": "text",
+                "origin": "dsh",
+                "bytes": 251,
+                "text": "Time sampled while preparing turn 1, step 1: 202…[251 chars]"
+              }
+            ]
+          },
+          {
+            "i": 1,
+            "role": "system",
+            "extraKeys": {
+              "output_config": {
+                "effort": "medium"
+              }
+            },
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "cli:environment+model+date",
+                "bytes": 1051,
+                "text": "# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/5\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n\nYou are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.\n\nToday's date is 2026-12-06.",
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                }
+              }
+            ]
+          }
+        ],
+        "params": {
+          "model": "claude-sonnet-5-5",
+          "max_tokens": 128000,
+          "thinking": {
+            "type": "adaptive",
+            "display": "summarized"
+          },
+          "output_config": {
+            "effort": "medium"
+          },
+          "context_management": {
+            "edits": [
+              {
+                "type": "clear_thinking_20251015",
+                "keep": "all"
+              }
+            ]
+          },
+          "stream": true,
+          "metadataKeys": [
+            "user_id"
+          ],
+          "diagnostics": {
+            "previous_message_id": null
+          }
+        },
+        "topLevelBytes": {
+          "model": 17,
+          "messages": 5240,
+          "system": 58476,
+          "tools": 4965,
+          "metadata": 176,
+          "max_tokens": 6,
+          "thinking": 42,
+          "context_management": 59,
+          "output_config": 19,
+          "diagnostics": 28,
+          "stream": 4
+        }
+      },
+      "secondRequestTail": [
+        {
+          "i": 2,
+          "role": "assistant",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "tool_use",
+              "id": "toolu_bench_0005",
+              "name": "mcp__dsh__run_code",
+              "input": {
+                "code": "print(1)"
+              },
+              "bytes": 99
+            }
+          ]
+        },
+        {
+          "i": 3,
+          "role": "user",
+          "extraKeys": {},
+          "blocks": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0005",
+              "is_error": null,
+              "bytes": 2301,
+              "parts": [
+                {
+                  "type": "text",
+                  "origin": "dsh",
+                  "bytes": 2070,
+                  "text": "line of the bench file\nline of the bench file\nli…[2070 chars]"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "laterRequests": [
+        {
+          "totalJsonBytes": 71607,
+          "messages": 4,
+          "roles": [
+            "user",
+            "system",
+            "assistant",
+            "user"
+          ],
+          "system": [
+            {
+              "kind": "attribution",
+              "textBytes": 219,
+              "fields": [
+                {
+                  "key": "cc_version",
+                  "value": "2.1.332.9a2"
+                },
+                {
+                  "key": "cc_entrypoint",
+                  "value": "sdk-ts"
+                },
+                {
+                  "key": "cch",
+                  "value": "<5 chars>"
+                },
+                {
+                  "key": "cc_prev_req",
+                  "value": "<14 chars>"
+                },
+                {
+                  "key": "cc_prompt_id",
+                  "value": "<36 chars>"
+                },
+                {
+                  "key": "cc_turn_origin",
+                  "value": "sdk"
+                },
+                {
+                  "key": "cc_prompt_index",
+                  "value": "0"
+                },
+                {
+                  "key": "cc_turn_index",
+                  "value": "1"
+                }
+              ]
+            },
+            {
+              "kind": "cli:identity",
+              "textBytes": 62
+            },
+            {
+              "kind": "custom",
+              "textBytes": 55895
+            }
+          ]
+        }
+      ],
+      "close": {
+        "closeToGoneMs": 524,
+        "stillAlive": []
+      }
+    }
+  }
+}

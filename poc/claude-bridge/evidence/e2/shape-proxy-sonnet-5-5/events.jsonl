@@ -1,0 +1,15 @@
+{"t":575,"event":"canUseTool","toolName":"mcp__dsh__read","decision":"allow"}
+{"t":582,"event":"mcp-call","call":{"name":"read","args":{"file_path":"/work/notes.txt"},"toolUseId":"toolu_bench_0001"}}
+{"t":583,"event":"mcp-answered","name":"read","toolUseId":"toolu_bench_0001"}
+{"t":4520,"event":"canUseTool","toolName":"mcp__dsh__read","decision":"allow"}
+{"t":4531,"event":"mcp-call","call":{"name":"read","args":{"file_path":"/work/notes.txt"},"toolUseId":"toolu_bench_0002"}}
+{"t":4531,"event":"mcp-answered","name":"read","toolUseId":"toolu_bench_0002"}
+{"t":5375,"event":"canUseTool","toolName":"mcp__dsh__read","decision":"allow"}
+{"t":5382,"event":"mcp-call","call":{"name":"read","args":{"file_path":"/work/notes.txt"},"toolUseId":"toolu_bench_0003"}}
+{"t":5382,"event":"mcp-answered","name":"read","toolUseId":"toolu_bench_0003"}
+{"t":6222,"event":"canUseTool","toolName":"mcp__dsh__read","decision":"allow"}
+{"t":6228,"event":"mcp-call","call":{"name":"read","args":{"file_path":"/work/notes.txt"},"toolUseId":"toolu_bench_0004"}}
+{"t":6228,"event":"mcp-answered","name":"read","toolUseId":"toolu_bench_0004"}
+{"t":7027,"event":"canUseTool","toolName":"mcp__dsh__run_code","decision":"allow"}
+{"t":7033,"event":"mcp-call","call":{"name":"run_code","args":{"code":"print(1)"},"toolUseId":"toolu_bench_0005"}}
+{"t":7033,"event":"mcp-answered","name":"run_code","toolUseId":"toolu_bench_0005"}

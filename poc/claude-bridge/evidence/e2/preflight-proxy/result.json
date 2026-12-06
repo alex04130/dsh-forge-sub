@@ -1,0 +1,10 @@
+{
+  "label": "e2-preflight-proxy",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "not-run",
+  "why": "只做了隔离证明（--preflight-only），没有起二进制",
+  "checks": [],
+  "notes": [],
+  "ms": 4
+}

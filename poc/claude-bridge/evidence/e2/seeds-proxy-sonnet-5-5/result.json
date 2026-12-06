@@ -1,0 +1,370 @@
+{
+  "label": "e2-seeds-proxy-oauth",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "cresume：起了一次采样（假上游收到主请求），回合答完",
+      "ok": true,
+      "details": {
+        "main": 1,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 1,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "result": "VALUE=OTTER-7731"
+        }
+      }
+    },
+    {
+      "name": "cresume：首个主请求带着种子的工具结果（OTTER-7731）",
+      "ok": true,
+      "details": {
+        "tool_result": {
+          "mi": 3,
+          "text": "OTTER-7731"
+        }
+      }
+    },
+    {
+      "name": "cresume：续跑话「Continue from where you left off.」在首个主请求里（模型看得到）",
+      "ok": true,
+      "details": {
+        "cont": {
+          "mi": 3,
+          "role": "user",
+          "sameMessageAsToolResult": true,
+          "text": "Continue from where you left off."
+        }
+      }
+    },
+    {
+      "name": "cresume：首个主请求带 mcp__dsh__lookup，DSH 工具没有被 defer_loading",
+      "ok": true,
+      "details": {
+        "tools": [
+          "DeferredToolPlaceholder",
+          "mcp__dsh__lookup"
+        ],
+        "deferLoading": [
+          "DeferredToolPlaceholder"
+        ]
+      }
+    },
+    {
+      "name": "nrr：恰好一次主请求，回合答完",
+      "ok": true,
+      "details": {
+        "main": 1,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 1,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "result": "OTTER-7731"
+        }
+      }
+    },
+    {
+      "name": "nrr：「No response requested.」作为助手块进了模型输入，位置在工具结果与推入的 user 之间",
+      "ok": true,
+      "details": {
+        "nrr": {
+          "mi": 4,
+          "role": "assistant",
+          "text": "No response requested."
+        },
+        "toolResultAt": 3,
+        "userAt": 5
+      }
+    },
+    {
+      "name": "nrr：没有续跑话",
+      "ok": true,
+      "details": {
+        "cont": null
+      }
+    },
+    {
+      "name": "cresume3：起了一次采样，回合答完",
+      "ok": true,
+      "details": {
+        "main": 1,
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "num_turns": 1,
+          "stop_reason": "end_turn",
+          "terminal_reason": "completed",
+          "result": "ALPHA-101 BETA-202 GAMMA-303"
+        }
+      }
+    },
+    {
+      "name": "cresume3：三个调用都在、三个结果都在、id 与内容一一对上",
+      "ok": true,
+      "details": {
+        "toolUses": [
+          "toolu_seed_alpha_0001",
+          "toolu_seed_beta_00002",
+          "toolu_seed_gamma_0003"
+        ],
+        "results": [
+          {
+            "id": "toolu_seed_gamma_0003",
+            "mi": 3,
+            "text": "GAMMA-303"
+          },
+          {
+            "id": "toolu_seed_alpha_0001",
+            "mi": 3,
+            "text": "ALPHA-101"
+          },
+          {
+            "id": "toolu_seed_beta_00002",
+            "mi": 3,
+            "text": "BETA-202"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cresume3：续跑话在请求里",
+      "ok": true,
+      "details": {
+        "cont": {
+          "mi": 3,
+          "role": "user"
+        }
+      }
+    },
+    {
+      "name": "cresume3：首个主请求带 mcp__dsh__lookup，DSH 工具没有被 defer_loading",
+      "ok": true,
+      "details": {
+        "tools": [
+          "DeferredToolPlaceholder",
+          "mcp__dsh__lookup"
+        ],
+        "deferLoading": [
+          "DeferredToolPlaceholder"
+        ]
+      }
+    },
+    {
+      "name": "mid-push：挂起中推的 priority:'next' user 每次都进了交结果之后的那个主请求（3 次，模型看得到）",
+      "ok": true,
+      "details": [
+        {
+          "name": "mid-push-next-0",
+          "where": [
+            [],
+            [
+              {
+                "mi": 3,
+                "role": "user",
+                "in": "text-block",
+                "text": "The user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+              }
+            ]
+          ],
+          "transcript": [
+            {
+              "type": "attachment",
+              "sub": "queued_command",
+              "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+            }
+          ]
+        },
+        {
+          "name": "mid-push-next-1",
+          "where": [
+            [],
+            [
+              {
+                "mi": 3,
+                "role": "user",
+                "in": "text-block",
+                "text": "The user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+              }
+            ]
+          ],
+          "transcript": [
+            {
+              "type": "attachment",
+              "sub": "queued_command",
+              "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+            }
+          ]
+        },
+        {
+          "name": "mid-push-next-2",
+          "where": [
+            [],
+            [
+              {
+                "mi": 3,
+                "role": "user",
+                "in": "text-block",
+                "text": "The user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+              }
+            ]
+          ],
+          "transcript": [
+            {
+              "type": "attachment",
+              "sub": "queued_command",
+              "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "maxtok：唯一的完整调用被派发给 MCP，且挂起的 30 s 里 CLI 不发任何 Messages 请求",
+      "ok": true,
+      "details": {
+        "calls": [
+          {
+            "name": "lookup",
+            "args": {
+              "key": "otter"
+            },
+            "toolUseId": "toolu_bench_0013",
+            "t": 268
+          }
+        ],
+        "during": [
+          {
+            "seq": 219,
+            "t": 10096,
+            "method": "POST",
+            "path": "/api/event_logging/v2/batch",
+            "reqClass": null,
+            "outcome": "refused:not-messages"
+          },
+          {
+            "seq": 220,
+            "t": 10607,
+            "method": "POST",
+            "path": "/api/event_logging/v2/batch",
+            "reqClass": null,
+            "outcome": "refused:not-messages"
+          },
+          {
+            "seq": 221,
+            "t": 12624,
+            "method": "POST",
+            "path": "/api/event_logging/v2/batch",
+            "reqClass": null,
+            "outcome": "refused:not-messages"
+          },
+          {
+            "seq": 222,
+            "t": 17139,
+            "method": "POST",
+            "path": "/api/event_logging/v2/batch",
+            "reqClass": null,
+            "outcome": "refused:not-messages"
+          },
+          {
+            "seq": 224,
+            "t": 25161,
+            "method": "POST",
+            "path": "/api/event_logging/v2/batch",
+            "reqClass": null,
+            "outcome": "refused:not-messages"
+          }
+        ]
+      }
+    },
+    {
+      "name": "maxtok：答复之后的下一个主请求以这个调用的结果结尾",
+      "ok": true,
+      "details": {
+        "secondRequest": [
+          {
+            "i": 2,
+            "role": "assistant",
+            "extraKeys": {},
+            "blocks": [
+              {
+                "type": "text",
+                "origin": "other",
+                "bytes": 14,
+                "text": "Looking it up."
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_bench_0013",
+                "name": "mcp__dsh__lookup",
+                "input": {
+                  "key": "otter"
+                },
+                "bytes": 93
+              }
+            ]
+          },
+          {
+            "i": 3,
+            "role": "user",
+            "extraKeys": {},
+            "blocks": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "toolu_bench_0013",
+                "is_error": null,
+                "bytes": 151,
+                "parts": [
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 10,
+                    "text": "OTTER-7731"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "maxtok-cut：只派发了完整的那个调用（toolu_bench_cutA），半截的那个没派发",
+      "ok": true,
+      "details": {
+        "calls": [
+          {
+            "name": "lookup",
+            "args": {
+              "key": "alpha"
+            },
+            "toolUseId": "toolu_bench_cutA",
+            "t": 255
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "cresume：首个主请求另有非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]",
+    "cresume3：结果在请求里的次序 gamma,alpha,beta；所在消息 3；续跑话所在消息 3",
+    "cresume3：首个主请求另有非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]",
+    "merged-tail：主请求 1 个；续跑话 有；NRR 无；T 的文字 在（与工具结果同一条 user）；drain result",
+    "mid-push priority next：3 次里 3 次进了交结果之后的主请求，3 次进了任一主请求；位置 [\"req1:user:text-block\"]；主请求数 [2,2,2]；user_message_uuids [[2],[2],[2]]",
+    "mid-push priority none：3 次里 3 次进了交结果之后的主请求，3 次进了任一主请求；位置 [\"req1:user:text-block\"]；主请求数 [2,2,2]；user_message_uuids [[2],[2],[2]]",
+    "mid-push priority now：3 次里 3 次进了交结果之后的主请求，3 次进了任一主请求；位置 [\"req1:user:text-block\"]；主请求数 [2,2,2]；user_message_uuids [[1,1],[1,1],[1,1]]",
+    "mid-push priority later：3 次里 0 次进了交结果之后的主请求，3 次进了任一主请求；位置 [\"req2:user:text-block\"]；主请求数 [3,3,3]；user_message_uuids [[1,1],[1,1],[1,1]]",
+    "maxtok：MCP 调用 1 次；挂起的 30 s 里假上游收到 5 个请求（POST /api/event_logging/v2/batch :refused:not-messages, POST /api/event_logging/v2/batch :refused:not-messages, POST /api/event_logging/v2/batch :refused:not-messages, POST /api/event_logging/v2/batch :refused:not-messages, POST /api/event_logging/v2/batch :refused:not-messages）；主请求共 2 个",
+    "maxtok：第二个主请求里 CLI 另加的文字：[\"Look up the key 'otter' with the lookup tool, then reply VALUE=<value>.\"]",
+    "maxtok-cut：MCP 调用 [\"toolu_bench_cutA\"]；主请求 2 个；result {\"subtype\":\"success\",\"is_error\":false,\"num_turns\":2,\"stop_reason\":\"end_turn\",\"terminal_reason\":\"completed\",\"result\":\"done 2\"}",
+    "maxtok-cut：第二个主请求里有没有半截调用 toolu_bench_cutB：tool_use 无，tool_result 无",
+    "maxtok-text：主请求 2 个；第二个主请求末尾的 user 文字：[\"Write a long essay.\",\"<system-reminder>\\nOutput token limit hit. Resume directly — no apology, no recap of what you were doing. Pick up mid-thought if that is where the cut happened. Break remaining work into smaller pieces.\\n</system-reminder>\"]；第二个请求的 max_tokens 128000（第一个 128000）"
+  ],
+  "ms": 112873
+}

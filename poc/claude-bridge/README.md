@@ -23,6 +23,14 @@
 | `cases/e1-leak.mjs` | E1(d)：账号目录与工作目录里的东西漏不漏进请求体（产品选项与对照） |
 | `cases/e1-source.mjs` | E1(e)：凭据来源与 `accountInfo()` |
 | `evidence/e1/` | E1 的证据（见下面「E1 的结论」） |
+| `lib/e2-common.mjs` | E2 几个 case 共用：种子行与乙的落法、请求体解剖（每块文字的来历：DSH 的还是 CLI 加的）、工具表摘要、归属块字段、在请求体里找一段文字（含工具结果里面）、旁听 CLI stdin 控制帧的 `spawnClaudeCodeProcess` |
+| `cases/e2-models.mjs` | E2 附带：CLI 自己的模型目录；各模型 id、别名、档位下请求的 `max_tokens`、thinking、effort、工具表、上下文放在哪 |
+| `cases/e2-shape.mjs` | E2：DSH 真实的 system、31 个工具、首轮四条 user 经桥之后 CLI 发了什么、多少字节（要本机夹具，见 `e2/`） |
+| `cases/e2-permission.mjs` | E2（N4）：`permissionMode` 不写、`'default'`、`'dontAsk'`+`allowedTools`（加 `auto` 对照）下的 `system/init` 与额外请求 |
+| `cases/e2-seeds.mjs` | E2：续跑话、NRR、三个乱序结果的 C-resume、躲 NRR 的种法、挂起中推 user（四种 priority）、`max_tokens` 时挂着的调用 |
+| `cases/e2-cresume20.mjs` | E2（N6、P-C1(b)）：C-resume 首个请求带不带 DSH 工具，两组各 20 次，加对照、并发与 `initialize` 帧 |
+| `e2/run-capture.mjs`、`e2/capture-dsh-request.mjs` | 在接缝小样的沙箱里起 DSH（假路由，不起 claude）录 DSH 第一次主请求，写成本机夹具 `fixtures/e2-local/dsh-request.json`（目录自带 `.gitignore`，DSH 的提示与工具说明不进仓库；进仓库的只有大小与摘要） |
+| `evidence/e2/` | E2 的证据（见下面「E2 的结论」）；raw 日志大于 250 KB 的压成 `.gz`（`zcat` 看），`upstream-records.json` 与 `requests.jsonl` 行数相同时删掉了前者 |
 
 只用 Node 自带的模块。SDK、`@modelcontextprotocol/sdk` 与二进制用的是已经装好的那份，在沙箱里只读可见，不复制、不安装。
 
@@ -200,10 +208,95 @@ node run.mjs cases/e1-source.mjs --way proxy --timeout 600
 
 **没跑的。** 刷新被服务端明确拒绝（`invalid_grant`）之后，新起的进程会不会改用 `user_oauth` profile（认证页 :256-260 说会）：假上游对 Messages 以外的路径一律回 404，造不出明确的拒绝。乙下刷新成功、CLI 把新 token 写回账号目录：同样没造。
 
+## E2 的结论（2026-12-06）
+
+同一个台子、SDK 与二进制。全部走代理路（产品接线）、编造的 `CLAUDE_CODE_OAUTH_TOKEN`；只有 `e2-shape` 另在 base-url 路跑一次比归属块。每次运行起二进制之前都做了隔离证明（各目录的 `preflight.json`；`preflight-{proxy,base-url}/` 是只做证明的两次），收尾没有残留进程。种入一律照 G17 乙（种子写进夹具账号目录的 `projects/forge-bridge-e2bench/<uuid>.jsonl`，设 `CLAUDE_CODE_PROJECT_DIR_NAME`，`resume`）。
+
+**先说模型，因为请求的形状跟着模型家族变。** CLI 自己的目录（`initialize` 回答里的 `models`；沙箱里拉不到特性开关，是离线缺省）：`default`、`sonnet` → `claude-sonnet-5-5`，`fable` → `claude-fable-5-2`，`opus` → `claude-opus-5-5`，`haiku` → `claude-haiku-5-5`，另有 `claude-sonnet-4-6`。5.x 一族（这四个，还有认不出的 id）与 4.x 一族（`claude-sonnet-4-6`、`claude-opus-4-6`、`claude-haiku-4-5`）发出的请求不一样，所以每一项都在 `claude-sonnet-5-5` 与 `claude-sonnet-4-6` 上各跑一遍，挂起中推 user 另在 haiku-4-5、haiku-5-5、opus-5-5 上跑。
+
+怎么跑（位置变量同上；`e2-shape` 先要本机夹具）：
+
+```sh
+node e2/run-capture.mjs --seams <接缝小样目录> --scratch <临时目录> --port 3260 --summary evidence/e2/dsh-capture-summary.json
+node run.mjs cases/e2-models.mjs --way proxy --timeout 400
+node run.mjs cases/e2-shape.mjs --way proxy --model claude-sonnet-5-5 --timeout 300        # 4.x：--model claude-sonnet-4-6；比归属块：--way base-url
+node run.mjs cases/e2-permission.mjs --way proxy --model claude-sonnet-5-5
+node run.mjs cases/e2-seeds.mjs --way proxy --model claude-sonnet-5-5 --timeout 500 --args '{"midPush":{"priorities":["next","none","now","later"],"runs":3}}'
+node run.mjs cases/e2-cresume20.mjs --way proxy --model claude-sonnet-5-5 --timeout 600   # 组见文件头；--args '{"groups":["unset","zero"],"n":20}'
+```
+
+| 运行 | 结论 | 证据 |
+|---|---|---|
+| `run-capture`（DSH 在接缝小样沙箱里，假路由） | holds | `evidence/e2/dsh-capture-summary.json` |
+| `e2-models` | holds（3/3） | `evidence/e2/models-proxy/` |
+| `e2-shape`，sonnet-5-5、sonnet-4-6 代理路，sonnet-5-5 base-url 路 | holds（6/6 ×3） | `evidence/e2/shape-*/` |
+| `e2-permission`，两个家族 | holds | `evidence/e2/permission-proxy-*/` |
+| `e2-seeds`，两个家族（mid-push 四种 priority 各 3 次） | holds（15/15 ×2） | `evidence/e2/seeds-proxy-*/` |
+| `e2-seeds` 只跑 mid-push（`next` ×3），haiku-4-5、haiku-5-5、opus-5-5 | holds | `evidence/e2/midpush-proxy-*/` |
+| `e2-cresume20`，两个家族 | holds（7/7 ×2） | `evidence/e2/cresume20-proxy-*/` |
+
+**工具表。** DSH 的工具每次都以 `mcp__dsh__<名>` 在请求里，一个都没被 `defer_loading`（standard 预设 31 个；工具不带 `_meta` 的对照也一样）；CLI 给每个工具加 `eager_input_streaming: true`。4.x 一族：工具表只有 `mcp__dsh__*`。**5.x 一族与认不出的 id：另有一个 `DeferredToolPlaceholder`**（说明「Reserved placeholder that keeps deferred tool loading active; never call this tool.」，空 schema，`defer_loading: true`，206 字节）。子进程设 `ENABLE_TOOL_SEARCH=false`（变量页 :499）后，目录里每个 5.x id 上它都不见了，工具表只剩 `mcp__dsh__*`、没有 `defer_loading`；这样设时 C-resume 仍 20/20。
+
+**字节**（standard 预设，DSH 自己的第一次主请求：system 5,937 B、31 个工具 30,822 B、四条 user 3,859 B，直连时模型输入合计 40,618 B）：
+
+| | 请求 JSON | 桥多出的模型输入 | 其中：身份块 / 归属块 / 工具表差 / CLI 加的文字 |
+|---|---|---|---|
+| sonnet-5-5，代理路 | 44,347 B | 2,512 B（+6.2%） | 62 / 191 / 1,208 / 1,051 |
+| sonnet-4-6，代理路 | 44,352 B | 2,707 B（+6.7%） | 62 / 191 / 1,209 / 1,247 |
+| sonnet-5-5，base-url 路 | 44,189 B | 2,397 B | 62 / 73 / 1,208 / 1,054 |
+| ptc 预设（system 55,895 B），sonnet-5-5 代理路 | 69,177 B | 1,342 B（+2.1%） | 62 / 191 / 38 / 1,051 |
+
+工具表差 = 每个工具名前缀 `mcp__dsh__`（8 B）加 `eager_input_streaming`（27 B）；占位工具是 `defer_loading` 的，不计。身份块是 system 第二块「You are a Claude agent, built on Anthropic's Claude Agent SDK.」。请求参数（`max_tokens`、`thinking`、`metadata` 等）约 350 B，不算模型输入。
+
+**CLI 加的上下文放在哪（模型都看得到，DSH 不记）。**
+- 4.x：第一条 user 前面四个 `<system-reminder>`（环境 927 B、模型名 167 B、`total_tokens` 86 B、日期 65 B）。回合里每个交回来的工具结果，CLI 在结果文字后加 `\n`，再在**工具结果里面**加一块 `<system-reminder><total_tokens>…</total_tokens></system-reminder>`。C-resume 时环境、模型名、日期三块放在**最后一个种入的工具结果里面**。
+- 5.x：第一条 user 之后一条空的 `role:'system'` 消息（只带 `output_config`），请求最后一条 `role:'system'` 消息装环境、模型名、日期（约 1,050 B，`cache_control` 1h）；没有 `total_tokens`；工具结果原样。
+- 两族的环境块都带 CLI 自己的两句话（下载的文件放新目录、`curl` 用 `--form-string`）。
+
+**续跑话与 NRR：都在模型输入里。** C-resume：「Continue from where you left off.」是工具结果那条 user 里、排在工具结果后面的一个文字块。种子以结果结尾、再推一条 user：工具结果那条 user 与推的 user 之间多一条助手消息「No response requested.」。躲 NRR 的种法（T 的文字与工具结果种在同一行，C-resume）：T 到了（CLI 在末尾补 `\n`），续跑话照加——拿 NRR 换成续跑话，CLI 加的话躲不开。
+
+**三个结果乱序结尾的 C-resume（P-C1(a)）。** 一条助手行三个调用（alpha、beta、gamma），结果按 gamma、alpha、beta 各种一行：请求里三个结果合成一条 user，次序照种子（gamma、alpha、beta），id 与内容一一对上，后面跟续跑话。模型用不用得对要真模型。
+
+**`max_tokens` 时挂着的调用（P-C1(g)）。** 回答里一个完整的 `tool_use`、`stop_reason: max_tokens`：调用照常派发；挂 30 s 期间没有任何 Messages 请求（只有 5 次被拒的 `/api/event_logging/v2/batch`）；交结果后下一个主请求以这个结果结尾，不加「Output token limit hit」。第二个调用只发了一半就 `max_tokens`：半截的不派发，下一个请求里也没有它。只有文字就 `max_tokens`：CLI 加一条 `<system-reminder>Output token limit hit. Resume directly …` 再采样（没人接的产出，MB 已定 `dead`），`max_tokens` 不变。
+
+**`permissionMode`（N4）。** 不写：沙箱里 `system/init` 报 `default`，与显式 `'default'` 一样——`canUseTool` 只问一次 `mcp__dsh__lookup`，2 个主请求，没有别的 Messages 请求。`'dontAsk'`+`allowedTools: ['mcp__dsh']`：`canUseTool` 不问，也没有额外请求。`auto`（对照）：每次调用多 1–2 个 `auxiliary` 分类器请求；假上游不像分类器那样答，调用就被拒（「… is temporarily unavailable, so auto mode cannot determine the safety of mcp__dsh__lookup …」）。
+
+**C-resume 的首个请求带不带 DSH 工具（N6）。**
+
+| 组 | sonnet-5-5 | sonnet-4-6 |
+|---|---|---|
+| 不设 `MCP_CONNECTION_NONBLOCKING` | 20/20 带，续跑采样里调用都到、都答完 | 20/20 |
+| `MCP_CONNECTION_NONBLOCKING=0` | 20/20 | 20/20 |
+| 不设，加 `ENABLE_TOOL_SEARCH=false` | 20/20（没有占位工具） | 20/20 |
+| 8 个并发 × 3 轮 | 24/24（首个请求 0.46–1.11 s） | 24/24（0.30–1.09 s） |
+| 对照：宿主设 `CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS=1` | 0/20 | 0/20 |
+| 对照：同上加 `NONBLOCKING=0` | 0/20 | 1/20 |
+| 对照的对照：同上、全新会话（推 prompt，不 resume） | 5/5 | 5/5 |
+
+起作用的是 SDK 在 `initialize` 里预送的清单：旁听 CLI 的 stdin，`initialize` 帧里有 `sdkMcpServerManifests.dsh`（`initializeResult`，协议 `2025-11-25`；`toolsListResult`，工具的 `_meta` 原样带着），回答是 `sdk_mcp_manifests_parked: {dsh: 'parked'}`；宿主设了那个变量，帧里就没有这一项、回答里也没有 `parked`，`system/init` 的 `tools` 里也没有 DSH 的工具。不预送时 `NONBLOCKING=0` 不让 C-resume 等进程内服务器。`initialize` 的回答比首个请求早 32–76 ms（并发时 49–338 ms），`system/init` 也在首个请求之前。首个请求在 `query()` 之后 0.22–0.38 s。CLI 那一侧还有一个开关：二进制里 `vXr(){return zt("tengu_sdk_mcp_manifests",!0)}`，是服务端特性开关、缺省开；沙箱里拉不到开关，用的是缺省，真账号上取什么值没看过。
+
+**挂起中推 user（MB §2.3 的 continue 投递）。** MCP 调用挂着时推一条 user、再交结果：
+
+| priority | 5.x（sonnet、haiku、opus 各 3 次） | 4.x（sonnet-4-6、haiku-4-5 各 3 次） |
+|---|---|---|
+| `'next'`、不给 | 进了交结果之后的那个请求，是工具结果那条 user 里的一个文字块 | 进了同一个请求，在**工具结果里面**，包在 `<system-reminder>` 里 |
+| `'now'` | 进了，原样；但挂着的调用被中断：工具结果是 `is_error`「The tool call was interrupted before a result was received…」，`terminal_reason: 'aborted_tools'` | 同左 |
+| `'later'` | 等回合结束另起一回合 | 同左 |
+
+`'next'` 与不给时 CLI 把文字包成「The user sent a new message while you were working:\n<原文>\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.」，`result.user_message_uuids` 有 2 个。回合一开头一次推四条（`e2-shape` 的 4push）：第一条起回合，后三条排队，也是这样包着进第二个请求（4.x 在工具结果里面；5.x 上以 `<system-reminder>` 开头的两条进了一条 `role:'system'` 消息，另一条是文字块）；四条合成一条推（1push）就原样进第一个请求。
+
+**归属块。** 代理路：`cc_version=2.1.332.9a2; cc_entrypoint=sdk-ts; cch=…; cc_prompt_id=<uuid>; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;`（191 B）；base-url 路只有前两项（73 B）。网关协议页说直连时 api.anthropic.com 把它剥掉。
+
+**各模型的请求参数**（不给 effort 时；给了就原样进 `output_config.effort`，5.x 收 `xhigh`）：5.x 一族 `max_tokens` 128000、adaptive thinking、effort `medium`、14 个 beta（多 `per-turn-control`、`mid-conversation-tool-changes`、`mid-conversation-system-clear-at`）；`claude-sonnet-4-6` 32000、adaptive、`high`；`claude-opus-4-6` 64000、`high`；`claude-haiku-4-5` 32000、`thinking: {type:'enabled', budget_tokens: 31999}`、没有 effort；认不出的 id 32000、`high`、带占位工具。
+
+**没跑的。** 真模型怎样对待续跑话、NRR、包过的插话与种入的结果；真账号上 `tengu_sdk_mcp_manifests` 与工具搜索相关开关的取值；真分词下的 token 数（`count_tokens` 被假上游拒，上面只有字节）；base-url 路上的 C-resume 20 次（产品接线是代理路）。
+
 ## 已经知道的坑
 
 - 跳出 `for await (const m of q)` 会调 `return()`，SDK 当场关掉 CLI：多回合一定用 `b.drain`（显式迭代器）。
 - CLI 的收件套接字在 `/tmp/cc-socks-<uid>/`，不跟 `TMPDIR` 走：沙箱必须盖 `/tmp`。
-- 不给 `effort` 时请求里是 `output_config.effort: 'high'`、`max_tokens: 32000`；`context_management` 带 `edits`。
+- 不给 `effort` 时请求里是 `output_config.effort: 'high'`、`max_tokens: 32000`；`context_management` 带 `edits`。这是 `claude-sonnet-4-6`（台子的缺省 `--model`）；5.x 一族是 `medium`、128000，形状也不同，见 E2。量产品会用的模型时给 `--model`。
+- 挂起中推 user 要 `priority: 'next'`（`'now'` 会中断挂着的调用）；回合开头的多条 user 合成一条推，分开推的后几条会被 CLI 当成「回合中途的插话」包一层（E2）。
+- 找请求里的一段文字要连工具结果里面一起找：4.x 一族把插话与 CLI 的提醒放进工具结果的内容里（E2）。
 - `skills: []` 时 `system/init` 的 `skills` 仍列出 CLI 自带的那些（debug 日志「31 bundled skills」），`plugins` 列出 4 个内置插件（`cc-plugin-agents-md`、`-telemetry`、`-privacy`、`-plugin-authoring`）；E0 的请求里看不到它们的文字（工具只有 DSH 的，system 是自定义的），漏不漏归 E1(d)。
-- 自定义 system 时，CLI 把环境提醒（工作目录、是不是 git 仓库、平台、shell、OS 版本，加两条关于下载文件与 `curl` 的话）、模型名、`total_tokens`、日期作为 `<system-reminder>` 放进第一条 user；system 的第一块是归属块 `x-anthropic-billing-header: cc_version=…; cc_entrypoint=sdk-ts;`。
+- 自定义 system 时，CLI 把环境提醒（工作目录、是不是 git 仓库、平台、shell、OS 版本，加两条关于下载文件与 `curl` 的话）、模型名、`total_tokens`、日期作为 `<system-reminder>` 放进第一条 user；system 的第一块是归属块 `x-anthropic-billing-header: cc_version=…; cc_entrypoint=sdk-ts;`。这也是 4.x 一族的样子；5.x 一族把环境、模型名、日期放进一条 `role:'system'` 消息，代理路上的归属块多五项（E2）。

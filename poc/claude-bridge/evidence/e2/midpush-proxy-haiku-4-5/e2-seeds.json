@@ -1,0 +1,2458 @@
+{
+  "version": "2.1.332",
+  "model": "claude-haiku-4-5",
+  "way": "proxy",
+  "holdMs": 30000,
+  "parts": {
+    "mid-push-next-0": {
+      "how": "result",
+      "sessionId": "<session>",
+      "seedFile": null,
+      "timeline": [
+        {
+          "seq": 1,
+          "t": 105,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 2,
+          "t": 106,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 3,
+          "t": 110,
+          "method": "GET",
+          "path": "/api/claude_code/settings",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 4,
+          "t": 113,
+          "method": "GET",
+          "path": "/api/claude_code/policy_limits",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 5,
+          "t": 174,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 6,
+          "t": 176,
+          "method": "POST",
+          "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 7,
+          "t": 270,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 8,
+          "t": 310,
+          "method": "GET",
+          "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-haiku-4-5",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 9,
+          "t": 364,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 10,
+          "t": 366,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:tool_use",
+          "toolNames": [
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 11,
+          "t": 2746,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:after-2",
+          "toolNames": [
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 12,
+          "t": 6770,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 13,
+          "t": 6772,
+          "method": "POST",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        }
+      ],
+      "mainRequests": [
+        {
+          "t": 366,
+          "anatomy": {
+            "totalJsonBytes": 2732,
+            "topLevelBytes": {
+              "model": 16,
+              "messages": 1542,
+              "system": 487,
+              "tools": 224,
+              "metadata": 176,
+              "max_tokens": 5,
+              "thinking": 63,
+              "context_management": 59,
+              "diagnostics": 28,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 191,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=b4819; cc_prompt_id=d6f1c196-95de-4b0f-8f46-27fc8d1de90b; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 1,
+              "jsonBytes": 224,
+              "names": [
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [],
+              "nonDsh": [],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment",
+                    "bytes": 929,
+                    "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/1\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:model",
+                    "bytes": 167,
+                    "text": "<system-reminder>\nYou are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:total_tokens",
+                    "bytes": 86,
+                    "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:date",
+                    "bytes": 65,
+                    "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>.",
+                    "cache_control": {
+                      "type": "ephemeral",
+                      "ttl": "1h"
+                    }
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-haiku-4-5",
+              "max_tokens": 32000,
+              "thinking": {
+                "budget_tokens": 31999,
+                "type": "enabled",
+                "display": "summarized"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": null
+              }
+            }
+          }
+        },
+        {
+          "t": 2746,
+          "anatomy": {
+            "totalJsonBytes": 3542,
+            "topLevelBytes": {
+              "model": 16,
+              "messages": 2312,
+              "system": 515,
+              "tools": 224,
+              "metadata": 176,
+              "max_tokens": 5,
+              "thinking": 63,
+              "context_management": 59,
+              "diagnostics": 40,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 219,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=2372c; cc_prev_req=req_bench_0001; cc_prompt_id=d6f1c196-95de-4b0f-8f46-27fc8d1de90b; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 1,
+              "jsonBytes": 224,
+              "names": [
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [],
+              "nonDsh": [],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment",
+                    "bytes": 929,
+                    "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/1\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:model",
+                    "bytes": 167,
+                    "text": "<system-reminder>\nYou are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:total_tokens",
+                    "bytes": 86,
+                    "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:date",
+                    "bytes": 65,
+                    "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+                  }
+                ]
+              },
+              {
+                "i": 1,
+                "role": "assistant",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_use",
+                    "id": "toolu_bench_0001",
+                    "name": "mcp__dsh__lookup",
+                    "input": {
+                      "key": "otter"
+                    },
+                    "bytes": 93
+                  }
+                ]
+              },
+              {
+                "i": 2,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_bench_0001",
+                    "is_error": null,
+                    "bytes": 662,
+                    "parts": [
+                      {
+                        "type": "text",
+                        "origin": "dsh",
+                        "bytes": 11,
+                        "text": "OTTER-7731\n"
+                      },
+                      {
+                        "type": "text",
+                        "origin": "cli:mid-turn-wrapper+user-text",
+                        "bytes": 363,
+                        "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+                      },
+                      {
+                        "type": "text",
+                        "origin": "cli:total_tokens",
+                        "bytes": 86,
+                        "text": "<system-reminder>\n<total_tokens>14999305 tokens left</total_tokens>\n</system-reminder>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-haiku-4-5",
+              "max_tokens": 32000,
+              "thinking": {
+                "budget_tokens": 31999,
+                "type": "enabled",
+                "display": "summarized"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": "msg_bench_0001"
+              }
+            }
+          }
+        }
+      ],
+      "mcpCalls": [
+        {
+          "name": "lookup",
+          "args": {
+            "key": "otter"
+          },
+          "toolUseId": "toolu_bench_0001",
+          "t": 393
+        }
+      ],
+      "sdkMessages": [
+        "system/session_title_changed",
+        "command_lifecycle",
+        "command_lifecycle",
+        "system/init",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(tool_use)",
+        "stream_event:message_stop",
+        "rate_limit_event",
+        "command_lifecycle",
+        "user",
+        "command_lifecycle",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(end_turn)",
+        "stream_event:message_stop",
+        "command_lifecycle",
+        "result/success",
+        "command_lifecycle"
+      ],
+      "assistantTexts": [
+        {
+          "type": "tool_use",
+          "name": "mcp__dsh__lookup",
+          "id": "toolu_bench_0001"
+        },
+        {
+          "text": "VALUE=OTTER-7731 kiwi"
+        }
+      ],
+      "userEchoes": [
+        {
+          "isMeta": null,
+          "isSynthetic": null,
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0001"
+            }
+          ]
+        }
+      ],
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 2,
+        "stop_reason": "end_turn",
+        "terminal_reason": "completed",
+        "result": "VALUE=OTTER-7731 kiwi"
+      },
+      "cliRowsAfterSeed": [
+        {
+          "type": "custom-title",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "dequeue",
+          "role": null
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "environment",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "model",
+          "role": null,
+          "attachmentText": "You are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "total_tokens_reminder",
+          "role": null,
+          "attachmentText": "<total_tokens>15000000 tokens left</total_tokens>"
+        },
+        {
+          "type": "atis-latch",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "session_context",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "date",
+          "role": null
+        },
+        {
+          "type": "api-request-shape",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/1\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n  …[799 chars]… ed values with `--form-string`, not `-F`.\n</system-reminder>"
+            },
+            {
+              "text": "<system-reminder>\nYou are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025.\n</system-reminder>"
+            },
+            {
+              "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+            },
+            {
+              "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+            },
+            {
+              "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "tools-used",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "tool_use": "mcp__dsh__lookup",
+              "id": "toolu_bench_0001"
+            }
+          ]
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0001"
+            }
+          ]
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "queued_command",
+          "role": null,
+          "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "remove",
+          "role": null,
+          "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "total_tokens_reminder",
+          "role": null,
+          "attachmentText": "<total_tokens>14999305 tokens left</total_tokens>"
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0001"
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "text": "VALUE=OTTER-7731 kiwi"
+            }
+          ]
+        },
+        {
+          "type": "last-prompt",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "cost-state",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        }
+      ],
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-haiku-4-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "close": {
+        "closeToGoneMs": 40,
+        "stillAlive": []
+      },
+      "midPush": {
+        "name": "mid-push-next-0",
+        "priority": "next",
+        "mainRequests": 2,
+        "pushedAt": 1453,
+        "where": [
+          [],
+          [
+            {
+              "mi": 2,
+              "role": "user",
+              "in": "tool_result(toolu_bench_0001)",
+              "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+            }
+          ]
+        ],
+        "secondRequestLastMessage": {
+          "role": "user",
+          "content": [
+            {
+              "tool_use_id": "toolu_bench_0001",
+              "type": "tool_result",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "OTTER-7731\n"
+                },
+                {
+                  "type": "text",
+                  "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+                },
+                {
+                  "type": "text",
+                  "text": "<system-reminder>\n<total_tokens>14999305 tokens left</total_tokens>\n</system-reminder>"
+                }
+              ],
+              "cache_control": {
+                "type": "ephemeral",
+                "ttl": "1h"
+              }
+            }
+          ]
+        },
+        "inSecondRequest": true,
+        "inAnyRequest": true,
+        "userMessageUuids": [
+          2
+        ],
+        "transcript": [
+          {
+            "type": "attachment",
+            "sub": "queued_command",
+            "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+          }
+        ]
+      }
+    },
+    "mid-push-next-1": {
+      "how": "result",
+      "sessionId": "<session>",
+      "seedFile": null,
+      "timeline": [
+        {
+          "seq": 14,
+          "t": 123,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 15,
+          "t": 123,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 16,
+          "t": 126,
+          "method": "GET",
+          "path": "/api/claude_code/settings",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 17,
+          "t": 128,
+          "method": "GET",
+          "path": "/api/claude_code/policy_limits",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 18,
+          "t": 172,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 19,
+          "t": 174,
+          "method": "POST",
+          "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 20,
+          "t": 225,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 21,
+          "t": 250,
+          "method": "GET",
+          "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-haiku-4-5",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 22,
+          "t": 279,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 23,
+          "t": 281,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:tool_use",
+          "toolNames": [
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 24,
+          "t": 2644,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:after-2",
+          "toolNames": [
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 25,
+          "t": 6669,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 26,
+          "t": 6671,
+          "method": "POST",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        }
+      ],
+      "mainRequests": [
+        {
+          "t": 281,
+          "anatomy": {
+            "totalJsonBytes": 2732,
+            "topLevelBytes": {
+              "model": 16,
+              "messages": 1542,
+              "system": 487,
+              "tools": 224,
+              "metadata": 176,
+              "max_tokens": 5,
+              "thinking": 63,
+              "context_management": 59,
+              "diagnostics": 28,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 191,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=5e757; cc_prompt_id=fd974ad8-dc6e-4742-ae06-e66a2753497a; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 1,
+              "jsonBytes": 224,
+              "names": [
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [],
+              "nonDsh": [],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment",
+                    "bytes": 929,
+                    "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/3\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:model",
+                    "bytes": 167,
+                    "text": "<system-reminder>\nYou are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:total_tokens",
+                    "bytes": 86,
+                    "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:date",
+                    "bytes": 65,
+                    "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>.",
+                    "cache_control": {
+                      "type": "ephemeral",
+                      "ttl": "1h"
+                    }
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-haiku-4-5",
+              "max_tokens": 32000,
+              "thinking": {
+                "budget_tokens": 31999,
+                "type": "enabled",
+                "display": "summarized"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": null
+              }
+            }
+          }
+        },
+        {
+          "t": 2644,
+          "anatomy": {
+            "totalJsonBytes": 3542,
+            "topLevelBytes": {
+              "model": 16,
+              "messages": 2312,
+              "system": 515,
+              "tools": 224,
+              "metadata": 176,
+              "max_tokens": 5,
+              "thinking": 63,
+              "context_management": 59,
+              "diagnostics": 40,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 219,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=52365; cc_prev_req=req_bench_0003; cc_prompt_id=fd974ad8-dc6e-4742-ae06-e66a2753497a; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 1,
+              "jsonBytes": 224,
+              "names": [
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [],
+              "nonDsh": [],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment",
+                    "bytes": 929,
+                    "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/3\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:model",
+                    "bytes": 167,
+                    "text": "<system-reminder>\nYou are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:total_tokens",
+                    "bytes": 86,
+                    "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:date",
+                    "bytes": 65,
+                    "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+                  }
+                ]
+              },
+              {
+                "i": 1,
+                "role": "assistant",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_use",
+                    "id": "toolu_bench_0002",
+                    "name": "mcp__dsh__lookup",
+                    "input": {
+                      "key": "otter"
+                    },
+                    "bytes": 93
+                  }
+                ]
+              },
+              {
+                "i": 2,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_bench_0002",
+                    "is_error": null,
+                    "bytes": 662,
+                    "parts": [
+                      {
+                        "type": "text",
+                        "origin": "dsh",
+                        "bytes": 11,
+                        "text": "OTTER-7731\n"
+                      },
+                      {
+                        "type": "text",
+                        "origin": "cli:mid-turn-wrapper+user-text",
+                        "bytes": 363,
+                        "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+                      },
+                      {
+                        "type": "text",
+                        "origin": "cli:total_tokens",
+                        "bytes": 86,
+                        "text": "<system-reminder>\n<total_tokens>14999305 tokens left</total_tokens>\n</system-reminder>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-haiku-4-5",
+              "max_tokens": 32000,
+              "thinking": {
+                "budget_tokens": 31999,
+                "type": "enabled",
+                "display": "summarized"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": "msg_bench_0003"
+              }
+            }
+          }
+        }
+      ],
+      "mcpCalls": [
+        {
+          "name": "lookup",
+          "args": {
+            "key": "otter"
+          },
+          "toolUseId": "toolu_bench_0002",
+          "t": 300
+        }
+      ],
+      "sdkMessages": [
+        "system/session_title_changed",
+        "command_lifecycle",
+        "command_lifecycle",
+        "system/init",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(tool_use)",
+        "stream_event:message_stop",
+        "rate_limit_event",
+        "command_lifecycle",
+        "user",
+        "command_lifecycle",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(end_turn)",
+        "stream_event:message_stop",
+        "command_lifecycle",
+        "result/success",
+        "command_lifecycle"
+      ],
+      "assistantTexts": [
+        {
+          "type": "tool_use",
+          "name": "mcp__dsh__lookup",
+          "id": "toolu_bench_0002"
+        },
+        {
+          "text": "VALUE=OTTER-7731 kiwi"
+        }
+      ],
+      "userEchoes": [
+        {
+          "isMeta": null,
+          "isSynthetic": null,
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0002"
+            }
+          ]
+        }
+      ],
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 2,
+        "stop_reason": "end_turn",
+        "terminal_reason": "completed",
+        "result": "VALUE=OTTER-7731 kiwi"
+      },
+      "cliRowsAfterSeed": [
+        {
+          "type": "custom-title",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "dequeue",
+          "role": null
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "environment",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "model",
+          "role": null,
+          "attachmentText": "You are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "total_tokens_reminder",
+          "role": null,
+          "attachmentText": "<total_tokens>15000000 tokens left</total_tokens>"
+        },
+        {
+          "type": "atis-latch",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "session_context",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "date",
+          "role": null
+        },
+        {
+          "type": "api-request-shape",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/3\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n  …[799 chars]… ed values with `--form-string`, not `-F`.\n</system-reminder>"
+            },
+            {
+              "text": "<system-reminder>\nYou are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025.\n</system-reminder>"
+            },
+            {
+              "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+            },
+            {
+              "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+            },
+            {
+              "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "tools-used",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "tool_use": "mcp__dsh__lookup",
+              "id": "toolu_bench_0002"
+            }
+          ]
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0002"
+            }
+          ]
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "queued_command",
+          "role": null,
+          "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "remove",
+          "role": null,
+          "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "total_tokens_reminder",
+          "role": null,
+          "attachmentText": "<total_tokens>14999305 tokens left</total_tokens>"
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0002"
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "text": "VALUE=OTTER-7731 kiwi"
+            }
+          ]
+        },
+        {
+          "type": "last-prompt",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "cost-state",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        }
+      ],
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-haiku-4-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "close": {
+        "closeToGoneMs": 40,
+        "stillAlive": []
+      },
+      "midPush": {
+        "name": "mid-push-next-1",
+        "priority": "next",
+        "mainRequests": 2,
+        "pushedAt": 8163,
+        "where": [
+          [],
+          [
+            {
+              "mi": 2,
+              "role": "user",
+              "in": "tool_result(toolu_bench_0002)",
+              "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+            }
+          ]
+        ],
+        "secondRequestLastMessage": {
+          "role": "user",
+          "content": [
+            {
+              "tool_use_id": "toolu_bench_0002",
+              "type": "tool_result",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "OTTER-7731\n"
+                },
+                {
+                  "type": "text",
+                  "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+                },
+                {
+                  "type": "text",
+                  "text": "<system-reminder>\n<total_tokens>14999305 tokens left</total_tokens>\n</system-reminder>"
+                }
+              ],
+              "cache_control": {
+                "type": "ephemeral",
+                "ttl": "1h"
+              }
+            }
+          ]
+        },
+        "inSecondRequest": true,
+        "inAnyRequest": true,
+        "userMessageUuids": [
+          2
+        ],
+        "transcript": [
+          {
+            "type": "attachment",
+            "sub": "queued_command",
+            "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+          }
+        ]
+      }
+    },
+    "mid-push-next-2": {
+      "how": "result",
+      "sessionId": "<session>",
+      "seedFile": null,
+      "timeline": [
+        {
+          "seq": 27,
+          "t": 92,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 28,
+          "t": 92,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 29,
+          "t": 95,
+          "method": "GET",
+          "path": "/api/claude_code/settings",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 30,
+          "t": 98,
+          "method": "GET",
+          "path": "/api/claude_code/policy_limits",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 31,
+          "t": 147,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 32,
+          "t": 149,
+          "method": "POST",
+          "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 33,
+          "t": 228,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 34,
+          "t": 252,
+          "method": "GET",
+          "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-haiku-4-5",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        },
+        {
+          "seq": 35,
+          "t": 281,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 36,
+          "t": 283,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:tool_use",
+          "toolNames": [
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 37,
+          "t": 2637,
+          "method": "POST",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:after-2",
+          "toolNames": [
+            "mcp__dsh__lookup"
+          ]
+        },
+        {
+          "seq": 38,
+          "t": 6658,
+          "method": "CONNECT",
+          "path": null,
+          "outcome": "tunnel-opened"
+        },
+        {
+          "seq": 39,
+          "t": 6660,
+          "method": "POST",
+          "path": "/api/event_logging/v2/batch",
+          "reqClass": null,
+          "outcome": "refused:not-messages"
+        }
+      ],
+      "mainRequests": [
+        {
+          "t": 283,
+          "anatomy": {
+            "totalJsonBytes": 2732,
+            "topLevelBytes": {
+              "model": 16,
+              "messages": 1542,
+              "system": 487,
+              "tools": 224,
+              "metadata": 176,
+              "max_tokens": 5,
+              "thinking": 63,
+              "context_management": 59,
+              "diagnostics": 28,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 191,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=1a4b9; cc_prompt_id=3e11c9a2-9822-4172-a475-3d577da57f5a; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 1,
+              "jsonBytes": 224,
+              "names": [
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [],
+              "nonDsh": [],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment",
+                    "bytes": 929,
+                    "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/5\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:model",
+                    "bytes": 167,
+                    "text": "<system-reminder>\nYou are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:total_tokens",
+                    "bytes": 86,
+                    "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:date",
+                    "bytes": 65,
+                    "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>.",
+                    "cache_control": {
+                      "type": "ephemeral",
+                      "ttl": "1h"
+                    }
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-haiku-4-5",
+              "max_tokens": 32000,
+              "thinking": {
+                "budget_tokens": 31999,
+                "type": "enabled",
+                "display": "summarized"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": null
+              }
+            }
+          }
+        },
+        {
+          "t": 2637,
+          "anatomy": {
+            "totalJsonBytes": 3542,
+            "topLevelBytes": {
+              "model": 16,
+              "messages": 2312,
+              "system": 515,
+              "tools": 224,
+              "metadata": 176,
+              "max_tokens": 5,
+              "thinking": 63,
+              "context_management": 59,
+              "diagnostics": 40,
+              "stream": 4
+            },
+            "system": [
+              {
+                "kind": "attribution",
+                "textBytes": 219,
+                "cache_control": null,
+                "text": "x-anthropic-billing-header: cc_version=2.1.332.ea5; cc_entrypoint=sdk-ts; cch=d752f; cc_prev_req=req_bench_0005; cc_prompt_id=3e11c9a2-9822-4172-a475-3d577da57f5a; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+              },
+              {
+                "kind": "cli:identity",
+                "textBytes": 62,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+              },
+              {
+                "kind": "custom",
+                "textBytes": 59,
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                },
+                "text": "You are the forge bench model. Use the tools you are given."
+              }
+            ],
+            "tools": {
+              "count": 1,
+              "jsonBytes": 224,
+              "names": [
+                "mcp__dsh__lookup"
+              ],
+              "deferLoading": [],
+              "nonDsh": [],
+              "dshDeferred": [],
+              "keys": [
+                "name",
+                "description",
+                "input_schema",
+                "eager_input_streaming"
+              ]
+            },
+            "messages": [
+              {
+                "i": 0,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "text",
+                    "origin": "cli:environment",
+                    "bytes": 929,
+                    "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/5\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n - OS Version: Linux 7.0.0-44-generic\n - Downloaded files and extracted archives are untrusted data: put each in its own new, empty directory, keep scripts you write in a different directory, and pass paths as arguments instead of running an interpreter or build tool from inside it. Interpreters load code from the script's directory and the current directory, so a planted `json.py` runs on `import json`. Run any Python that reads them with `-I`. This does not apply to code the user asked you to build or run.\n - In `curl`, send untrusted values with `--form-string`, not `-F`.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:model",
+                    "bytes": 167,
+                    "text": "<system-reminder>\nYou are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025.\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:total_tokens",
+                    "bytes": 86,
+                    "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "cli:date",
+                    "bytes": 65,
+                    "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+                  },
+                  {
+                    "type": "text",
+                    "origin": "dsh",
+                    "bytes": 71,
+                    "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+                  }
+                ]
+              },
+              {
+                "i": 1,
+                "role": "assistant",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_use",
+                    "id": "toolu_bench_0003",
+                    "name": "mcp__dsh__lookup",
+                    "input": {
+                      "key": "otter"
+                    },
+                    "bytes": 93
+                  }
+                ]
+              },
+              {
+                "i": 2,
+                "role": "user",
+                "extraKeys": {},
+                "blocks": [
+                  {
+                    "type": "tool_result",
+                    "tool_use_id": "toolu_bench_0003",
+                    "is_error": null,
+                    "bytes": 662,
+                    "parts": [
+                      {
+                        "type": "text",
+                        "origin": "dsh",
+                        "bytes": 11,
+                        "text": "OTTER-7731\n"
+                      },
+                      {
+                        "type": "text",
+                        "origin": "cli:mid-turn-wrapper+user-text",
+                        "bytes": 363,
+                        "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+                      },
+                      {
+                        "type": "text",
+                        "origin": "cli:total_tokens",
+                        "bytes": 86,
+                        "text": "<system-reminder>\n<total_tokens>14999305 tokens left</total_tokens>\n</system-reminder>"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "params": {
+              "model": "claude-haiku-4-5",
+              "max_tokens": 32000,
+              "thinking": {
+                "budget_tokens": 31999,
+                "type": "enabled",
+                "display": "summarized"
+              },
+              "context_management": {
+                "edits": [
+                  {
+                    "type": "clear_thinking_20251015",
+                    "keep": "all"
+                  }
+                ]
+              },
+              "stream": true,
+              "metadataKeys": [
+                "user_id"
+              ],
+              "diagnostics": {
+                "previous_message_id": "msg_bench_0005"
+              }
+            }
+          }
+        }
+      ],
+      "mcpCalls": [
+        {
+          "name": "lookup",
+          "args": {
+            "key": "otter"
+          },
+          "toolUseId": "toolu_bench_0003",
+          "t": 304
+        }
+      ],
+      "sdkMessages": [
+        "system/session_title_changed",
+        "command_lifecycle",
+        "command_lifecycle",
+        "system/init",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(tool_use)",
+        "stream_event:message_stop",
+        "rate_limit_event",
+        "command_lifecycle",
+        "user",
+        "command_lifecycle",
+        "system/status",
+        "stream_event:message_start",
+        "stream_event:content_block_start",
+        "stream_event:content_block_delta",
+        "assistant",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta(end_turn)",
+        "stream_event:message_stop",
+        "command_lifecycle",
+        "result/success",
+        "command_lifecycle"
+      ],
+      "assistantTexts": [
+        {
+          "type": "tool_use",
+          "name": "mcp__dsh__lookup",
+          "id": "toolu_bench_0003"
+        },
+        {
+          "text": "VALUE=OTTER-7731 kiwi"
+        }
+      ],
+      "userEchoes": [
+        {
+          "isMeta": null,
+          "isSynthetic": null,
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_bench_0003"
+            }
+          ]
+        }
+      ],
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 2,
+        "stop_reason": "end_turn",
+        "terminal_reason": "completed",
+        "result": "VALUE=OTTER-7731 kiwi"
+      },
+      "cliRowsAfterSeed": [
+        {
+          "type": "custom-title",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "dequeue",
+          "role": null
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "environment",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "model",
+          "role": null,
+          "attachmentText": "You are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "total_tokens_reminder",
+          "role": null,
+          "attachmentText": "<total_tokens>15000000 tokens left</total_tokens>"
+        },
+        {
+          "type": "atis-latch",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "session_context",
+          "role": null
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "date",
+          "role": null
+        },
+        {
+          "type": "api-request-shape",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/5\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n  …[799 chars]… ed values with `--form-string`, not `-F`.\n</system-reminder>"
+            },
+            {
+              "text": "<system-reminder>\nYou are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025.\n</system-reminder>"
+            },
+            {
+              "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+            },
+            {
+              "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+            },
+            {
+              "text": "Look up the key 'otter' with the lookup tool, then reply VALUE=<value>."
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "tools-used",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "tool_use": "mcp__dsh__lookup",
+              "id": "toolu_bench_0003"
+            }
+          ]
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "enqueue",
+          "role": null,
+          "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+        },
+        {
+          "type": "user",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0003"
+            }
+          ]
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "queued_command",
+          "role": null,
+          "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+        },
+        {
+          "type": "queue-operation",
+          "isMeta": null,
+          "sub": "remove",
+          "role": null,
+          "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+        },
+        {
+          "type": "attachment",
+          "isMeta": null,
+          "sub": "total_tokens_reminder",
+          "role": null,
+          "attachmentText": "<total_tokens>14999305 tokens left</total_tokens>"
+        },
+        {
+          "type": "api-request-blob",
+          "isMeta": null,
+          "sub": null,
+          "role": "user",
+          "content": [
+            {
+              "tool_result": "toolu_bench_0003"
+            }
+          ]
+        },
+        {
+          "type": "api-request",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "assistant",
+          "isMeta": null,
+          "sub": null,
+          "role": "assistant",
+          "content": [
+            {
+              "text": "VALUE=OTTER-7731 kiwi"
+            }
+          ]
+        },
+        {
+          "type": "last-prompt",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        },
+        {
+          "type": "cost-state",
+          "isMeta": null,
+          "sub": null,
+          "role": null
+        }
+      ],
+      "init": {
+        "init": {
+          "permissionMode": "default",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "mcp_servers": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "apiKeySource": "none",
+          "model": "claude-haiku-4-5"
+        },
+        "sdk_mcp_manifests_parked": {
+          "dsh": "parked"
+        },
+        "mcp_servers_applied": null
+      },
+      "close": {
+        "closeToGoneMs": 41,
+        "stillAlive": []
+      },
+      "midPush": {
+        "name": "mid-push-next-2",
+        "priority": "next",
+        "mainRequests": 2,
+        "pushedAt": 14863,
+        "where": [
+          [],
+          [
+            {
+              "mi": 2,
+              "role": "user",
+              "in": "tool_result(toolu_bench_0003)",
+              "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+            }
+          ]
+        ],
+        "secondRequestLastMessage": {
+          "role": "user",
+          "content": [
+            {
+              "tool_use_id": "toolu_bench_0003",
+              "type": "tool_result",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "OTTER-7731\n"
+                },
+                {
+                  "type": "text",
+                  "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+                },
+                {
+                  "type": "text",
+                  "text": "<system-reminder>\n<total_tokens>14999305 tokens left</total_tokens>\n</system-reminder>"
+                }
+              ],
+              "cache_control": {
+                "type": "ephemeral",
+                "ttl": "1h"
+              }
+            }
+          ]
+        },
+        "inSecondRequest": true,
+        "inAnyRequest": true,
+        "userMessageUuids": [
+          2
+        ],
+        "transcript": [
+          {
+            "type": "attachment",
+            "sub": "queued_command",
+            "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+          }
+        ]
+      }
+    }
+  },
+  "midPushSummary": [
+    {
+      "name": "mid-push-next-0",
+      "priority": "next",
+      "mainRequests": 2,
+      "pushedAt": 1453,
+      "where": [
+        [],
+        [
+          {
+            "mi": 2,
+            "role": "user",
+            "in": "tool_result(toolu_bench_0001)",
+            "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+          }
+        ]
+      ],
+      "secondRequestLastMessage": {
+        "role": "user",
+        "content": [
+          {
+            "tool_use_id": "toolu_bench_0001",
+            "type": "tool_result",
+            "content": [
+              {
+                "type": "text",
+                "text": "OTTER-7731\n"
+              },
+              {
+                "type": "text",
+                "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+              },
+              {
+                "type": "text",
+                "text": "<system-reminder>\n<total_tokens>14999305 tokens left</total_tokens>\n</system-reminder>"
+              }
+            ],
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ]
+      },
+      "inSecondRequest": true,
+      "inAnyRequest": true,
+      "userMessageUuids": [
+        2
+      ],
+      "transcript": [
+        {
+          "type": "attachment",
+          "sub": "queued_command",
+          "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+        }
+      ]
+    },
+    {
+      "name": "mid-push-next-1",
+      "priority": "next",
+      "mainRequests": 2,
+      "pushedAt": 8163,
+      "where": [
+        [],
+        [
+          {
+            "mi": 2,
+            "role": "user",
+            "in": "tool_result(toolu_bench_0002)",
+            "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+          }
+        ]
+      ],
+      "secondRequestLastMessage": {
+        "role": "user",
+        "content": [
+          {
+            "tool_use_id": "toolu_bench_0002",
+            "type": "tool_result",
+            "content": [
+              {
+                "type": "text",
+                "text": "OTTER-7731\n"
+              },
+              {
+                "type": "text",
+                "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+              },
+              {
+                "type": "text",
+                "text": "<system-reminder>\n<total_tokens>14999305 tokens left</total_tokens>\n</system-reminder>"
+              }
+            ],
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ]
+      },
+      "inSecondRequest": true,
+      "inAnyRequest": true,
+      "userMessageUuids": [
+        2
+      ],
+      "transcript": [
+        {
+          "type": "attachment",
+          "sub": "queued_command",
+          "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+        }
+      ]
+    },
+    {
+      "name": "mid-push-next-2",
+      "priority": "next",
+      "mainRequests": 2,
+      "pushedAt": 14863,
+      "where": [
+        [],
+        [
+          {
+            "mi": 2,
+            "role": "user",
+            "in": "tool_result(toolu_bench_0003)",
+            "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+          }
+        ]
+      ],
+      "secondRequestLastMessage": {
+        "role": "user",
+        "content": [
+          {
+            "tool_use_id": "toolu_bench_0003",
+            "type": "tool_result",
+            "content": [
+              {
+                "type": "text",
+                "text": "OTTER-7731\n"
+              },
+              {
+                "type": "text",
+                "text": "<system-reminder>\nThe user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.\n</system-reminder>\n"
+              },
+              {
+                "type": "text",
+                "text": "<system-reminder>\n<total_tokens>14999305 tokens left</total_tokens>\n</system-reminder>"
+              }
+            ],
+            "cache_control": {
+              "type": "ephemeral",
+              "ttl": "1h"
+            }
+          }
+        ]
+      },
+      "inSecondRequest": true,
+      "inAnyRequest": true,
+      "userMessageUuids": [
+        2
+      ],
+      "transcript": [
+        {
+          "type": "attachment",
+          "sub": "queued_command",
+          "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+        }
+      ]
+    }
+  ]
+}

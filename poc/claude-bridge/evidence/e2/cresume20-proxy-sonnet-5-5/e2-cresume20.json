@@ -1,0 +1,5228 @@
+{
+  "version": "2.1.332",
+  "model": "claude-sonnet-5-5",
+  "way": "proxy",
+  "N": 20,
+  "groups": {
+    "unset": {
+      "env": {},
+      "hostNoManifest": false,
+      "fresh": false,
+      "runs": 20,
+      "firstRequestWithTool": 20,
+      "firstRequestWithoutTool": 0,
+      "noRequestAtAll": 0,
+      "toolCalledInResumedSampling": 20,
+      "answeredFinal": 20,
+      "parked": [
+        "{\"dsh\":\"parked\"}"
+      ],
+      "initHasTool": [
+        "true"
+      ],
+      "firstRequestDeferred": [
+        "[\"DeferredToolPlaceholder\"]"
+      ],
+      "initBeforeFirstRequest": 20,
+      "initializeAnswerBeforeFirstRequest": 20,
+      "firstRequestMs": {
+        "min": 227,
+        "median": 240,
+        "max": 322
+      },
+      "initializeAnswerToFirstRequestMs": {
+        "min": 37,
+        "median": 44,
+        "max": 70
+      },
+      "detail": [
+        {
+          "i": 0,
+          "firstRequestAt": 306,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 289,
+          "irAt": 264,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 323,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 529,
+          "stillAlive": 0
+        },
+        {
+          "i": 1,
+          "firstRequestAt": 236,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 216,
+          "irAt": 191,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 256,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 527,
+          "stillAlive": 0
+        },
+        {
+          "i": 2,
+          "firstRequestAt": 286,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 267,
+          "irAt": 241,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 306,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 525,
+          "stillAlive": 0
+        },
+        {
+          "i": 3,
+          "firstRequestAt": 322,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 294,
+          "irAt": 252,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 338,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        },
+        {
+          "i": 4,
+          "firstRequestAt": 227,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 209,
+          "irAt": 184,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 243,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 530,
+          "stillAlive": 0
+        },
+        {
+          "i": 5,
+          "firstRequestAt": 235,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 216,
+          "irAt": 197,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 256,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 528,
+          "stillAlive": 0
+        },
+        {
+          "i": 6,
+          "firstRequestAt": 271,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 252,
+          "irAt": 227,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 291,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 7,
+          "firstRequestAt": 239,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 219,
+          "irAt": 192,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 261,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 565,
+          "stillAlive": 0
+        },
+        {
+          "i": 8,
+          "firstRequestAt": 228,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 209,
+          "irAt": 183,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 248,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 9,
+          "firstRequestAt": 253,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 235,
+          "irAt": 210,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 270,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 528,
+          "stillAlive": 0
+        },
+        {
+          "i": 10,
+          "firstRequestAt": 232,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 215,
+          "irAt": 195,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 249,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 11,
+          "firstRequestAt": 241,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 221,
+          "irAt": 195,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 263,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 12,
+          "firstRequestAt": 252,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 235,
+          "irAt": 215,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 270,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 13,
+          "firstRequestAt": 240,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 222,
+          "irAt": 202,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 256,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        },
+        {
+          "i": 14,
+          "firstRequestAt": 288,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 266,
+          "irAt": 231,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 307,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 523,
+          "stillAlive": 0
+        },
+        {
+          "i": 15,
+          "firstRequestAt": 240,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 223,
+          "irAt": 197,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 258,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 565,
+          "stillAlive": 0
+        },
+        {
+          "i": 16,
+          "firstRequestAt": 234,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 216,
+          "irAt": 191,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 254,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 527,
+          "stillAlive": 0
+        },
+        {
+          "i": 17,
+          "firstRequestAt": 255,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 237,
+          "irAt": 212,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 271,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 529,
+          "stillAlive": 0
+        },
+        {
+          "i": 18,
+          "firstRequestAt": 227,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 208,
+          "irAt": 182,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 243,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 19,
+          "firstRequestAt": 232,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 214,
+          "irAt": 188,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 249,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        }
+      ]
+    },
+    "zero": {
+      "env": {
+        "MCP_CONNECTION_NONBLOCKING": "0"
+      },
+      "hostNoManifest": false,
+      "fresh": false,
+      "runs": 20,
+      "firstRequestWithTool": 20,
+      "firstRequestWithoutTool": 0,
+      "noRequestAtAll": 0,
+      "toolCalledInResumedSampling": 20,
+      "answeredFinal": 20,
+      "parked": [
+        "{\"dsh\":\"parked\"}"
+      ],
+      "initHasTool": [
+        "true"
+      ],
+      "firstRequestDeferred": [
+        "[\"DeferredToolPlaceholder\"]"
+      ],
+      "initBeforeFirstRequest": 20,
+      "initializeAnswerBeforeFirstRequest": 20,
+      "firstRequestMs": {
+        "min": 223,
+        "median": 237,
+        "max": 264
+      },
+      "initializeAnswerToFirstRequestMs": {
+        "min": 35,
+        "median": 38,
+        "max": 40
+      },
+      "detail": [
+        {
+          "i": 0,
+          "firstRequestAt": 245,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 226,
+          "irAt": 205,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 261,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 1,
+          "firstRequestAt": 264,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 246,
+          "irAt": 227,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 281,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 2,
+          "firstRequestAt": 254,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 237,
+          "irAt": 218,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 270,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 524,
+          "stillAlive": 0
+        },
+        {
+          "i": 3,
+          "firstRequestAt": 238,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 220,
+          "irAt": 201,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 254,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 570,
+          "stillAlive": 0
+        },
+        {
+          "i": 4,
+          "firstRequestAt": 235,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 217,
+          "irAt": 198,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 252,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 5,
+          "firstRequestAt": 244,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 226,
+          "irAt": 206,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 261,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 525,
+          "stillAlive": 0
+        },
+        {
+          "i": 6,
+          "firstRequestAt": 233,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 214,
+          "irAt": 194,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 253,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 7,
+          "firstRequestAt": 231,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 212,
+          "irAt": 193,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 247,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 8,
+          "firstRequestAt": 223,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 207,
+          "irAt": 188,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 239,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 9,
+          "firstRequestAt": 243,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 225,
+          "irAt": 205,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 260,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 527,
+          "stillAlive": 0
+        },
+        {
+          "i": 10,
+          "firstRequestAt": 236,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 217,
+          "irAt": 198,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 252,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        },
+        {
+          "i": 11,
+          "firstRequestAt": 237,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 219,
+          "irAt": 199,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 254,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 527,
+          "stillAlive": 0
+        },
+        {
+          "i": 12,
+          "firstRequestAt": 224,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 206,
+          "irAt": 186,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 240,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 13,
+          "firstRequestAt": 236,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 217,
+          "irAt": 198,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 252,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 529,
+          "stillAlive": 0
+        },
+        {
+          "i": 14,
+          "firstRequestAt": 256,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 238,
+          "irAt": 219,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 273,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 525,
+          "stillAlive": 0
+        },
+        {
+          "i": 15,
+          "firstRequestAt": 224,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 206,
+          "irAt": 187,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 241,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 16,
+          "firstRequestAt": 251,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 233,
+          "irAt": 214,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 267,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 570,
+          "stillAlive": 0
+        },
+        {
+          "i": 17,
+          "firstRequestAt": 232,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 214,
+          "irAt": 195,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 248,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 525,
+          "stillAlive": 0
+        },
+        {
+          "i": 18,
+          "firstRequestAt": 255,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 237,
+          "irAt": 217,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 271,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        },
+        {
+          "i": 19,
+          "firstRequestAt": 234,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 216,
+          "irAt": 197,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 250,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 525,
+          "stillAlive": 0
+        }
+      ]
+    },
+    "unset-notoolsearch": {
+      "env": {
+        "ENABLE_TOOL_SEARCH": "false"
+      },
+      "hostNoManifest": false,
+      "fresh": false,
+      "runs": 20,
+      "firstRequestWithTool": 20,
+      "firstRequestWithoutTool": 0,
+      "noRequestAtAll": 0,
+      "toolCalledInResumedSampling": 20,
+      "answeredFinal": 20,
+      "parked": [
+        "{\"dsh\":\"parked\"}"
+      ],
+      "initHasTool": [
+        "true"
+      ],
+      "firstRequestDeferred": [
+        "[]"
+      ],
+      "initBeforeFirstRequest": 20,
+      "initializeAnswerBeforeFirstRequest": 20,
+      "firstRequestMs": {
+        "min": 220,
+        "median": 238,
+        "max": 273
+      },
+      "initializeAnswerToFirstRequestMs": {
+        "min": 36,
+        "median": 42,
+        "max": 44
+      },
+      "detail": [
+        {
+          "i": 0,
+          "firstRequestAt": 273,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 254,
+          "irAt": 235,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 289,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 525,
+          "stillAlive": 0
+        },
+        {
+          "i": 1,
+          "firstRequestAt": 239,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 222,
+          "irAt": 202,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 255,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 2,
+          "firstRequestAt": 271,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 253,
+          "irAt": 228,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 292,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        },
+        {
+          "i": 3,
+          "firstRequestAt": 223,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 206,
+          "irAt": 180,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 243,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 529,
+          "stillAlive": 0
+        },
+        {
+          "i": 4,
+          "firstRequestAt": 229,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 211,
+          "irAt": 192,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 245,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 528,
+          "stillAlive": 0
+        },
+        {
+          "i": 5,
+          "firstRequestAt": 246,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 228,
+          "irAt": 203,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 262,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 529,
+          "stillAlive": 0
+        },
+        {
+          "i": 6,
+          "firstRequestAt": 238,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 221,
+          "irAt": 201,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 256,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 527,
+          "stillAlive": 0
+        },
+        {
+          "i": 7,
+          "firstRequestAt": 238,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 220,
+          "irAt": 195,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 254,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 525,
+          "stillAlive": 0
+        },
+        {
+          "i": 8,
+          "firstRequestAt": 241,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 223,
+          "irAt": 204,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 257,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 527,
+          "stillAlive": 0
+        },
+        {
+          "i": 9,
+          "firstRequestAt": 230,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 212,
+          "irAt": 187,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 245,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 563,
+          "stillAlive": 0
+        },
+        {
+          "i": 10,
+          "firstRequestAt": 220,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 202,
+          "irAt": 177,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 240,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 527,
+          "stillAlive": 0
+        },
+        {
+          "i": 11,
+          "firstRequestAt": 236,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 219,
+          "irAt": 200,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 253,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        },
+        {
+          "i": 12,
+          "firstRequestAt": 247,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 228,
+          "irAt": 209,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 263,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 13,
+          "firstRequestAt": 237,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 219,
+          "irAt": 200,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 253,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 14,
+          "firstRequestAt": 237,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 218,
+          "irAt": 193,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 252,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 15,
+          "firstRequestAt": 225,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 207,
+          "irAt": 183,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 246,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 524,
+          "stillAlive": 0
+        },
+        {
+          "i": 16,
+          "firstRequestAt": 229,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 210,
+          "irAt": 190,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 245,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 564,
+          "stillAlive": 0
+        },
+        {
+          "i": 17,
+          "firstRequestAt": 240,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 222,
+          "irAt": 197,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 256,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 18,
+          "firstRequestAt": 242,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 223,
+          "irAt": 199,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 258,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 19,
+          "firstRequestAt": 239,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 222,
+          "irAt": 203,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 255,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 525,
+          "stillAlive": 0
+        }
+      ]
+    },
+    "nomanifest": {
+      "env": {},
+      "hostNoManifest": true,
+      "fresh": false,
+      "runs": 20,
+      "firstRequestWithTool": 0,
+      "firstRequestWithoutTool": 20,
+      "noRequestAtAll": 0,
+      "toolCalledInResumedSampling": 0,
+      "answeredFinal": 0,
+      "parked": [
+        "null"
+      ],
+      "initHasTool": [
+        "false"
+      ],
+      "firstRequestDeferred": [
+        "[]"
+      ],
+      "initBeforeFirstRequest": 20,
+      "initializeAnswerBeforeFirstRequest": 20,
+      "firstRequestMs": {
+        "min": 217,
+        "median": 235,
+        "max": 259
+      },
+      "initializeAnswerToFirstRequestMs": {
+        "min": 35,
+        "median": 42,
+        "max": 45
+      },
+      "detail": [
+        {
+          "i": 0,
+          "firstRequestAt": 235,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 219,
+          "irAt": 194,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 1,
+          "firstRequestAt": 223,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 203,
+          "irAt": 181,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        },
+        {
+          "i": 2,
+          "firstRequestAt": 246,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 226,
+          "irAt": 204,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 523,
+          "stillAlive": 0
+        },
+        {
+          "i": 3,
+          "firstRequestAt": 232,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 213,
+          "irAt": 190,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 4,
+          "firstRequestAt": 232,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 212,
+          "irAt": 188,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 525,
+          "stillAlive": 0
+        },
+        {
+          "i": 5,
+          "firstRequestAt": 235,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 214,
+          "irAt": 193,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 6,
+          "firstRequestAt": 234,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 215,
+          "irAt": 199,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 565,
+          "stillAlive": 0
+        },
+        {
+          "i": 7,
+          "firstRequestAt": 235,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 215,
+          "irAt": 193,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        },
+        {
+          "i": 8,
+          "firstRequestAt": 259,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 239,
+          "irAt": 218,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 9,
+          "firstRequestAt": 244,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 224,
+          "irAt": 202,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 524,
+          "stillAlive": 0
+        },
+        {
+          "i": 10,
+          "firstRequestAt": 234,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 214,
+          "irAt": 190,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 11,
+          "firstRequestAt": 231,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 211,
+          "irAt": 189,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        },
+        {
+          "i": 12,
+          "firstRequestAt": 217,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 199,
+          "irAt": 177,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 13,
+          "firstRequestAt": 237,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 219,
+          "irAt": 194,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 14,
+          "firstRequestAt": 240,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 220,
+          "irAt": 199,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 15,
+          "firstRequestAt": 240,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 220,
+          "irAt": 197,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 16,
+          "firstRequestAt": 252,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 231,
+          "irAt": 210,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 564,
+          "stillAlive": 0
+        },
+        {
+          "i": 17,
+          "firstRequestAt": 221,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 200,
+          "irAt": 179,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 565,
+          "stillAlive": 0
+        },
+        {
+          "i": 18,
+          "firstRequestAt": 241,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 218,
+          "irAt": 196,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 564,
+          "stillAlive": 0
+        },
+        {
+          "i": 19,
+          "firstRequestAt": 245,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 226,
+          "irAt": 204,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        }
+      ]
+    },
+    "nomanifest-zero": {
+      "env": {
+        "MCP_CONNECTION_NONBLOCKING": "0"
+      },
+      "hostNoManifest": true,
+      "fresh": false,
+      "runs": 20,
+      "firstRequestWithTool": 0,
+      "firstRequestWithoutTool": 20,
+      "noRequestAtAll": 0,
+      "toolCalledInResumedSampling": 0,
+      "answeredFinal": 0,
+      "parked": [
+        "null"
+      ],
+      "initHasTool": [
+        "false"
+      ],
+      "firstRequestDeferred": [
+        "[]"
+      ],
+      "initBeforeFirstRequest": 20,
+      "initializeAnswerBeforeFirstRequest": 20,
+      "firstRequestMs": {
+        "min": 227,
+        "median": 245,
+        "max": 264
+      },
+      "initializeAnswerToFirstRequestMs": {
+        "min": 33,
+        "median": 36,
+        "max": 42
+      },
+      "detail": [
+        {
+          "i": 0,
+          "firstRequestAt": 235,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 217,
+          "irAt": 202,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 564,
+          "stillAlive": 0
+        },
+        {
+          "i": 1,
+          "firstRequestAt": 235,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 214,
+          "irAt": 193,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 564,
+          "stillAlive": 0
+        },
+        {
+          "i": 2,
+          "firstRequestAt": 256,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 238,
+          "irAt": 223,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 3,
+          "firstRequestAt": 246,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 228,
+          "irAt": 211,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 569,
+          "stillAlive": 0
+        },
+        {
+          "i": 4,
+          "firstRequestAt": 262,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 244,
+          "irAt": 228,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 5,
+          "firstRequestAt": 253,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 233,
+          "irAt": 217,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 563,
+          "stillAlive": 0
+        },
+        {
+          "i": 6,
+          "firstRequestAt": 251,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 232,
+          "irAt": 216,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 7,
+          "firstRequestAt": 233,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 215,
+          "irAt": 200,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 529,
+          "stillAlive": 0
+        },
+        {
+          "i": 8,
+          "firstRequestAt": 242,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 222,
+          "irAt": 200,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 9,
+          "firstRequestAt": 244,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 224,
+          "irAt": 208,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 10,
+          "firstRequestAt": 249,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 229,
+          "irAt": 207,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        },
+        {
+          "i": 11,
+          "firstRequestAt": 236,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 219,
+          "irAt": 203,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 564,
+          "stillAlive": 0
+        },
+        {
+          "i": 12,
+          "firstRequestAt": 252,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 233,
+          "irAt": 212,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 13,
+          "firstRequestAt": 264,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 245,
+          "irAt": 223,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 524,
+          "stillAlive": 0
+        },
+        {
+          "i": 14,
+          "firstRequestAt": 227,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 210,
+          "irAt": 193,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 15,
+          "firstRequestAt": 245,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 228,
+          "irAt": 207,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 564,
+          "stillAlive": 0
+        },
+        {
+          "i": 16,
+          "firstRequestAt": 243,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 224,
+          "irAt": 203,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 17,
+          "firstRequestAt": 233,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 215,
+          "irAt": 200,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        },
+        {
+          "i": 18,
+          "firstRequestAt": 242,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 224,
+          "irAt": 208,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 568,
+          "stillAlive": 0
+        },
+        {
+          "i": 19,
+          "firstRequestAt": 250,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 231,
+          "irAt": 214,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        }
+      ]
+    },
+    "nomanifest-fresh": {
+      "env": {},
+      "hostNoManifest": true,
+      "fresh": true,
+      "runs": 5,
+      "firstRequestWithTool": 5,
+      "firstRequestWithoutTool": 0,
+      "noRequestAtAll": 0,
+      "toolCalledInResumedSampling": 5,
+      "answeredFinal": 5,
+      "parked": [
+        "null"
+      ],
+      "initHasTool": [
+        "true"
+      ],
+      "firstRequestDeferred": [
+        "[\"DeferredToolPlaceholder\"]"
+      ],
+      "initBeforeFirstRequest": 5,
+      "initializeAnswerBeforeFirstRequest": 5,
+      "firstRequestMs": {
+        "min": 222,
+        "median": 237,
+        "max": 240
+      },
+      "initializeAnswerToFirstRequestMs": {
+        "min": 45,
+        "median": 46,
+        "max": 46
+      },
+      "detail": [
+        {
+          "i": 0,
+          "firstRequestAt": 237,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 219,
+          "irAt": 191,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": null,
+          "mcpCalls": [
+            {
+              "t": 259,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 526,
+          "stillAlive": 0
+        },
+        {
+          "i": 1,
+          "firstRequestAt": 222,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 204,
+          "irAt": 176,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": null,
+          "mcpCalls": [
+            {
+              "t": 238,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 524,
+          "stillAlive": 0
+        },
+        {
+          "i": 2,
+          "firstRequestAt": 240,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 222,
+          "irAt": 194,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": null,
+          "mcpCalls": [
+            {
+              "t": 262,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 567,
+          "stillAlive": 0
+        },
+        {
+          "i": 3,
+          "firstRequestAt": 237,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 220,
+          "irAt": 192,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": null,
+          "mcpCalls": [
+            {
+              "t": 258,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 525,
+          "stillAlive": 0
+        },
+        {
+          "i": 4,
+          "firstRequestAt": 238,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 220,
+          "irAt": 192,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": null,
+          "mcpCalls": [
+            {
+              "t": 259,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "closeToGoneMs": 566,
+          "stillAlive": 0
+        }
+      ]
+    },
+    "unset-x8": {
+      "env": {},
+      "hostNoManifest": false,
+      "fresh": false,
+      "runs": 24,
+      "firstRequestWithTool": 24,
+      "firstRequestWithoutTool": 0,
+      "noRequestAtAll": 0,
+      "toolCalledInResumedSampling": 24,
+      "answeredFinal": 24,
+      "parked": [
+        "{\"dsh\":\"parked\"}"
+      ],
+      "initHasTool": [
+        "true"
+      ],
+      "firstRequestDeferred": [
+        "[\"DeferredToolPlaceholder\"]"
+      ],
+      "initBeforeFirstRequest": 24,
+      "initializeAnswerBeforeFirstRequest": 24,
+      "firstRequestMs": {
+        "min": 455,
+        "median": 757,
+        "max": 1110
+      },
+      "initializeAnswerToFirstRequestMs": {
+        "min": 74,
+        "median": 144,
+        "max": 338
+      },
+      "detail": [
+        {
+          "i": 0,
+          "round": 0,
+          "firstRequestAt": 757,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 661,
+          "irAt": 552,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 853,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 1,
+          "round": 0,
+          "firstRequestAt": 751,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 664,
+          "irAt": 540,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 808,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 2,
+          "round": 0,
+          "firstRequestAt": 756,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 688,
+          "irAt": 617,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 832,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 3,
+          "round": 0,
+          "firstRequestAt": 800,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 737,
+          "irAt": 648,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 858,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 4,
+          "round": 0,
+          "firstRequestAt": 1090,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 1067,
+          "irAt": 942,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 1113,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 5,
+          "round": 0,
+          "firstRequestAt": 1099,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 1066,
+          "irAt": 948,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 1130,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 6,
+          "round": 0,
+          "firstRequestAt": 838,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 793,
+          "irAt": 740,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 910,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 7,
+          "round": 0,
+          "firstRequestAt": 593,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 542,
+          "irAt": 480,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 680,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 8,
+          "round": 1,
+          "firstRequestAt": 565,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 510,
+          "irAt": 399,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 613,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 9,
+          "round": 1,
+          "firstRequestAt": 645,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 588,
+          "irAt": 493,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 706,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 10,
+          "round": 1,
+          "firstRequestAt": 566,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 486,
+          "irAt": 406,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 619,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 11,
+          "round": 1,
+          "firstRequestAt": 647,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 620,
+          "irAt": 573,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 671,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 12,
+          "round": 1,
+          "firstRequestAt": 790,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 732,
+          "irAt": 655,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 842,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 13,
+          "round": 1,
+          "firstRequestAt": 776,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 709,
+          "irAt": 632,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 832,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 14,
+          "round": 1,
+          "firstRequestAt": 652,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 589,
+          "irAt": 524,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 710,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 15,
+          "round": 1,
+          "firstRequestAt": 1048,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 1014,
+          "irAt": 973,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 1074,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 16,
+          "round": 2,
+          "firstRequestAt": 861,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 734,
+          "irAt": 529,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 934,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 17,
+          "round": 2,
+          "firstRequestAt": 823,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 759,
+          "irAt": 714,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 886,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 18,
+          "round": 2,
+          "firstRequestAt": 636,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 570,
+          "irAt": 526,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 722,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 19,
+          "round": 2,
+          "firstRequestAt": 923,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 801,
+          "irAt": 585,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 1005,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 20,
+          "round": 2,
+          "firstRequestAt": 684,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 621,
+          "irAt": 536,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 729,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 21,
+          "round": 2,
+          "firstRequestAt": 671,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 621,
+          "irAt": 529,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 719,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 22,
+          "round": 2,
+          "firstRequestAt": 455,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 421,
+          "irAt": 376,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 488,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        },
+        {
+          "i": 23,
+          "round": 2,
+          "firstRequestAt": 1110,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 1074,
+          "irAt": 1003,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 1128,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          },
+          "stillAliveAfterRound": 0
+        }
+      ]
+    },
+    "frame": {
+      "unset": {
+        "initializeFrameSeen": true,
+        "requestKeys": [
+          "sdkMcpServerManifests",
+          "sdkMcpServers",
+          "skills",
+          "subtype",
+          "systemPrompt",
+          "systemPromptSnapshot",
+          "title"
+        ],
+        "sdkMcpServers": [
+          "dsh"
+        ],
+        "sdkMcpServerManifests": {
+          "dsh": {
+            "keys": [
+              "initializeResult",
+              "toolsListResult"
+            ],
+            "protocolVersion": "2025-11-25",
+            "serverInfo": {
+              "name": "dsh",
+              "version": "0.0.0"
+            },
+            "toolNames": [
+              "lookup"
+            ],
+            "toolMetaKeys": [
+              "anthropic/alwaysLoad",
+              "anthropic/maxResultSizeChars"
+            ]
+          }
+        },
+        "parkedInAnswer": {
+          "dsh": "parked"
+        },
+        "firstFramesTypes": [
+          "control_request/initialize",
+          "control_response",
+          "control_response"
+        ],
+        "run": {
+          "firstRequestAt": 273,
+          "firstRequestHasTool": true,
+          "firstRequestTools": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "firstRequestDeferred": [
+            "DeferredToolPlaceholder"
+          ],
+          "mainRequests": [
+            "tool_use",
+            "final"
+          ],
+          "initAt": 255,
+          "irAt": 228,
+          "initMcp": [
+            {
+              "name": "dsh",
+              "status": "connected",
+              "source": "sdk"
+            }
+          ],
+          "initHasTool": true,
+          "parked": {
+            "dsh": "parked"
+          },
+          "mcpCalls": [
+            {
+              "t": 293,
+              "key": "beta"
+            }
+          ],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "BETA-202 it is.",
+            "num_turns": 2,
+            "terminal_reason": "completed"
+          }
+        }
+      },
+      "nomanifest": {
+        "initializeFrameSeen": true,
+        "requestKeys": [
+          "sdkMcpServers",
+          "skills",
+          "subtype",
+          "systemPrompt",
+          "systemPromptSnapshot",
+          "title"
+        ],
+        "sdkMcpServers": [
+          "dsh"
+        ],
+        "sdkMcpServerManifests": null,
+        "parkedInAnswer": null,
+        "firstFramesTypes": [
+          "control_request/initialize",
+          "control_response",
+          "control_response",
+          "control_response"
+        ],
+        "run": {
+          "firstRequestAt": 272,
+          "firstRequestHasTool": false,
+          "firstRequestTools": [],
+          "firstRequestDeferred": [],
+          "mainRequests": [
+            "no-tools"
+          ],
+          "initAt": 254,
+          "irAt": 240,
+          "initMcp": [],
+          "initHasTool": false,
+          "parked": null,
+          "mcpCalls": [],
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "result": "NO-TOOLS-IN-REQUEST",
+            "num_turns": 1,
+            "terminal_reason": "completed"
+          }
+        }
+      }
+    }
+  }
+}

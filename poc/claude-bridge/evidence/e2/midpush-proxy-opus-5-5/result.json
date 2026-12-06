@@ -1,0 +1,82 @@
+{
+  "label": "e2-seeds-proxy-oauth",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "mid-push：挂起中推的 priority:'next' user 每次都进了交结果之后的那个主请求（3 次，模型看得到）",
+      "ok": true,
+      "details": [
+        {
+          "name": "mid-push-next-0",
+          "where": [
+            [],
+            [
+              {
+                "mi": 3,
+                "role": "user",
+                "in": "text-block",
+                "text": "The user sent a new message while you were working:\nMIDPUSH-5150: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+              }
+            ]
+          ],
+          "transcript": [
+            {
+              "type": "attachment",
+              "sub": "queued_command",
+              "attachmentText": "MIDPUSH-5150: also tell me the word kiwi."
+            }
+          ]
+        },
+        {
+          "name": "mid-push-next-1",
+          "where": [
+            [],
+            [
+              {
+                "mi": 3,
+                "role": "user",
+                "in": "text-block",
+                "text": "The user sent a new message while you were working:\nMIDPUSH-5151: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+              }
+            ]
+          ],
+          "transcript": [
+            {
+              "type": "attachment",
+              "sub": "queued_command",
+              "attachmentText": "MIDPUSH-5151: also tell me the word kiwi."
+            }
+          ]
+        },
+        {
+          "name": "mid-push-next-2",
+          "where": [
+            [],
+            [
+              {
+                "mi": 3,
+                "role": "user",
+                "in": "text-block",
+                "text": "The user sent a new message while you were working:\nMIDPUSH-5152: also tell me the word kiwi.\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn."
+              }
+            ]
+          ],
+          "transcript": [
+            {
+              "type": "attachment",
+              "sub": "queued_command",
+              "attachmentText": "MIDPUSH-5152: also tell me the word kiwi."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "mid-push priority next：3 次里 3 次进了交结果之后的主请求，3 次进了任一主请求；位置 [\"req1:user:text-block\"]；主请求数 [2,2,2]；user_message_uuids [[2],[2],[2]]"
+  ],
+  "ms": 20430
+}

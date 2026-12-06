@@ -1,0 +1,509 @@
+{
+  "label": "e2-models-proxy-oauth",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "目录读到了（initialize 的回答里有 models）",
+      "ok": true,
+      "details": {
+        "catalog": [
+          {
+            "value": "default",
+            "resolvedModel": "claude-sonnet-5-5",
+            "displayName": "Default (recommended)",
+            "supportsEffort": true,
+            "supportedEffortLevels": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "supportsAdaptiveThinking": true,
+            "supportsFastMode": null,
+            "supportsAutoMode": true
+          },
+          {
+            "value": "sonnet",
+            "resolvedModel": "claude-sonnet-5-5",
+            "displayName": "Sonnet",
+            "supportsEffort": true,
+            "supportedEffortLevels": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "supportsAdaptiveThinking": true,
+            "supportsFastMode": null,
+            "supportsAutoMode": true
+          },
+          {
+            "value": "fable",
+            "resolvedModel": "claude-fable-5-2",
+            "displayName": "Fable",
+            "supportsEffort": true,
+            "supportedEffortLevels": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "supportsAdaptiveThinking": true,
+            "supportsFastMode": true,
+            "supportsAutoMode": true
+          },
+          {
+            "value": "opus",
+            "resolvedModel": "claude-opus-5-5",
+            "displayName": "Opus",
+            "supportsEffort": true,
+            "supportedEffortLevels": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "supportsAdaptiveThinking": true,
+            "supportsFastMode": true,
+            "supportsAutoMode": true
+          },
+          {
+            "value": "haiku",
+            "resolvedModel": "claude-haiku-5-5",
+            "displayName": "Haiku",
+            "supportsEffort": true,
+            "supportedEffortLevels": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "supportsAdaptiveThinking": true,
+            "supportsFastMode": null,
+            "supportsAutoMode": true
+          },
+          {
+            "value": "claude-sonnet-4-6",
+            "resolvedModel": "claude-sonnet-4-6",
+            "displayName": "Sonnet 4.6",
+            "supportsEffort": true,
+            "supportedEffortLevels": [
+              "low",
+              "medium",
+              "high",
+              "max"
+            ],
+            "supportsAdaptiveThinking": true,
+            "supportsFastMode": null,
+            "supportsAutoMode": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "每个组合都起了进程、发了主请求",
+      "ok": true,
+      "details": [
+        {
+          "asked": {
+            "model": "default",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-5-5",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "sonnet",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "fable",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-fable-5-2",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "opus",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-opus-5-5",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "haiku",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-haiku-5-5",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-4-6",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-haiku-4-5",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-opus-4-6",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "some-unknown-model-x",
+            "effort": null
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "default",
+            "effort": null,
+            "env": {
+              "ENABLE_TOOL_SEARCH": "false"
+            }
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-5-5",
+            "effort": null,
+            "env": {
+              "ENABLE_TOOL_SEARCH": "false"
+            }
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "sonnet",
+            "effort": null,
+            "env": {
+              "ENABLE_TOOL_SEARCH": "false"
+            }
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "fable",
+            "effort": null,
+            "env": {
+              "ENABLE_TOOL_SEARCH": "false"
+            }
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-fable-5-2",
+            "effort": null,
+            "env": {
+              "ENABLE_TOOL_SEARCH": "false"
+            }
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "opus",
+            "effort": null,
+            "env": {
+              "ENABLE_TOOL_SEARCH": "false"
+            }
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-opus-5-5",
+            "effort": null,
+            "env": {
+              "ENABLE_TOOL_SEARCH": "false"
+            }
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "haiku",
+            "effort": null,
+            "env": {
+              "ENABLE_TOOL_SEARCH": "false"
+            }
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-haiku-5-5",
+            "effort": null,
+            "env": {
+              "ENABLE_TOOL_SEARCH": "false"
+            }
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "some-unknown-model-x",
+            "effort": null,
+            "env": {
+              "ENABLE_TOOL_SEARCH": "false"
+            }
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-5-5",
+            "effort": "low"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-5-5",
+            "effort": "medium"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-5-5",
+            "effort": "high"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-5-5",
+            "effort": "xhigh"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-5-5",
+            "effort": "max"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-opus-5-5",
+            "effort": "low"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-opus-5-5",
+            "effort": "medium"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-opus-5-5",
+            "effort": "high"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-opus-5-5",
+            "effort": "xhigh"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-opus-5-5",
+            "effort": "max"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-4-6",
+            "effort": "low"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-4-6",
+            "effort": "medium"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-4-6",
+            "effort": "high"
+          },
+          "main": 1
+        },
+        {
+          "asked": {
+            "model": "claude-sonnet-4-6",
+            "effort": "max"
+          },
+          "main": 1
+        }
+      ]
+    },
+    {
+      "name": "ENABLE_TOOL_SEARCH=false 时，这些模型的工具表只剩 mcp__dsh__*、没有 defer_loading",
+      "ok": true,
+      "details": [
+        {
+          "model": "default",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "defer": []
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "defer": []
+        },
+        {
+          "model": "sonnet",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "defer": []
+        },
+        {
+          "model": "fable",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "defer": []
+        },
+        {
+          "model": "claude-fable-5-2",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "defer": []
+        },
+        {
+          "model": "opus",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "defer": []
+        },
+        {
+          "model": "claude-opus-5-5",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "defer": []
+        },
+        {
+          "model": "haiku",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "defer": []
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "defer": []
+        },
+        {
+          "model": "some-unknown-model-x",
+          "tools": [
+            "mcp__dsh__lookup"
+          ],
+          "defer": []
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "default → claude-sonnet-5-5：max_tokens 128000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"medium\"}，非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]，CLI 上下文 [\"system:cli:environment+model+date\"]",
+    "claude-sonnet-5-5 → claude-sonnet-5-5：max_tokens 128000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"medium\"}，非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]，CLI 上下文 [\"system:cli:environment+model+date\"]",
+    "sonnet → claude-sonnet-5-5：max_tokens 128000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"medium\"}，非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]，CLI 上下文 [\"system:cli:environment+model+date\"]",
+    "fable → claude-fable-5-2：max_tokens 128000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"medium\"}，非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]，CLI 上下文 [\"system:cli:environment+model+date\"]",
+    "claude-fable-5-2 → claude-fable-5-2：max_tokens 128000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"medium\"}，非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]，CLI 上下文 [\"system:cli:environment+model+date\"]",
+    "opus → claude-opus-5-5：max_tokens 128000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"medium\"}，非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]，CLI 上下文 [\"system:cli:environment+model+date\"]",
+    "claude-opus-5-5 → claude-opus-5-5：max_tokens 128000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"medium\"}，非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]，CLI 上下文 [\"system:cli:environment+model+date\"]",
+    "haiku → claude-haiku-5-5：max_tokens 128000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"medium\"}，非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]，CLI 上下文 [\"system:cli:environment+model+date\"]",
+    "claude-haiku-5-5 → claude-haiku-5-5：max_tokens 128000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"medium\"}，非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]，CLI 上下文 [\"system:cli:environment+model+date\"]",
+    "claude-sonnet-4-6 → claude-sonnet-4-6：max_tokens 32000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"high\"}，非 DSH 工具 []，CLI 上下文 [\"user:cli:environment\",\"user:cli:model\",\"user:cli:total_tokens\",\"user:cli:date\"]",
+    "claude-haiku-4-5 → claude-haiku-4-5：max_tokens 32000，thinking {\"budget_tokens\":31999,\"type\":\"enabled\",\"display\":\"summarized\"}，output_config null，非 DSH 工具 []，CLI 上下文 [\"user:cli:environment\",\"user:cli:model\",\"user:cli:total_tokens\",\"user:cli:date\"]",
+    "claude-opus-4-6 → claude-opus-4-6：max_tokens 64000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"high\"}，非 DSH 工具 []，CLI 上下文 [\"user:cli:environment\",\"user:cli:model\",\"user:cli:total_tokens\",\"user:cli:date\"]",
+    "some-unknown-model-x → some-unknown-model-x：max_tokens 32000，thinking {\"type\":\"adaptive\",\"display\":\"summarized\"}，output_config {\"effort\":\"high\"}，非 DSH 工具 [\"DeferredToolPlaceholder(defer_loading)\"]，CLI 上下文 [\"system:cli:environment+model+date\"]",
+    "ENABLE_TOOL_SEARCH=false，default：工具 [\"mcp__dsh__lookup\"]，defer_loading []",
+    "ENABLE_TOOL_SEARCH=false，claude-sonnet-5-5：工具 [\"mcp__dsh__lookup\"]，defer_loading []",
+    "ENABLE_TOOL_SEARCH=false，sonnet：工具 [\"mcp__dsh__lookup\"]，defer_loading []",
+    "ENABLE_TOOL_SEARCH=false，fable：工具 [\"mcp__dsh__lookup\"]，defer_loading []",
+    "ENABLE_TOOL_SEARCH=false，claude-fable-5-2：工具 [\"mcp__dsh__lookup\"]，defer_loading []",
+    "ENABLE_TOOL_SEARCH=false，opus：工具 [\"mcp__dsh__lookup\"]，defer_loading []",
+    "ENABLE_TOOL_SEARCH=false，claude-opus-5-5：工具 [\"mcp__dsh__lookup\"]，defer_loading []",
+    "ENABLE_TOOL_SEARCH=false，haiku：工具 [\"mcp__dsh__lookup\"]，defer_loading []",
+    "ENABLE_TOOL_SEARCH=false，claude-haiku-5-5：工具 [\"mcp__dsh__lookup\"]，defer_loading []",
+    "ENABLE_TOOL_SEARCH=false，some-unknown-model-x：工具 [\"mcp__dsh__lookup\"]，defer_loading []"
+  ],
+  "ms": 31460
+}

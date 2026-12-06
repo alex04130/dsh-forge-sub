@@ -1,0 +1,277 @@
+{
+  "omitted": {
+    "how": "result",
+    "initPermissionMode": "default",
+    "canUseToolAsked": [
+      "mcp__dsh__lookup"
+    ],
+    "mcpCalls": 1,
+    "messagesRequests": [
+      {
+        "t": 283,
+        "reqClass": "main",
+        "outcome": "answered:tool_use",
+        "toolNames": [
+          "mcp__dsh__lookup"
+        ],
+        "systemHead": "\"You are the forge bench model. Use the tools you are given.\""
+      },
+      {
+        "t": 320,
+        "reqClass": "main",
+        "outcome": "answered:main-2",
+        "toolNames": [
+          "mcp__dsh__lookup"
+        ],
+        "systemHead": "\"You are the forge bench model. Use the tools you are given.\""
+      }
+    ],
+    "mainCount": 2,
+    "nonMainMessagesCount": 0,
+    "allRequests": [
+      "GET /api/claude_code/settings  refused:not-messages",
+      "GET /api/claude_code/policy_limits  refused:not-messages",
+      "POST /api/eval/sdk-zAZezfDKGoZuXXKe  refused:not-messages",
+      "GET /api/claude_cli/bootstrap  refused:not-messages",
+      "POST /v1/messages main answered:tool_use",
+      "POST /v1/messages main answered:main-2",
+      "POST /api/event_logging/v2/batch  refused:not-messages"
+    ],
+    "deniedToolResults": [],
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "result": "alpha is 42.",
+      "num_turns": 2,
+      "permission_denials": []
+    },
+    "sdkTypes": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "assistant",
+      "rate_limit_event",
+      "user",
+      "system/status",
+      "assistant",
+      "result/success"
+    ],
+    "close": {
+      "closeToGoneMs": 565,
+      "stillAlive": []
+    }
+  },
+  "default": {
+    "how": "result",
+    "initPermissionMode": "default",
+    "canUseToolAsked": [
+      "mcp__dsh__lookup"
+    ],
+    "mcpCalls": 1,
+    "messagesRequests": [
+      {
+        "t": 230,
+        "reqClass": "main",
+        "outcome": "answered:tool_use",
+        "toolNames": [
+          "mcp__dsh__lookup"
+        ],
+        "systemHead": "\"You are the forge bench model. Use the tools you are given.\""
+      },
+      {
+        "t": 261,
+        "reqClass": "main",
+        "outcome": "answered:main-2",
+        "toolNames": [
+          "mcp__dsh__lookup"
+        ],
+        "systemHead": "\"You are the forge bench model. Use the tools you are given.\""
+      }
+    ],
+    "mainCount": 2,
+    "nonMainMessagesCount": 0,
+    "allRequests": [
+      "GET /api/claude_code/settings  refused:not-messages",
+      "GET /api/claude_code/policy_limits  refused:not-messages",
+      "POST /api/eval/sdk-zAZezfDKGoZuXXKe  refused:not-messages",
+      "GET /api/claude_cli/bootstrap  refused:not-messages",
+      "POST /v1/messages main answered:tool_use",
+      "POST /v1/messages main answered:main-2",
+      "POST /api/event_logging/v2/batch  refused:not-messages"
+    ],
+    "deniedToolResults": [],
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "result": "alpha is 42.",
+      "num_turns": 2,
+      "permission_denials": []
+    },
+    "sdkTypes": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "assistant",
+      "rate_limit_event",
+      "user",
+      "system/status",
+      "assistant",
+      "result/success"
+    ],
+    "close": {
+      "closeToGoneMs": 525,
+      "stillAlive": []
+    }
+  },
+  "dontAsk+allowedTools": {
+    "how": "result",
+    "initPermissionMode": "dontAsk",
+    "canUseToolAsked": [],
+    "mcpCalls": 1,
+    "messagesRequests": [
+      {
+        "t": 247,
+        "reqClass": "main",
+        "outcome": "answered:tool_use",
+        "toolNames": [
+          "mcp__dsh__lookup"
+        ],
+        "systemHead": "\"You are the forge bench model. Use the tools you are given.\""
+      },
+      {
+        "t": 275,
+        "reqClass": "main",
+        "outcome": "answered:main-2",
+        "toolNames": [
+          "mcp__dsh__lookup"
+        ],
+        "systemHead": "\"You are the forge bench model. Use the tools you are given.\""
+      }
+    ],
+    "mainCount": 2,
+    "nonMainMessagesCount": 0,
+    "allRequests": [
+      "GET /api/claude_code/settings  refused:not-messages",
+      "GET /api/claude_code/policy_limits  refused:not-messages",
+      "POST /api/eval/sdk-zAZezfDKGoZuXXKe  refused:not-messages",
+      "GET /api/claude_cli/bootstrap  refused:not-messages",
+      "POST /v1/messages main answered:tool_use",
+      "POST /v1/messages main answered:main-2",
+      "POST /api/event_logging/v2/batch  refused:not-messages"
+    ],
+    "deniedToolResults": [],
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "result": "alpha is 42.",
+      "num_turns": 2,
+      "permission_denials": []
+    },
+    "sdkTypes": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "assistant",
+      "rate_limit_event",
+      "user",
+      "system/status",
+      "assistant",
+      "result/success"
+    ],
+    "close": {
+      "closeToGoneMs": 527,
+      "stillAlive": []
+    }
+  },
+  "auto (对照)": {
+    "how": "result",
+    "initPermissionMode": "auto",
+    "canUseToolAsked": [],
+    "mcpCalls": 0,
+    "messagesRequests": [
+      {
+        "t": 241,
+        "reqClass": "main",
+        "outcome": "answered:tool_use",
+        "toolNames": [
+          "mcp__dsh__lookup"
+        ],
+        "systemHead": "\"You are the forge bench model. Use the tools you are given.\""
+      },
+      {
+        "t": 267,
+        "reqClass": "auxiliary",
+        "outcome": "answered:other:auxiliary",
+        "toolNames": null,
+        "systemHead": "\"You are a security monitor for autonomous AI coding agents.\\n\\n## Context\\n\\nTh… [141868 characters of Claude Code's own prompt left out]"
+      },
+      {
+        "t": 284,
+        "reqClass": "main",
+        "outcome": "answered:main-2",
+        "toolNames": [
+          "mcp__dsh__lookup"
+        ],
+        "systemHead": "\"You are the forge bench model. Use the tools you are given.\""
+      }
+    ],
+    "mainCount": 2,
+    "nonMainMessagesCount": 1,
+    "allRequests": [
+      "GET /api/claude_code/settings  refused:not-messages",
+      "GET /api/claude_code/policy_limits  refused:not-messages",
+      "POST /api/eval/sdk-zAZezfDKGoZuXXKe  refused:not-messages",
+      "GET /api/claude_cli/bootstrap  refused:not-messages",
+      "POST /v1/messages main answered:tool_use",
+      "POST /v1/messages auxiliary answered:other:auxiliary",
+      "POST /v1/messages main answered:main-2",
+      "POST /api/event_logging/v2/batch  refused:not-messages"
+    ],
+    "deniedToolResults": [
+      "\"claude-sonnet-4-6 is temporarily unavailable, so auto mode cannot determine the safety of mcp__dsh__lookup right now. Wait a moment and then try this action again. If it keeps failing, continue with  …[391 chars]… e the classifier and can still be used.\""
+    ],
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "terminal_reason": "completed",
+      "result": "alpha is 42.",
+      "num_turns": 2,
+      "permission_denials": [
+        {
+          "tool_name": "mcp__dsh__lookup",
+          "tool_use_id": "toolu_bench_0004",
+          "tool_input": {
+            "key": "alpha"
+          }
+        }
+      ]
+    },
+    "sdkTypes": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "assistant",
+      "rate_limit_event",
+      "system/permission_denied",
+      "user",
+      "system/status",
+      "assistant",
+      "result/success"
+    ],
+    "close": {
+      "closeToGoneMs": 568,
+      "stillAlive": []
+    }
+  }
+}

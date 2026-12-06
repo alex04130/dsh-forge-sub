@@ -1,0 +1,80 @@
+{
+  "label": "e2-shape-proxy-oauth",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "standard-1push：DSH 的 31 个工具都以 mcp__dsh__<名> 在首个请求里，没有一个被 defer_loading",
+      "ok": true,
+      "details": {
+        "count": 31,
+        "nonDsh": [],
+        "dshDeferred": []
+      }
+    },
+    {
+      "name": "standard-4push：DSH 的 31 个工具都以 mcp__dsh__<名> 在首个请求里，没有一个被 defer_loading",
+      "ok": true,
+      "details": {
+        "count": 31,
+        "nonDsh": [],
+        "dshDeferred": []
+      }
+    },
+    {
+      "name": "standard-nometa：DSH 的 31 个工具都以 mcp__dsh__<名> 在首个请求里，没有一个被 defer_loading",
+      "ok": true,
+      "details": {
+        "count": 31,
+        "nonDsh": [],
+        "dshDeferred": []
+      }
+    },
+    {
+      "name": "standard-notoolsearch：DSH 的 31 个工具都以 mcp__dsh__<名> 在首个请求里，没有一个被 defer_loading",
+      "ok": true,
+      "details": {
+        "count": 31,
+        "nonDsh": [],
+        "dshDeferred": []
+      }
+    },
+    {
+      "name": "standard-1push：一次工具往返（调用到达 MCP，主请求 2 个）",
+      "ok": true,
+      "details": {
+        "mcpCalls": [
+          "read"
+        ],
+        "mainRequests": 2
+      }
+    },
+    {
+      "name": "standard-notoolsearch：工具表只有 mcp__dsh__*、没有 defer_loading（方案 E2 行的字面要求）",
+      "ok": true,
+      "details": {
+        "count": 31,
+        "deferLoading": [],
+        "nonDsh": [],
+        "dshDeferred": [],
+        "keys": [
+          "name",
+          "description",
+          "input_schema",
+          "eager_input_streaming"
+        ],
+        "jsonBytes": 32031
+      }
+    }
+  ],
+  "notes": [
+    "standard-1push：首个请求的工具表 只有 mcp__dsh__*；defer_loading []",
+    "standard-4push：首个请求的工具表 只有 mcp__dsh__*；defer_loading []",
+    "standard-nometa：首个请求的工具表 只有 mcp__dsh__*；defer_loading []",
+    "standard-notoolsearch：首个请求的工具表 只有 mcp__dsh__*；defer_loading []",
+    "standard-4push：四条 user 分开推，主请求 2 个（374,442 ms）；首个请求里的消息数 1；各条落点 [{\"k\":0,\"first\":[\"user:text-block\"],\"second\":[\"user:text-block\"]},{\"k\":1,\"first\":[],\"second\":[\"user:tool_result(包过)\"]},{\"k\":2,\"first\":[],\"second\":[\"user:tool_result(包过)\"]},{\"k\":3,\"first\":[],\"second\":[\"user:tool_result(包过)\"]}]"
+  ],
+  "ms": 7731
+}

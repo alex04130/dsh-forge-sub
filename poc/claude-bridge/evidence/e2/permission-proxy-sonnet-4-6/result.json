@@ -1,0 +1,84 @@
+{
+  "label": "e2-permission-proxy-oauth",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "'default'：system/init 报 default，canUseTool 被问一次、只问 mcp__dsh__lookup，调用到达，主请求 2 个、没有别的 Messages 请求",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "initPermissionMode": "default",
+        "canUseToolAsked": [
+          "mcp__dsh__lookup"
+        ],
+        "mcpCalls": 1,
+        "messagesRequests": [
+          {
+            "t": 230,
+            "reqClass": "main",
+            "outcome": "answered:tool_use",
+            "toolNames": [
+              "mcp__dsh__lookup"
+            ],
+            "systemHead": "\"You are the forge bench model. Use the tools you are given.\""
+          },
+          {
+            "t": 261,
+            "reqClass": "main",
+            "outcome": "answered:main-2",
+            "toolNames": [
+              "mcp__dsh__lookup"
+            ],
+            "systemHead": "\"You are the forge bench model. Use the tools you are given.\""
+          }
+        ],
+        "mainCount": 2,
+        "nonMainMessagesCount": 0,
+        "allRequests": [
+          "GET /api/claude_code/settings  refused:not-messages",
+          "GET /api/claude_code/policy_limits  refused:not-messages",
+          "POST /api/eval/sdk-zAZezfDKGoZuXXKe  refused:not-messages",
+          "GET /api/claude_cli/bootstrap  refused:not-messages",
+          "POST /v1/messages main answered:tool_use",
+          "POST /v1/messages main answered:main-2",
+          "POST /api/event_logging/v2/batch  refused:not-messages"
+        ],
+        "deniedToolResults": [],
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "terminal_reason": "completed",
+          "result": "alpha is 42.",
+          "num_turns": 2,
+          "permission_denials": []
+        },
+        "sdkTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "assistant",
+          "rate_limit_event",
+          "user",
+          "system/status",
+          "assistant",
+          "result/success"
+        ],
+        "close": {
+          "closeToGoneMs": 525,
+          "stillAlive": []
+        }
+      }
+    }
+  ],
+  "notes": [
+    "不写：system/init 报 default，canUseTool 问了 1 次，MCP 调用 1 次，主请求 2、别的 Messages 请求 0",
+    "dontAsk+allowedTools：system/init 报 dontAsk，canUseTool 问了 0 次，MCP 调用 1 次，主请求 2、别的 Messages 请求 0",
+    "auto（对照）：system/init 报 auto，canUseTool 问了 0 次，MCP 调用 0 次，主请求 2、别的 Messages 请求 1（auxiliary）"
+  ],
+  "ms": 3490
+}

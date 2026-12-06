@@ -1,0 +1,138 @@
+{
+  "at": "2026-12-06T06:25:50.711Z",
+  "seamsExit": 0,
+  "seamsVerdict": [
+    "e2-capture-dsh-request: holds"
+  ],
+  "seamsLeftoverProcesses": [],
+  "presets": {
+    "standard": {
+      "model": "scripted",
+      "reasoningEffort": null,
+      "maxTokens": null,
+      "systemOption": null,
+      "roles": [
+        "system",
+        "user",
+        "user",
+        "user",
+        "user"
+      ],
+      "systemMessages": [
+        {
+          "chars": 5917,
+          "bytes": 5937,
+          "sha256_16": "995352fbd0fb95a5"
+        }
+      ],
+      "userMessages": [
+        {
+          "parts": 1,
+          "chars": 7,
+          "bytes": 7
+        },
+        {
+          "parts": 1,
+          "chars": 1164,
+          "bytes": 1164
+        },
+        {
+          "parts": 1,
+          "chars": 2433,
+          "bytes": 2437
+        },
+        {
+          "parts": 1,
+          "chars": 251,
+          "bytes": 251
+        }
+      ],
+      "tools": {
+        "count": 31,
+        "names": [
+          "ask_user_question",
+          "bash",
+          "cordis_inspect",
+          "create_goal",
+          "edit",
+          "get_goal",
+          "glob",
+          "grep",
+          "job_kill",
+          "job_list",
+          "job_output",
+          "list_agents",
+          "list_subagent_models",
+          "plugin_manager",
+          "present",
+          "read",
+          "read_image",
+          "schedule_create",
+          "schedule_edit",
+          "schedule_list",
+          "schedule_view",
+          "send_message",
+          "skill",
+          "subagent",
+          "subagent_fork",
+          "todo_write",
+          "update_goal",
+          "wait_agent",
+          "web_fetch",
+          "workflow",
+          "write"
+        ],
+        "jsonBytes": 30760
+      }
+    },
+    "ptc": {
+      "model": "scripted",
+      "reasoningEffort": null,
+      "maxTokens": null,
+      "systemOption": null,
+      "roles": [
+        "system",
+        "user",
+        "user",
+        "user",
+        "user"
+      ],
+      "systemMessages": [
+        {
+          "chars": 55847,
+          "bytes": 55895,
+          "sha256_16": "c25c0b20dc0e8c7d"
+        }
+      ],
+      "userMessages": [
+        {
+          "parts": 1,
+          "chars": 7,
+          "bytes": 7
+        },
+        {
+          "parts": 1,
+          "chars": 1164,
+          "bytes": 1164
+        },
+        {
+          "parts": 1,
+          "chars": 2433,
+          "bytes": 2437
+        },
+        {
+          "parts": 1,
+          "chars": 251,
+          "bytes": 251
+        }
+      ],
+      "tools": {
+        "count": 1,
+        "names": [
+          "run_code"
+        ],
+        "jsonBytes": 4719
+      }
+    }
+  }
+}

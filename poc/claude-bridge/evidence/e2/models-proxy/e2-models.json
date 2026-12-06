@@ -1,0 +1,4762 @@
+{
+  "catalog": [
+    {
+      "value": "default",
+      "resolvedModel": "claude-sonnet-5-5",
+      "displayName": "Default (recommended)",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": null,
+      "supportsAutoMode": true
+    },
+    {
+      "value": "sonnet",
+      "resolvedModel": "claude-sonnet-5-5",
+      "displayName": "Sonnet",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": null,
+      "supportsAutoMode": true
+    },
+    {
+      "value": "fable",
+      "resolvedModel": "claude-fable-5-2",
+      "displayName": "Fable",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": true,
+      "supportsAutoMode": true
+    },
+    {
+      "value": "opus",
+      "resolvedModel": "claude-opus-5-5",
+      "displayName": "Opus",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": true,
+      "supportsAutoMode": true
+    },
+    {
+      "value": "haiku",
+      "resolvedModel": "claude-haiku-5-5",
+      "displayName": "Haiku",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": null,
+      "supportsAutoMode": true
+    },
+    {
+      "value": "claude-sonnet-4-6",
+      "resolvedModel": "claude-sonnet-4-6",
+      "displayName": "Sonnet 4.6",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": null,
+      "supportsAutoMode": true
+    }
+  ],
+  "supportedModels": [
+    {
+      "value": "default",
+      "resolvedModel": "claude-sonnet-5-5",
+      "displayName": "Default (recommended)",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": null,
+      "supportsAutoMode": true
+    },
+    {
+      "value": "sonnet",
+      "resolvedModel": "claude-sonnet-5-5",
+      "displayName": "Sonnet",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": null,
+      "supportsAutoMode": true
+    },
+    {
+      "value": "fable",
+      "resolvedModel": "claude-fable-5-2",
+      "displayName": "Fable",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": true,
+      "supportsAutoMode": true
+    },
+    {
+      "value": "opus",
+      "resolvedModel": "claude-opus-5-5",
+      "displayName": "Opus",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": true,
+      "supportsAutoMode": true
+    },
+    {
+      "value": "haiku",
+      "resolvedModel": "claude-haiku-5-5",
+      "displayName": "Haiku",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": null,
+      "supportsAutoMode": true
+    },
+    {
+      "value": "claude-sonnet-4-6",
+      "resolvedModel": "claude-sonnet-4-6",
+      "displayName": "Sonnet 4.6",
+      "supportsEffort": true,
+      "supportedEffortLevels": [
+        "low",
+        "medium",
+        "high",
+        "max"
+      ],
+      "supportsAdaptiveThinking": true,
+      "supportsFastMode": null,
+      "supportsAutoMode": true
+    }
+  ],
+  "rows": [
+    {
+      "asked": {
+        "model": "default",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1052
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-5-5",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1052
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "sonnet",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1052
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "fable",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-fable-5-2",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-fable-5-2",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1050
+          }
+        ],
+        "modelLine": "You are powered by the model named Fable 5.2. The exact model ID is claude-fable-5-2. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-fable-5-2",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-fable-5-2",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-fable-5-2",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1050
+          }
+        ],
+        "modelLine": "You are powered by the model named Fable 5.2. The exact model ID is claude-fable-5-2. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "opus",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-opus-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-opus-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1048
+          }
+        ],
+        "modelLine": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-opus-5-5",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-opus-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-opus-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1048
+          }
+        ],
+        "modelLine": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "haiku",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-haiku-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "claude-code-20250219",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1101
+          }
+        ],
+        "modelLine": "You are powered by the model named Haiku 5.5. The exact model ID is claude-haiku-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-haiku-5-5",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-haiku-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "claude-code-20250219",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1102
+          }
+        ],
+        "modelLine": "You are powered by the model named Haiku 5.5. The exact model ID is claude-haiku-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-4-6",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-4-6",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-4-6",
+        "max_tokens": 32000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "high"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user"
+        ],
+        "perMessageExtraKeys": [
+          []
+        ],
+        "cliContext": [
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:environment",
+            "bytes": 931
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:model",
+            "bytes": 167
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:total_tokens",
+            "bytes": 86
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:date",
+            "bytes": 65
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 4.6. The exact model ID is claude-sonnet-4-6. Assistant knowledge cutoff is August 2025.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-haiku-4-5",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-haiku-4-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-haiku-4-5",
+        "max_tokens": 32000,
+        "thinking": {
+          "budget_tokens": 31999,
+          "type": "enabled",
+          "display": "summarized"
+        },
+        "output_config": null,
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "claude-code-20250219",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user"
+        ],
+        "perMessageExtraKeys": [
+          []
+        ],
+        "cliContext": [
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:environment",
+            "bytes": 931
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:model",
+            "bytes": 167
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:total_tokens",
+            "bytes": 86
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:date",
+            "bytes": 65
+          }
+        ],
+        "modelLine": "You are powered by the model named Haiku 4.5. The exact model ID is claude-haiku-4-5. Assistant knowledge cutoff is February 2025.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-opus-4-6",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "claude-opus-4-6",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-opus-4-6",
+        "max_tokens": 64000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "high"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user"
+        ],
+        "perMessageExtraKeys": [
+          []
+        ],
+        "cliContext": [
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:environment",
+            "bytes": 931
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:model",
+            "bytes": 160
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:total_tokens",
+            "bytes": 86
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:date",
+            "bytes": 65
+          }
+        ],
+        "modelLine": "You are powered by the model named Opus 4.6. The exact model ID is claude-opus-4-6. Assistant knowledge cutoff is May 2025.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "some-unknown-model-x",
+        "effort": null
+      },
+      "how": "result",
+      "initModel": "some-unknown-model-x",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "some-unknown-model-x",
+        "max_tokens": 32000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "high"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          []
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 975
+          }
+        ],
+        "modelLine": "You are powered by the model some-unknown-model-x.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    }
+  ],
+  "toolSearchOff": [
+    {
+      "asked": {
+        "model": "default",
+        "effort": null,
+        "env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        }
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1053
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-5-5",
+        "effort": null,
+        "env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        }
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1053
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "sonnet",
+        "effort": null,
+        "env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        }
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1053
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "fable",
+        "effort": null,
+        "env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        }
+      },
+      "how": "result",
+      "initModel": "claude-fable-5-2",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-fable-5-2",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1051
+          }
+        ],
+        "modelLine": "You are powered by the model named Fable 5.2. The exact model ID is claude-fable-5-2. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-fable-5-2",
+        "effort": null,
+        "env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        }
+      },
+      "how": "result",
+      "initModel": "claude-fable-5-2",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-fable-5-2",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1051
+          }
+        ],
+        "modelLine": "You are powered by the model named Fable 5.2. The exact model ID is claude-fable-5-2. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "opus",
+        "effort": null,
+        "env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        }
+      },
+      "how": "result",
+      "initModel": "claude-opus-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-opus-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1049
+          }
+        ],
+        "modelLine": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-opus-5-5",
+        "effort": null,
+        "env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        }
+      },
+      "how": "result",
+      "initModel": "claude-opus-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-opus-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1049
+          }
+        ],
+        "modelLine": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "haiku",
+        "effort": null,
+        "env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        }
+      },
+      "how": "result",
+      "initModel": "claude-haiku-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "claude-code-20250219",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1102
+          }
+        ],
+        "modelLine": "You are powered by the model named Haiku 5.5. The exact model ID is claude-haiku-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-haiku-5-5",
+        "effort": null,
+        "env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        }
+      },
+      "how": "result",
+      "initModel": "claude-haiku-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-haiku-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "claude-code-20250219",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1102
+          }
+        ],
+        "modelLine": "You are powered by the model named Haiku 5.5. The exact model ID is claude-haiku-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "some-unknown-model-x",
+        "effort": null,
+        "env": {
+          "ENABLE_TOOL_SEARCH": "false"
+        }
+      },
+      "how": "result",
+      "initModel": "some-unknown-model-x",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "some-unknown-model-x",
+        "max_tokens": 32000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "high"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          []
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 975
+          }
+        ],
+        "modelLine": "You are powered by the model some-unknown-model-x.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    }
+  ],
+  "efforts": [
+    {
+      "asked": {
+        "model": "claude-sonnet-5-5",
+        "effort": "low"
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "low"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1053
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-5-5",
+        "effort": "medium"
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1053
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "high"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1053
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-5-5",
+        "effort": "xhigh"
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "xhigh"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1053
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-5-5",
+        "effort": "max"
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "max"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1053
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 5.5. The exact model ID is claude-sonnet-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-opus-5-5",
+        "effort": "low"
+      },
+      "how": "result",
+      "initModel": "claude-opus-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-opus-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "low"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1049
+          }
+        ],
+        "modelLine": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      },
+      "how": "result",
+      "initModel": "claude-opus-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-opus-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1049
+          }
+        ],
+        "modelLine": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-opus-5-5",
+        "effort": "high"
+      },
+      "how": "result",
+      "initModel": "claude-opus-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-opus-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "high"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1049
+          }
+        ],
+        "modelLine": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-opus-5-5",
+        "effort": "xhigh"
+      },
+      "how": "result",
+      "initModel": "claude-opus-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-opus-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "xhigh"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1049
+          }
+        ],
+        "modelLine": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-opus-5-5",
+        "effort": "max"
+      },
+      "how": "result",
+      "initModel": "claude-opus-5-5",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-opus-5-5",
+        "max_tokens": 128000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "max"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "per-turn-control-2026-07-01",
+          "mid-conversation-tool-changes-2026-07-01",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "mid-conversation-system-clear-at-2026-08-21",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 2,
+          "jsonBytes": 429,
+          "names": [
+            "DeferredToolPlaceholder",
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [
+            "DeferredToolPlaceholder"
+          ],
+          "nonDsh": [
+            {
+              "name": "DeferredToolPlaceholder",
+              "defer_loading": true,
+              "description": "Reserved placeholder that keeps deferred tool loading active; never call this tool.",
+              "input_schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          ],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "defer_loading",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user",
+          "system"
+        ],
+        "perMessageExtraKeys": [
+          [],
+          [
+            "output_config"
+          ]
+        ],
+        "cliContext": [
+          {
+            "mi": 1,
+            "role": "system",
+            "origin": "cli:environment+model+date",
+            "bytes": 1049
+          }
+        ],
+        "modelLine": "You are powered by the model named Opus 5.5. The exact model ID is claude-opus-5-5. Assistant knowledge cutoff is June 2026.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-4-6",
+        "effort": "low"
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-4-6",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-4-6",
+        "max_tokens": 32000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "low"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user"
+        ],
+        "perMessageExtraKeys": [
+          []
+        ],
+        "cliContext": [
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:environment",
+            "bytes": 931
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:model",
+            "bytes": 167
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:total_tokens",
+            "bytes": 86
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:date",
+            "bytes": 65
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 4.6. The exact model ID is claude-sonnet-4-6. Assistant knowledge cutoff is August 2025.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-4-6",
+        "effort": "medium"
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-4-6",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-4-6",
+        "max_tokens": 32000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "medium"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user"
+        ],
+        "perMessageExtraKeys": [
+          []
+        ],
+        "cliContext": [
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:environment",
+            "bytes": 931
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:model",
+            "bytes": 167
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:total_tokens",
+            "bytes": 86
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:date",
+            "bytes": 65
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 4.6. The exact model ID is claude-sonnet-4-6. Assistant knowledge cutoff is August 2025.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-4-6",
+        "effort": "high"
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-4-6",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-4-6",
+        "max_tokens": 32000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "high"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user"
+        ],
+        "perMessageExtraKeys": [
+          []
+        ],
+        "cliContext": [
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:environment",
+            "bytes": 931
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:model",
+            "bytes": 167
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:total_tokens",
+            "bytes": 86
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:date",
+            "bytes": 65
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 4.6. The exact model ID is claude-sonnet-4-6. Assistant knowledge cutoff is August 2025.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    },
+    {
+      "asked": {
+        "model": "claude-sonnet-4-6",
+        "effort": "max"
+      },
+      "how": "result",
+      "initModel": "claude-sonnet-4-6",
+      "result": {
+        "subtype": "success",
+        "is_error": false
+      },
+      "mainRequests": 1,
+      "request": {
+        "model": "claude-sonnet-4-6",
+        "max_tokens": 32000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "summarized"
+        },
+        "output_config": {
+          "effort": "max"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "betas": [
+          "claude-code-20250219",
+          "oauth-2025-04-20",
+          "interleaved-thinking-2025-05-14",
+          "context-management-2025-06-27",
+          "prompt-caching-scope-2026-01-05",
+          "tool-provenance-2026-10-26",
+          "thinking-token-count-2026-05-13",
+          "effort-2025-11-24",
+          "thinking-binding-controls-2026-08-01",
+          "extended-cache-ttl-2025-04-11",
+          "cache-diagnosis-2026-04-07"
+        ],
+        "tools": {
+          "count": 1,
+          "jsonBytes": 224,
+          "names": [
+            "mcp__dsh__lookup"
+          ],
+          "deferLoading": [],
+          "nonDsh": [],
+          "dshDeferred": [],
+          "keys": [
+            "name",
+            "description",
+            "input_schema",
+            "eager_input_streaming"
+          ]
+        },
+        "roles": [
+          "user"
+        ],
+        "perMessageExtraKeys": [
+          []
+        ],
+        "cliContext": [
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:environment",
+            "bytes": 931
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:model",
+            "bytes": 167
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:total_tokens",
+            "bytes": 86
+          },
+          {
+            "mi": 0,
+            "role": "user",
+            "origin": "cli:date",
+            "bytes": 65
+          }
+        ],
+        "modelLine": "You are powered by the model named Sonnet 4.6. The exact model ID is claude-sonnet-4-6. Assistant knowledge cutoff is August 2025.",
+        "attribution": [
+          {
+            "key": "cc_version",
+            "value": "2.1.332.9a2"
+          },
+          {
+            "key": "cc_entrypoint",
+            "value": "sdk-ts"
+          },
+          {
+            "key": "cch",
+            "value": "<5 chars>"
+          },
+          {
+            "key": "cc_prompt_id",
+            "value": "<36 chars>"
+          },
+          {
+            "key": "cc_turn_origin",
+            "value": "sdk"
+          },
+          {
+            "key": "cc_prompt_index",
+            "value": "0"
+          },
+          {
+            "key": "cc_turn_index",
+            "value": "1"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "label": "e2-cresume20-proxy-oauth",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "unset：20 次 C-resume的首个请求都带 mcp__dsh__lookup（没被 defer），续跑采样里的调用都到达、都答完",
+      "ok": true,
+      "details": {
+        "firstRequestWithTool": 20,
+        "withoutTool": 0,
+        "noRequest": 0,
+        "called": 20,
+        "final": 20,
+        "parked": [
+          "{\"dsh\":\"parked\"}"
+        ],
+        "initHasTool": [
+          "true"
+        ],
+        "deferred": [
+          "[]"
+        ],
+        "firstRequestMs": {
+          "min": 224,
+          "median": 248,
+          "max": 381
+        },
+        "initializeAnswerToFirstRequestMs": {
+          "min": 37,
+          "median": 42,
+          "max": 76
+        }
+      }
+    },
+    {
+      "name": "zero：20 次 C-resume的首个请求都带 mcp__dsh__lookup（没被 defer），续跑采样里的调用都到达、都答完",
+      "ok": true,
+      "details": {
+        "firstRequestWithTool": 20,
+        "withoutTool": 0,
+        "noRequest": 0,
+        "called": 20,
+        "final": 20,
+        "parked": [
+          "{\"dsh\":\"parked\"}"
+        ],
+        "initHasTool": [
+          "true"
+        ],
+        "deferred": [
+          "[]"
+        ],
+        "firstRequestMs": {
+          "min": 223,
+          "median": 238,
+          "max": 260
+        },
+        "initializeAnswerToFirstRequestMs": {
+          "min": 36,
+          "median": 37,
+          "max": 45
+        }
+      }
+    },
+    {
+      "name": "unset-notoolsearch：20 次 C-resume的首个请求都带 mcp__dsh__lookup（没被 defer），续跑采样里的调用都到达、都答完",
+      "ok": true,
+      "details": {
+        "firstRequestWithTool": 20,
+        "withoutTool": 0,
+        "noRequest": 0,
+        "called": 20,
+        "final": 20,
+        "parked": [
+          "{\"dsh\":\"parked\"}"
+        ],
+        "initHasTool": [
+          "true"
+        ],
+        "deferred": [
+          "[]"
+        ],
+        "firstRequestMs": {
+          "min": 222,
+          "median": 237,
+          "max": 274
+        },
+        "initializeAnswerToFirstRequestMs": {
+          "min": 36,
+          "median": 42,
+          "max": 44
+        }
+      }
+    },
+    {
+      "name": "nomanifest-fresh：5 次全新会话的首个请求都带 mcp__dsh__lookup（没被 defer），调用都到达、都答完",
+      "ok": true,
+      "details": {
+        "firstRequestWithTool": 5,
+        "withoutTool": 0,
+        "noRequest": 0,
+        "called": 5,
+        "final": 5,
+        "parked": [
+          "null"
+        ],
+        "initHasTool": [
+          "true"
+        ],
+        "deferred": [
+          "[]"
+        ],
+        "firstRequestMs": {
+          "min": 216,
+          "median": 251,
+          "max": 258
+        },
+        "initializeAnswerToFirstRequestMs": {
+          "min": 44,
+          "median": 45,
+          "max": 46
+        }
+      }
+    },
+    {
+      "name": "unset-x8：24 次 C-resume的首个请求都带 mcp__dsh__lookup（没被 defer），续跑采样里的调用都到达、都答完",
+      "ok": true,
+      "details": {
+        "firstRequestWithTool": 24,
+        "withoutTool": 0,
+        "noRequest": 0,
+        "called": 24,
+        "final": 24,
+        "parked": [
+          "{\"dsh\":\"parked\"}"
+        ],
+        "initHasTool": [
+          "true"
+        ],
+        "deferred": [
+          "[]"
+        ],
+        "firstRequestMs": {
+          "min": 304,
+          "median": 871,
+          "max": 1092
+        },
+        "initializeAnswerToFirstRequestMs": {
+          "min": 49,
+          "median": 143,
+          "max": 289
+        }
+      }
+    },
+    {
+      "name": "frame：unset 的 initialize 帧里带 sdkMcpServerManifests（dsh 一项），回答里 dsh 是 parked",
+      "ok": true,
+      "details": {
+        "unset": {
+          "keys": [
+            "sdkMcpServerManifests",
+            "sdkMcpServers",
+            "skills",
+            "subtype",
+            "systemPrompt",
+            "systemPromptSnapshot",
+            "title"
+          ],
+          "manifests": {
+            "dsh": {
+              "keys": [
+                "initializeResult",
+                "toolsListResult"
+              ],
+              "protocolVersion": "2025-11-25",
+              "serverInfo": {
+                "name": "dsh",
+                "version": "0.0.0"
+              },
+              "toolNames": [
+                "lookup"
+              ],
+              "toolMetaKeys": [
+                "anthropic/alwaysLoad",
+                "anthropic/maxResultSizeChars"
+              ]
+            }
+          },
+          "parked": {
+            "dsh": "parked"
+          }
+        }
+      }
+    },
+    {
+      "name": "frame：nomanifest 的 initialize 帧里没有 sdkMcpServerManifests",
+      "ok": true,
+      "details": {
+        "nomanifest": {
+          "keys": [
+            "sdkMcpServers",
+            "skills",
+            "subtype",
+            "systemPrompt",
+            "systemPromptSnapshot",
+            "title"
+          ],
+          "parked": null
+        }
+      }
+    }
+  ],
+  "notes": [
+    "nomanifest（对照）：20 次里首个请求带 mcp__dsh__lookup 的 0 次，不带的 20 次；parked null；system/init 的 tools 里有它：false",
+    "nomanifest-zero（对照）：20 次里首个请求带 mcp__dsh__lookup 的 0 次，不带的 20 次；parked null；system/init 的 tools 里有它：false"
+  ],
+  "ms": 100514
+}
