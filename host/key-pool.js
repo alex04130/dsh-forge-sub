@@ -3,9 +3,10 @@
 //
 // 候选是这个池里的 key 账号，经选号引擎（core/selection 的 createSelector）全局地选：不交 sessionId，所以不按会话挑号，所有会话落在同一个当前 key 上。
 // 每个请求都从池的当前 key 起步（kimi-key-route-plan 第 6 节第一处小改）：
-//   - 这家关着自动切换、池里没有当前 key、当前 key 因被拒或取不到在冷却：按 rotation none 选，只用当前 key；它不能用就 POOL_EXHAUSTED，
-//     不落到别的 key 上（没有当前 key 时 details.reason 是 NO_CURRENT_ACCOUNT）。
+//   - 这家关着自动切换、池里没有当前 key、当前 key 因被拒或取不到在冷却、allowlist 不放行当前 key 跑这个模型：按 rotation none 选，只用当前 key；
+//     它不能用就照实失败，不落到别的 key 上（没有当前 key 时 POOL_EXHAUSTED 的 details.reason 是 NO_CURRENT_ACCOUNT；allowlist 不放行是 MODEL_NO_ALLOWED_ACCOUNT）。
 //   - 开着、当前 key 能用或只是因额度不能用（额度冷却，或新鲜读数显示用尽）：照池的声明（auto）选，当前 key 置顶排第一；因额度不能用时落到排序里的下一把。
+//     落到的那一把因被拒、取不到在冷却：照实失败（details.reason NEXT_KEY_BLOCKED），不跳过它去再下一把——401 不让之后的请求落到别的 key 上。
 //   选不出时 POOL_EXHAUSTED 的 details 另带 cooling：池里冷却中的 key 与原因（excluded、earliestRecoveryMs 照选号引擎给的）。
 // key 每次请求从 DSH 凭据库现取一次（凭据服务的约定），这里不留任何值；错误里只有账号 id，没有 key，也没有引用名。
 // 失败怎么处置（主人 2026-12-05：「非额度429不换号，没必要。换号一直都是明确额度错误」）：
@@ -15,7 +16,7 @@
 //   - 别的（限速、上游忙、服务端错误、超时、连接断了、认不出的码）：不记冷却、不换 key，照实失败。
 // 换池的当前 key（全局切号）不在这里，在 host/auto-switch.js：它包在这个类外面。
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
-import { FAILURE, ROTATION, classifyFailure, currentOfPool } from '../core/selection.js'
+import { EXCLUSION, FAILURE, NEXT_KEY_BLOCKED, ROTATION, classifyFailure, currentOfPool, pickAccounts } from '../core/selection.js'
 import { poolOf } from '../core/ids.js'
 
 /** @import { KeyPool, KeyFailure } from '../types/state.js' */
@@ -85,15 +86,36 @@ export class CredentialKeyPool {
   }
 
   /**
-   * 这一次只按当前 key 选（rotation none）：关着自动切换；池里没有当前 key；当前 key 因被拒、取不到在冷却。
+   * 这一次只按当前 key 选（rotation none）：关着自动切换；池里没有当前 key；当前 key 因被拒、取不到在冷却；allowlist 不放行当前 key 跑这个模型
+   * （不然开着时请求落到 allowlist 放行的别的 key 上，关着时照实失败——开关改了用哪把 key，而原因不是额度）。
    * 开着而当前 key 能用、或只因额度不能用时照池的声明选：当前 key 置顶排第一，因额度不能用时落到下一把，同一次请求里的额度换 key 也还在。
-   * @param {ReadonlyArray<AccountRecord>} members @param {string} model
+   * @param {ReadonlyArray<AccountRecord>} members @param {string} model @param {Record<string, string[]>} allowlist
    */
-  #onlyCurrent(members, model) {
+  #onlyCurrent(members, model, allowlist) {
     if (!this.#deps.autoSwitch()) return true
     const current = currentOfPool(members, this.#deps.provider, this.#deps.pool)
     if (current === null) return true
+    if (Array.isArray(allowlist?.[model]) && !allowlist[model].includes(current.accountId)) return true
     return this.#coolingOf(this.#deps.selector.cooldowns(), current.accountId, model).some((entry) => CREDENTIAL_FAILURES.includes(entry.reason))
+  }
+
+  /**
+   * 开着自动切换、照池的声明选号之前：顺着选号的排序（core/selection 的 pickAccounts：当前 key 置顶，停用的、allowlist 外的、新鲜读数显示用尽的不在里面）
+   * 往下看，跳过只因额度在冷却的；第一把不在额度冷却里的若因被拒、取不到在冷却，就是它挡住了这一次（返回它与那条冷却），选号引擎会跳过它落到再下一把，
+   * 那等于为 401 换了 key（主人 2026-12-05「换号一直都是明确额度错误」）。第一把能用的没有凭据类冷却、或一把都不剩，回 null（交给选号引擎照旧选）。
+   * @param {Candidate[]} candidates @param {string} model @param {Record<string, string[]>} allowlist @param {Record<string, { models?: string[] }>} limits
+   * @returns {CooldownEntry | null}
+   */
+  #blockedFallback(candidates, model, allowlist, limits) {
+    const entries = this.#deps.selector.cooldowns()
+    const { ordered } = pickAccounts({ candidates: candidates.filter((candidate) => candidate.pool === this.#deps.pool), model, allowlist, limits })
+    for (const candidate of ordered) {
+      const cooling = this.#coolingOf(entries, candidate.accountId, model)
+      const credential = cooling.find((entry) => CREDENTIAL_FAILURES.includes(entry.reason))
+      if (credential !== undefined) return credential
+      if (cooling.length === 0) return null
+    }
+    return null
   }
 
   /**
@@ -126,12 +148,18 @@ export class CredentialKeyPool {
     return members.map((account) => ({ accountId: account.accountId, label: account.label, enabled: account.enabled, current: account.accountId === current }))
   }
 
-  /** 这些模型里，选号此刻不会一口拒绝的那些：没在插件里停用，allowlist 也放行了至少一把启用的 key（同 Grok 路由的规则）。 @param {string[]} models */
+  /**
+   * 这些模型里，选号此刻不会一口拒绝的那些：没在插件里停用，allowlist 也放行了这条路由用的 key——池里有当前 key 时只看当前 key（每个请求都从它起步，
+   * allowlist 不放行它就照实失败，见 #onlyCurrent）；没有当前 key 时看启用的 key（模型照旧列着，选号时照实失败「还没有设为当前的 key」，人才知道要去设）。
+   * @param {string[]} models
+   */
   usableModels = async (models) => {
-    const enabled = new Set(this.#members().filter((account) => account.enabled).map((account) => account.accountId))
-    if (enabled.size === 0) return []
+    const members = this.#members()
+    const current = currentOfPool(members, this.#deps.provider, this.#deps.pool)
+    const serving = new Set(current !== null ? [current.accountId] : members.filter((account) => account.enabled).map((account) => account.accountId))
+    if (serving.size === 0) return []
     const allowlist = this.#deps.allowlist()
-    return models.filter((model) => this.#deps.isModelEnabled(model) && (!Array.isArray(allowlist?.[model]) || allowlist[model].some((accountId) => enabled.has(accountId))))
+    return models.filter((model) => this.#deps.isModelEnabled(model) && (!Array.isArray(allowlist?.[model]) || allowlist[model].some((accountId) => serving.has(accountId))))
   }
 
   /** @param {{ model: string, purpose?: string }} req */
@@ -141,6 +169,20 @@ export class CredentialKeyPool {
     if (!this.#deps.isModelEnabled(req.model)) throw new ServiceError(ERROR_CODES.UNKNOWN_MODEL, '这个模型已被停用：' + req.model)
     const members = this.#members()
     const keys = new Set(members.map((account) => account.accountId))
+    const candidates = this.#deps.candidates().filter((candidate) => keys.has(candidate.accountId))
+    const allowlist = this.#deps.allowlist()
+    const limits = this.#deps.limits()
+    const onlyCurrent = this.#onlyCurrent(members, req.model, allowlist)
+    if (!onlyCurrent) {
+      const blocked = this.#blockedFallback(candidates, req.model, allowlist, limits)
+      if (blocked !== null) {
+        const error = new ServiceError(ERROR_CODES.POOL_EXHAUSTED, provider + '（' + pool + '） 当前 key 只因额度不能用，排在下一把的 key 被拒或取不到、还在冷却：不跳过它用别的 key', {
+          provider, model: req.model, pool, reason: NEXT_KEY_BLOCKED,
+          excluded: [{ accountId: blocked.accountId, reason: EXCLUSION.coolingDown }], earliestRecoveryMs: blocked.untilMs,
+        })
+        throw this.#withCooling(error, members, req.model)
+      }
+    }
     /** @type {ReturnType<Selector['begin']>} */
     let begun
     try {
@@ -148,10 +190,10 @@ export class CredentialKeyPool {
         provider,
         pool,
         model: req.model,
-        candidates: this.#deps.candidates().filter((candidate) => keys.has(candidate.accountId)),
-        allowlist: this.#deps.allowlist(),
-        limits: this.#deps.limits(),
-        ...(this.#onlyCurrent(members, req.model) ? { rotation: ROTATION.none } : {}),
+        candidates,
+        allowlist,
+        limits,
+        ...(onlyCurrent ? { rotation: ROTATION.none } : {}),
       })
     } catch (error) {
       if (error instanceof ServiceError && error.code === ERROR_CODES.POOL_EXHAUSTED) throw this.#withCooling(error, members, req.model)

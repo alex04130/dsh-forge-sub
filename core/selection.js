@@ -53,6 +53,12 @@ export const ROTATION = Object.freeze({ auto: 'auto', none: 'none' })
 /** rotation none 的池里还没有当前号（没人设、或当前号被停用 / 移除）：POOL_EXHAUSTED 的 details.reason。 */
 export const NO_CURRENT_ACCOUNT = 'NO_CURRENT_ACCOUNT'
 
+/**
+ * key 池（host/key-pool.js）开着自动切换、当前 key 只因额度不能用时，请求落到排序里的下一把；那一把因被拒、取不到在冷却，就照实失败、不跳过它：
+ * POOL_EXHAUSTED 的 details.reason（excluded 是挡住的那一把）。选号引擎自己不给这个原因。
+ */
+export const NEXT_KEY_BLOCKED = 'NEXT_KEY_BLOCKED'
+
 /** 各家实际抛出的错误码别名 → 本文件的分类。 */
 const CODE_ALIASES = Object.freeze({
   QUOTA: FAILURE.QUOTA_EXCEEDED,

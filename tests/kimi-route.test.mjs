@@ -779,7 +779,7 @@ test('路由：回放（R1）——options 原样交给内层（同一个对象�
 /** 号池选号时抛的错误（同 core/selection 与 host/key-pool 拼的那样）。 @param {string} code @param {Record<string, unknown>} [details] */
 const selectionError = (code, details = {}) => new ServiceError(/** @type {any} */ (code), '号池说：' + code, details)
 
-test('路由：选号失败的映射——没有当前 key、额度冷却（关着 / 开着 120 秒内 / 开着更久）、新鲜读数显示用尽、被拒、取不到、认不出、MODEL_NO_ALLOWED_ACCOUNT、UNKNOWN_MODEL', async () => {
+test('路由：选号失败的映射——没有当前 key、额度冷却（关着 / 开着 120 秒内 / 开着更久）、当前 key 额度用完而下一把被拒或取不到、新鲜读数显示用尽、被拒、取不到、认不出、MODEL_NO_ALLOWED_ACCOUNT、UNKNOWN_MODEL', async () => {
   const A = 'aaaaaaaaaaaa'
   const B = 'bbbbbbbbbbbb'
   const cases = [
@@ -787,7 +787,9 @@ test('路由：选号失败的映射——没有当前 key、额度冷却（关�
     ['额度冷却、关着', selectionError('POOL_EXHAUSTED', { rotation: 'none', excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'AUTH' }], earliestRecoveryMs: NOW + 30_000 }), 'ACCOUNT_QUOTA', undefined, /最早 30 秒后恢复.*自动切换关着/],
     ['额度冷却、开着、120 秒内', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'COOLDOWN' }, { accountId: B, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'QUOTA_EXCEEDED' }], earliestRecoveryMs: NOW + 90_000 }), 'RATE_LIMIT', 90_000, /最早 90 秒后恢复/],
     ['额度冷却、开着、更久', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }], earliestRecoveryMs: NOW + 300_000 }), 'ACCOUNT_QUOTA', undefined, /最早 300 秒后恢复/],
-    ['额度冷却、开着、一把额度一把被拒（当前 key 只因额度不能用）', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'COOLDOWN' }, { accountId: B, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'AUTH' }], earliestRecoveryMs: NOW + 20_000 }), 'RATE_LIMIT', 20_000, /额度都用完了/],
+    // 开着、当前 key 只因额度不能用、排在下一把的 B 被拒或取不到（号池不跳过 B，reason NEXT_KEY_BLOCKED）：照 B 的原因说，不说「额度都用完了」
+    ['开着、当前 key 额度用完、下一把被拒', selectionError('POOL_EXHAUSTED', { reason: 'NEXT_KEY_BLOCKED', excluded: [{ accountId: B, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'AUTH' }], earliestRecoveryMs: NOW + 3_600_000 }), 'AUTH', undefined, /当前 key 额度用完.*下一把 key 被拒（HTTP 401），60 分钟内不再用它.*换掉那把 key/],
+    ['开着、当前 key 额度用完、下一把取不到', selectionError('POOL_EXHAUSTED', { reason: 'NEXT_KEY_BLOCKED', excluded: [{ accountId: B, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'QUOTA_EXCEEDED' }, { accountId: B, reason: 'MISSING_CREDENTIAL' }], earliestRecoveryMs: NOW + 3_600_000 }), 'MISSING_CREDENTIAL', undefined, /当前 key 额度用完.*下一把 key 取不到.*重新填那把 key/],
     ['新鲜读数显示用尽、关着', selectionError('POOL_EXHAUSTED', { rotation: 'none', excluded: [{ accountId: A, reason: 'QUOTA_EXHAUSTED:5h' }], cooling: [] }), 'ACCOUNT_QUOTA', undefined, /额度用完了/],
     ['新鲜读数显示用尽、开着', selectionError('POOL_EXHAUSTED', { excluded: [{ accountId: A, reason: 'QUOTA_EXHAUSTED:5h' }], cooling: [] }), 'ACCOUNT_QUOTA', undefined, /额度都用完了/],
     ['被拒、关着', selectionError('POOL_EXHAUSTED', { rotation: 'none', excluded: [{ accountId: A, reason: 'COOLDOWN' }], cooling: [{ accountId: A, reason: 'AUTH' }], earliestRecoveryMs: NOW + 3_600_000 }), 'AUTH', undefined, /被拒（HTTP 401），60 分钟内不再用它.*换掉这把 key/],

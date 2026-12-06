@@ -103,7 +103,7 @@ test('失败的归类：明确的额度用尽一类；key 被拒、取不到一�
   for (const code of ['QUOTA', 'ACCOUNT_QUOTA', 'USAGE_LIMIT_EXCEEDED', 'QUOTA_EXCEEDED']) assert.equal(kind(code), 'quota', code)
   for (const code of ['AUTH', 'UNAUTHORIZED', 'FORBIDDEN', 'INVALID_API_KEY', 'INVALID_CREDENTIAL', 'MISSING_CREDENTIAL']) assert.equal(kind(code), 'credential', code)
   for (const code of ['RATE_LIMIT', 'TOO_MANY_REQUESTS', 'OVERLOADED', 'SERVER', 'TIMEOUT', 'EMPTY_RESPONSE', 'TRANSPORT', 'STREAM_CLOSED', 'ABORTED', 'HTTP_429', 'HTTP_403', '']) assert.equal(kind(code), 'other', code)
-  // 认不出的码再看 message（选号引擎的规则）：所以 KeyFailure 的 message 不放上游原文，原文里的「rate_limit」不会把并发限制认成限速。
+  // 给了码就只看码（选号引擎的规则），message 不拿来猜；KeyFailure 的 message 本来也不放上游原文。
   assert.equal(kind('HTTP_429', 'concurrent request limit'), 'other')
 })
 
@@ -151,6 +151,46 @@ test('CredentialKeyPool：开着自动切换、当前 key 能用时照池的声�
   on.selector.reportFailure({ provider: 'kimi', pool: 'key', accountId: on.ids[0], model: 'kimi-for-coding' }, { code: 'AUTH' })
   await assert.rejects(on.pool.acquire({ model: 'kimi-for-coding' }), { code: 'POOL_EXHAUSTED' })
   assert.deepEqual(asked, [undefined, 'none'])
+})
+
+test('CredentialKeyPool：开着、新鲜读数显示当前 key 用尽 → 落到 B；B 被拒（401）之后的请求照实失败（NEXT_KEY_BLOCKED），不跳过 B 落到 C；当前 key 一直是 A', async (t) => {
+  const h = await credentialPool(t, { keys: 3, current: 0, autoSwitch: true, exhausted: [0] })
+  const onB = await h.pool.acquire({ model: 'kimi-for-coding' })
+  assert.equal(onB.accountId, h.ids[1])
+  assert.deepEqual(await h.pool.failBeforeOutput(onB.bindingId, { code: 'AUTH', message: 'Kimi：key 被拒（HTTP 401）' }), { action: 'throw', code: 'AUTH' })
+  await h.pool.release(onB.bindingId)
+  await assert.rejects(h.pool.acquire({ model: 'kimi-for-coding' }), {
+    code: 'POOL_EXHAUSTED',
+    details: { provider: 'kimi', model: 'kimi-for-coding', pool: 'key', reason: 'NEXT_KEY_BLOCKED', excluded: [{ accountId: h.ids[1], reason: 'COOLDOWN' }], earliestRecoveryMs: NOW + 60 * 60_000, cooling: [{ accountId: h.ids[1], reason: 'AUTH' }] },
+  })
+  assert.equal(currentOfPool(h.state.accounts.get().accounts, 'kimi', 'key')?.accountId, h.ids[0])
+  // B 换了值（凭据类冷却清掉）之后又落到 B
+  h.selector.clearCooldown({ provider: 'kimi', accountId: h.ids[1], reasons: ['AUTH'] })
+  const again = await h.pool.acquire({ model: 'kimi-for-coding' })
+  assert.equal(again.accountId, h.ids[1])
+  await h.pool.release(again.bindingId)
+})
+
+test('CredentialKeyPool：allowlist 不放行当前 key 的模型 → 开关两种情形都是 MODEL_NO_ALLOWED_ACCOUNT，不落到 allowlist 放行的 B 上；usableModels 有当前 key 时只看它，没有当前 key 时看启用的', async (t) => {
+  for (const autoSwitch of [true, false]) {
+    /** @type {import('./contracts/key-pool.contract.js').KeyPoolSetup & { allowlist?: Record<string, string[]> }} */
+    const setup = { keys: 2, current: 0, autoSwitch }
+    const h = await credentialPool(t, setup)
+    setup.allowlist = { 'kimi-for-coding': [h.ids[1]] }
+    await assert.rejects(h.pool.acquire({ model: 'kimi-for-coding' }), { code: 'MODEL_NO_ALLOWED_ACCOUNT' }, String(autoSwitch))
+    assert.deepEqual(await h.pool.usableModels(['kimi-for-coding', 'k3']), ['k3'], String(autoSwitch))
+    // allowlist 放行的模型照旧落在当前 key 上
+    const k3 = await h.pool.acquire({ model: 'k3' })
+    assert.equal(k3.accountId, h.ids[0])
+    await h.pool.release(k3.bindingId)
+  }
+  // 没有当前 key：照旧看启用的 key（模型列着，选号时照实失败「还没有设为当前的 key」）
+  /** @type {import('./contracts/key-pool.contract.js').KeyPoolSetup & { allowlist?: Record<string, string[]> }} */
+  const loose = { keys: 2, current: null, autoSwitch: true }
+  const none = await credentialPool(t, loose)
+  loose.allowlist = { 'kimi-for-coding': [none.ids[1]] }
+  assert.deepEqual(await none.pool.usableModels(['kimi-for-coding', 'k3']), ['kimi-for-coding', 'k3'])
+  await assert.rejects(none.pool.acquire({ model: 'kimi-for-coding' }), (/** @type {any} */ error) => error.code === 'POOL_EXHAUSTED' && error.details?.reason === 'NO_CURRENT_ACCOUNT')
 })
 
 test('CredentialKeyPool：只认这一家、这个池的 key 账号；凭据服务不在或抛错时也是 MISSING_CREDENTIAL，不带原话', async (t) => {

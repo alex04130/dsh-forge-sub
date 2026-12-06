@@ -182,6 +182,31 @@ export function run(name, make) {
     assert.deepEqual(rejected.details?.cooling, [{ accountId: mixed.ids[0], reason: 'QUOTA_EXCEEDED' }, { accountId: mixed.ids[1], reason: 'AUTH' }])
   })
 
+  // 主人 2026-12-05「换号一直都是明确额度错误」：401、取不到不能让之后的请求落到别的 key 上。开着、当前 key 只因额度不能用时请求落到排序里的
+  // 下一把；那一把又因被拒、取不到在冷却，就照实失败，不跳过它去再下一把（不然一次 401 就把 forge-kimi 挪到了 C 上）。
+  // 当前 key 的额度冷却在关着时记下、之后再打开（setup.autoSwitch 由各实现现读）：开着时额度用尽会由 AutoSwitch 把当前 key 换走，那是另一种情形。
+  test(name + '：开着、当前 key 只因额度在冷却、排序里的下一把因被拒或取不到在冷却 → POOL_EXHAUSTED（details.reason NEXT_KEY_BLOCKED），不跳过它落到再下一把', async (t) => {
+    for (const [code, reason] of [['AUTH', 'AUTH'], ['MISSING_CREDENTIAL', 'MISSING_CREDENTIAL']]) {
+      const setup = { keys: 3, current: 0, autoSwitch: false }
+      const h = await make(t, setup)
+      const onA = await h.pool.acquire({ model: MODEL })
+      assert.deepEqual(await h.pool.failBeforeOutput(onA.bindingId, failure('ACCOUNT_QUOTA', 30 * MINUTE)), { action: 'throw', code: 'QUOTA_EXCEEDED' }, code)
+      await h.pool.release(onA.bindingId)
+      setup.autoSwitch = true
+      const onB = await h.pool.acquire({ model: MODEL })
+      assert.equal(onB.accountId, h.ids[1], code + '：当前 key 只因额度不能用，落到下一把')
+      assert.deepEqual(await h.pool.failBeforeOutput(onB.bindingId, failure(code)), { action: 'throw', code: reason }, code)
+      await h.pool.release(onB.bindingId)
+      const error = await rejection(h.pool.acquire({ model: MODEL }))
+      assert.equal(error?.code, 'POOL_EXHAUSTED', code + '：不落到 C 上')
+      assert.equal(error.details?.reason, 'NEXT_KEY_BLOCKED', code)
+      assert.deepEqual(excludedOf(error.details), [[h.ids[1], 'COOLDOWN']], code)
+      assert.deepEqual(error.details?.cooling, [{ accountId: h.ids[0], reason: 'QUOTA_EXCEEDED' }, { accountId: h.ids[1], reason }], code)
+      assert.equal(error.details?.earliestRecoveryMs, h.now + 60 * MINUTE, code)
+      assert.equal((await h.pool.accounts()).find((entry) => entry.current)?.accountId, h.ids[0], code + '：当前 key 不动')
+    }
+  })
+
   test(name + '：出内容后失败只记、不换；额度用尽与 key 被拒挡住下一次，别的不挡；出过内容之后不许再走出内容前那一支', async (t) => {
     const h = await make(t, { keys: 2, current: 0, autoSwitch: true })
     const busy = await h.pool.acquire({ model: MODEL })

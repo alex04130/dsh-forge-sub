@@ -2,13 +2,14 @@
 // 共用的假 key 池（types/state.d.ts 的 KeyPool）：全在内存里，和 host/key-pool.js 的 CredentialKeyPool 跑同一组契约（tests/contracts/key-pool.contract.js）。
 // 规则照真的那一份写，只是没有读数、allowlist、分数：顺序是「当前 → 登记的先后」，冷却挡住整把 key、记下原因。
 //   每个请求都从当前 key 起步：没有当前 key（没设，或设的那把停用了）→ POOL_EXHAUSTED（reason NO_CURRENT_ACCOUNT）；当前 key 因被拒、取不到在冷却，
-//   或关着自动切换而它在冷却 → POOL_EXHAUSTED；开着、当前 key 只因额度在冷却 → 落到下一把没在冷却的。POOL_EXHAUSTED 的 details 带 excluded、cooling、
+//   或关着自动切换而它在冷却 → POOL_EXHAUSTED；开着、当前 key 只因额度在冷却 → 落到下一把没在冷却的（跳过的只能是额度冷却的：下一把因被拒、
+//   取不到在冷却就 POOL_EXHAUSTED，reason NEXT_KEY_BLOCKED）。POOL_EXHAUSTED 的 details 带 excluded、cooling、
 //   earliestRecoveryMs（有冷却时），同真的。
 //   额度用尽：冷却（retryAfterMs，没给就 5 分钟）；开着自动切换就换下一把没试过、没在冷却的，没有就失败并带回最早的恢复时刻；关着就照实失败。
 //   key 被拒、取不到：冷却一小时，照实失败。别的：不冷却、不换，照实失败。
 // 失败归类用和真的同一份 keyFailureKind（纯函数）。另有几个只给测试用的控制方法（setKey、removeKey、setCurrent、cooldownOf、authLost）。
 import { ServiceError, ERROR_CODES } from '../../core/errors.js'
-import { AUTH_COOLDOWN_MS, DEFAULT_QUOTA_COOLDOWN_MS, EXCLUSION, FAILURE, NO_CURRENT_ACCOUNT, ROTATION } from '../../core/selection.js'
+import { AUTH_COOLDOWN_MS, DEFAULT_QUOTA_COOLDOWN_MS, EXCLUSION, FAILURE, NEXT_KEY_BLOCKED, NO_CURRENT_ACCOUNT, ROTATION } from '../../core/selection.js'
 import { CREDENTIAL_FAILURES, keyFailureKind } from '../../host/key-pool.js'
 
 /** @import { KeyPool, KeyFailure } from '../../types/state.js' */
@@ -109,6 +110,14 @@ export class MemoryKeyPool {
     // 关着自动切换、或当前 key 因被拒、取不到在冷却：只看当前 key。
     if (held !== null && (!this.#autoSwitch() || CREDENTIAL_FAILURES.includes(held.reason))) {
       throw this.#exhausted('当前 key 此刻不能用', [{ accountId: current.accountId, reason: EXCLUSION.coolingDown }], [current.accountId], { onlyCurrent: true })
+    }
+    // 开着、当前 key 只因额度在冷却：顺着排序跳过额度冷却的，第一把不在额度冷却里的若因被拒、取不到在冷却，就照实失败，不跳过它（同真的）。
+    for (const entry of this.#ordered()) {
+      const cooled = this.#coolingEntry(entry.accountId)
+      if (cooled === null) break
+      if (CREDENTIAL_FAILURES.includes(cooled.reason)) {
+        throw this.#exhausted('排在下一把的 key 被拒或取不到', [{ accountId: entry.accountId, reason: EXCLUSION.coolingDown }], [entry.accountId], { reason: NEXT_KEY_BLOCKED })
+      }
     }
     const usable = this.#ordered().filter((entry) => !this.#cooling(entry.accountId))
     if (usable.length === 0) {

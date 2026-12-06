@@ -26,7 +26,7 @@
 // 消息写原因（主人：「查不到就是查不到」）。
 import { ResponsesWireError } from '../responses/errors.js'
 import { poolInfo, routeDisplayName } from '../../core/ids.js'
-import { EXCLUSION, FAILURE, NO_CURRENT_ACCOUNT, ROTATION } from '../../core/selection.js'
+import { EXCLUSION, FAILURE, NEXT_KEY_BLOCKED, NO_CURRENT_ACCOUNT, ROTATION } from '../../core/selection.js'
 import { RETRY_AFTER_CAP_MS, RETRY_POLICY } from '../retry-policy.js'
 import { classifyKimiFailure, toKeyFailure } from './failures.js'
 import { describeRefusals } from './dsh-pi.js'
@@ -184,6 +184,7 @@ export function createKimiAdapter(options) {
    * 号池选不出 key（POOL_EXHAUSTED）→ 交给 DSH 的失败（4.5 selectionFailure）。原因两处都看：details.cooling（只看被排除的那几把的冷却原因）
    * 与 details.excluded 里新鲜读数显示的用尽（QUOTA_EXHAUSTED:<窗口>，不在冷却表里、没有恢复时刻）。details.rotation 是 'none' 时这一次只按
    * 当前 key 选（关着自动切换，或当前 key 因被拒、取不到在冷却），额度不改成可重试的 RATE_LIMIT，不让 DSH 去撞用尽的 key。
+   * details.reason 是 NEXT_KEY_BLOCKED 时：开着、当前 key 只因额度不能用，排在下一把的 key 被拒或取不到，号池不跳过它——照那一把的原因给 AUTH 或 MISSING_CREDENTIAL。
    * @param {any} details @param {string} said 号池的原话
    */
   function exhaustedFailure(details, said) {
@@ -205,6 +206,11 @@ export function createKimiAdapter(options) {
     const wait = Number.isFinite(earliest) ? Math.max(1000, earliest - now()) : undefined
     const after = wait === undefined ? '' : '，最早 ' + seconds(wait) + ' 秒后恢复'
     const minutes = wait === undefined ? '' : '，' + Math.ceil(wait / 60_000) + ' 分钟内不再用它'
+    // 开着、当前 key 只因额度不能用，排在下一把的 key 被拒或取不到（号池不跳过它）：照那一把的原因说，不说「额度都用完了」。
+    if (details?.reason === NEXT_KEY_BLOCKED) {
+      if (missing) return new KimiRouteError('forge-kimi 当前 key 额度用完，排在下一把 key 取不到（它可能刚被删掉）' + minutes + '：在「订阅与余额」里重新填那把 key，或等当前 key 的额度恢复', 'MISSING_CREDENTIAL')
+      return new KimiRouteError('forge-kimi 当前 key 额度用完，排在下一把 key 被拒（HTTP 401）' + minutes + '：在「订阅与余额」里换掉那把 key，或等当前 key 的额度恢复', 'AUTH')
+    }
     if (quota && onlyCurrent) {
       return new KimiRouteError('forge-kimi 当前 key 的额度用完了' + after + '；自动切换关着，不换别的 key：在「订阅与余额」里换当前 key，或打开自动切换', 'ACCOUNT_QUOTA')
     }
