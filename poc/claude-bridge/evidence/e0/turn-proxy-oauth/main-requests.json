@@ -1,0 +1,200 @@
+[
+  {
+    "seq": 10,
+    "path": "/v1/messages?beta=true",
+    "model": "claude-sonnet-4-6",
+    "max_tokens": 32000,
+    "stream": true,
+    "thinking": {
+      "type": "adaptive",
+      "display": "summarized"
+    },
+    "output_config": {
+      "effort": "high"
+    },
+    "context_management": [
+      "edits"
+    ],
+    "topLevelKeys": [
+      "model",
+      "messages",
+      "system",
+      "tools",
+      "metadata",
+      "max_tokens",
+      "thinking",
+      "context_management",
+      "output_config",
+      "diagnostics",
+      "stream"
+    ],
+    "metadataKeys": [
+      "user_id"
+    ],
+    "system": [
+      {
+        "chars": 191,
+        "head": "x-anthropic-billing-header: cc_version=2.1.332.038; cc_entrypoint=sdk-ts; cch=c28e7; cc_prompt_id=9dd445f0-32a8-44c5-a959-c018827f068b; cc_turn_origin=sdk; cc_p …[191 chars]… x-anthropic-billing-header: cc_version=2.1.332.038; cc_entrypoint=sdk-ts; cch=c28e7; cc_prompt_id=9dd445f0-32a8-44c5-a959-c018827f068b; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+      },
+      {
+        "chars": 62,
+        "head": "You are a Claude agent, built on Anthropic's Claude Agent SDK.",
+        "cache_control": {
+          "type": "ephemeral",
+          "ttl": "1h"
+        }
+      },
+      {
+        "chars": 59,
+        "head": "You are the forge bench model. Use the tools you are given.",
+        "cache_control": {
+          "type": "ephemeral",
+          "ttl": "1h"
+        }
+      }
+    ],
+    "tools": [
+      {
+        "name": "mcp__dsh__lookup",
+        "keys": [
+          "name",
+          "description",
+          "input_schema",
+          "eager_input_streaming"
+        ]
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "blocks": [
+          {
+            "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/1\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n  …[799 chars]… ed values with `--form-string`, not `-F`.\n</system-reminder>"
+          },
+          {
+            "text": "<system-reminder>\nYou are powered by the model named Sonnet 4.6. The exact model ID is claude-sonnet-4-6. Assistant knowledge cutoff is August 2025.\n</system-reminder>"
+          },
+          {
+            "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+          },
+          {
+            "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+          },
+          {
+            "text": "What is the bench value for alpha? Use the lookup tool."
+          }
+        ]
+      }
+    ],
+    "bytes": 2728
+  },
+  {
+    "seq": 11,
+    "path": "/v1/messages?beta=true",
+    "model": "claude-sonnet-4-6",
+    "max_tokens": 32000,
+    "stream": true,
+    "thinking": {
+      "type": "adaptive",
+      "display": "summarized"
+    },
+    "output_config": {
+      "effort": "high"
+    },
+    "context_management": [
+      "edits"
+    ],
+    "topLevelKeys": [
+      "model",
+      "messages",
+      "system",
+      "tools",
+      "metadata",
+      "max_tokens",
+      "thinking",
+      "context_management",
+      "output_config",
+      "diagnostics",
+      "stream"
+    ],
+    "metadataKeys": [
+      "user_id"
+    ],
+    "system": [
+      {
+        "chars": 219,
+        "head": "x-anthropic-billing-header: cc_version=2.1.332.038; cc_entrypoint=sdk-ts; cch=1034e; cc_prev_req=req_bench_0001; cc_prompt_id=9dd445f0-32a8-44c5-a959-c018827f06 …[219 chars]… x-anthropic-billing-header: cc_version=2.1.332.038; cc_entrypoint=sdk-ts; cch=1034e; cc_prev_req=req_bench_0001; cc_prompt_id=9dd445f0-32a8-44c5-a959-c018827f068b; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;"
+      },
+      {
+        "chars": 62,
+        "head": "You are a Claude agent, built on Anthropic's Claude Agent SDK.",
+        "cache_control": {
+          "type": "ephemeral",
+          "ttl": "1h"
+        }
+      },
+      {
+        "chars": 59,
+        "head": "You are the forge bench model. Use the tools you are given.",
+        "cache_control": {
+          "type": "ephemeral",
+          "ttl": "1h"
+        }
+      }
+    ],
+    "tools": [
+      {
+        "name": "mcp__dsh__lookup",
+        "keys": [
+          "name",
+          "description",
+          "input_schema",
+          "eager_input_streaming"
+        ]
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "blocks": [
+          {
+            "text": "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <run>/runtime-cwd/1\n - Is a git repository: false\n - Platform: linux\n - Shell: bash\n  …[799 chars]… ed values with `--form-string`, not `-F`.\n</system-reminder>"
+          },
+          {
+            "text": "<system-reminder>\nYou are powered by the model named Sonnet 4.6. The exact model ID is claude-sonnet-4-6. Assistant knowledge cutoff is August 2025.\n</system-reminder>"
+          },
+          {
+            "text": "<system-reminder>\n<total_tokens>15000000 tokens left</total_tokens>\n</system-reminder>"
+          },
+          {
+            "text": "<system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n"
+          },
+          {
+            "text": "What is the bench value for alpha? Use the lookup tool."
+          }
+        ]
+      },
+      {
+        "role": "assistant",
+        "blocks": [
+          {
+            "text": "Looking it up."
+          },
+          {
+            "tool_use": "mcp__dsh__lookup",
+            "id": "toolu_bench_0001"
+          }
+        ]
+      },
+      {
+        "role": "user",
+        "blocks": [
+          {
+            "tool_result": "toolu_bench_0001"
+          }
+        ]
+      }
+    ],
+    "bytes": 3183
+  }
+]

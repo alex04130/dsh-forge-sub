@@ -1,0 +1,116 @@
+{
+  "inits": 2,
+  "upstreamTimeline": [
+    {
+      "seq": 1,
+      "t": 215,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened"
+    },
+    {
+      "seq": 2,
+      "t": 216,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened"
+    },
+    {
+      "seq": 3,
+      "t": 218,
+      "method": "GET",
+      "path": "/api/claude_code/settings",
+      "reqClass": null,
+      "outcome": "refused:not-messages"
+    },
+    {
+      "seq": 4,
+      "t": 220,
+      "method": "GET",
+      "path": "/api/claude_code/policy_limits",
+      "reqClass": null,
+      "outcome": "refused:not-messages"
+    },
+    {
+      "seq": 5,
+      "t": 246,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened"
+    },
+    {
+      "seq": 6,
+      "t": 248,
+      "method": "POST",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "outcome": "refused:not-messages"
+    },
+    {
+      "seq": 7,
+      "t": 295,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened"
+    },
+    {
+      "seq": 8,
+      "t": 319,
+      "method": "GET",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "outcome": "refused:not-messages"
+    },
+    {
+      "seq": 9,
+      "t": 349,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened"
+    },
+    {
+      "seq": 10,
+      "t": 351,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:tool_use"
+    },
+    {
+      "seq": 11,
+      "t": 382,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:final-1"
+    },
+    {
+      "seq": 12,
+      "t": 1933,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:final-2"
+    }
+  ],
+  "sdkMessageTypes": [
+    "system/session_title_changed",
+    "command_lifecycle",
+    "command_lifecycle",
+    "system/init",
+    "system/status",
+    "assistant",
+    "rate_limit_event",
+    "user",
+    "system/status",
+    "assistant",
+    "result/success",
+    "command_lifecycle",
+    "command_lifecycle",
+    "command_lifecycle",
+    "system/init",
+    "system/status",
+    "assistant",
+    "result/success"
+  ]
+}

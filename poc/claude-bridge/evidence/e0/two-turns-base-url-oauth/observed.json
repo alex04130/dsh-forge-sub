@@ -1,0 +1,57 @@
+{
+  "inits": 2,
+  "upstreamTimeline": [
+    {
+      "seq": 1,
+      "t": 197,
+      "method": "HEAD",
+      "path": "/api/hello",
+      "reqClass": null,
+      "outcome": "refused:hello"
+    },
+    {
+      "seq": 2,
+      "t": 315,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:tool_use"
+    },
+    {
+      "seq": 3,
+      "t": 344,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:final-1"
+    },
+    {
+      "seq": 4,
+      "t": 1881,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:final-2"
+    }
+  ],
+  "sdkMessageTypes": [
+    "system/session_title_changed",
+    "command_lifecycle",
+    "command_lifecycle",
+    "system/init",
+    "system/status",
+    "assistant",
+    "rate_limit_event",
+    "user",
+    "system/status",
+    "assistant",
+    "result/success",
+    "command_lifecycle",
+    "command_lifecycle",
+    "command_lifecycle",
+    "system/init",
+    "system/status",
+    "assistant",
+    "result/success"
+  ]
+}

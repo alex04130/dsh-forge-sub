@@ -1,0 +1,63 @@
+{
+  "label": "e0-two-turns-base-url-oauth",
+  "way": "base-url",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "第一回合 result success",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": "alpha is 42."
+      }
+    },
+    {
+      "name": "第二回合 result success",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": "Second turn answered.",
+        "terminal_reason": "completed"
+      }
+    },
+    {
+      "name": "两个回合是同一个 claude 进程（回合之间 1.5 s 里没有退出）",
+      "ok": true,
+      "details": {
+        "pidsAfter1": [
+          15
+        ],
+        "pidsLater": [
+          15
+        ],
+        "pidsAfter2": [
+          15
+        ]
+      }
+    },
+    {
+      "name": "第二回合的请求带着第一回合的历史（user、assistant、user、assistant、user）",
+      "ok": true,
+      "details": {
+        "roles": [
+          "user",
+          "assistant",
+          "user",
+          "assistant",
+          "user"
+        ]
+      }
+    },
+    {
+      "name": "工具恰好调了一次",
+      "ok": true,
+      "details": {
+        "calls": 1
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 1887
+}

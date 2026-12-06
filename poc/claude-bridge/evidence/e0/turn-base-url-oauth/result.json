@@ -1,0 +1,145 @@
+{
+  "label": "e0-turn-base-url-oauth",
+  "way": "base-url",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "query 读到 result（success、不是错误）",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "subtype": "success",
+        "is_error": false,
+        "terminal_reason": "completed"
+      }
+    },
+    {
+      "name": "system/init 里 dsh 服务器已连上、有 mcp__dsh__lookup",
+      "ok": true,
+      "details": {
+        "mcp_servers": [
+          {
+            "name": "dsh",
+            "status": "connected",
+            "source": "sdk"
+          }
+        ],
+        "tools": [
+          "mcp__dsh__lookup"
+        ],
+        "apiKeySource": "none",
+        "claude_code_version": "2.1.332",
+        "permissionMode": "default"
+      }
+    },
+    {
+      "name": "进程内 MCP 恰好收到一次调用，参数对、toolUseId 等于假上游给的 tool_use id",
+      "ok": true,
+      "details": {
+        "calls": [
+          {
+            "name": "lookup",
+            "args": {
+              "key": "alpha"
+            },
+            "toolUseId": "toolu_bench_0001"
+          }
+        ],
+        "upstreamToolUseId": "toolu_bench_0001"
+      }
+    },
+    {
+      "name": "第二个主请求以工具结果结尾：tool_use_id 对得上、内容是工具给的",
+      "ok": true,
+      "details": {
+        "lastUserRole": "user",
+        "tool_use_id": "toolu_bench_0001",
+        "is_error": null,
+        "text": "alpha = 42\n<system-reminder>\n<total_tokens>14999345 tokens left</total_tokens>\n</system-reminder>"
+      }
+    },
+    {
+      "name": "回合答完：result 文字是剧本的最后一句",
+      "ok": true,
+      "details": {
+        "result": "The bench value for alpha is 42."
+      }
+    },
+    {
+      "name": "主循环请求恰好两个（工具调用一次、答完一次）",
+      "ok": true,
+      "details": {
+        "main": [
+          {
+            "seq": 2,
+            "path": "/v1/messages?beta=true",
+            "outcome": "answered:tool_use"
+          },
+          {
+            "seq": 3,
+            "path": "/v1/messages?beta=true",
+            "outcome": "answered:final"
+          }
+        ]
+      }
+    },
+    {
+      "name": "每个 Messages 请求的凭据都等于夹具值，没有一个不符",
+      "ok": true,
+      "details": {
+        "messages": [
+          {
+            "seq": 2,
+            "credential": "match"
+          },
+          {
+            "seq": 3,
+            "credential": "match"
+          }
+        ],
+        "mismatches": 0
+      }
+    },
+    {
+      "name": "非 Messages 的请求全部被拒（404，代理路上别的主机 CONNECT 是 403），都按序记下了方法与路径",
+      "ok": true,
+      "details": {
+        "refused": [
+          {
+            "seq": 1,
+            "via": "direct",
+            "method": "HEAD",
+            "host": "127.0.0.1:3250",
+            "path": "/api/hello",
+            "outcome": "refused:hello",
+            "status": 404
+          }
+        ]
+      }
+    },
+    {
+      "name": "result 之后 CLI 进程还活着（显式迭代器读，没有因为读到 result 就被关掉）",
+      "ok": true,
+      "details": {
+        "aliveBeforeClose": [
+          {
+            "pid": 15,
+            "argv0": "claude"
+          }
+        ]
+      }
+    },
+    {
+      "name": "close() 之后 3 秒内沙箱里没有还活着的 claude 进程",
+      "ok": true,
+      "details": {
+        "alive": [],
+        "closeToGoneMs": 559
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 929
+}

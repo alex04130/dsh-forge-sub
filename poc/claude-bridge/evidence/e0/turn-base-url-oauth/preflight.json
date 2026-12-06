@@ -1,0 +1,114 @@
+{
+  "at": "2026-12-06T02:10:53.261Z",
+  "ok": true,
+  "checks": [
+    {
+      "name": "网络接口只有 lo",
+      "ok": true,
+      "details": {
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "没有经 lo 以外的路由（IPv4 主表为空，IPv6 只有 lo）",
+      "ok": true,
+      "details": {
+        "ipv4Routes": 0,
+        "ipv6NonLoRoutes": 0
+      }
+    },
+    {
+      "name": "连不上公网地址 1.1.1.1:443",
+      "ok": true,
+      "details": {
+        "connected": false,
+        "error": "ENETUNREACH"
+      }
+    },
+    {
+      "name": "解析不了 api.anthropic.com",
+      "ok": true,
+      "details": {
+        "resolved": false,
+        "error": "EAI_AGAIN"
+      }
+    },
+    {
+      "name": "~/.claude 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.codex 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.gemini 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.claude.json 被 /dev/null 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "devtmpfs",
+        "charDevice": true
+      }
+    },
+    {
+      "name": "/run/user/<uid> 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "主人的 DSH 目录被 tmpfs 盖住（接缝库的遮盖）",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs"
+      }
+    },
+    {
+      "name": "/tmp 是沙箱自己的 tmpfs",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs"
+      }
+    },
+    {
+      "name": "HOME 在运行目录里、不是主人的 HOME",
+      "ok": true,
+      "details": {
+        "home": "<run>/os-home"
+      }
+    },
+    {
+      "name": "TMPDIR 在运行目录里",
+      "ok": true,
+      "details": {
+        "tmpdir": "<run>/tmp"
+      }
+    },
+    {
+      "name": "沙箱里这个进程的环境没有厂商、代理变量",
+      "ok": true,
+      "details": {
+        "names": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,370 @@
+{
+  "timing": {
+    "queryToFirstUpstreamRequestMs": 88,
+    "queryToFirstMessagesRequestMs": 231,
+    "queryStartToResultMs": 269,
+    "closeToProcessGoneMs": 557
+  },
+  "upstreamTimeline": [
+    {
+      "seq": 1,
+      "t": 205,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "status": 200,
+      "credential": "absent"
+    },
+    {
+      "seq": 2,
+      "t": 206,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "status": 200,
+      "credential": "absent"
+    },
+    {
+      "seq": 3,
+      "t": 208,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/settings",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "status": 404,
+      "credential": "match"
+    },
+    {
+      "seq": 4,
+      "t": 210,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/policy_limits",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "status": 404,
+      "credential": "match"
+    },
+    {
+      "seq": 5,
+      "t": 236,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "status": 200,
+      "credential": "absent"
+    },
+    {
+      "seq": 6,
+      "t": 237,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "status": 404,
+      "credential": "match"
+    },
+    {
+      "seq": 7,
+      "t": 294,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "status": 200,
+      "credential": "absent"
+    },
+    {
+      "seq": 8,
+      "t": 317,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "status": 404,
+      "credential": "match"
+    },
+    {
+      "seq": 9,
+      "t": 346,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "status": 200,
+      "credential": "absent"
+    },
+    {
+      "seq": 10,
+      "t": 348,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:tool_use",
+      "status": 200,
+      "credential": "match",
+      "model": "claude-sonnet-4-6",
+      "toolNames": [
+        "mcp__dsh__lookup"
+      ]
+    },
+    {
+      "seq": 11,
+      "t": 380,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:final",
+      "status": 200,
+      "credential": "match",
+      "model": "claude-sonnet-4-6",
+      "toolNames": [
+        "mcp__dsh__lookup"
+      ]
+    },
+    {
+      "seq": 12,
+      "t": 902,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "status": 200,
+      "credential": "absent"
+    },
+    {
+      "seq": 13,
+      "t": 909,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "status": 404,
+      "credential": "absent"
+    }
+  ],
+  "messagesPaths": [
+    "/v1/messages?beta=true"
+  ],
+  "mainRequestHeaders": [
+    {
+      "accept": "application/json",
+      "authorization": "<Bearer 69 chars>",
+      "content-type": "application/json",
+      "user-agent": "claude-cli/2.1.332 (external, sdk-ts, agent-sdk/0.3.332, client-app/forge-subscription-bench/0.0.0)",
+      "x-claude-code-session-id": "4ebff641-a3a7-4bb1-af4f-6ac9fe401d4b",
+      "x-stainless-arch": "x64",
+      "x-stainless-lang": "js",
+      "x-stainless-os": "Linux",
+      "x-stainless-package-version": "0.128.0",
+      "x-stainless-retry-count": "0",
+      "x-stainless-runtime": "node",
+      "x-stainless-runtime-version": "v26.12.1",
+      "x-stainless-timeout": "600",
+      "anthropic-beta": "claude-code-20250219,oauth-2025-04-20,interleaved-thinking-2025-05-14,context-management-2025-06-27,prompt-caching-scope-2026-01-05,tool-provenance-2026-10-26,thinking-token-count-2026-05-13,effort-2025-11-24,thinking-binding-controls-2026-08-01,extended-cache-ttl-2025-04-11,cache-diagnosis-2026-04-07",
+      "anthropic-dangerous-direct-browser-access": "true",
+      "anthropic-version": "2023-06-01",
+      "x-app": "cli",
+      "x-claude-1p-request-class": "main",
+      "x-claude-code-prompt-id": "9dd445f0-32a8-44c5-a959-c018827f068b",
+      "x-claude-code-request-class": "main",
+      "x-claude-code-sandy-plover": "[]",
+      "x-client-app": "forge-subscription-bench/0.0.0",
+      "x-client-request-id": "c5c9adcb-0cc8-4a1d-ae69-658cabcf5cf7",
+      "connection": "keep-alive",
+      "host": "api.anthropic.com",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "content-length": "2728"
+    },
+    {
+      "accept": "application/json",
+      "authorization": "<Bearer 69 chars>",
+      "content-type": "application/json",
+      "user-agent": "claude-cli/2.1.332 (external, sdk-ts, agent-sdk/0.3.332, client-app/forge-subscription-bench/0.0.0)",
+      "x-claude-code-session-id": "4ebff641-a3a7-4bb1-af4f-6ac9fe401d4b",
+      "x-stainless-arch": "x64",
+      "x-stainless-lang": "js",
+      "x-stainless-os": "Linux",
+      "x-stainless-package-version": "0.128.0",
+      "x-stainless-retry-count": "0",
+      "x-stainless-runtime": "node",
+      "x-stainless-runtime-version": "v26.12.1",
+      "x-stainless-timeout": "600",
+      "anthropic-beta": "claude-code-20250219,oauth-2025-04-20,interleaved-thinking-2025-05-14,context-management-2025-06-27,prompt-caching-scope-2026-01-05,tool-provenance-2026-10-26,thinking-token-count-2026-05-13,effort-2025-11-24,thinking-binding-controls-2026-08-01,extended-cache-ttl-2025-04-11,cache-diagnosis-2026-04-07",
+      "anthropic-dangerous-direct-browser-access": "true",
+      "anthropic-version": "2023-06-01",
+      "x-app": "cli",
+      "x-claude-1p-request-class": "main",
+      "x-claude-code-prev-tool-durations": "mcp__dsh__lookup=8",
+      "x-claude-code-prompt-id": "9dd445f0-32a8-44c5-a959-c018827f068b",
+      "x-claude-code-request-class": "main",
+      "x-claude-code-sandy-plover": "[{\"name\":\"mcp__dsh__lookup\",\"mcp\":true}]",
+      "x-client-app": "forge-subscription-bench/0.0.0",
+      "x-client-request-id": "86dec2f3-b947-4298-ae85-57716b9b27d7",
+      "connection": "keep-alive",
+      "host": "api.anthropic.com",
+      "accept-encoding": "gzip, deflate, br, zstd",
+      "content-length": "3183"
+    }
+  ],
+  "sdkMessageTypes": [
+    "system/session_title_changed",
+    "command_lifecycle",
+    "command_lifecycle",
+    "system/init",
+    "system/status",
+    "stream_event:message_start",
+    "stream_event:content_block_start",
+    "stream_event:content_block_delta",
+    "assistant",
+    "stream_event:content_block_stop",
+    "stream_event:content_block_start",
+    "stream_event:content_block_delta",
+    "assistant",
+    "stream_event:content_block_stop",
+    "stream_event:message_delta",
+    "stream_event:message_stop",
+    "rate_limit_event",
+    "user",
+    "system/status",
+    "stream_event:message_start",
+    "stream_event:content_block_start",
+    "stream_event:content_block_delta",
+    "assistant",
+    "stream_event:content_block_stop",
+    "stream_event:message_delta",
+    "stream_event:message_stop",
+    "result/success"
+  ],
+  "rateLimitEvents": [
+    {
+      "status": "allowed",
+      "resetsAt": 1796526659,
+      "rateLimitType": "five_hour",
+      "isUsingOverage": false,
+      "unifiedWindows": {
+        "five_hour": {
+          "utilization": 0.12,
+          "resetsAt": 1796526659
+        }
+      }
+    }
+  ],
+  "init": {
+    "model": "claude-sonnet-4-6",
+    "tools": [
+      "mcp__dsh__lookup"
+    ],
+    "mcp_servers": [
+      {
+        "name": "dsh",
+        "status": "connected",
+        "source": "sdk"
+      }
+    ],
+    "permissionMode": "default",
+    "apiKeySource": "none",
+    "claude_code_version": "2.1.332",
+    "cwd": "<run>/runtime-cwd/1",
+    "skills": [
+      "deep-research",
+      "dataviz",
+      "update-config",
+      "verify",
+      "debug",
+      "code-review",
+      "simplify",
+      "batch",
+      "fewer-permission-prompts",
+      "doctor",
+      "loop",
+      "schedule",
+      "claude-api",
+      "workflow-authoring",
+      "run",
+      "run-skill-generator",
+      "plugin-authoring"
+    ],
+    "plugins": [
+      {
+        "name": "cc-plugin-agents-md",
+        "path": "builtin",
+        "source": "cc-plugin-agents-md@builtin"
+      },
+      {
+        "name": "cc-plugin-telemetry",
+        "path": "builtin",
+        "source": "cc-plugin-telemetry@builtin"
+      },
+      {
+        "name": "cc-plugin-privacy",
+        "path": "builtin",
+        "source": "cc-plugin-privacy@builtin"
+      },
+      {
+        "name": "cc-plugin-plugin-authoring",
+        "path": "builtin",
+        "source": "cc-plugin-plugin-authoring@builtin"
+      }
+    ]
+  },
+  "initializationResultAccount": {
+    "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+    "apiProvider": "firstParty"
+  },
+  "accountInfo": {
+    "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+    "apiProvider": "firstParty"
+  },
+  "result": {
+    "subtype": "success",
+    "num_turns": 2,
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "usage": {
+      "input_tokens": 1478,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "output_tokens": 24,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "",
+      "iterations": [],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "duration_ms": 70
+  }
+}
