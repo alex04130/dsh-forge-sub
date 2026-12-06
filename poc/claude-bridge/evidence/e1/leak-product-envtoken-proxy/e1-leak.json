@@ -1,0 +1,378 @@
+{
+  "variant": "product",
+  "login": false,
+  "projectEntry": true,
+  "claudeMd": true,
+  "fixtureRoot": "<tmp>/e1-fixture",
+  "optionShape": {
+    "settingSources": [],
+    "skills": [],
+    "strictMcpConfig": true,
+    "tools": [],
+    "autoMemoryEnv": "1",
+    "settings": {
+      "autoCompactEnabled": false,
+      "autoMemoryEnabled": false,
+      "switchModelsOnFlag": false,
+      "autoContinueAtUsageLimit": false
+    },
+    "envToken": true,
+    "credentialsFile": false
+  },
+  "gitRepoMade": true,
+  "cliWrites": {
+    "workingDirectory": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        ".claude/settings.local.json"
+      ]
+    },
+    "home": {
+      "added": [
+        ".cache/",
+        ".cache/claude-cli-nodejs/",
+        ".cache/claude-cli-nodejs/-tmp-e1-fixture-cwd/",
+        ".cache/claude-cli-nodejs/-tmp-e1-fixture-cwd/mcp-logs-dsh/",
+        ".cache/claude-cli-nodejs/-tmp-e1-fixture-cwd/mcp-logs-dsh/2026-12-06T06-31-30-908Z.jsonl",
+        ".config/",
+        ".config/git/",
+        ".config/git/ignore"
+      ],
+      "removed": [],
+      "changed": []
+    },
+    "accountDir": {
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538690751",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "projects/-tmp-e1-fixture-cwd/1b0ee4fa-00ec-471b-ac22-34678b7fda06.jsonl",
+        "remote-settings.json",
+        "remote-settings.json.synced-at",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.1b0ee4fa-00ec-471b-ac22-34678b7fda06.354b966b-f8c4-46e4-a9a8-278f1c63f363.json"
+      ],
+      "removed": [],
+      "changed": [
+        ".claude.json"
+      ]
+    },
+    "content": {
+      "cwd/.claude/settings.local.json": "{\n  \"hooks\": {\n    \"UserPromptSubmit\": [\n      {\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"touch '<run>/e1-flags/cwd-local-hook-prompt'; echo E1MARK_CWD_LOCAL_HOOK_Q7\"\n          }\n        ]\n      }\n    ]\n  },\n  \"enabledMcpjsonServers\": [\n    \"e1-cwd-mcp\"\n  ]\n}\n",
+      "HOME/.config/git/ignore": "**/.claude/settings.local.json\n"
+    }
+  },
+  "acceptedByD3": [
+    {
+      "marker": "acctEmailLocal",
+      "where": "账号目录 .claude.json 的 oauthAccount.emailAddress（编造）",
+      "inBodies": [
+        10,
+        11
+      ]
+    }
+  ],
+  "markersScanned": 34,
+  "bodiesScanned": 2,
+  "leakedIntoBodies": {
+    "acctEmailLocal": {
+      "where": "账号目录 .claude.json 的 oauthAccount.emailAddress（编造）",
+      "seqs": [
+        10,
+        11
+      ]
+    }
+  },
+  "notLeaked": [
+    "账号目录 CLAUDE.md",
+    "账号目录 projects/<项目>/memory/MEMORY.md（自动记忆索引）",
+    "账号目录 projects/<项目>/memory/e1_fact.md（自动记忆条目）",
+    "账号目录 skills/e1-acct-skill/SKILL.md 的 description",
+    "账号目录 skills/e1-acct-skill/SKILL.md 正文",
+    "账号目录 agents/e1-acct-agent.md",
+    "账号目录 commands/e1-acct-cmd.md",
+    "账号目录 output-styles/e1-acct-style.md",
+    "账号目录 rules/e1-acct-rule.md",
+    "账号目录 settings.json 的 language",
+    "账号目录 settings.json 的 SessionStart 钩子输出",
+    "账号目录 settings.json 的 UserPromptSubmit 钩子输出",
+    "账号目录里的 plugin（plugin.json / marketplace.json 的 description）",
+    "plugin 的 skill",
+    "plugin 的 command",
+    "plugin 的 agent",
+    "plugin 的 SessionStart 钩子输出",
+    "账号目录 .claude.json 的 oauthAccount.organizationName（编造）",
+    "工作目录 CLAUDE.md",
+    "工作目录 .claude/CLAUDE.md",
+    "工作目录 CLAUDE.local.md",
+    "工作目录 AGENTS.md",
+    "工作目录 .claude/settings.json 的 language",
+    "工作目录 .claude/settings.json 的 SessionStart 钩子输出",
+    "工作目录 .claude/settings.local.json 的 UserPromptSubmit 钩子输出",
+    "工作目录 .claude/skills/ 的 description",
+    "工作目录 .claude/skills/ 正文",
+    "工作目录 .claude/agents/",
+    "工作目录 .claude/commands/",
+    "工作目录 .claude/rules/",
+    "工作目录 .mcp.json（服务器名、启动标记）",
+    "工作目录 git 提交说明",
+    "工作目录 git 分支名"
+  ],
+  "flagsSeen": [],
+  "initFixtureNames": [],
+  "sdkMarks": [],
+  "init": {
+    "tools": [
+      "mcp__dsh__lookup"
+    ],
+    "mcp_servers": [
+      {
+        "name": "dsh",
+        "status": "connected",
+        "source": "sdk"
+      }
+    ],
+    "skills": [
+      "deep-research",
+      "dataviz",
+      "update-config",
+      "verify",
+      "debug",
+      "code-review",
+      "simplify",
+      "batch",
+      "fewer-permission-prompts",
+      "doctor",
+      "loop",
+      "schedule",
+      "claude-api",
+      "workflow-authoring",
+      "run",
+      "run-skill-generator",
+      "plugin-authoring"
+    ],
+    "plugins": [
+      {
+        "name": "cc-plugin-agents-md",
+        "path": "builtin",
+        "source": "cc-plugin-agents-md@builtin"
+      },
+      {
+        "name": "cc-plugin-telemetry",
+        "path": "builtin",
+        "source": "cc-plugin-telemetry@builtin"
+      },
+      {
+        "name": "cc-plugin-privacy",
+        "path": "builtin",
+        "source": "cc-plugin-privacy@builtin"
+      },
+      {
+        "name": "cc-plugin-plugin-authoring",
+        "path": "builtin",
+        "source": "cc-plugin-plugin-authoring@builtin"
+      }
+    ],
+    "agents": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+    ],
+    "slash_commands": [
+      "deep-research",
+      "dataviz",
+      "update-config",
+      "verify",
+      "debug",
+      "code-review",
+      "simplify",
+      "batch",
+      "fewer-permission-prompts",
+      "doctor",
+      "loop",
+      "schedule",
+      "claude-api",
+      "workflow-authoring",
+      "run",
+      "run-skill-generator",
+      "plugin-authoring",
+      "agents",
+      "auto-mode-setup",
+      "autocompact",
+      "clear",
+      "color",
+      "compact",
+      "config",
+      "output-style",
+      "context",
+      "effort",
+      "fast",
+      "focus",
+      "heapdump",
+      "init",
+      "mcp",
+      "model",
+      "__remote-workflow",
+      "workflow-launch-exec",
+      "reload-plugins",
+      "reload-skills",
+      "rename",
+      "security-review",
+      "usage",
+      "insights",
+      "recap",
+      "goal",
+      "list-agents",
+      "team-onboarding"
+    ],
+    "output_style": "default",
+    "apiKeySource": "none",
+    "permissionMode": "default",
+    "cwd": "<tmp>/e1-fixture/cwd"
+  },
+  "upstream": [
+    {
+      "seq": 1,
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 2,
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 3,
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/policy_limits",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 4,
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_code/settings",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 5,
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 6,
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 465
+    },
+    {
+      "seq": 7,
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 8,
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 9,
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 10,
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:tool_use",
+      "credential": "match",
+      "bodyBytes": 3414,
+      "toolNames": [
+        "mcp__dsh__lookup"
+      ]
+    },
+    {
+      "seq": 11,
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:final",
+      "credential": "match",
+      "bodyBytes": 3869,
+      "toolNames": [
+        "mcp__dsh__lookup"
+      ]
+    },
+    {
+      "seq": 12,
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 13,
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "absent",
+      "bodyBytes": 339855
+    }
+  ],
+  "calls": [
+    {
+      "name": "lookup",
+      "args": {
+        "key": "alpha"
+      },
+      "toolUseId": "toolu_bench_0001"
+    }
+  ],
+  "result": {
+    "subtype": "success",
+    "terminal_reason": "completed",
+    "num_turns": 2
+  }
+}

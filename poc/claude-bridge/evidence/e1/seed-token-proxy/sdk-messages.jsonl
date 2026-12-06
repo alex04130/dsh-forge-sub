@@ -1,0 +1,70 @@
+{"t":358,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":378,"type":"command_lifecycle","command_uuid":"8550f8e0-193e-4813-9daf-cc2c4e62eb2b","state":"queued"}
+{"t":382,"type":"command_lifecycle","command_uuid":"8550f8e0-193e-4813-9daf-cc2c4e62eb2b","state":"started"}
+{"t":401,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<tmp>/e1-fixture/cwd","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":403,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["8550f8e0-193e-4813-9daf-cc2c4e62eb2b"]}
+{"t":421,"type":"stream_event","event":"message_start"}
+{"t":421,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":421,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":422,"type":"assistant","content":[{"text":"The bench value for beta is 7."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":422,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":422,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":422,"type":"stream_event","event":"message_stop"}
+{"t":423,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":427,"type":"result","subtype":"success","is_error":false,"num_turns":1,"stop_reason":"end_turn","terminal_reason":"completed","result":"The bench value for beta is 7.","usage":{"input_tokens":962,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":12,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":42,"duration_api_ms":13,"api_error_status":null}
+{"t":2737,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":2767,"type":"command_lifecycle","command_uuid":"ca6e0bf7-3665-4377-a3e4-9401be9c0eb8","state":"queued"}
+{"t":2772,"type":"command_lifecycle","command_uuid":"ca6e0bf7-3665-4377-a3e4-9401be9c0eb8","state":"started"}
+{"t":2792,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<tmp>/e1-fixture/cwd","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":2795,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["ca6e0bf7-3665-4377-a3e4-9401be9c0eb8"]}
+{"t":2812,"type":"stream_event","event":"message_start"}
+{"t":2812,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":2812,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":2813,"type":"assistant","content":[{"text":"The bench value for beta is 7."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":2813,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":2813,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":2813,"type":"stream_event","event":"message_stop"}
+{"t":2815,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":2818,"type":"result","subtype":"success","is_error":false,"num_turns":1,"stop_reason":"end_turn","terminal_reason":"completed","result":"The bench value for beta is 7.","usage":{"input_tokens":962,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":12,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":44,"duration_api_ms":12,"api_error_status":null}
+{"t":3907,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":3926,"type":"command_lifecycle","command_uuid":"dc12d3a8-f9d1-4cc3-b9c0-8bd491afd5b1","state":"queued"}
+{"t":3931,"type":"command_lifecycle","command_uuid":"dc12d3a8-f9d1-4cc3-b9c0-8bd491afd5b1","state":"started"}
+{"t":3946,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<tmp>/e1-fixture/cwd","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":3949,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["dc12d3a8-f9d1-4cc3-b9c0-8bd491afd5b1"]}
+{"t":3969,"type":"stream_event","event":"message_start"}
+{"t":3969,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":3969,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":3970,"type":"assistant","content":[{"text":"The bench value for beta is 7."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":3970,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":3970,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":3971,"type":"stream_event","event":"message_stop"}
+{"t":3971,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":3975,"type":"result","subtype":"success","is_error":false,"num_turns":1,"stop_reason":"end_turn","terminal_reason":"completed","result":"The bench value for beta is 7.","usage":{"input_tokens":962,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":12,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":42,"duration_api_ms":16,"api_error_status":null}
+{"t":5053,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":5072,"type":"command_lifecycle","command_uuid":"b5eb13bc-9ac3-4d5b-b2aa-a6c5cceacc00","state":"queued"}
+{"t":5074,"type":"command_lifecycle","command_uuid":"b5eb13bc-9ac3-4d5b-b2aa-a6c5cceacc00","state":"started"}
+{"t":5096,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<tmp>/e1-fixture/cwd","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":5099,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["b5eb13bc-9ac3-4d5b-b2aa-a6c5cceacc00"]}
+{"t":5116,"type":"stream_event","event":"message_start"}
+{"t":5116,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":5116,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":5117,"type":"assistant","content":[{"text":"Fresh answer."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":5117,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":5118,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":5118,"type":"stream_event","event":"message_stop"}
+{"t":5119,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":5122,"type":"result","subtype":"success","is_error":false,"num_turns":1,"stop_reason":"end_turn","terminal_reason":"completed","result":"Fresh answer.","usage":{"input_tokens":845,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":12,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":46,"duration_api_ms":13,"api_error_status":null}
+{"t":6189,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":6212,"type":"command_lifecycle","command_uuid":"0adf1552-4ed6-4365-b082-0b14770652a6","state":"queued"}
+{"t":6214,"type":"command_lifecycle","command_uuid":"0adf1552-4ed6-4365-b082-0b14770652a6","state":"started"}
+{"t":6239,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<tmp>/e1-fixture/cwd","output_style":"default","skills":["deep-research","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":45}
+{"t":6241,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["0adf1552-4ed6-4365-b082-0b14770652a6"]}
+{"t":6257,"type":"stream_event","event":"message_start"}
+{"t":6257,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":6257,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":6258,"type":"assistant","content":[{"text":"Fresh answer."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":6258,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":6259,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":6259,"type":"stream_event","event":"message_stop"}
+{"t":6259,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":6263,"type":"result","subtype":"success","is_error":false,"num_turns":1,"stop_reason":"end_turn","terminal_reason":"completed","result":"Fresh answer.","usage":{"input_tokens":845,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":12,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":47,"duration_api_ms":11,"api_error_status":null}

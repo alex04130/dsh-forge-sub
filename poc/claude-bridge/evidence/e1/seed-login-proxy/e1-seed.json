@@ -1,0 +1,1088 @@
+{
+  "acct": "login",
+  "projectDirName": "<forge-bridge-xxxxxxxx>",
+  "fixtureRoot": "<tmp>/e1-fixture",
+  "a": {
+    "storeLoadCalls": [
+      {
+        "ev": "store.load",
+        "projectKey": "<cwd-key>",
+        "subpath": null
+      }
+    ],
+    "storeAppendedTypes": [
+      "queue-operation",
+      "user",
+      "attachment",
+      "assistant",
+      "last-prompt",
+      "custom-title",
+      "mode",
+      "cost-state"
+    ],
+    "tmpDirDuringRun": [
+      {
+        "name": "claude-resume-<random>",
+        "mode": "700",
+        "files": [
+          {
+            "rel": ".claude.json",
+            "kind": "file",
+            "mode": "664",
+            "size": 1600
+          },
+          {
+            "rel": ".claude.json.lock/",
+            "kind": "dir",
+            "mode": "775"
+          },
+          {
+            "rel": ".credentials.json",
+            "kind": "file",
+            "mode": "600",
+            "size": 260
+          },
+          {
+            "rel": "backups/",
+            "kind": "dir",
+            "mode": "775"
+          },
+          {
+            "rel": "backups/.claude.json.backup.1796538585208",
+            "kind": "file",
+            "mode": "664",
+            "size": 760
+          },
+          {
+            "rel": "plugins/",
+            "kind": "dir",
+            "mode": "700"
+          },
+          {
+            "rel": "plugins/store/",
+            "kind": "dir",
+            "mode": "700"
+          },
+          {
+            "rel": "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+            "kind": "file",
+            "mode": "600",
+            "size": 92
+          },
+          {
+            "rel": "projects/",
+            "kind": "dir",
+            "mode": "700"
+          },
+          {
+            "rel": "projects/<cwd-key>/",
+            "kind": "dir",
+            "mode": "700"
+          },
+          {
+            "rel": "projects/<cwd-key>/<sid>.jsonl",
+            "kind": "file",
+            "mode": "600",
+            "size": 14798
+          },
+          {
+            "rel": "sessions/",
+            "kind": "dir",
+            "mode": "700"
+          },
+          {
+            "rel": "sessions/21.70a91d3eb801ef6da0f897e354670d48946e770685a3fdd4464edf0ca590c507.key",
+            "kind": "file",
+            "mode": "600",
+            "size": 141
+          },
+          {
+            "rel": "sessions/21.json",
+            "kind": "file",
+            "mode": "664",
+            "size": 586
+          },
+          {
+            "rel": "settings.json",
+            "kind": "file",
+            "mode": "600",
+            "size": 690
+          }
+        ],
+        "credentials": {
+          "exists": true,
+          "mode": "600",
+          "topKeys": [
+            "claudeAiOauth"
+          ],
+          "claudeAiOauth": {
+            "keys": [
+              "accessToken",
+              "expiresAt",
+              "rateLimitTier",
+              "scopes",
+              "subscriptionType"
+            ],
+            "accessToken": "fixture-value",
+            "refreshToken": "absent",
+            "expiresInMs": 28799717
+          },
+          "hybridOauth": null,
+          "chatHistoryOauth": "absent"
+        }
+      }
+    ],
+    "cliEnv": [
+      {
+        "CLAUDE_CONFIG_DIR": "<run><tmp>/claude-resume-<random>",
+        "CLAUDE_CODE_PROJECT_DIR_NAME": null,
+        "TMPDIR": "<run>/tmp",
+        "HOME": "<run>/os-home",
+        "hasCLAUDE_CODE_OAUTH_TOKEN": false,
+        "hasANTHROPIC_API_KEY": false
+      }
+    ],
+    "tmpDirAfterClose": [],
+    "accountDirCredentials": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": 28799998
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    },
+    "accountDirChange": {
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "result": "The bench value for beta is 7.",
+      "terminal_reason": "completed",
+      "num_turns": 1
+    },
+    "sessionIdReported": "same as resume id"
+  },
+  "b": {
+    "seedFile": "projects/<forge-bridge-xxxxxxxx>/<sid>.jsonl (2191 bytes, 4 rows)",
+    "cliEnv": [
+      {
+        "CLAUDE_CONFIG_DIR": "<tmp>/e1-fixture/acct-b",
+        "CLAUDE_CODE_PROJECT_DIR_NAME": "forge-bridge-1457cb34",
+        "TMPDIR": "<run>/tmp",
+        "HOME": "<run>/os-home",
+        "hasCLAUDE_CODE_OAUTH_TOKEN": false,
+        "hasANTHROPIC_API_KEY": false
+      }
+    ],
+    "seedDirAfterClose": [
+      {
+        "name": "<sid>.jsonl",
+        "kind": "file",
+        "size": 15747
+      },
+      {
+        "name": "memory",
+        "kind": "dir"
+      }
+    ],
+    "seedFileGrewBytes": 13556,
+    "accountDirAfterRun": {
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538587032",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.4484e098-90af-40a3-be4c-8257d19e55a7.json"
+      ],
+      "changed": [
+        ".claude.json",
+        "projects/forge-bridge-1457cb34/<sid>.jsonl"
+      ],
+      "removed": []
+    },
+    "accountDirAfterDelete": {
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538587032",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.4484e098-90af-40a3-be4c-8257d19e55a7.json"
+      ],
+      "changed": [
+        ".claude.json"
+      ],
+      "removed": [
+        "projects/forge-bridge-1457cb34/<sid>.jsonl"
+      ]
+    },
+    "seedDirAfterDelete": [
+      "memory"
+    ],
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "result": "The bench value for beta is 7.",
+      "terminal_reason": "completed",
+      "num_turns": 1
+    },
+    "sessionIdReported": "same as resume id"
+  },
+  "compare": {
+    "mainRequestA": {
+      "seq": 14,
+      "bytes": 3849
+    },
+    "mainRequestB": {
+      "seq": 31,
+      "bytes": 3849
+    },
+    "messagesIdentical": true,
+    "systemIdenticalWithoutAttribution": true,
+    "toolsIdentical": true,
+    "paramsIdentical": true,
+    "attributionIdentical": false,
+    "attributionA": "x-anthropic-billing-header: cc_version=2.1.332.038; cc_entrypoint=sdk-ts; cch=dddad; cc_prompt_id=3309cdea-2b14-420f-9a24-26d7da2a8bbe; cc_turn_origin=sdk;",
+    "attributionB": "x-anthropic-billing-header: cc_version=2.1.332.038; cc_entrypoint=sdk-ts; cch=83acc; cc_prompt_id=fb76e39a-0530-4ee8-af4b-6723f9a42c52; cc_turn_origin=sdk;",
+    "metadataKeys": [
+      "user_id"
+    ],
+    "seededPrefixA": {
+      "count": 5,
+      "roles": [
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "heads": [
+        "What is the bench value for alpha? Use the lookup tool.",
+        "Looking it up. | tool_use:toolu_seed_e1_0001",
+        "tool_result:toolu_seed_e1_0001",
+        "The bench value for alpha is 42.",
+        "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <tmp> …[1899 chars]…  | And what is the bench value for beta?"
+      ]
+    }
+  },
+  "b0": {
+    "what": "种子放在 projects/<forge-bridge-xxxxxxxx>/<sid>.jsonl，不设 CLAUDE_CODE_PROJECT_DIR_NAME 地 resume",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "result": "The bench value for beta is 7.",
+      "terminal_reason": "completed",
+      "num_turns": 1
+    },
+    "resumedWithSeed": true,
+    "mainRequest": {
+      "seq": 48,
+      "bytes": 3849
+    },
+    "seededPrefix": {
+      "count": 5,
+      "roles": [
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "heads": [
+        "What is the bench value for alpha? Use the lookup tool.",
+        "Looking it up. | tool_use:toolu_seed_e1_0001",
+        "tool_result:toolu_seed_e1_0001",
+        "The bench value for alpha is 42.",
+        "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <tmp> …[1899 chars]…  | And what is the bench value for beta?"
+      ]
+    },
+    "sessionIdReported": "same as resume id",
+    "accountDirChange": {
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538587670",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.e6d0f267-c182-4f3f-8a15-f48f8a99e9b9.json"
+      ],
+      "changed": [
+        ".claude.json",
+        "projects/forge-bridge-1457cb34/<sid>.jsonl"
+      ],
+      "removed": []
+    },
+    "left": []
+  },
+  "c": {
+    "withProjectDirName": {
+      "how": "result",
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "result": "Fresh answer.",
+        "terminal_reason": "completed",
+        "num_turns": 1
+      },
+      "left": [],
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538588306",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "projects/forge-bridge-1457cb34/<sid>.jsonl",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.3aaad300-6d25-4e82-86cd-5fd7a16a4ce3.json"
+      ],
+      "changed": [
+        ".claude.json"
+      ],
+      "removed": []
+    },
+    "withoutProjectDirName": {
+      "how": "result",
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "result": "Fresh answer.",
+        "terminal_reason": "completed",
+        "num_turns": 1
+      },
+      "left": [],
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538588931",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "projects/<cwd-key>/<sid>.jsonl",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.1beefd62-78b4-4d81-9330-2a63bd7a0b64.json"
+      ],
+      "changed": [
+        ".claude.json"
+      ],
+      "removed": []
+    }
+  },
+  "upstream": [
+    {
+      "seq": 1,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 2,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 3,
+      "method": "POST",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 530
+    },
+    {
+      "seq": 4,
+      "method": "GET",
+      "path": "/api/oauth/profile",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 5,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 6,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 7,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 8,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 9,
+      "method": "GET",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 10,
+      "method": "GET",
+      "path": "/api/claude_code_penguin_mode",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 11,
+      "method": "GET",
+      "path": "/api/claude_code_grove",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 12,
+      "method": "GET",
+      "path": "/api/oauth/organizations/00000000-e1e1-4e1e-8e1e-000000000002/referral/eligibility?campaign=claude_code_guest_pass",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 13,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 14,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:a-main",
+      "credential": "match",
+      "bodyBytes": 3849
+    },
+    {
+      "seq": 15,
+      "method": "POST",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 3882
+    },
+    {
+      "seq": 16,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 17,
+      "method": "POST",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 317302
+    },
+    {
+      "seq": 18,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 19,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 20,
+      "method": "GET",
+      "path": "/api/oauth/profile",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 21,
+      "method": "POST",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 530
+    },
+    {
+      "seq": 22,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 23,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 24,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 25,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 26,
+      "method": "GET",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 27,
+      "method": "GET",
+      "path": "/api/claude_code_penguin_mode",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 28,
+      "method": "GET",
+      "path": "/api/claude_code_grove",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 29,
+      "method": "GET",
+      "path": "/api/oauth/organizations/00000000-e1e1-4e1e-8e1e-000000000002/referral/eligibility?campaign=claude_code_guest_pass",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 30,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 31,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:b-main",
+      "credential": "match",
+      "bodyBytes": 3849
+    },
+    {
+      "seq": 32,
+      "method": "POST",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 3882
+    },
+    {
+      "seq": 33,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 34,
+      "method": "POST",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 319073
+    },
+    {
+      "seq": 35,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 36,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 37,
+      "method": "POST",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 530
+    },
+    {
+      "seq": 38,
+      "method": "GET",
+      "path": "/api/oauth/profile",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 39,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 40,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 41,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 42,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 43,
+      "method": "GET",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 44,
+      "method": "GET",
+      "path": "/api/claude_code_penguin_mode",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 45,
+      "method": "GET",
+      "path": "/api/claude_code_grove",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 46,
+      "method": "GET",
+      "path": "/api/oauth/organizations/00000000-e1e1-4e1e-8e1e-000000000002/referral/eligibility?campaign=claude_code_guest_pass",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 47,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 48,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:b0-main",
+      "credential": "match",
+      "bodyBytes": 3849
+    },
+    {
+      "seq": 49,
+      "method": "POST",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 3882
+    },
+    {
+      "seq": 50,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 51,
+      "method": "POST",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 320975
+    },
+    {
+      "seq": 52,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 53,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 54,
+      "method": "POST",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 530
+    },
+    {
+      "seq": 55,
+      "method": "GET",
+      "path": "/api/oauth/profile",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 56,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 57,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 58,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 59,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 60,
+      "method": "GET",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 61,
+      "method": "GET",
+      "path": "/api/claude_code_penguin_mode",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 62,
+      "method": "GET",
+      "path": "/api/claude_code_grove",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 63,
+      "method": "GET",
+      "path": "/api/oauth/organizations/00000000-e1e1-4e1e-8e1e-000000000002/referral/eligibility?campaign=claude_code_guest_pass",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 64,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 65,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:c-main",
+      "credential": "match",
+      "bodyBytes": 3379
+    },
+    {
+      "seq": 66,
+      "method": "POST",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 3882
+    },
+    {
+      "seq": 67,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 68,
+      "method": "POST",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 286762
+    },
+    {
+      "seq": 69,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 70,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 71,
+      "method": "POST",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 530
+    },
+    {
+      "seq": 72,
+      "method": "GET",
+      "path": "/api/oauth/profile",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 73,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 74,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 75,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 76,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 77,
+      "method": "GET",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 78,
+      "method": "GET",
+      "path": "/api/claude_code_penguin_mode",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 79,
+      "method": "GET",
+      "path": "/api/claude_code_grove",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 80,
+      "method": "GET",
+      "path": "/api/oauth/organizations/00000000-e1e1-4e1e-8e1e-000000000002/referral/eligibility?campaign=claude_code_guest_pass",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 81,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 82,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:c0-main",
+      "credential": "match",
+      "bodyBytes": 3379
+    },
+    {
+      "seq": 83,
+      "method": "POST",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 3882
+    },
+    {
+      "seq": 84,
+      "method": "CONNECT",
+      "path": null,
+      "outcome": "tunnel-opened",
+      "credential": "absent"
+    },
+    {
+      "seq": 85,
+      "method": "POST",
+      "path": "/api/event_logging/v2/batch",
+      "reqClass": null,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "bodyBytes": 290904
+    }
+  ],
+  "bodiesScanned": 5,
+  "leakedIntoBodies": {
+    "acctEmailLocal": [
+      14,
+      31,
+      48,
+      65,
+      82
+    ]
+  }
+}

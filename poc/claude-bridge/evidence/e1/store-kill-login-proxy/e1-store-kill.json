@@ -1,0 +1,275 @@
+{
+  "acct": "login",
+  "killedAtMs": 519,
+  "tmpDirBeforeKill": [
+    {
+      "name": "claude-resume-<random>",
+      "mode": "700",
+      "files": [
+        {
+          "rel": ".claude.json",
+          "kind": "file",
+          "mode": "664",
+          "size": 1212
+        },
+        {
+          "rel": ".credentials.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 260
+        },
+        {
+          "rel": "backups/",
+          "kind": "dir",
+          "mode": "775"
+        },
+        {
+          "rel": "backups/.claude.json.backup.1796538624588",
+          "kind": "file",
+          "mode": "664",
+          "size": 766
+        },
+        {
+          "rel": "plugins/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "plugins/store/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 92
+        },
+        {
+          "rel": "projects/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "projects/-tmp-e1-fixture-cwd/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "projects/-tmp-e1-fixture-cwd/1e33d594-ab0f-4e95-a1fc-d0e41e2d2706.jsonl",
+          "kind": "file",
+          "mode": "600",
+          "size": 2563
+        },
+        {
+          "rel": "sessions/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "sessions/26.80b6f0362b03edb797f3081fb29fe209d7138fd2d9faa6d1ecfcb5d6e0128cae.key",
+          "kind": "file",
+          "mode": "600",
+          "size": 141
+        },
+        {
+          "rel": "sessions/26.json",
+          "kind": "file",
+          "mode": "664",
+          "size": 584
+        },
+        {
+          "rel": "settings.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 702
+        }
+      ],
+      "credentials": {
+        "exists": true,
+        "mode": "600",
+        "topKeys": [
+          "claudeAiOauth"
+        ],
+        "claudeAiOauth": {
+          "keys": [
+            "accessToken",
+            "expiresAt",
+            "rateLimitTier",
+            "scopes",
+            "subscriptionType"
+          ],
+          "accessToken": "fixture-value",
+          "refreshToken": "absent",
+          "expiresInMs": 28799643
+        },
+        "hybridOauth": null,
+        "chatHistoryOauth": "absent"
+      }
+    }
+  ],
+  "afterKill": [
+    {
+      "at": 200,
+      "cliAlive": 1,
+      "resumeDirs": 1
+    },
+    {
+      "at": 1000,
+      "cliAlive": 1,
+      "resumeDirs": 1
+    },
+    {
+      "at": 3000,
+      "cliAlive": 1,
+      "resumeDirs": 1
+    },
+    {
+      "at": 10000,
+      "cliAlive": 1,
+      "resumeDirs": 1
+    },
+    {
+      "at": 20000,
+      "cliAlive": 1,
+      "resumeDirs": 1
+    },
+    {
+      "at": 32000,
+      "cliAlive": 0,
+      "resumeDirs": 1
+    }
+  ],
+  "tmpDirLeftOnDisk": [
+    {
+      "name": "claude-resume-<random>",
+      "mode": "700",
+      "files": [
+        {
+          "rel": ".claude.json",
+          "kind": "file",
+          "mode": "664",
+          "size": 1814
+        },
+        {
+          "rel": ".credentials.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 260
+        },
+        {
+          "rel": "backups/",
+          "kind": "dir",
+          "mode": "775"
+        },
+        {
+          "rel": "backups/.claude.json.backup.1796538624588",
+          "kind": "file",
+          "mode": "664",
+          "size": 766
+        },
+        {
+          "rel": "plugins/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "plugins/store/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 92
+        },
+        {
+          "rel": "projects/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "projects/-tmp-e1-fixture-cwd/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "projects/-tmp-e1-fixture-cwd/1e33d594-ab0f-4e95-a1fc-d0e41e2d2706.jsonl",
+          "kind": "file",
+          "mode": "600",
+          "size": 15167
+        },
+        {
+          "rel": "sessions/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "settings.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 702
+        },
+        {
+          "rel": "telemetry/",
+          "kind": "dir",
+          "mode": "775"
+        },
+        {
+          "rel": "telemetry/1p_failed_events.1e33d594-ab0f-4e95-a1fc-d0e41e2d2706.88ce9e96-bd77-4e2b-8b83-cb673a1d6ff6.json",
+          "kind": "file",
+          "mode": "664",
+          "size": 305397
+        }
+      ],
+      "credentials": {
+        "exists": true,
+        "mode": "600",
+        "topKeys": [
+          "claudeAiOauth"
+        ],
+        "claudeAiOauth": {
+          "keys": [
+            "accessToken",
+            "expiresAt",
+            "rateLimitTier",
+            "scopes",
+            "subscriptionType"
+          ],
+          "accessToken": "fixture-value",
+          "refreshToken": "absent",
+          "expiresInMs": 28767613
+        },
+        "hybridOauth": null,
+        "chatHistoryOauth": "absent"
+      }
+    }
+  ],
+  "leftDirCredentials": [
+    {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "absent",
+        "expiresInMs": 28767613
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    }
+  ],
+  "cliStillAliveAfter32s": 0,
+  "firstSampleWithoutCli": 32000,
+  "note": "SDK 的清理回调（L5e）挂在起 query 的进程里；那个进程被 SIGKILL 就不会跑。32 s 后仍活着的 CLI 由本 case 杀掉。"
+}

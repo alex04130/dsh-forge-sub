@@ -1,0 +1,305 @@
+{
+  "store": {
+    "how": "result",
+    "upstream": [
+      {
+        "seq": 1,
+        "method": "HEAD",
+        "host": "127.0.0.1:3258",
+        "path": "/api/hello",
+        "outcome": "refused:hello",
+        "status": 404,
+        "credential": "absent"
+      },
+      {
+        "seq": 2,
+        "method": "POST",
+        "host": "127.0.0.1:3258",
+        "path": "/v1/messages?beta=true",
+        "outcome": "answered:store-401",
+        "status": 401,
+        "credential": "match"
+      },
+      {
+        "seq": 3,
+        "method": "POST",
+        "host": "127.0.0.1:3258",
+        "path": "/v1/messages?beta=true",
+        "outcome": "answered:store-401",
+        "status": 401,
+        "credential": "match"
+      }
+    ],
+    "refreshAttemptsSeenByUpstream": 0,
+    "messagesRequests": 2,
+    "assistantErrors": [
+      {
+        "error": "authentication_failed",
+        "text": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+      }
+    ],
+    "apiRetries": [
+      {
+        "attempt": 1,
+        "error_status": 401,
+        "error": "authentication_failed"
+      },
+      {
+        "attempt": 2,
+        "error_status": 401,
+        "error": "authentication_failed"
+      }
+    ],
+    "authStatus": [],
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token.",
+      "api_error_status": 401,
+      "terminal_reason": "api_error"
+    },
+    "accountInfoAfter": {
+      "email": "***@example.invalid",
+      "organization": "E1MARK_ACCT_ORG_Q7",
+      "subscriptionType": "Claude Max",
+      "apiProvider": "firstParty"
+    },
+    "credentialsBefore": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": -3600000
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    },
+    "credentialsAfter": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": -3604055
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    },
+    "accountDirChange": {
+      "added": [],
+      "changed": [],
+      "removed": []
+    },
+    "tmpResumeDirsLeft": 0,
+    "sdkMessageTypes": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "system/api_retry",
+      "assistant",
+      "result/success"
+    ]
+  },
+  "seed": {
+    "how": "result",
+    "upstream": [
+      {
+        "seq": 4,
+        "method": "HEAD",
+        "host": "127.0.0.1:3258",
+        "path": "/api/hello",
+        "outcome": "refused:hello",
+        "status": 404,
+        "credential": "absent"
+      },
+      {
+        "seq": 5,
+        "method": "POST",
+        "host": "127.0.0.1:3258",
+        "path": "/v1/messages?beta=true",
+        "outcome": "answered:seed-401",
+        "status": 401,
+        "credential": "match"
+      },
+      {
+        "seq": 6,
+        "method": "POST",
+        "host": "127.0.0.1:3258",
+        "path": "/v1/messages?beta=true",
+        "outcome": "answered:seed-401",
+        "status": 401,
+        "credential": "match"
+      }
+    ],
+    "refreshAttemptsSeenByUpstream": 0,
+    "messagesRequests": 2,
+    "assistantErrors": [
+      {
+        "error": "authentication_failed",
+        "text": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+      }
+    ],
+    "apiRetries": [
+      {
+        "attempt": 1,
+        "error_status": 401,
+        "error": "authentication_failed"
+      },
+      {
+        "attempt": 2,
+        "error_status": 401,
+        "error": "authentication_failed"
+      }
+    ],
+    "authStatus": [],
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token.",
+      "api_error_status": 401,
+      "terminal_reason": "api_error"
+    },
+    "accountInfoAfter": {
+      "email": "***@example.invalid",
+      "organization": "E1MARK_ACCT_ORG_Q7",
+      "subscriptionType": "Claude Max",
+      "apiProvider": "firstParty"
+    },
+    "credentialsBefore": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": -3600002
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    },
+    "credentialsAfter": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": -3603925
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    },
+    "accountDirChange": {
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538628512",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "projects/",
+        "projects/forge-bridge-b0134726/",
+        "projects/forge-bridge-b0134726/<sid>.jsonl",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.b20149d3-f5f6-494c-b209-32e6ca0e95b9.json"
+      ],
+      "changed": [
+        ".claude.json"
+      ],
+      "removed": []
+    },
+    "tmpResumeDirsLeft": 0,
+    "sdkMessageTypes": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "system/api_retry",
+      "assistant",
+      "result/success"
+    ]
+  },
+  "debugAuthLines": [
+    "2026-12-06T06:30:28.516Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+    "2026-12-06T06:30:28.592Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+    "2026-12-06T06:30:28.659Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+    "2026-12-06T06:30:28.667Z [ERROR] API error (attempt 1/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:29.184Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+    "2026-12-06T06:30:29.192Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+    "2026-12-06T06:30:29.197Z [ERROR] API error (attempt 2/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:30.252Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+    "2026-12-06T06:30:30.253Z [ERROR] Error in API request: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:30.254Z [ERROR] API auth_error: OAuth token has expired. Please obtain a new token or refresh your existing token.",
+    "2026-12-06T06:30:24.511Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.325b424791a4",
+    "2026-12-06T06:30:24.511Z [DEBUG] Renaming <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.325b424791a4 to <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json",
+    "2026-12-06T06:30:24.511Z [DEBUG] File <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json written atomically",
+    "2026-12-06T06:30:24.512Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.a61d670a4494",
+    "2026-12-06T06:30:24.512Z [DEBUG] Renaming <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.a61d670a4494 to <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json",
+    "2026-12-06T06:30:24.512Z [DEBUG] File <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json written atomically",
+    "2026-12-06T06:30:24.513Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.9581043b3ba2",
+    "2026-12-06T06:30:24.513Z [DEBUG] Renaming <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.9581043b3ba2 to <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json",
+    "2026-12-06T06:30:24.513Z [DEBUG] File <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json written atomically",
+    "2026-12-06T06:30:24.513Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.22dfe5b2b9e3",
+    "2026-12-06T06:30:24.513Z [DEBUG] Renaming <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.22dfe5b2b9e3 to <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json",
+    "2026-12-06T06:30:24.513Z [DEBUG] File <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json written atomically",
+    "2026-12-06T06:30:24.514Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.af7f71ba3316",
+    "2026-12-06T06:30:24.514Z [DEBUG] Renaming <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.af7f71ba3316 to <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json",
+    "2026-12-06T06:30:24.514Z [DEBUG] File <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json written atomically",
+    "2026-12-06T06:30:24.514Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.c3f6084f7053",
+    "2026-12-06T06:30:24.514Z [DEBUG] Renaming <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.c3f6084f7053 to <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json",
+    "2026-12-06T06:30:24.514Z [DEBUG] File <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json written atomically",
+    "2026-12-06T06:30:24.542Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/skills, project=[<tmp>/e1-fixture/cwd/.claude/skills]",
+    "2026-12-06T06:30:24.590Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/skills, project=[<tmp>/e1-fixture/cwd/.claude/skills]",
+    "2026-12-06T06:30:24.590Z [DEBUG] Watching for changes in setting files <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/settings.json, <tmp>/e1-fixture/cwd/.claude/settings.json, <tmp>/e1-fixture/cwd/.claude/settings.local.json...",
+    "2026-12-06T06:30:24.670Z [ERROR] API error (attempt 1/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:24.680Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.87c0d55496b1",
+    "2026-12-06T06:30:24.680Z [DEBUG] Renaming <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json.tmp.15.87c0d55496b1 to <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json",
+    "2026-12-06T06:30:24.680Z [DEBUG] File <run><tmp>/claude-resume-634eda7e-5869-477f-9e0f-143759c80264/.claude.json written atomically",
+    "2026-12-06T06:30:25.203Z [ERROR] API error (attempt 2/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:26.318Z [ERROR] Error in API request: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:26.319Z [ERROR] API auth_error: OAuth token has expired. Please obtain a new token or refresh your existing token."
+  ]
+}

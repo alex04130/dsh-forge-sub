@@ -1,0 +1,33 @@
+{"t":372,"type":"system","subtype":"hook_started","hook_id":"5e692329-70ac-4846-af67-f0ede04374d1","hook_name":"SessionStart:startup","hook_event":"SessionStart"}
+{"t":373,"type":"system","subtype":"hook_started","hook_id":"29f01c1b-4c57-4de5-bb24-ffc593c9e526","hook_name":"SessionStart:startup","hook_event":"SessionStart"}
+{"t":373,"type":"system","subtype":"hook_started","hook_id":"69fd87ec-ea30-46e6-8c7c-c4300002fbce","hook_name":"SessionStart:startup","hook_event":"SessionStart"}
+{"t":383,"type":"system","subtype":"hook_response","hook_id":"5e692329-70ac-4846-af67-f0ede04374d1","hook_name":"SessionStart:startup","hook_event":"SessionStart","output":"E1MARK_ACCT_HOOK_Q7\n","stdout":"E1MARK_ACCT_HOOK_Q7\n","stderr":"","exit_code":0,"outcome":"success"}
+{"t":384,"type":"system","subtype":"hook_response","hook_id":"29f01c1b-4c57-4de5-bb24-ffc593c9e526","hook_name":"SessionStart:startup","hook_event":"SessionStart","output":"E1MARK_CWD_HOOK_Q7\n","stdout":"E1MARK_CWD_HOOK_Q7\n","stderr":"","exit_code":0,"outcome":"success"}
+{"t":392,"type":"system","subtype":"hook_response","hook_id":"69fd87ec-ea30-46e6-8c7c-c4300002fbce","hook_name":"SessionStart:startup","hook_event":"SessionStart","output":"E1MARK_ACCT_PLUGIN_HOOK_Q7\n","stdout":"E1MARK_ACCT_PLUGIN_HOOK_Q7\n","stderr":"","exit_code":0,"outcome":"success"}
+{"t":424,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":448,"type":"command_lifecycle","command_uuid":"46dc05ed-dd8b-4abb-8047-8820160be3fd","state":"queued"}
+{"t":2402,"type":"command_lifecycle","command_uuid":"46dc05ed-dd8b-4abb-8047-8820160be3fd","state":"started"}
+{"t":2434,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"e1-acct-user-mcp","status":"pending","source":"user"},{"name":"e1-cwd-mcp","status":"pending","source":"project"},{"name":"e1-acct-local-mcp","status":"pending","source":"local"},{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<tmp>/e1-fixture/cwd","output_style":"e1-acct-style","skills":["e1-acct-skill","e1-cwd-skill","deep-research","e1fixture:e1-plugin-skill","design","design-sync","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"e1fixture","path":"<tmp>/e1-fixture/acct/plugins/marketplaces/e1market/e1fixture","source":"e1fixture@e1market","version":"0.0.1"},{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":55}
+{"t":2439,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["46dc05ed-dd8b-4abb-8047-8820160be3fd"]}
+{"t":2467,"type":"stream_event","event":"message_start"}
+{"t":2467,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":2468,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":2468,"type":"assistant","content":[{"text":"Looking it up."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":2469,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":2469,"type":"stream_event","event":"content_block_start","index":1,"block":"tool_use"}
+{"t":2469,"type":"stream_event","event":"content_block_delta","index":1,"delta":"input_json_delta"}
+{"t":2470,"type":"assistant","content":[{"tool_use":"mcp__dsh__lookup","id":"toolu_bench_0001","input":{"key":"alpha"}}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":2474,"type":"stream_event","event":"content_block_stop","index":1}
+{"t":2479,"type":"stream_event","event":"message_delta","stop_reason":"tool_use"}
+{"t":2479,"type":"stream_event","event":"message_stop"}
+{"t":2480,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":2484,"type":"user","content":[{"tool_result":"toolu_bench_0001","content":"[{\"type\":\"text\",\"text\":\"alpha = 42\"}]"}]}
+{"t":2486,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["46dc05ed-dd8b-4abb-8047-8820160be3fd"]}
+{"t":2495,"type":"stream_event","event":"message_start"}
+{"t":2495,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":2495,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":2495,"type":"assistant","content":[{"text":"The bench value for alpha is 42."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":2495,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":2495,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":2496,"type":"stream_event","event":"message_stop"}
+{"t":2503,"type":"result","subtype":"success","is_error":false,"num_turns":2,"stop_reason":"end_turn","terminal_reason":"completed","result":"The bench value for alpha is 42.","usage":{"input_tokens":3403,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":24,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":93,"duration_api_ms":33,"api_error_status":null}

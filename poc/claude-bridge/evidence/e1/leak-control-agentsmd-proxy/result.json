@@ -1,0 +1,49 @@
+{
+  "label": "e1-leak-control-agentsmd-proxy",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "回合跑完（result success）",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "subtype": "success"
+      }
+    },
+    {
+      "name": "凭据都是夹具值（登录夹具或环境 token，看 login）",
+      "ok": true,
+      "details": {
+        "messages": [
+          {
+            "seq": 14,
+            "credential": "match",
+            "reqClass": "main"
+          },
+          {
+            "seq": 15,
+            "credential": "match",
+            "reqClass": "main"
+          }
+        ]
+      }
+    },
+    {
+      "name": "对照里读到了账号目录 CLAUDE.md（夹具有效）",
+      "ok": true,
+      "details": {
+        "acctClaudeMd": [
+          14,
+          15
+        ]
+      }
+    }
+  ],
+  "notes": [
+    "对照（工作目录里没有 CLAUDE*.md）：AGENTS.md 读到了"
+  ],
+  "ms": 3144
+}

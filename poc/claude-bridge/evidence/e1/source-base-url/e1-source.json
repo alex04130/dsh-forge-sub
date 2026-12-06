@@ -1,0 +1,1654 @@
+{
+  "way": "base-url",
+  "fixtureCredentialLength": 62,
+  "profileTokenLength": 48,
+  "sessions": [
+    {
+      "name": "S1-login",
+      "setup": {
+        "credentialsFile": true,
+        "loginExpiredAtStart": false,
+        "subscriptionTypeInCredentials": "max",
+        "envToken": false,
+        "homeProfile": null
+      },
+      "initApiKeySource": "none",
+      "initializationResultAccount": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "upstreamWhenInitializationResultArrived": {
+        "messagesRequests": 0,
+        "tokenExchangeOrRefreshRequests": 0,
+        "otherRequests": [
+          "HEAD /api/hello"
+        ]
+      },
+      "accountInfo": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "turn1": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "Answer in S1-login.",
+          "api_error_status": null,
+          "terminal_reason": "completed"
+        },
+        "assistantErrors": [],
+        "apiRetries": [],
+        "authStatus": [],
+        "messageTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "stream_event",
+          "assistant",
+          "rate_limit_event",
+          "result/success"
+        ]
+      },
+      "cliLeftAfterClose": 0,
+      "upstream": [
+        {
+          "seq": 1,
+          "method": "HEAD",
+          "host": "127.0.0.1:3252",
+          "path": "/api/hello",
+          "reqClass": null,
+          "outcome": "refused:hello",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 2,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:S1-login-main",
+          "status": 200,
+          "credential": "fixture"
+        }
+      ],
+      "messagesRequestsByCredential": {
+        "fixture": 1
+      },
+      "debugAuthLines": [
+        "2026-12-06T06:29:03.557Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/1/settings.json",
+        "2026-12-06T06:29:03.564Z [ERROR] Failed to fetch oauth profile from OAuth token: [REDACTED] getaddrinfo EAI_AGAIN api.anthropic.com",
+        "2026-12-06T06:29:03.565Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.e4cef55a8989",
+        "2026-12-06T06:29:03.565Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.e4cef55a8989 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:29:03.565Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:29:03.565Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.5dec8c0b2d5c",
+        "2026-12-06T06:29:03.565Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.5dec8c0b2d5c to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:29:03.565Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:29:03.565Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.86706dbec493",
+        "2026-12-06T06:29:03.566Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.86706dbec493 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:29:03.566Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:29:03.566Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.bfcf335ee912",
+        "2026-12-06T06:29:03.566Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.bfcf335ee912 to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:29:03.566Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:29:03.566Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.990c65c3068e",
+        "2026-12-06T06:29:03.566Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.990c65c3068e to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:29:03.566Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:29:03.567Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.a10bc79e446d",
+        "2026-12-06T06:29:03.567Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.a10bc79e446d to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:29:03.567Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:29:03.580Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/1/skills, project=[]",
+        "2026-12-06T06:29:03.582Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths",
+        "2026-12-06T06:29:03.583Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.25e205aaea6d",
+        "2026-12-06T06:29:03.584Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.25e205aaea6d to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:29:03.584Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:29:03.584Z [DEBUG] [uds-messaging] Inject messages (auth line optional here): { echo '{\"type\":\"auth\",\"token\":\"[REDACTED]\"$CLAUDE_CODE_MESSAGING_TOKEN\"'\"}'; echo '{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}'; } | socat - UNIX-CONNECT:<tmp>/cc-socks-1001/15.sock",
+        "2026-12-06T06:29:03.586Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/1/.claude/settings.json",
+        "2026-12-06T06:29:03.591Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/1/.claude/settings.local.json",
+        "2026-12-06T06:29:03.610Z [DEBUG] hooks module cc-plugin-plugin-authoring@builtin loaded (native, environment 3, tier builtin); events: skill.prompt,tool.check,tool.call",
+        "2026-12-06T06:29:03.612Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-plugin-authoring,cc-plugin-privacy",
+        "2026-12-06T06:29:03.612Z [DEBUG] plugin.register: cc-plugin-plugin-authoring (builtin, cc-plugin-plugin-authoring@builtin), judged by core alone: admitted",
+        "2026-12-06T06:29:03.623Z [DEBUG] [claudeai-mcp] Missing user:mcp_servers scope (scopes=user:inference,user:profile,user:sessions:claude_code)",
+        "2026-12-06T06:29:03.647Z [DEBUG] Watching <run>/runtime-cwd/1 for <run>/runtime-cwd/1/.claude to appear",
+        "2026-12-06T06:29:03.647Z [DEBUG] Watching for changes in setting files <run>/claude-config/1/settings.json...",
+        "2026-12-06T06:29:03.661Z [DEBUG] transcript appends in <run>/claude-config/1/projects/RUN-runtime-cwd-1 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:29:03.696Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.c3a29e331acf",
+        "2026-12-06T06:29:03.696Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.c3a29e331acf to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:29:03.696Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically",
+        "2026-12-06T06:29:03.697Z [DEBUG] Writing to temp file: <run>/claude-config/1/.claude.json.tmp.15.0b49f413240f",
+        "2026-12-06T06:29:03.697Z [DEBUG] Renaming <run>/claude-config/1/.claude.json.tmp.15.0b49f413240f to <run>/claude-config/1/.claude.json",
+        "2026-12-06T06:29:03.697Z [DEBUG] File <run>/claude-config/1/.claude.json written atomically"
+      ]
+    },
+    {
+      "name": "S1n-login-no-subscription-type",
+      "setup": {
+        "credentialsFile": true,
+        "loginExpiredAtStart": false,
+        "subscriptionTypeInCredentials": null,
+        "envToken": false,
+        "homeProfile": null
+      },
+      "initApiKeySource": "none",
+      "initializationResultAccount": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude API",
+        "apiProvider": "firstParty"
+      },
+      "upstreamWhenInitializationResultArrived": {
+        "messagesRequests": 0,
+        "tokenExchangeOrRefreshRequests": 0,
+        "otherRequests": [
+          "HEAD /api/hello"
+        ]
+      },
+      "accountInfo": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude API",
+        "apiProvider": "firstParty"
+      },
+      "turn1": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "Answer in S1n-login-no-subscription-type.",
+          "api_error_status": null,
+          "terminal_reason": "completed"
+        },
+        "assistantErrors": [],
+        "apiRetries": [],
+        "authStatus": [],
+        "messageTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "stream_event",
+          "assistant",
+          "rate_limit_event",
+          "result/success"
+        ]
+      },
+      "cliLeftAfterClose": 0,
+      "upstream": [
+        {
+          "seq": 3,
+          "method": "HEAD",
+          "host": "127.0.0.1:3252",
+          "path": "/api/hello",
+          "reqClass": null,
+          "outcome": "refused:hello",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 4,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:S1n-login-no-subscription-type-main",
+          "status": 200,
+          "credential": "fixture"
+        }
+      ],
+      "messagesRequestsByCredential": {
+        "fixture": 1
+      },
+      "debugAuthLines": [
+        "2026-12-06T06:29:04.682Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/2/settings.json",
+        "2026-12-06T06:29:04.689Z [ERROR] Failed to fetch oauth profile from OAuth token: [REDACTED] getaddrinfo EAI_AGAIN api.anthropic.com",
+        "2026-12-06T06:29:04.689Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.39.becf6aaffb90",
+        "2026-12-06T06:29:04.690Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.39.becf6aaffb90 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:29:04.690Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:29:04.690Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.39.e7e77787562d",
+        "2026-12-06T06:29:04.690Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.39.e7e77787562d to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:29:04.690Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:29:04.690Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.39.c0d7b76e11a5",
+        "2026-12-06T06:29:04.690Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.39.c0d7b76e11a5 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:29:04.690Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:29:04.691Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.39.26a84c1d3e8c",
+        "2026-12-06T06:29:04.691Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.39.26a84c1d3e8c to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:29:04.691Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:29:04.691Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.39.6cdbc2dc8d8d",
+        "2026-12-06T06:29:04.691Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.39.6cdbc2dc8d8d to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:29:04.691Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:29:04.691Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.39.8a8f3e1b76dd",
+        "2026-12-06T06:29:04.691Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.39.8a8f3e1b76dd to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:29:04.691Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:29:04.705Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/2/skills, project=[]",
+        "2026-12-06T06:29:04.707Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths",
+        "2026-12-06T06:29:04.709Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.39.dbcf0f3022a3",
+        "2026-12-06T06:29:04.709Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.39.dbcf0f3022a3 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:29:04.709Z [DEBUG] [uds-messaging] Inject messages (auth line optional here): { echo '{\"type\":\"auth\",\"token\":\"[REDACTED]\"$CLAUDE_CODE_MESSAGING_TOKEN\"'\"}'; echo '{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}'; } | socat - UNIX-CONNECT:<tmp>/cc-socks-1001/39.sock",
+        "2026-12-06T06:29:04.711Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/2/.claude/settings.json",
+        "2026-12-06T06:29:04.714Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:29:04.716Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/2/.claude/settings.local.json",
+        "2026-12-06T06:29:04.735Z [DEBUG] hooks module cc-plugin-plugin-authoring@builtin loaded (native, environment 3, tier builtin); events: skill.prompt,tool.check,tool.call",
+        "2026-12-06T06:29:04.736Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-plugin-authoring,cc-plugin-privacy",
+        "2026-12-06T06:29:04.737Z [DEBUG] plugin.register: cc-plugin-plugin-authoring (builtin, cc-plugin-plugin-authoring@builtin), judged by core alone: admitted",
+        "2026-12-06T06:29:04.748Z [DEBUG] [claudeai-mcp] Missing user:mcp_servers scope (scopes=user:inference,user:profile,user:sessions:claude_code)",
+        "2026-12-06T06:29:04.769Z [DEBUG] Watching <run>/runtime-cwd/2 for <run>/runtime-cwd/2/.claude to appear",
+        "2026-12-06T06:29:04.769Z [DEBUG] Watching for changes in setting files <run>/claude-config/2/settings.json...",
+        "2026-12-06T06:29:04.784Z [DEBUG] transcript appends in <run>/claude-config/2/projects/RUN-runtime-cwd-2 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:29:04.819Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.39.6536671cbc24",
+        "2026-12-06T06:29:04.820Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.39.6536671cbc24 to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:29:04.820Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically",
+        "2026-12-06T06:29:04.820Z [DEBUG] Writing to temp file: <run>/claude-config/2/.claude.json.tmp.39.adb5efe3f67d",
+        "2026-12-06T06:29:04.820Z [DEBUG] Renaming <run>/claude-config/2/.claude.json.tmp.39.adb5efe3f67d to <run>/claude-config/2/.claude.json",
+        "2026-12-06T06:29:04.820Z [DEBUG] File <run>/claude-config/2/.claude.json written atomically"
+      ]
+    },
+    {
+      "name": "S2-token",
+      "setup": {
+        "credentialsFile": false,
+        "loginExpiredAtStart": false,
+        "subscriptionTypeInCredentials": null,
+        "envToken": true,
+        "homeProfile": null
+      },
+      "initApiKeySource": "none",
+      "initializationResultAccount": {
+        "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+        "apiProvider": "firstParty"
+      },
+      "upstreamWhenInitializationResultArrived": {
+        "messagesRequests": 0,
+        "tokenExchangeOrRefreshRequests": 0,
+        "otherRequests": [
+          "HEAD /api/hello"
+        ]
+      },
+      "accountInfo": {
+        "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+        "apiProvider": "firstParty"
+      },
+      "turn1": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "Answer in S2-token.",
+          "api_error_status": null,
+          "terminal_reason": "completed"
+        },
+        "assistantErrors": [],
+        "apiRetries": [],
+        "authStatus": [],
+        "messageTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "stream_event",
+          "assistant",
+          "rate_limit_event",
+          "result/success"
+        ]
+      },
+      "cliLeftAfterClose": 0,
+      "upstream": [
+        {
+          "seq": 5,
+          "method": "HEAD",
+          "host": "127.0.0.1:3252",
+          "path": "/api/hello",
+          "reqClass": null,
+          "outcome": "refused:hello",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 6,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:S2-token-main",
+          "status": 200,
+          "credential": "fixture"
+        }
+      ],
+      "messagesRequestsByCredential": {
+        "fixture": 1
+      },
+      "debugAuthLines": [
+        "2026-12-06T06:29:05.746Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/3/settings.json",
+        "2026-12-06T06:29:05.748Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/3/.claude.json'",
+        "2026-12-06T06:29:05.749Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.64.a15d8de20894",
+        "2026-12-06T06:29:05.750Z [DEBUG] Created <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:29:05.750Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.64.284dc8853ac1",
+        "2026-12-06T06:29:05.750Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.64.284dc8853ac1 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:29:05.750Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:29:05.751Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.64.aa6917b9c54b",
+        "2026-12-06T06:29:05.751Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.64.aa6917b9c54b to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:29:05.751Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:29:05.751Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.64.950d0746a59d",
+        "2026-12-06T06:29:05.751Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.64.950d0746a59d to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:29:05.751Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:29:05.751Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.64.cd52f0a189e7",
+        "2026-12-06T06:29:05.751Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.64.cd52f0a189e7 to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:29:05.752Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:29:05.752Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.64.866a7644f0eb",
+        "2026-12-06T06:29:05.752Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.64.866a7644f0eb to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:29:05.752Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:29:05.759Z [DEBUG] [Claude in Chrome] Disabled: OAuth token has no scope accepted by /api/oauth/validate (needs user:profile, user:office, or user:ccr_inference; env-var and setup-token sessions default to user:inference only)",
+        "2026-12-06T06:29:05.765Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/3/skills, project=[]",
+        "2026-12-06T06:29:05.766Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths",
+        "2026-12-06T06:29:05.768Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.64.c3efd848aeba",
+        "2026-12-06T06:29:05.768Z [DEBUG] [uds-messaging] Inject messages (auth line optional here): { echo '{\"type\":\"auth\",\"token\":\"[REDACTED]\"$CLAUDE_CODE_MESSAGING_TOKEN\"'\"}'; echo '{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}'; } | socat - UNIX-CONNECT:<tmp>/cc-socks-1001/64.sock",
+        "2026-12-06T06:29:05.772Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/3/.claude/settings.json",
+        "2026-12-06T06:29:05.777Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/3/.claude/settings.local.json",
+        "2026-12-06T06:29:05.796Z [DEBUG] hooks module cc-plugin-plugin-authoring@builtin loaded (native, environment 3, tier builtin); events: skill.prompt,tool.check,tool.call",
+        "2026-12-06T06:29:05.798Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-plugin-authoring,cc-plugin-privacy",
+        "2026-12-06T06:29:05.798Z [DEBUG] plugin.register: cc-plugin-plugin-authoring (builtin, cc-plugin-plugin-authoring@builtin), judged by core alone: admitted",
+        "2026-12-06T06:29:05.809Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.64.c3efd848aeba to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:29:05.810Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:29:05.830Z [DEBUG] Watching <run>/runtime-cwd/3 for <run>/runtime-cwd/3/.claude to appear",
+        "2026-12-06T06:29:05.831Z [DEBUG] Watching for changes in setting files <run>/claude-config/3/settings.json...",
+        "2026-12-06T06:29:05.845Z [DEBUG] transcript appends in <run>/claude-config/3/projects/RUN-runtime-cwd-3 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:29:05.880Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.64.1d52065f576c",
+        "2026-12-06T06:29:05.880Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.64.1d52065f576c to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:29:05.880Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically",
+        "2026-12-06T06:29:05.881Z [DEBUG] Writing to temp file: <run>/claude-config/3/.claude.json.tmp.64.b1fe1cc4a3ce",
+        "2026-12-06T06:29:05.881Z [DEBUG] Renaming <run>/claude-config/3/.claude.json.tmp.64.b1fe1cc4a3ce to <run>/claude-config/3/.claude.json",
+        "2026-12-06T06:29:05.881Z [DEBUG] File <run>/claude-config/3/.claude.json written atomically"
+      ]
+    },
+    {
+      "name": "S3-login-oidc",
+      "setup": {
+        "credentialsFile": true,
+        "loginExpiredAtStart": false,
+        "subscriptionTypeInCredentials": "max",
+        "envToken": false,
+        "homeProfile": "oidc"
+      },
+      "initApiKeySource": "none",
+      "initializationResultAccount": {
+        "apiProvider": "firstParty"
+      },
+      "upstreamWhenInitializationResultArrived": {
+        "messagesRequests": 0,
+        "tokenExchangeOrRefreshRequests": 2,
+        "otherRequests": [
+          "HEAD /api/hello",
+          "POST /v1/oauth/token",
+          "POST /v1/oauth/token"
+        ]
+      },
+      "accountInfo": {
+        "apiProvider": "firstParty"
+      },
+      "turn1": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": true,
+          "result": "API Error: Token exchange failed with status 404: {\"error\":{\"type\":\"not_found_error\",\"message\":\"bench upstream: only POST /v1/messages is served\"}}",
+          "api_error_status": null,
+          "terminal_reason": "api_error"
+        },
+        "assistantErrors": [
+          {
+            "error": "unknown",
+            "text": "API Error: Token exchange failed with status 404: {\"error\":{\"type\":\"not_found_error\",\"message\":\"bench upstream: only POST /v1/messages is served\"}}"
+          }
+        ],
+        "apiRetries": [],
+        "authStatus": [],
+        "messageTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "assistant",
+          "result/success"
+        ]
+      },
+      "cliLeftAfterClose": 0,
+      "upstream": [
+        {
+          "seq": 7,
+          "method": "HEAD",
+          "host": "127.0.0.1:3252",
+          "path": "/api/hello",
+          "reqClass": null,
+          "outcome": "refused:hello",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 8,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/oauth/token",
+          "reqClass": null,
+          "outcome": "refused:not-messages",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 9,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/oauth/token",
+          "reqClass": null,
+          "outcome": "refused:not-messages",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 10,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/oauth/token",
+          "reqClass": null,
+          "outcome": "refused:not-messages",
+          "status": 404,
+          "credential": "absent"
+        }
+      ],
+      "messagesRequestsByCredential": {},
+      "debugAuthLines": [
+        "2026-12-06T06:29:06.843Z [INFO] Using Anthropic profile auth (profile-implicit); this takes precedence over any stored claude.ai login",
+        "2026-12-06T06:29:06.845Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/4/settings.json",
+        "2026-12-06T06:29:06.849Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.87.0160c475293f",
+        "2026-12-06T06:29:06.849Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.87.0160c475293f to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:29:06.849Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:29:06.851Z [ERROR] WIF auth header resolution failed: Token exchange failed with status 404: {\"error\":{\"type\":\"not_found_error\",\"message\":\"bench upstream: only POST /v1/messages is served\"}}",
+        "2026-12-06T06:29:06.852Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.87.6fd1ea3ee514",
+        "2026-12-06T06:29:06.852Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.87.6fd1ea3ee514 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:29:06.852Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:29:06.852Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.87.00636339e497",
+        "2026-12-06T06:29:06.852Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.87.00636339e497 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:29:06.852Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:29:06.853Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.87.e8ced99b9af7",
+        "2026-12-06T06:29:06.853Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.87.e8ced99b9af7 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:29:06.853Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:29:06.853Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.87.0be6f1421eb8",
+        "2026-12-06T06:29:06.853Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.87.0be6f1421eb8 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:29:06.853Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:29:06.853Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.87.ecd79a9a2cb9",
+        "2026-12-06T06:29:06.853Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.87.ecd79a9a2cb9 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:29:06.853Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:29:06.866Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/4/skills, project=[]",
+        "2026-12-06T06:29:06.868Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths",
+        "2026-12-06T06:29:06.871Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.87.521fd94876bf",
+        "2026-12-06T06:29:06.872Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.87.521fd94876bf to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:29:06.872Z [DEBUG] [uds-messaging] Inject messages (auth line optional here): { echo '{\"type\":\"auth\",\"token\":\"[REDACTED]\"$CLAUDE_CODE_MESSAGING_TOKEN\"'\"}'; echo '{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}'; } | socat - UNIX-CONNECT:<tmp>/cc-socks-1001/87.sock",
+        "2026-12-06T06:29:06.874Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/4/.claude/settings.json",
+        "2026-12-06T06:29:06.877Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:29:06.879Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/4/.claude/settings.local.json",
+        "2026-12-06T06:29:06.901Z [DEBUG] hooks module cc-plugin-plugin-authoring@builtin loaded (native, environment 3, tier builtin); events: skill.prompt,tool.check,tool.call",
+        "2026-12-06T06:29:06.902Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-plugin-authoring,cc-plugin-privacy",
+        "2026-12-06T06:29:06.903Z [DEBUG] plugin.register: cc-plugin-plugin-authoring (builtin, cc-plugin-plugin-authoring@builtin), judged by core alone: admitted",
+        "2026-12-06T06:29:06.913Z [DEBUG] [claudeai-mcp] Disabled: API-key auth precedence active",
+        "2026-12-06T06:29:06.926Z [DEBUG] [Bootstrap] WIF fetch failed: $g",
+        "2026-12-06T06:29:06.939Z [DEBUG] Watching <run>/runtime-cwd/4 for <run>/runtime-cwd/4/.claude to appear",
+        "2026-12-06T06:29:06.939Z [DEBUG] Watching for changes in setting files <run>/claude-config/4/settings.json...",
+        "2026-12-06T06:29:06.953Z [DEBUG] transcript appends in <run>/claude-config/4/projects/RUN-runtime-cwd-4 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:29:06.970Z [ERROR] API error (attempt 1/11): Token exchange failed with status 404: {\"error\":{\"type\":\"not_found_error\",\"message\":\"bench upstream: only POST /v1/messages is served\"}}",
+        "2026-12-06T06:29:06.972Z [ERROR] Error in API request: Token exchange failed with status 404: {\"error\":{\"type\":\"not_found_error\",\"message\":\"bench upstream: only POST /v1/messages is served\"}}",
+        "2026-12-06T06:29:06.972Z [ERROR] API wif_credential_error: [REDACTED] exchange failed with status 404: {\"error\":{\"type\":\"not_found_error\",\"message\":\"bench upstream: only POST /v1/messages is served\"}}",
+        "2026-12-06T06:29:06.984Z [DEBUG] Writing to temp file: <run>/claude-config/4/.claude.json.tmp.87.ab3061d7af78",
+        "2026-12-06T06:29:06.985Z [DEBUG] Renaming <run>/claude-config/4/.claude.json.tmp.87.ab3061d7af78 to <run>/claude-config/4/.claude.json",
+        "2026-12-06T06:29:06.985Z [DEBUG] File <run>/claude-config/4/.claude.json written atomically",
+        "2026-12-06T06:29:06.988Z [DEBUG] [Anthropic telemetry] BigQuery metrics export: WIF dispatch host differs from the metrics endpoint host, skipping",
+        "2026-12-06T06:29:06.990Z [DEBUG] $.session.authorize (cc-plugin-telemetry): no first-party credential (the workload-identity token is minted for a different host)",
+        "2026-12-06T06:29:06.991Z [DEBUG] [cc-plugin-telemetry] $.ui.log (to debug): telemetry: 3 row(s) not sent: this session has no first-party credential to authorize"
+      ]
+    },
+    {
+      "name": "S4-token-oidc",
+      "setup": {
+        "credentialsFile": false,
+        "loginExpiredAtStart": false,
+        "subscriptionTypeInCredentials": null,
+        "envToken": true,
+        "homeProfile": "oidc"
+      },
+      "initApiKeySource": "none",
+      "initializationResultAccount": {
+        "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+        "apiProvider": "firstParty"
+      },
+      "upstreamWhenInitializationResultArrived": {
+        "messagesRequests": 0,
+        "tokenExchangeOrRefreshRequests": 0,
+        "otherRequests": [
+          "HEAD /api/hello"
+        ]
+      },
+      "accountInfo": {
+        "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+        "apiProvider": "firstParty"
+      },
+      "turn1": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "Answer in S4-token-oidc.",
+          "api_error_status": null,
+          "terminal_reason": "completed"
+        },
+        "assistantErrors": [],
+        "apiRetries": [],
+        "authStatus": [],
+        "messageTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "stream_event",
+          "assistant",
+          "rate_limit_event",
+          "result/success"
+        ]
+      },
+      "cliLeftAfterClose": 0,
+      "upstream": [
+        {
+          "seq": 11,
+          "method": "HEAD",
+          "host": "127.0.0.1:3252",
+          "path": "/api/hello",
+          "reqClass": null,
+          "outcome": "refused:hello",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 12,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:S4-token-oidc-main",
+          "status": 200,
+          "credential": "fixture"
+        }
+      ],
+      "messagesRequestsByCredential": {
+        "fixture": 1
+      },
+      "debugAuthLines": [
+        "2026-12-06T06:29:07.421Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/5/settings.json",
+        "2026-12-06T06:29:07.424Z [ERROR] Failed to save config with lock: Error: ENOENT: no such file or directory, lstat '<run>/claude-config/5/.claude.json'",
+        "2026-12-06T06:29:07.425Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.99.7c3a196cbbe1",
+        "2026-12-06T06:29:07.425Z [DEBUG] Created <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:29:07.425Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.99.b2b380745ad8",
+        "2026-12-06T06:29:07.426Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.99.b2b380745ad8 to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:29:07.426Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:29:07.426Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.99.22c32ad3715f",
+        "2026-12-06T06:29:07.426Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.99.22c32ad3715f to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:29:07.426Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:29:07.426Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.99.d5e421fd535d",
+        "2026-12-06T06:29:07.426Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.99.d5e421fd535d to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:29:07.426Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:29:07.427Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.99.b4ba4cbcc31a",
+        "2026-12-06T06:29:07.427Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.99.b4ba4cbcc31a to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:29:07.427Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:29:07.427Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.99.d2322506faf6",
+        "2026-12-06T06:29:07.427Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.99.d2322506faf6 to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:29:07.427Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:29:07.434Z [DEBUG] [Claude in Chrome] Disabled: OAuth token has no scope accepted by /api/oauth/validate (needs user:profile, user:office, or user:ccr_inference; env-var and setup-token sessions default to user:inference only)",
+        "2026-12-06T06:29:07.440Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/5/skills, project=[]",
+        "2026-12-06T06:29:07.442Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths",
+        "2026-12-06T06:29:07.444Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.99.c6fb82cdb853",
+        "2026-12-06T06:29:07.444Z [DEBUG] [uds-messaging] Inject messages (auth line optional here): { echo '{\"type\":\"auth\",\"token\":\"[REDACTED]\"$CLAUDE_CODE_MESSAGING_TOKEN\"'\"}'; echo '{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}'; } | socat - UNIX-CONNECT:<tmp>/cc-socks-1001/99.sock",
+        "2026-12-06T06:29:07.448Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/5/.claude/settings.json",
+        "2026-12-06T06:29:07.450Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.99.c6fb82cdb853 to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:29:07.453Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/5/.claude/settings.local.json",
+        "2026-12-06T06:29:07.474Z [DEBUG] hooks module cc-plugin-plugin-authoring@builtin loaded (native, environment 3, tier builtin); events: skill.prompt,tool.check,tool.call",
+        "2026-12-06T06:29:07.475Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-plugin-authoring,cc-plugin-privacy",
+        "2026-12-06T06:29:07.476Z [DEBUG] plugin.register: cc-plugin-plugin-authoring (builtin, cc-plugin-plugin-authoring@builtin), judged by core alone: admitted",
+        "2026-12-06T06:29:07.487Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:29:07.510Z [DEBUG] Watching <run>/runtime-cwd/5 for <run>/runtime-cwd/5/.claude to appear",
+        "2026-12-06T06:29:07.510Z [DEBUG] Watching for changes in setting files <run>/claude-config/5/settings.json...",
+        "2026-12-06T06:29:07.525Z [DEBUG] transcript appends in <run>/claude-config/5/projects/RUN-runtime-cwd-5 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:29:07.560Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.99.1358f5489d6e",
+        "2026-12-06T06:29:07.560Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.99.1358f5489d6e to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:29:07.560Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically",
+        "2026-12-06T06:29:07.561Z [DEBUG] Writing to temp file: <run>/claude-config/5/.claude.json.tmp.99.7568c4ab874e",
+        "2026-12-06T06:29:07.561Z [DEBUG] Renaming <run>/claude-config/5/.claude.json.tmp.99.7568c4ab874e to <run>/claude-config/5/.claude.json",
+        "2026-12-06T06:29:07.561Z [DEBUG] File <run>/claude-config/5/.claude.json written atomically"
+      ]
+    },
+    {
+      "name": "S5-login-profile",
+      "setup": {
+        "credentialsFile": true,
+        "loginExpiredAtStart": false,
+        "subscriptionTypeInCredentials": "max",
+        "envToken": false,
+        "homeProfile": "user_oauth"
+      },
+      "initApiKeySource": "none",
+      "initializationResultAccount": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "upstreamWhenInitializationResultArrived": {
+        "messagesRequests": 0,
+        "tokenExchangeOrRefreshRequests": 0,
+        "otherRequests": [
+          "HEAD /api/hello"
+        ]
+      },
+      "accountInfo": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "turn1": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "Answer in S5-login-profile.",
+          "api_error_status": null,
+          "terminal_reason": "completed"
+        },
+        "assistantErrors": [],
+        "apiRetries": [],
+        "authStatus": [],
+        "messageTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "stream_event",
+          "assistant",
+          "rate_limit_event",
+          "result/success"
+        ]
+      },
+      "cliLeftAfterClose": 0,
+      "upstream": [
+        {
+          "seq": 13,
+          "method": "HEAD",
+          "host": "127.0.0.1:3252",
+          "path": "/api/hello",
+          "reqClass": null,
+          "outcome": "refused:hello",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 14,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:S5-login-profile-main",
+          "status": 200,
+          "credential": "fixture"
+        }
+      ],
+      "messagesRequestsByCredential": {
+        "fixture": 1
+      },
+      "debugAuthLines": [
+        "2026-12-06T06:29:08.524Z [WARN] An Anthropic profile (~/.config/anthropic) is configured, but a claude.ai login exists — using the claude.ai login. Set ANTHROPIC_PROFILE=<name> to use the profile instead.",
+        "2026-12-06T06:29:08.526Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/6/settings.json",
+        "2026-12-06T06:29:08.533Z [ERROR] Failed to fetch oauth profile from OAuth token: [REDACTED] getaddrinfo EAI_AGAIN api.anthropic.com",
+        "2026-12-06T06:29:08.534Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.123.72d822311eb3",
+        "2026-12-06T06:29:08.534Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.123.72d822311eb3 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:29:08.534Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:29:08.534Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.123.89c32a5dbdb3",
+        "2026-12-06T06:29:08.534Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.123.89c32a5dbdb3 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:29:08.534Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:29:08.534Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.123.f74e3920ef1b",
+        "2026-12-06T06:29:08.535Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.123.f74e3920ef1b to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:29:08.535Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:29:08.535Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.123.cfbd4aa9ba1d",
+        "2026-12-06T06:29:08.535Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.123.cfbd4aa9ba1d to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:29:08.535Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:29:08.535Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.123.fbfc27687214",
+        "2026-12-06T06:29:08.535Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.123.fbfc27687214 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:29:08.535Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:29:08.536Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.123.f411cd80aa6a",
+        "2026-12-06T06:29:08.536Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.123.f411cd80aa6a to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:29:08.536Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:29:08.549Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/6/skills, project=[]",
+        "2026-12-06T06:29:08.551Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths",
+        "2026-12-06T06:29:08.553Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.123.a32d1f712826",
+        "2026-12-06T06:29:08.553Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.123.a32d1f712826 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:29:08.553Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:29:08.553Z [DEBUG] [uds-messaging] Inject messages (auth line optional here): { echo '{\"type\":\"auth\",\"token\":\"[REDACTED]\"$CLAUDE_CODE_MESSAGING_TOKEN\"'\"}'; echo '{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}'; } | socat - UNIX-CONNECT:<tmp>/cc-socks-1001/123.sock",
+        "2026-12-06T06:29:08.555Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/6/.claude/settings.json",
+        "2026-12-06T06:29:08.560Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/6/.claude/settings.local.json",
+        "2026-12-06T06:29:08.579Z [DEBUG] hooks module cc-plugin-plugin-authoring@builtin loaded (native, environment 3, tier builtin); events: skill.prompt,tool.check,tool.call",
+        "2026-12-06T06:29:08.581Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-plugin-authoring,cc-plugin-privacy",
+        "2026-12-06T06:29:08.581Z [DEBUG] plugin.register: cc-plugin-plugin-authoring (builtin, cc-plugin-plugin-authoring@builtin), judged by core alone: admitted",
+        "2026-12-06T06:29:08.592Z [DEBUG] [claudeai-mcp] Missing user:mcp_servers scope (scopes=user:inference,user:profile,user:sessions:claude_code)",
+        "2026-12-06T06:29:08.615Z [DEBUG] Watching <run>/runtime-cwd/6 for <run>/runtime-cwd/6/.claude to appear",
+        "2026-12-06T06:29:08.615Z [DEBUG] Watching for changes in setting files <run>/claude-config/6/settings.json...",
+        "2026-12-06T06:29:08.630Z [DEBUG] transcript appends in <run>/claude-config/6/projects/RUN-runtime-cwd-6 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:29:08.666Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.123.bc4e051c7c01",
+        "2026-12-06T06:29:08.666Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.123.bc4e051c7c01 to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:29:08.666Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically",
+        "2026-12-06T06:29:08.667Z [DEBUG] Writing to temp file: <run>/claude-config/6/.claude.json.tmp.123.c97933086fac",
+        "2026-12-06T06:29:08.667Z [DEBUG] Renaming <run>/claude-config/6/.claude.json.tmp.123.c97933086fac to <run>/claude-config/6/.claude.json",
+        "2026-12-06T06:29:08.667Z [DEBUG] File <run>/claude-config/6/.claude.json written atomically"
+      ]
+    },
+    {
+      "name": "S6-expired-login-profile",
+      "setup": {
+        "credentialsFile": true,
+        "loginExpiredAtStart": true,
+        "subscriptionTypeInCredentials": "max",
+        "envToken": false,
+        "homeProfile": "user_oauth"
+      },
+      "initApiKeySource": "none",
+      "initializationResultAccount": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "upstreamWhenInitializationResultArrived": {
+        "messagesRequests": 0,
+        "tokenExchangeOrRefreshRequests": 0,
+        "otherRequests": [
+          "HEAD /api/hello"
+        ]
+      },
+      "accountInfo": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "turn1": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "Answer in S6-expired-login-profile.",
+          "api_error_status": null,
+          "terminal_reason": "completed"
+        },
+        "assistantErrors": [],
+        "apiRetries": [],
+        "authStatus": [],
+        "messageTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "stream_event",
+          "assistant",
+          "rate_limit_event",
+          "result/success"
+        ]
+      },
+      "cliLeftAfterClose": 0,
+      "upstream": [
+        {
+          "seq": 15,
+          "method": "HEAD",
+          "host": "127.0.0.1:3252",
+          "path": "/api/hello",
+          "reqClass": null,
+          "outcome": "refused:hello",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 16,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:S6-expired-login-profile-main",
+          "status": 200,
+          "credential": "fixture"
+        }
+      ],
+      "messagesRequestsByCredential": {
+        "fixture": 1
+      },
+      "debugAuthLines": [
+        "2026-12-06T06:29:09.638Z [WARN] An Anthropic profile (~/.config/anthropic) is configured, but a claude.ai login exists — using the claude.ai login. Set ANTHROPIC_PROFILE=<name> to use the profile instead.",
+        "2026-12-06T06:29:09.640Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/7/settings.json",
+        "2026-12-06T06:29:09.648Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:09.648Z [DEBUG] Writing to temp file: <run>/claude-config/7/.claude.json.tmp.147.cb24d8719175",
+        "2026-12-06T06:29:09.650Z [ERROR] Failed to fetch oauth profile from OAuth token: [REDACTED] getaddrinfo EAI_AGAIN api.anthropic.com",
+        "2026-12-06T06:29:09.650Z [DEBUG] Renaming <run>/claude-config/7/.claude.json.tmp.147.cb24d8719175 to <run>/claude-config/7/.claude.json",
+        "2026-12-06T06:29:09.651Z [DEBUG] File <run>/claude-config/7/.claude.json written atomically",
+        "2026-12-06T06:29:09.651Z [DEBUG] Writing to temp file: <run>/claude-config/7/.claude.json.tmp.147.038b829ba8ab",
+        "2026-12-06T06:29:09.651Z [DEBUG] Renaming <run>/claude-config/7/.claude.json.tmp.147.038b829ba8ab to <run>/claude-config/7/.claude.json",
+        "2026-12-06T06:29:09.651Z [DEBUG] File <run>/claude-config/7/.claude.json written atomically",
+        "2026-12-06T06:29:09.651Z [DEBUG] Writing to temp file: <run>/claude-config/7/.claude.json.tmp.147.18b505aa5b28",
+        "2026-12-06T06:29:09.652Z [DEBUG] Renaming <run>/claude-config/7/.claude.json.tmp.147.18b505aa5b28 to <run>/claude-config/7/.claude.json",
+        "2026-12-06T06:29:09.652Z [DEBUG] File <run>/claude-config/7/.claude.json written atomically",
+        "2026-12-06T06:29:09.652Z [DEBUG] Writing to temp file: <run>/claude-config/7/.claude.json.tmp.147.aa0fa88946c5",
+        "2026-12-06T06:29:09.652Z [DEBUG] Renaming <run>/claude-config/7/.claude.json.tmp.147.aa0fa88946c5 to <run>/claude-config/7/.claude.json",
+        "2026-12-06T06:29:09.652Z [DEBUG] File <run>/claude-config/7/.claude.json written atomically",
+        "2026-12-06T06:29:09.652Z [DEBUG] Writing to temp file: <run>/claude-config/7/.claude.json.tmp.147.23379ae68c43",
+        "2026-12-06T06:29:09.652Z [DEBUG] Renaming <run>/claude-config/7/.claude.json.tmp.147.23379ae68c43 to <run>/claude-config/7/.claude.json",
+        "2026-12-06T06:29:09.652Z [DEBUG] File <run>/claude-config/7/.claude.json written atomically",
+        "2026-12-06T06:29:09.653Z [DEBUG] Writing to temp file: <run>/claude-config/7/.claude.json.tmp.147.1a6cb3b4554b",
+        "2026-12-06T06:29:09.653Z [DEBUG] Renaming <run>/claude-config/7/.claude.json.tmp.147.1a6cb3b4554b to <run>/claude-config/7/.claude.json",
+        "2026-12-06T06:29:09.653Z [DEBUG] File <run>/claude-config/7/.claude.json written atomically",
+        "2026-12-06T06:29:09.666Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/7/skills, project=[]",
+        "2026-12-06T06:29:09.668Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths",
+        "2026-12-06T06:29:09.669Z [DEBUG] Writing to temp file: <run>/claude-config/7/.claude.json.tmp.147.a21efe2ca0d7",
+        "2026-12-06T06:29:09.670Z [DEBUG] Renaming <run>/claude-config/7/.claude.json.tmp.147.a21efe2ca0d7 to <run>/claude-config/7/.claude.json",
+        "2026-12-06T06:29:09.670Z [DEBUG] File <run>/claude-config/7/.claude.json written atomically",
+        "2026-12-06T06:29:09.670Z [DEBUG] [uds-messaging] Inject messages (auth line optional here): { echo '{\"type\":\"auth\",\"token\":\"[REDACTED]\"$CLAUDE_CODE_MESSAGING_TOKEN\"'\"}'; echo '{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}'; } | socat - UNIX-CONNECT:<tmp>/cc-socks-1001/147.sock",
+        "2026-12-06T06:29:09.671Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/7/.claude/settings.json",
+        "2026-12-06T06:29:09.676Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/7/.claude/settings.local.json",
+        "2026-12-06T06:29:09.696Z [DEBUG] hooks module cc-plugin-plugin-authoring@builtin loaded (native, environment 3, tier builtin); events: skill.prompt,tool.check,tool.call",
+        "2026-12-06T06:29:09.698Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-plugin-authoring,cc-plugin-privacy",
+        "2026-12-06T06:29:09.698Z [DEBUG] plugin.register: cc-plugin-plugin-authoring (builtin, cc-plugin-plugin-authoring@builtin), judged by core alone: admitted",
+        "2026-12-06T06:29:09.732Z [DEBUG] Watching <run>/runtime-cwd/7 for <run>/runtime-cwd/7/.claude to appear",
+        "2026-12-06T06:29:09.732Z [DEBUG] Watching for changes in setting files <run>/claude-config/7/settings.json...",
+        "2026-12-06T06:29:09.747Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:09.747Z [DEBUG] transcript appends in <run>/claude-config/7/projects/RUN-runtime-cwd-7 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:29:09.748Z [DEBUG] [claudeai-mcp] Missing user:mcp_servers scope (scopes=user:inference,user:profile,user:sessions:claude_code)",
+        "2026-12-06T06:29:09.766Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:09.787Z [DEBUG] Writing to temp file: <run>/claude-config/7/.claude.json.tmp.147.1d8caf761658",
+        "2026-12-06T06:29:09.787Z [DEBUG] Renaming <run>/claude-config/7/.claude.json.tmp.147.1d8caf761658 to <run>/claude-config/7/.claude.json",
+        "2026-12-06T06:29:09.788Z [DEBUG] File <run>/claude-config/7/.claude.json written atomically",
+        "2026-12-06T06:29:09.788Z [DEBUG] Writing to temp file: <run>/claude-config/7/.claude.json.tmp.147.1a292e1ecb9e",
+        "2026-12-06T06:29:09.788Z [DEBUG] Renaming <run>/claude-config/7/.claude.json.tmp.147.1a292e1ecb9e to <run>/claude-config/7/.claude.json",
+        "2026-12-06T06:29:09.788Z [DEBUG] File <run>/claude-config/7/.claude.json written atomically"
+      ]
+    },
+    {
+      "name": "M1-login-then-oidc",
+      "setup": {
+        "credentialsFile": true,
+        "loginExpiredAtStart": false,
+        "subscriptionTypeInCredentials": "max",
+        "envToken": false,
+        "homeProfile": null
+      },
+      "initApiKeySource": "none",
+      "initializationResultAccount": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "upstreamWhenInitializationResultArrived": {
+        "messagesRequests": 0,
+        "tokenExchangeOrRefreshRequests": 0,
+        "otherRequests": [
+          "HEAD /api/hello"
+        ]
+      },
+      "accountInfo": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "turn1": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "Answer in M1-login-then-oidc.",
+          "api_error_status": null,
+          "terminal_reason": "completed"
+        },
+        "assistantErrors": [],
+        "apiRetries": [],
+        "authStatus": [],
+        "messageTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "stream_event",
+          "assistant",
+          "rate_limit_event",
+          "result/success"
+        ]
+      },
+      "midSession": {
+        "change": "oidc profile written into HOME/.config/anthropic after turn 1",
+        "accountInfoRightAfterChange": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "turn2": {
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "is_error": false,
+            "result": "Answer in M1-login-then-oidc-turn2.",
+            "api_error_status": null,
+            "terminal_reason": "completed"
+          },
+          "assistantErrors": [],
+          "apiRetries": [],
+          "authStatus": [],
+          "messageTypes": [
+            "command_lifecycle",
+            "system/init",
+            "system/status",
+            "stream_event",
+            "assistant",
+            "result/success"
+          ]
+        },
+        "accountInfoAfterTurn2": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "reinitializeAccount": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "accountInfoAfterReinitialize": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "turn3": {
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "is_error": false,
+            "result": "Answer in M1-login-then-oidc-turn3.",
+            "api_error_status": null,
+            "terminal_reason": "completed"
+          },
+          "assistantErrors": [],
+          "apiRetries": [],
+          "authStatus": [],
+          "messageTypes": [
+            "command_lifecycle",
+            "system/session_title_changed",
+            "system/background_tasks_changed",
+            "system/init",
+            "system/status",
+            "stream_event",
+            "assistant",
+            "result/success"
+          ]
+        }
+      },
+      "cliLeftAfterClose": 0,
+      "upstream": [
+        {
+          "seq": 17,
+          "method": "HEAD",
+          "host": "127.0.0.1:3252",
+          "path": "/api/hello",
+          "reqClass": null,
+          "outcome": "refused:hello",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 18,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M1-login-then-oidc-main",
+          "status": 200,
+          "credential": "fixture"
+        },
+        {
+          "seq": 19,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M1-login-then-oidc-turn2-main",
+          "status": 200,
+          "credential": "fixture"
+        },
+        {
+          "seq": 20,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M1-login-then-oidc-turn3-main",
+          "status": 200,
+          "credential": "fixture"
+        }
+      ],
+      "messagesRequestsByCredential": {
+        "fixture": 3
+      },
+      "debugAuthLines": [
+        "2026-12-06T06:29:10.753Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/8/settings.json",
+        "2026-12-06T06:29:10.760Z [ERROR] Failed to fetch oauth profile from OAuth token: [REDACTED] getaddrinfo EAI_AGAIN api.anthropic.com",
+        "2026-12-06T06:29:10.761Z [DEBUG] Writing to temp file: <run>/claude-config/8/.claude.json.tmp.170.3c1ded64d825",
+        "2026-12-06T06:29:10.761Z [DEBUG] Renaming <run>/claude-config/8/.claude.json.tmp.170.3c1ded64d825 to <run>/claude-config/8/.claude.json",
+        "2026-12-06T06:29:10.761Z [DEBUG] File <run>/claude-config/8/.claude.json written atomically",
+        "2026-12-06T06:29:10.761Z [DEBUG] Writing to temp file: <run>/claude-config/8/.claude.json.tmp.170.1a77e397b81b",
+        "2026-12-06T06:29:10.762Z [DEBUG] Renaming <run>/claude-config/8/.claude.json.tmp.170.1a77e397b81b to <run>/claude-config/8/.claude.json",
+        "2026-12-06T06:29:10.762Z [DEBUG] File <run>/claude-config/8/.claude.json written atomically",
+        "2026-12-06T06:29:10.762Z [DEBUG] Writing to temp file: <run>/claude-config/8/.claude.json.tmp.170.d7d49c92f687",
+        "2026-12-06T06:29:10.762Z [DEBUG] Renaming <run>/claude-config/8/.claude.json.tmp.170.d7d49c92f687 to <run>/claude-config/8/.claude.json",
+        "2026-12-06T06:29:10.762Z [DEBUG] File <run>/claude-config/8/.claude.json written atomically",
+        "2026-12-06T06:29:10.762Z [DEBUG] Writing to temp file: <run>/claude-config/8/.claude.json.tmp.170.2b7e4244f644",
+        "2026-12-06T06:29:10.762Z [DEBUG] Renaming <run>/claude-config/8/.claude.json.tmp.170.2b7e4244f644 to <run>/claude-config/8/.claude.json",
+        "2026-12-06T06:29:10.762Z [DEBUG] File <run>/claude-config/8/.claude.json written atomically",
+        "2026-12-06T06:29:10.763Z [DEBUG] Writing to temp file: <run>/claude-config/8/.claude.json.tmp.170.88461867a3ec",
+        "2026-12-06T06:29:10.763Z [DEBUG] Renaming <run>/claude-config/8/.claude.json.tmp.170.88461867a3ec to <run>/claude-config/8/.claude.json",
+        "2026-12-06T06:29:10.763Z [DEBUG] File <run>/claude-config/8/.claude.json written atomically",
+        "2026-12-06T06:29:10.763Z [DEBUG] Writing to temp file: <run>/claude-config/8/.claude.json.tmp.170.8afaa1505556",
+        "2026-12-06T06:29:10.763Z [DEBUG] Renaming <run>/claude-config/8/.claude.json.tmp.170.8afaa1505556 to <run>/claude-config/8/.claude.json",
+        "2026-12-06T06:29:10.763Z [DEBUG] File <run>/claude-config/8/.claude.json written atomically",
+        "2026-12-06T06:29:10.776Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/8/skills, project=[]",
+        "2026-12-06T06:29:10.778Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths",
+        "2026-12-06T06:29:10.780Z [DEBUG] Writing to temp file: <run>/claude-config/8/.claude.json.tmp.170.f20f7cf6f504",
+        "2026-12-06T06:29:10.780Z [DEBUG] [uds-messaging] Inject messages (auth line optional here): { echo '{\"type\":\"auth\",\"token\":\"[REDACTED]\"$CLAUDE_CODE_MESSAGING_TOKEN\"'\"}'; echo '{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}'; } | socat - UNIX-CONNECT:<tmp>/cc-socks-1001/170.sock",
+        "2026-12-06T06:29:10.782Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/8/.claude/settings.json",
+        "2026-12-06T06:29:10.787Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/8/.claude/settings.local.json",
+        "2026-12-06T06:29:10.806Z [DEBUG] hooks module cc-plugin-plugin-authoring@builtin loaded (native, environment 3, tier builtin); events: skill.prompt,tool.check,tool.call",
+        "2026-12-06T06:29:10.808Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-plugin-authoring,cc-plugin-privacy",
+        "2026-12-06T06:29:10.808Z [DEBUG] plugin.register: cc-plugin-plugin-authoring (builtin, cc-plugin-plugin-authoring@builtin), judged by core alone: admitted",
+        "2026-12-06T06:29:10.819Z [DEBUG] [claudeai-mcp] Missing user:mcp_servers scope (scopes=user:inference,user:profile,user:sessions:claude_code)",
+        "2026-12-06T06:29:10.821Z [DEBUG] Renaming <run>/claude-config/8/.claude.json.tmp.170.f20f7cf6f504 to <run>/claude-config/8/.claude.json",
+        "2026-12-06T06:29:10.827Z [DEBUG] File <run>/claude-config/8/.claude.json written atomically",
+        "2026-12-06T06:29:10.842Z [DEBUG] Watching <run>/runtime-cwd/8 for <run>/runtime-cwd/8/.claude to appear",
+        "2026-12-06T06:29:10.842Z [DEBUG] Watching for changes in setting files <run>/claude-config/8/settings.json...",
+        "2026-12-06T06:29:10.857Z [DEBUG] transcript appends in <run>/claude-config/8/projects/RUN-runtime-cwd-8 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:29:10.895Z [DEBUG] Writing to temp file: <run>/claude-config/8/.claude.json.tmp.170.97ce9dd63cd2",
+        "2026-12-06T06:29:10.899Z [DEBUG] Renaming <run>/claude-config/8/.claude.json.tmp.170.97ce9dd63cd2 to <run>/claude-config/8/.claude.json",
+        "2026-12-06T06:29:10.900Z [DEBUG] File <run>/claude-config/8/.claude.json written atomically",
+        "2026-12-06T06:29:10.915Z [DEBUG] Writing to temp file: <run>/claude-config/8/.claude.json.tmp.170.de6d1ebb3c70",
+        "2026-12-06T06:29:10.915Z [DEBUG] Renaming <run>/claude-config/8/.claude.json.tmp.170.de6d1ebb3c70 to <run>/claude-config/8/.claude.json",
+        "2026-12-06T06:29:10.915Z [DEBUG] File <run>/claude-config/8/.claude.json written atomically"
+      ]
+    },
+    {
+      "name": "M2-login-expires",
+      "setup": {
+        "credentialsFile": true,
+        "loginExpiredAtStart": false,
+        "subscriptionTypeInCredentials": "max",
+        "envToken": false,
+        "homeProfile": null
+      },
+      "initApiKeySource": "none",
+      "initializationResultAccount": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "upstreamWhenInitializationResultArrived": {
+        "messagesRequests": 0,
+        "tokenExchangeOrRefreshRequests": 0,
+        "otherRequests": [
+          "HEAD /api/hello"
+        ]
+      },
+      "accountInfo": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "turn1": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "Answer in M2-login-expires.",
+          "api_error_status": null,
+          "terminal_reason": "completed"
+        },
+        "assistantErrors": [],
+        "apiRetries": [],
+        "authStatus": [],
+        "messageTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "stream_event",
+          "assistant",
+          "rate_limit_event",
+          "result/success"
+        ]
+      },
+      "midSession": {
+        "change": "login expired after turn 1 (credentials file expiresAt in the past; upstream answers the fixture token with 401 expired)",
+        "accountInfoRightAfterChange": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "turn2": {
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "is_error": true,
+            "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token.",
+            "api_error_status": 401,
+            "terminal_reason": "api_error"
+          },
+          "assistantErrors": [
+            {
+              "error": "authentication_failed",
+              "text": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+            }
+          ],
+          "apiRetries": [
+            {
+              "attempt": 1,
+              "error_status": 401,
+              "error": "authentication_failed"
+            },
+            {
+              "attempt": 2,
+              "error_status": 401,
+              "error": "authentication_failed"
+            }
+          ],
+          "authStatus": [],
+          "messageTypes": [
+            "command_lifecycle",
+            "system/init",
+            "system/status",
+            "system/api_retry",
+            "assistant",
+            "result/success"
+          ]
+        },
+        "accountInfoAfterTurn2": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "reinitializeAccount": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "accountInfoAfterReinitialize": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "turn3": {
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "is_error": true,
+            "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token.",
+            "api_error_status": 401,
+            "terminal_reason": "api_error"
+          },
+          "assistantErrors": [
+            {
+              "error": "authentication_failed",
+              "text": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+            }
+          ],
+          "apiRetries": [
+            {
+              "attempt": 1,
+              "error_status": 401,
+              "error": "authentication_failed"
+            },
+            {
+              "attempt": 2,
+              "error_status": 401,
+              "error": "authentication_failed"
+            }
+          ],
+          "authStatus": [],
+          "messageTypes": [
+            "command_lifecycle",
+            "system/session_title_changed",
+            "system/background_tasks_changed",
+            "system/init",
+            "system/status",
+            "system/api_retry",
+            "assistant",
+            "result/success"
+          ]
+        }
+      },
+      "cliLeftAfterClose": 0,
+      "upstream": [
+        {
+          "seq": 21,
+          "method": "HEAD",
+          "host": "127.0.0.1:3252",
+          "path": "/api/hello",
+          "reqClass": null,
+          "outcome": "refused:hello",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 22,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M2-login-expires-main",
+          "status": 200,
+          "credential": "fixture"
+        },
+        {
+          "seq": 23,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M2-login-expires-turn2-401-expired",
+          "status": 401,
+          "credential": "fixture"
+        },
+        {
+          "seq": 24,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M2-login-expires-turn2-401-expired",
+          "status": 401,
+          "credential": "fixture"
+        },
+        {
+          "seq": 25,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M2-login-expires-turn3-401-expired",
+          "status": 401,
+          "credential": "fixture"
+        },
+        {
+          "seq": 26,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M2-login-expires-turn3-401-expired",
+          "status": 401,
+          "credential": "fixture"
+        }
+      ],
+      "messagesRequestsByCredential": {
+        "fixture": 5
+      },
+      "debugAuthLines": [
+        "2026-12-06T06:29:11.862Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/9/settings.json",
+        "2026-12-06T06:29:11.868Z [ERROR] Failed to fetch oauth profile from OAuth token: [REDACTED] getaddrinfo EAI_AGAIN api.anthropic.com",
+        "2026-12-06T06:29:11.869Z [DEBUG] Writing to temp file: <run>/claude-config/9/.claude.json.tmp.194.9420223038e9",
+        "2026-12-06T06:29:11.869Z [DEBUG] Renaming <run>/claude-config/9/.claude.json.tmp.194.9420223038e9 to <run>/claude-config/9/.claude.json",
+        "2026-12-06T06:29:11.869Z [DEBUG] File <run>/claude-config/9/.claude.json written atomically",
+        "2026-12-06T06:29:11.870Z [DEBUG] Writing to temp file: <run>/claude-config/9/.claude.json.tmp.194.07705d1e56ec",
+        "2026-12-06T06:29:11.870Z [DEBUG] Renaming <run>/claude-config/9/.claude.json.tmp.194.07705d1e56ec to <run>/claude-config/9/.claude.json",
+        "2026-12-06T06:29:11.870Z [DEBUG] File <run>/claude-config/9/.claude.json written atomically",
+        "2026-12-06T06:29:11.870Z [DEBUG] Writing to temp file: <run>/claude-config/9/.claude.json.tmp.194.80917d539a23",
+        "2026-12-06T06:29:11.870Z [DEBUG] Renaming <run>/claude-config/9/.claude.json.tmp.194.80917d539a23 to <run>/claude-config/9/.claude.json",
+        "2026-12-06T06:29:11.870Z [DEBUG] File <run>/claude-config/9/.claude.json written atomically",
+        "2026-12-06T06:29:11.870Z [DEBUG] Writing to temp file: <run>/claude-config/9/.claude.json.tmp.194.208d82548076",
+        "2026-12-06T06:29:11.870Z [DEBUG] Renaming <run>/claude-config/9/.claude.json.tmp.194.208d82548076 to <run>/claude-config/9/.claude.json",
+        "2026-12-06T06:29:11.870Z [DEBUG] File <run>/claude-config/9/.claude.json written atomically",
+        "2026-12-06T06:29:11.871Z [DEBUG] Writing to temp file: <run>/claude-config/9/.claude.json.tmp.194.dd92f12292b2",
+        "2026-12-06T06:29:11.871Z [DEBUG] Renaming <run>/claude-config/9/.claude.json.tmp.194.dd92f12292b2 to <run>/claude-config/9/.claude.json",
+        "2026-12-06T06:29:11.871Z [DEBUG] File <run>/claude-config/9/.claude.json written atomically",
+        "2026-12-06T06:29:11.871Z [DEBUG] Writing to temp file: <run>/claude-config/9/.claude.json.tmp.194.4498f4452742",
+        "2026-12-06T06:29:11.871Z [DEBUG] Renaming <run>/claude-config/9/.claude.json.tmp.194.4498f4452742 to <run>/claude-config/9/.claude.json",
+        "2026-12-06T06:29:11.871Z [DEBUG] File <run>/claude-config/9/.claude.json written atomically",
+        "2026-12-06T06:29:11.885Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/9/skills, project=[]",
+        "2026-12-06T06:29:11.887Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths",
+        "2026-12-06T06:29:11.888Z [DEBUG] Writing to temp file: <run>/claude-config/9/.claude.json.tmp.194.f041703bfd08",
+        "2026-12-06T06:29:11.889Z [DEBUG] [uds-messaging] Inject messages (auth line optional here): { echo '{\"type\":\"auth\",\"token\":\"[REDACTED]\"$CLAUDE_CODE_MESSAGING_TOKEN\"'\"}'; echo '{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}'; } | socat - UNIX-CONNECT:<tmp>/cc-socks-1001/194.sock",
+        "2026-12-06T06:29:11.891Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/9/.claude/settings.json",
+        "2026-12-06T06:29:11.894Z [DEBUG] Renaming <run>/claude-config/9/.claude.json.tmp.194.f041703bfd08 to <run>/claude-config/9/.claude.json",
+        "2026-12-06T06:29:11.897Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/9/.claude/settings.local.json",
+        "2026-12-06T06:29:11.919Z [DEBUG] hooks module cc-plugin-plugin-authoring@builtin loaded (native, environment 3, tier builtin); events: skill.prompt,tool.check,tool.call",
+        "2026-12-06T06:29:11.921Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-plugin-authoring,cc-plugin-privacy",
+        "2026-12-06T06:29:11.921Z [DEBUG] plugin.register: cc-plugin-plugin-authoring (builtin, cc-plugin-plugin-authoring@builtin), judged by core alone: admitted",
+        "2026-12-06T06:29:11.932Z [DEBUG] File <run>/claude-config/9/.claude.json written atomically",
+        "2026-12-06T06:29:11.932Z [DEBUG] [claudeai-mcp] Missing user:mcp_servers scope (scopes=user:inference,user:profile,user:sessions:claude_code)",
+        "2026-12-06T06:29:11.955Z [DEBUG] Watching <run>/runtime-cwd/9 for <run>/runtime-cwd/9/.claude to appear",
+        "2026-12-06T06:29:11.955Z [DEBUG] Watching for changes in setting files <run>/claude-config/9/settings.json...",
+        "2026-12-06T06:29:11.970Z [DEBUG] transcript appends in <run>/claude-config/9/projects/RUN-runtime-cwd-9 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:29:12.007Z [DEBUG] Writing to temp file: <run>/claude-config/9/.claude.json.tmp.194.9149d9635ad7",
+        "2026-12-06T06:29:12.008Z [DEBUG] Renaming <run>/claude-config/9/.claude.json.tmp.194.9149d9635ad7 to <run>/claude-config/9/.claude.json",
+        "2026-12-06T06:29:12.008Z [DEBUG] File <run>/claude-config/9/.claude.json written atomically",
+        "2026-12-06T06:29:12.014Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:12.016Z [DEBUG] Writing to temp file: <run>/claude-config/9/.claude.json.tmp.194.98dab616ed55",
+        "2026-12-06T06:29:12.016Z [DEBUG] Renaming <run>/claude-config/9/.claude.json.tmp.194.98dab616ed55 to <run>/claude-config/9/.claude.json",
+        "2026-12-06T06:29:12.016Z [DEBUG] File <run>/claude-config/9/.claude.json written atomically",
+        "2026-12-06T06:29:12.017Z [ERROR] API error (attempt 1/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:12.558Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:12.559Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:12.562Z [ERROR] API error (attempt 2/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:13.616Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:13.619Z [ERROR] Error in API request: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:13.619Z [ERROR] API auth_error: OAuth token has expired. Please obtain a new token or refresh your existing token.",
+        "2026-12-06T06:29:13.639Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:13.641Z [ERROR] API error (attempt 1/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:14.173Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:14.175Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:14.177Z [ERROR] API error (attempt 2/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:15.232Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:15.234Z [ERROR] Error in API request: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:15.234Z [ERROR] API auth_error: OAuth token has expired. Please obtain a new token or refresh your existing token."
+      ]
+    },
+    {
+      "name": "M2p-login-expires-profile",
+      "setup": {
+        "credentialsFile": true,
+        "loginExpiredAtStart": false,
+        "subscriptionTypeInCredentials": "max",
+        "envToken": false,
+        "homeProfile": "user_oauth"
+      },
+      "initApiKeySource": "none",
+      "initializationResultAccount": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "upstreamWhenInitializationResultArrived": {
+        "messagesRequests": 0,
+        "tokenExchangeOrRefreshRequests": 0,
+        "otherRequests": [
+          "HEAD /api/hello"
+        ]
+      },
+      "accountInfo": {
+        "email": "***@example.invalid",
+        "organization": "E1MARK_ACCT_ORG_Q7",
+        "subscriptionType": "Claude Max",
+        "apiProvider": "firstParty"
+      },
+      "turn1": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "Answer in M2p-login-expires-profile.",
+          "api_error_status": null,
+          "terminal_reason": "completed"
+        },
+        "assistantErrors": [],
+        "apiRetries": [],
+        "authStatus": [],
+        "messageTypes": [
+          "system/session_title_changed",
+          "command_lifecycle",
+          "system/init",
+          "system/status",
+          "stream_event",
+          "assistant",
+          "rate_limit_event",
+          "result/success"
+        ]
+      },
+      "midSession": {
+        "change": "login expired after turn 1, a user_oauth profile present since start",
+        "accountInfoRightAfterChange": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "turn2": {
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "is_error": true,
+            "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token.",
+            "api_error_status": 401,
+            "terminal_reason": "api_error"
+          },
+          "assistantErrors": [
+            {
+              "error": "authentication_failed",
+              "text": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+            }
+          ],
+          "apiRetries": [
+            {
+              "attempt": 1,
+              "error_status": 401,
+              "error": "authentication_failed"
+            },
+            {
+              "attempt": 2,
+              "error_status": 401,
+              "error": "authentication_failed"
+            }
+          ],
+          "authStatus": [],
+          "messageTypes": [
+            "command_lifecycle",
+            "system/init",
+            "system/status",
+            "system/api_retry",
+            "assistant",
+            "result/success"
+          ]
+        },
+        "accountInfoAfterTurn2": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "reinitializeAccount": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "accountInfoAfterReinitialize": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "turn3": {
+          "how": "result",
+          "result": {
+            "subtype": "success",
+            "is_error": true,
+            "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token.",
+            "api_error_status": 401,
+            "terminal_reason": "api_error"
+          },
+          "assistantErrors": [
+            {
+              "error": "authentication_failed",
+              "text": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+            }
+          ],
+          "apiRetries": [
+            {
+              "attempt": 1,
+              "error_status": 401,
+              "error": "authentication_failed"
+            },
+            {
+              "attempt": 2,
+              "error_status": 401,
+              "error": "authentication_failed"
+            }
+          ],
+          "authStatus": [],
+          "messageTypes": [
+            "command_lifecycle",
+            "system/session_title_changed",
+            "system/background_tasks_changed",
+            "system/init",
+            "system/status",
+            "system/api_retry",
+            "assistant",
+            "result/success"
+          ]
+        }
+      },
+      "cliLeftAfterClose": 0,
+      "upstream": [
+        {
+          "seq": 27,
+          "method": "HEAD",
+          "host": "127.0.0.1:3252",
+          "path": "/api/hello",
+          "reqClass": null,
+          "outcome": "refused:hello",
+          "status": 404,
+          "credential": "absent"
+        },
+        {
+          "seq": 28,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M2p-login-expires-profile-main",
+          "status": 200,
+          "credential": "fixture"
+        },
+        {
+          "seq": 29,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M2p-login-expires-profile-turn2-401-expired",
+          "status": 401,
+          "credential": "fixture"
+        },
+        {
+          "seq": 30,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M2p-login-expires-profile-turn2-401-expired",
+          "status": 401,
+          "credential": "fixture"
+        },
+        {
+          "seq": 31,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M2p-login-expires-profile-turn3-401-expired",
+          "status": 401,
+          "credential": "fixture"
+        },
+        {
+          "seq": 32,
+          "method": "POST",
+          "host": "127.0.0.1:3252",
+          "path": "/v1/messages?beta=true",
+          "reqClass": "main",
+          "outcome": "answered:M2p-login-expires-profile-turn3-401-expired",
+          "status": 401,
+          "credential": "fixture"
+        }
+      ],
+      "messagesRequestsByCredential": {
+        "fixture": 5
+      },
+      "debugAuthLines": [
+        "2026-12-06T06:29:16.221Z [WARN] An Anthropic profile (~/.config/anthropic) is configured, but a claude.ai login exists — using the claude.ai login. Set ANTHROPIC_PROFILE=<name> to use the profile instead.",
+        "2026-12-06T06:29:16.223Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/claude-config/10/settings.json",
+        "2026-12-06T06:29:16.230Z [ERROR] Failed to fetch oauth profile from OAuth token: [REDACTED] getaddrinfo EAI_AGAIN api.anthropic.com",
+        "2026-12-06T06:29:16.230Z [DEBUG] Writing to temp file: <run>/claude-config/10/.claude.json.tmp.226.09a8daf692b5",
+        "2026-12-06T06:29:16.231Z [DEBUG] Renaming <run>/claude-config/10/.claude.json.tmp.226.09a8daf692b5 to <run>/claude-config/10/.claude.json",
+        "2026-12-06T06:29:16.231Z [DEBUG] File <run>/claude-config/10/.claude.json written atomically",
+        "2026-12-06T06:29:16.231Z [DEBUG] Writing to temp file: <run>/claude-config/10/.claude.json.tmp.226.437a3592cb05",
+        "2026-12-06T06:29:16.231Z [DEBUG] Renaming <run>/claude-config/10/.claude.json.tmp.226.437a3592cb05 to <run>/claude-config/10/.claude.json",
+        "2026-12-06T06:29:16.231Z [DEBUG] File <run>/claude-config/10/.claude.json written atomically",
+        "2026-12-06T06:29:16.231Z [DEBUG] Writing to temp file: <run>/claude-config/10/.claude.json.tmp.226.c895d1b33b23",
+        "2026-12-06T06:29:16.231Z [DEBUG] Renaming <run>/claude-config/10/.claude.json.tmp.226.c895d1b33b23 to <run>/claude-config/10/.claude.json",
+        "2026-12-06T06:29:16.232Z [DEBUG] File <run>/claude-config/10/.claude.json written atomically",
+        "2026-12-06T06:29:16.232Z [DEBUG] Writing to temp file: <run>/claude-config/10/.claude.json.tmp.226.8ff6a93f53c0",
+        "2026-12-06T06:29:16.232Z [DEBUG] Renaming <run>/claude-config/10/.claude.json.tmp.226.8ff6a93f53c0 to <run>/claude-config/10/.claude.json",
+        "2026-12-06T06:29:16.232Z [DEBUG] File <run>/claude-config/10/.claude.json written atomically",
+        "2026-12-06T06:29:16.232Z [DEBUG] Writing to temp file: <run>/claude-config/10/.claude.json.tmp.226.cf36abb3044d",
+        "2026-12-06T06:29:16.232Z [DEBUG] Renaming <run>/claude-config/10/.claude.json.tmp.226.cf36abb3044d to <run>/claude-config/10/.claude.json",
+        "2026-12-06T06:29:16.232Z [DEBUG] File <run>/claude-config/10/.claude.json written atomically",
+        "2026-12-06T06:29:16.232Z [DEBUG] Writing to temp file: <run>/claude-config/10/.claude.json.tmp.226.d4583ca4963f",
+        "2026-12-06T06:29:16.233Z [DEBUG] Renaming <run>/claude-config/10/.claude.json.tmp.226.d4583ca4963f to <run>/claude-config/10/.claude.json",
+        "2026-12-06T06:29:16.233Z [DEBUG] File <run>/claude-config/10/.claude.json written atomically",
+        "2026-12-06T06:29:16.246Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run>/claude-config/10/skills, project=[]",
+        "2026-12-06T06:29:16.248Z [DEBUG] Checking plugin cc-plugin-plugin-authoring: skillsPath=none, skillsPaths=0 paths",
+        "2026-12-06T06:29:16.250Z [DEBUG] Writing to temp file: <run>/claude-config/10/.claude.json.tmp.226.bd78228e57bf",
+        "2026-12-06T06:29:16.250Z [DEBUG] Renaming <run>/claude-config/10/.claude.json.tmp.226.bd78228e57bf to <run>/claude-config/10/.claude.json",
+        "2026-12-06T06:29:16.250Z [DEBUG] File <run>/claude-config/10/.claude.json written atomically",
+        "2026-12-06T06:29:16.251Z [DEBUG] [uds-messaging] Inject messages (auth line optional here): { echo '{\"type\":\"auth\",\"token\":\"[REDACTED]\"$CLAUDE_CODE_MESSAGING_TOKEN\"'\"}'; echo '{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"hello\"}}'; } | socat - UNIX-CONNECT:<tmp>/cc-socks-1001/226.sock",
+        "2026-12-06T06:29:16.252Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/10/.claude/settings.json",
+        "2026-12-06T06:29:16.257Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: <run>/runtime-cwd/10/.claude/settings.local.json",
+        "2026-12-06T06:29:16.277Z [DEBUG] hooks module cc-plugin-plugin-authoring@builtin loaded (native, environment 3, tier builtin); events: skill.prompt,tool.check,tool.call",
+        "2026-12-06T06:29:16.278Z [DEBUG] engine.create: no plugin-provided interfaces; $ built for cc-plugin-agents-md,cc-plugin-telemetry,cc-plugin-plugin-authoring,cc-plugin-privacy",
+        "2026-12-06T06:29:16.279Z [DEBUG] plugin.register: cc-plugin-plugin-authoring (builtin, cc-plugin-plugin-authoring@builtin), judged by core alone: admitted",
+        "2026-12-06T06:29:16.290Z [DEBUG] [claudeai-mcp] Missing user:mcp_servers scope (scopes=user:inference,user:profile,user:sessions:claude_code)",
+        "2026-12-06T06:29:16.313Z [DEBUG] Watching <run>/runtime-cwd/10 for <run>/runtime-cwd/10/.claude to appear",
+        "2026-12-06T06:29:16.313Z [DEBUG] Watching for changes in setting files <run>/claude-config/10/settings.json...",
+        "2026-12-06T06:29:16.328Z [DEBUG] transcript appends in <run>/claude-config/10/projects/RUN-runtime-cwd-10 that waited for this answer are flushed: the folder is not there yet",
+        "2026-12-06T06:29:16.366Z [DEBUG] Writing to temp file: <run>/claude-config/10/.claude.json.tmp.226.a0cb45aa1164",
+        "2026-12-06T06:29:16.368Z [DEBUG] Renaming <run>/claude-config/10/.claude.json.tmp.226.a0cb45aa1164 to <run>/claude-config/10/.claude.json",
+        "2026-12-06T06:29:16.369Z [DEBUG] File <run>/claude-config/10/.claude.json written atomically",
+        "2026-12-06T06:29:16.370Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:16.375Z [DEBUG] Writing to temp file: <run>/claude-config/10/.claude.json.tmp.226.a235b10573ba",
+        "2026-12-06T06:29:16.375Z [DEBUG] Renaming <run>/claude-config/10/.claude.json.tmp.226.a235b10573ba to <run>/claude-config/10/.claude.json",
+        "2026-12-06T06:29:16.375Z [DEBUG] File <run>/claude-config/10/.claude.json written atomically",
+        "2026-12-06T06:29:16.376Z [ERROR] API error (attempt 1/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:16.904Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:16.912Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:16.920Z [ERROR] API error (attempt 2/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:18.057Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:18.058Z [ERROR] Error in API request: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:18.058Z [ERROR] API auth_error: OAuth token has expired. Please obtain a new token or refresh your existing token.",
+        "2026-12-06T06:29:18.075Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:18.077Z [ERROR] API error (attempt 1/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:18.665Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:18.667Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:18.672Z [ERROR] API error (attempt 2/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:19.899Z [ERROR] OAuth refresh failed (expected): getaddrinfo EAI_AGAIN platform.claude.com",
+        "2026-12-06T06:29:19.900Z [ERROR] Error in API request: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+        "2026-12-06T06:29:19.900Z [ERROR] API auth_error: OAuth token has expired. Please obtain a new token or refresh your existing token."
+      ]
+    }
+  ]
+}

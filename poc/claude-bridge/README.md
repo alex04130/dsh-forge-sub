@@ -16,6 +16,13 @@
 | `cases/e0-turn.mjs` | E0：一个回合里模型调一次 DSH 式假工具、拿到结果、答完 |
 | `cases/e0-two-turns.mjs` | E0 附带：同一个长驻 query 里两个回合，CLI 进程不换 |
 | `evidence/e0/` | E0 的证据（见下面「E0 的结论」） |
+| `lib/e1-common.mjs` | E1 几个 case 共用：夹具账号目录与工作目录（每个文件一个独有的标记串）、编造的 `.credentials.json` 与 Anthropic profile、请求体扫描、目录快照、种子行、只在内存里的 `SessionStore` |
+| `cases/e1-seed.mjs` | E1(a)(b)(c)：`sessionStore` 续用、种子写进账号目录（乙）、全新会话各留下什么 |
+| `cases/e1-store-kill.mjs` | E1(a)：起 query 的进程被 kill -9 后 `claude-resume-*` 留不留 |
+| `cases/e1-expired.mjs` | E1(a)：登录过期时 `sessionStore` 续用与乙各交出什么 |
+| `cases/e1-leak.mjs` | E1(d)：账号目录与工作目录里的东西漏不漏进请求体（产品选项与对照） |
+| `cases/e1-source.mjs` | E1(e)：凭据来源与 `accountInfo()` |
+| `evidence/e1/` | E1 的证据（见下面「E1 的结论」） |
 
 只用 Node 自带的模块。SDK、`@modelcontextprotocol/sdk` 与二进制用的是已经装好的那份，在沙箱里只读可见，不复制、不安装。
 
@@ -142,6 +149,56 @@ SDK 0.3.332，二进制 Claude Code 2.1.332（`@anthropic-ai/claude-agent-sdk-li
 - `proxy` 路：夹具 CA 被 CLI 收下（debug 日志「Appended extra certificates from NODE_EXTRA_CA_CERTS」），全部流量经 `CONNECT api.anthropic.com:443`，没有 CONNECT 到别的主机，没有 `HEAD /api/hello`（文档说配了代理就不发）。隧道里 Messages 之外还有 `GET /api/claude_code/settings`、`GET /api/claude_code/policy_limits`、`POST /api/eval/sdk-…`、`GET /api/claude_cli/bootstrap?…`、`POST /api/event_logging/v2/batch`（apikey 时另有 `/api/claude_code_penguin_mode`、`/api/claude_code/organizations/metrics_enabled`），都被 404 拒，CLI 照常跑完。第一个 Messages 请求约 0.23 s 到（几次在 228–234 ms）。代理路上的请求更像直连：`anthropic-beta` 多了 `prompt-caching-scope-2026-01-05`、`tool-provenance-2026-10-26`、`thinking-binding-controls-2026-08-01`、`cache-diagnosis-2026-04-07`，多了 `x-claude-code-sandy-plover`、`x-client-request-id` 头。
 - 长驻：同一个 query 里推第二条 user，同一个 claude 进程答第二个回合，请求带着第一回合的历史。
 - 收尾：`close()` 后进程退出，apikey 约 50 ms，oauth 约 0.56 s。差在内置遥测插件 `cc-plugin-telemetry` 的 `session.end` 钩子：oauth 时约 0.5 s 才结束（debug 日志「session.end settled in 50x ms」；`base-url` 路上是两次往 `/api/event_logging/v2/batch` 的发送、相隔约 0.5 s，都解析不了；代理路上它的发送被 CLI 自己以「Couldn't load your organization's policy」拦下），apikey 时 0.8 ms 结束。真网络下这一段要多久没看过。
+
+## E1 的结论（2026-12-06）
+
+同一个台子、同一份 SDK 与二进制。每次运行在起二进制之前都做了隔离证明（各目录下的 `preflight.json`），收尾没有残留进程。夹具里的值全是编的：凭据是 runner 现编的那一个，刷新 token、profile 的 token、uuid、邮箱都写死成假值；证据里邮箱一律打码。
+
+夹具账号目录与工作目录放在**沙箱自己的 `/tmp`**（空 tmpfs，沙箱退出就没了），不放在运行目录：2.1.332 不读「像会话临时目录」的路径下的 CLAUDE.md 与 rules（二进制里的原话：「it, or what it links to, is in a session's scratchpad, a folder laid out like one (claude/<project>/<session id>/scratchpad …)」），而运行目录正在 `…/scratchpad/claude-exp/` 下。E1(e) 不测 CLAUDE.md，账号目录与 HOME 都在运行目录里。
+
+怎么跑（位置变量同上）：
+
+```sh
+node run.mjs cases/e1-seed.mjs --way proxy --args '{"acct":"login"}'      # 或 "token"；--way base-url 同样
+node run.mjs cases/e1-store-kill.mjs --way proxy --args '{"acct":"login"}'
+node run.mjs cases/e1-expired.mjs --way proxy
+node run.mjs cases/e1-leak.mjs --way proxy --args '{"variant":"product"}'   # product | product-skills-unset | control | control-tools；另有 login、claudeMd、projectEntry 三个开关
+node run.mjs cases/e1-source.mjs --way proxy --timeout 600
+```
+
+| 运行 | 结论 | 证据 |
+|---|---|---|
+| `e1-seed`，登录账号与 token 账号，两条路 | holds（13/13） | `evidence/e1/seed-{login,token}-{proxy,base-url}/` |
+| `e1-store-kill`，登录与 token | holds | `evidence/e1/store-kill-{login,token}-proxy/` |
+| `e1-expired`，两条路 | holds | `evidence/e1/expired-{proxy,base-url}/` |
+| `e1-leak`，产品选项 6 种、对照 3 种 | holds | `evidence/e1/leak-*/` |
+| `e1-source`，两条路 | holds（7/7） | `evidence/e1/source-{proxy,base-url}/` |
+
+**(a) `sessionStore` + `resume`（丙）。** SDK 在 DSH 一侧的 `$TMPDIR` 下建 `claude-resume-<随机>/`（0700），CLI 的 `CLAUDE_CONFIG_DIR` 就指它。登录账号：里面有 `.credentials.json`（0600，访问 token 是账号目录里那个，`refreshToken` 被删掉），另有 `.claude.json`（0664，带账号资料）、`settings.json`、CLI 这次的转写。token 账号（槽里没有 `.credentials.json`）：不复制凭据，其余照样。`close()` 后目录被删，账号目录一字未改。起 query 的进程被 SIGKILL：目录连同凭据副本留在盘上；CLI 子进程没有跟着退，20 s 时还活着，32 s 时已不在（假上游拖着的回答约 25 s 到）。登录过期时：丙这条路 CLI 一次刷新都不试（副本里没有刷新 token），乙这条路 CLI 去刷新（代理路上假上游看到 12 次 `POST platform.claude.com/v1/oauth/token`，都 404）；两条路交出的一样：`assistant.error: 'authentication_failed'`、两条 `api_retry`（401）、`result` 的 `subtype` 是 `'success'` 而 `is_error: true`、`api_error_status: 401`、`terminal_reason: 'api_error'`，文字 `Failed to authenticate. API Error: 401 OAuth token has expired…`。账号目录里的 `.credentials.json` 两条路都没被改写。
+
+**(b) 乙：种子写进 `<账号目录>/projects/forge-bridge-<id>/<uuid>.jsonl`，设 `CLAUDE_CODE_PROJECT_DIR_NAME=forge-bridge-<id>`，`resume` 它，不给 `sessionStore`。** 续上了（`session_id` 就是种子的 uuid）；CLI 的 `CLAUDE_CONFIG_DIR` 就是账号目录，`$TMPDIR` 下没有 `claude-resume-*`。假上游看到的模型输入与 (a) **逐字节相同**（`messages`、去掉归属块的 `system`、`tools`、采样参数；归属块在 base-url 路上也相同，代理路上只差每个请求自己的 `cch=`、`cc_prompt_id`）。CLI 把这次的转写接在种子文件后面（约 +13 KB），没有在 `projects/<cwd 派生名>/` 下另写。删掉 `<uuid>.jsonl`（这次没有大结果，`<uuid>/` 没出现）后种子目录里不剩这个会话的东西。账号目录里 CLI 自己留下的：`.claude.json` 改了、`backups/.claude.json.backup.*`、`plugins/store/cc-plugin-agents-md_builtin-*.json`、`sessions/`、`telemetry/1p_failed_events.<sid>.*.json`（遥测发不出去时才有），代理路上 token 账号另有 `remote-settings.json(.synced-at)`。对照 (b0)：同样的种子、**不设** `CLAUDE_CODE_PROJECT_DIR_NAME`，照样续上，转写也接在那个文件后面——CLI 找种子是按 uuid 在 `projects/*` 里找，这个变量管的是新会话写到哪里。
+
+**(c) 全新会话。** 设了 `CLAUDE_CODE_PROJECT_DIR_NAME`：转写在 `projects/forge-bridge-<id>/<sid>.jsonl`；不设：在 `projects/<cwd 派生名>/<sid>.jsonl`。其余同 (b)。这个变量在 2.1.332 上生效。
+
+**(d) 漏不漏。** 夹具：账号目录里 CLAUDE.md、自动记忆（索引与条目）、skill、agent、command、output style、rule、`settings.json`（language、钩子、`enabledPlugins`）、一个目录式 marketplace 里的 plugin（skill、command、agent、钩子）、`.claude.json` 里的 MCP 服务器与编造的账号资料；工作目录里 CLAUDE.md、`.claude/CLAUDE.md`、`CLAUDE.local.md`、AGENTS.md、`.claude/settings*.json`（钩子）、`.claude/{skills,agents,commands,rules}/`、`.mcp.json`、一个 git 仓库。产品选项（`settingSources: []`、`strictMcpConfig`、`tools: []`、关自动记忆）下，`skills: []` 与不给、登录与环境 token、只有 AGENTS.md、两条路：**每个请求体里都没有任何夹具标记**，只有账号邮箱（`.claude.json` 的 `oauthAccount`）以 `userEmail` 提醒进了第一条 user（D3 已接受；token 账号的 `.claude.json` 里有账号资料时也一样）；组织名没进。夹具里的钩子与 stdio MCP 服务器一个都没被执行，`system/init` 里没有夹具的名字。请求体约 3.4 KB，自带的 19 个 skill、4 个内置插件的名字都不在里面（`tools: []` 时没有 Skill 工具；`skills: []` 与不给，请求体逐字节一样大）。对照（三种来源都开、不 strict、开自动记忆）里夹具确实被读到：两份 CLAUDE.md、记忆索引、rule、output style、钩子输出都进了请求，8 个钩子与 MCP 服务器都被执行；再不限 tools 时 skill、agent、command 的说明也进了。对照里也没进请求的（所以对它们「没漏」证明得弱一些）：记忆条目正文、skill 正文、plugin 的说明、账号 `settings.json` 的 language（被工作目录的盖过）、组织名、`.mcp.json` 服务器的输出、git 提交说明与分支名（自定义 system 时没有 git 状态，只有「Is a git repository: true」一句）。
+
+**会改工作目录与 HOME 的一处。** 账号目录的 `.claude.json` 里给这个工作目录记着旧式项目条目（`enabledMcpjsonServers` 等）时，CLI 启动时的迁移（二进制里的 `migrateEnableAllProjectMcpServersToSettings`）在产品选项下照样把它写进 `<工作目录>/.claude/settings.local.json`，并往 `$HOME/.config/git/ignore` 加一行 `**/.claude/settings.local.json`。没有这种条目（`projectEntry: false`）就什么都不写。
+
+**(e) 凭据来源。** `system/init` 的 `apiKeySource` 一律 `'none'`。`initializationResult().account`：
+
+| 设置 | account | 第一回合 |
+|---|---|---|
+| 登录夹具 | `email`、`organization`、`subscriptionType: 'Claude Max'`、`apiProvider: 'firstParty'`，**没有 `tokenSource`** | 带夹具值，答完 |
+| 登录夹具，`.credentials.json` 里 `subscriptionType: null` | 同上，`subscriptionType: 'Claude API'` | 答完 |
+| 环境 `CLAUDE_CODE_OAUTH_TOKEN` | `tokenSource: 'CLAUDE_CODE_OAUTH_TOKEN'`、`apiProvider: 'firstParty'` | 答完 |
+| 登录 + HOME 里 `oidc_federation` 的 active profile | 只有 `apiProvider: 'firstParty'` | CLI 启动时就去换 token（`POST /v1/oauth/token`，代理路去 api.anthropic.com，base-url 路去 `ANTHROPIC_BASE_URL`），失败后 `assistant.error: 'unknown'`、`is_error`，文字 `API Error: Token exchange failed with status 404`，没有 Messages 请求 |
+| 环境 token + 同一个 profile | 同环境 token | 答完（环境 token 排在 profile 之上） |
+| 登录 + `user_oauth` 的 active profile | 同登录 | 带夹具值（profile 排在登录之后） |
+| 登录一开始就过期 + `user_oauth` profile | 同登录 | 刷新失败（404 / 解析不了）后照样带过期的登录 token，没有换到 profile |
+
+两条路一样。`initializationResult()` 在推第一条 user 之前就回来，那时还没有 Messages 请求（oidc 那一种的换 token 请求已经发了）。会话中途：答完一回合后往 HOME 写 oidc profile（M1）、让登录过期（M2：账号目录改成过期、假上游对夹具 token 回 401 expired）、登录过期且一开始就有 `user_oauth` profile（M2p）——`accountInfo()`、`reinitialize()` 回的 account 与起会话时一字不差；M1、M2p 之后的每个 Messages 请求仍带夹具值，CLI 没有换来源。原因在 SDK：`accountInfo(){return(await this.initialization).account}`，回的是起会话时那一份。
+
+**没跑的。** 刷新被服务端明确拒绝（`invalid_grant`）之后，新起的进程会不会改用 `user_oauth` profile（认证页 :256-260 说会）：假上游对 Messages 以外的路径一律回 404，造不出明确的拒绝。乙下刷新成功、CLI 把新 token 写回账号目录：同样没造。
 
 ## 已经知道的坑
 

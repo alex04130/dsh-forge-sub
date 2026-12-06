@@ -1,0 +1,65 @@
+{
+  "label": "e1-expired-proxy",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "store：回合以错误结束（不是 success），交出了可认的登录类信号",
+      "ok": true,
+      "details": {
+        "result": {
+          "subtype": "success",
+          "is_error": true,
+          "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token.",
+          "api_error_status": 401,
+          "terminal_reason": "api_error"
+        },
+        "assistantErrors": [
+          {
+            "error": "authentication_failed",
+            "text": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+          }
+        ]
+      }
+    },
+    {
+      "name": "store：账号目录里的 .credentials.json 没被改写",
+      "ok": true,
+      "details": {
+        "changed": []
+      }
+    },
+    {
+      "name": "seed：回合以错误结束（不是 success），交出了可认的登录类信号",
+      "ok": true,
+      "details": {
+        "result": {
+          "subtype": "success",
+          "is_error": true,
+          "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token.",
+          "api_error_status": 401,
+          "terminal_reason": "api_error"
+        },
+        "assistantErrors": [
+          {
+            "error": "authentication_failed",
+            "text": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+          }
+        ]
+      }
+    },
+    {
+      "name": "seed：账号目录里的 .credentials.json 没被改写",
+      "ok": true,
+      "details": {
+        "changed": [
+          ".claude.json"
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 7224
+}

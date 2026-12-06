@@ -1,0 +1,57 @@
+{
+  "label": "e1-leak-control-proxy",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "回合跑完（result success）",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "subtype": "success"
+      }
+    },
+    {
+      "name": "凭据都是夹具值（登录夹具或环境 token，看 login）",
+      "ok": true,
+      "details": {
+        "messages": [
+          {
+            "seq": 14,
+            "credential": "match",
+            "reqClass": "main"
+          },
+          {
+            "seq": 15,
+            "credential": "match",
+            "reqClass": "main"
+          }
+        ]
+      }
+    },
+    {
+      "name": "对照里读到了工作目录 CLAUDE.md（夹具有效）",
+      "ok": true,
+      "details": {
+        "cwdClaudeMd": [
+          14,
+          15
+        ]
+      }
+    },
+    {
+      "name": "对照里读到了账号目录 CLAUDE.md（夹具有效）",
+      "ok": true,
+      "details": {
+        "acctClaudeMd": [
+          14,
+          15
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 3164
+}

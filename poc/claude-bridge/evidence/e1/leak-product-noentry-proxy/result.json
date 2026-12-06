@@ -1,0 +1,76 @@
+{
+  "label": "e1-leak-product-noentry-proxy",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "回合跑完（result success）",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "subtype": "success"
+      }
+    },
+    {
+      "name": "凭据都是夹具值（登录夹具或环境 token，看 login）",
+      "ok": true,
+      "details": {
+        "messages": [
+          {
+            "seq": 14,
+            "credential": "match",
+            "reqClass": "main"
+          },
+          {
+            "seq": 15,
+            "credential": "match",
+            "reqClass": "main"
+          }
+        ]
+      }
+    },
+    {
+      "name": "每个 Messages 请求体里都没有账号目录夹具的文字",
+      "ok": true,
+      "details": {
+        "scanned": 2,
+        "leaked": {}
+      }
+    },
+    {
+      "name": "每个 Messages 请求体里都没有工作目录夹具的文字",
+      "ok": true,
+      "details": {
+        "scanned": 2,
+        "leaked": {}
+      }
+    },
+    {
+      "name": "夹具里的钩子、MCP 服务器一个都没被执行（没有标志文件）",
+      "ok": true,
+      "details": {
+        "flagsSeen": []
+      }
+    },
+    {
+      "name": "system/init 里没有夹具的 skill、agent、command、plugin、MCP 服务器名",
+      "ok": true,
+      "details": {
+        "initFixtureNames": []
+      }
+    },
+    {
+      "name": "SDK 交出来的消息里也没有夹具标记",
+      "ok": true,
+      "details": {
+        "sdkMarks": []
+      }
+    }
+  ],
+  "notes": [
+    "账号邮箱（编造，.claude.json 的 oauthAccount）以 userEmail 提醒进了请求 14,15；D3 已接受这一类，不计入上面的检查"
+  ],
+  "ms": 1004
+}

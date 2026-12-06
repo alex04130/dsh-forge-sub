@@ -1,0 +1,233 @@
+{
+  "acct": "token",
+  "killedAtMs": 650,
+  "tmpDirBeforeKill": [
+    {
+      "name": "claude-resume-<random>",
+      "mode": "700",
+      "files": [
+        {
+          "rel": ".claude.json",
+          "kind": "file",
+          "mode": "664",
+          "size": 1067
+        },
+        {
+          "rel": "backups/",
+          "kind": "dir",
+          "mode": "775"
+        },
+        {
+          "rel": "backups/.claude.json.backup.1796538624710",
+          "kind": "file",
+          "mode": "664",
+          "size": 766
+        },
+        {
+          "rel": "plugins/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "plugins/store/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 92
+        },
+        {
+          "rel": "projects/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "projects/-tmp-e1-fixture-cwd/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "projects/-tmp-e1-fixture-cwd/b8f121da-4ed4-441f-a99c-c04510d07082.jsonl",
+          "kind": "file",
+          "mode": "600",
+          "size": 2474
+        },
+        {
+          "rel": "remote-settings.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 2
+        },
+        {
+          "rel": "remote-settings.json.synced-at",
+          "kind": "file",
+          "mode": "600",
+          "size": 13
+        },
+        {
+          "rel": "sessions/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "sessions/26.80b6f0362b03edb797f3081fb29fe209d7138fd2d9faa6d1ecfcb5d6e0128cae.key",
+          "kind": "file",
+          "mode": "600",
+          "size": 141
+        },
+        {
+          "rel": "sessions/26.json",
+          "kind": "file",
+          "mode": "664",
+          "size": 584
+        },
+        {
+          "rel": "settings.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 702
+        }
+      ],
+      "credentials": {
+        "exists": false
+      }
+    }
+  ],
+  "afterKill": [
+    {
+      "at": 200,
+      "cliAlive": 1,
+      "resumeDirs": 1
+    },
+    {
+      "at": 1000,
+      "cliAlive": 1,
+      "resumeDirs": 1
+    },
+    {
+      "at": 3000,
+      "cliAlive": 1,
+      "resumeDirs": 1
+    },
+    {
+      "at": 10000,
+      "cliAlive": 1,
+      "resumeDirs": 1
+    },
+    {
+      "at": 20000,
+      "cliAlive": 1,
+      "resumeDirs": 1
+    },
+    {
+      "at": 32000,
+      "cliAlive": 0,
+      "resumeDirs": 1
+    }
+  ],
+  "tmpDirLeftOnDisk": [
+    {
+      "name": "claude-resume-<random>",
+      "mode": "700",
+      "files": [
+        {
+          "rel": ".claude.json",
+          "kind": "file",
+          "mode": "664",
+          "size": 1669
+        },
+        {
+          "rel": "backups/",
+          "kind": "dir",
+          "mode": "775"
+        },
+        {
+          "rel": "backups/.claude.json.backup.1796538624710",
+          "kind": "file",
+          "mode": "664",
+          "size": 766
+        },
+        {
+          "rel": "plugins/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "plugins/store/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 92
+        },
+        {
+          "rel": "projects/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "projects/-tmp-e1-fixture-cwd/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "projects/-tmp-e1-fixture-cwd/b8f121da-4ed4-441f-a99c-c04510d07082.jsonl",
+          "kind": "file",
+          "mode": "600",
+          "size": 14640
+        },
+        {
+          "rel": "remote-settings.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 2
+        },
+        {
+          "rel": "remote-settings.json.synced-at",
+          "kind": "file",
+          "mode": "600",
+          "size": 13
+        },
+        {
+          "rel": "sessions/",
+          "kind": "dir",
+          "mode": "700"
+        },
+        {
+          "rel": "settings.json",
+          "kind": "file",
+          "mode": "600",
+          "size": 702
+        },
+        {
+          "rel": "telemetry/",
+          "kind": "dir",
+          "mode": "775"
+        },
+        {
+          "rel": "telemetry/1p_failed_events.b8f121da-4ed4-441f-a99c-c04510d07082.9f6809d2-ffae-49a2-a143-e9762b0928aa.json",
+          "kind": "file",
+          "mode": "664",
+          "size": 303871
+        }
+      ],
+      "credentials": {
+        "exists": false
+      }
+    }
+  ],
+  "leftDirCredentials": [
+    {
+      "exists": false
+    }
+  ],
+  "cliStillAliveAfter32s": 0,
+  "firstSampleWithoutCli": 32000,
+  "note": "SDK 的清理回调（L5e）挂在起 query 的进程里；那个进程被 SIGKILL 就不会跑。32 s 后仍活着的 CLI 由本 case 杀掉。"
+}

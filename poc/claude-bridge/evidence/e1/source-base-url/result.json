@@ -1,0 +1,344 @@
+{
+  "label": "e1-source-base-url-oauth",
+  "way": "base-url",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "S1 登录夹具、S2 环境 token：回合答完，Messages 请求都带夹具值",
+      "ok": true,
+      "details": {
+        "S1": {
+          "turn1": {
+            "subtype": "success",
+            "is_error": false,
+            "result": "Answer in S1-login.",
+            "api_error_status": null,
+            "terminal_reason": "completed"
+          },
+          "byCred": {
+            "fixture": 1
+          }
+        },
+        "S2": {
+          "turn1": {
+            "subtype": "success",
+            "is_error": false,
+            "result": "Answer in S2-token.",
+            "api_error_status": null,
+            "terminal_reason": "completed"
+          },
+          "byCred": {
+            "fixture": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "起会话时三种来源的 account 两两不同（登录 / 环境 token / 登录 + oidc profile）",
+      "ok": true,
+      "details": {
+        "S1": {
+          "email": "***@example.invalid",
+          "organization": "E1MARK_ACCT_ORG_Q7",
+          "subscriptionType": "Claude Max",
+          "apiProvider": "firstParty"
+        },
+        "S2": {
+          "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+          "apiProvider": "firstParty"
+        },
+        "S3": {
+          "apiProvider": "firstParty"
+        }
+      }
+    },
+    {
+      "name": "S4：环境 token 在 oidc profile 之上（account 与 S2 相同、Messages 带夹具值）",
+      "ok": true,
+      "details": {
+        "S4": {
+          "tokenSource": "CLAUDE_CODE_OAUTH_TOKEN",
+          "apiProvider": "firstParty"
+        },
+        "byCred": {
+          "fixture": 1
+        }
+      }
+    },
+    {
+      "name": "M1、M2、M2p：中途改了 HOME 或登录之后，accountInfo() 与 reinitialize() 的 account 都和起会话时一样（看不出中途变化）",
+      "ok": true,
+      "details": {
+        "M1": {
+          "change": "oidc profile written into HOME/.config/anthropic after turn 1",
+          "accountInfoRightAfterChange": {
+            "email": "***@example.invalid",
+            "organization": "E1MARK_ACCT_ORG_Q7",
+            "subscriptionType": "Claude Max",
+            "apiProvider": "firstParty"
+          },
+          "turn2": {
+            "how": "result",
+            "result": {
+              "subtype": "success",
+              "is_error": false,
+              "result": "Answer in M1-login-then-oidc-turn2.",
+              "api_error_status": null,
+              "terminal_reason": "completed"
+            },
+            "assistantErrors": [],
+            "apiRetries": [],
+            "authStatus": [],
+            "messageTypes": [
+              "command_lifecycle",
+              "system/init",
+              "system/status",
+              "stream_event",
+              "assistant",
+              "result/success"
+            ]
+          },
+          "accountInfoAfterTurn2": {
+            "email": "***@example.invalid",
+            "organization": "E1MARK_ACCT_ORG_Q7",
+            "subscriptionType": "Claude Max",
+            "apiProvider": "firstParty"
+          },
+          "reinitializeAccount": {
+            "email": "***@example.invalid",
+            "organization": "E1MARK_ACCT_ORG_Q7",
+            "subscriptionType": "Claude Max",
+            "apiProvider": "firstParty"
+          },
+          "accountInfoAfterReinitialize": {
+            "email": "***@example.invalid",
+            "organization": "E1MARK_ACCT_ORG_Q7",
+            "subscriptionType": "Claude Max",
+            "apiProvider": "firstParty"
+          },
+          "turn3": {
+            "how": "result",
+            "result": {
+              "subtype": "success",
+              "is_error": false,
+              "result": "Answer in M1-login-then-oidc-turn3.",
+              "api_error_status": null,
+              "terminal_reason": "completed"
+            },
+            "assistantErrors": [],
+            "apiRetries": [],
+            "authStatus": [],
+            "messageTypes": [
+              "command_lifecycle",
+              "system/session_title_changed",
+              "system/background_tasks_changed",
+              "system/init",
+              "system/status",
+              "stream_event",
+              "assistant",
+              "result/success"
+            ]
+          }
+        },
+        "M2": {
+          "before": {
+            "email": "***@example.invalid",
+            "organization": "E1MARK_ACCT_ORG_Q7",
+            "subscriptionType": "Claude Max",
+            "apiProvider": "firstParty"
+          },
+          "after": {
+            "email": "***@example.invalid",
+            "organization": "E1MARK_ACCT_ORG_Q7",
+            "subscriptionType": "Claude Max",
+            "apiProvider": "firstParty"
+          }
+        },
+        "M2p": {
+          "before": {
+            "email": "***@example.invalid",
+            "organization": "E1MARK_ACCT_ORG_Q7",
+            "subscriptionType": "Claude Max",
+            "apiProvider": "firstParty"
+          },
+          "after": {
+            "email": "***@example.invalid",
+            "organization": "E1MARK_ACCT_ORG_Q7",
+            "subscriptionType": "Claude Max",
+            "apiProvider": "firstParty"
+          }
+        }
+      }
+    },
+    {
+      "name": "M1、M2p：会话中途 CLI 没有换到 profile（之后的 Messages 请求仍带夹具值、没有别的凭据）",
+      "ok": true,
+      "details": {
+        "M1": {
+          "fixture": 3
+        },
+        "M2p": {
+          "fixture": 5
+        }
+      }
+    },
+    {
+      "name": "initializationResult() 在推第一条 user 之前就回来了，那时假上游还没收到任何 Messages 请求（G22 能在模型请求之前核）",
+      "ok": true,
+      "details": [
+        {
+          "name": "S1-login",
+          "atInit": {
+            "messagesRequests": 0,
+            "tokenExchangeOrRefreshRequests": 0,
+            "otherRequests": [
+              "HEAD /api/hello"
+            ]
+          }
+        },
+        {
+          "name": "S1n-login-no-subscription-type",
+          "atInit": {
+            "messagesRequests": 0,
+            "tokenExchangeOrRefreshRequests": 0,
+            "otherRequests": [
+              "HEAD /api/hello"
+            ]
+          }
+        },
+        {
+          "name": "S2-token",
+          "atInit": {
+            "messagesRequests": 0,
+            "tokenExchangeOrRefreshRequests": 0,
+            "otherRequests": [
+              "HEAD /api/hello"
+            ]
+          }
+        },
+        {
+          "name": "S3-login-oidc",
+          "atInit": {
+            "messagesRequests": 0,
+            "tokenExchangeOrRefreshRequests": 2,
+            "otherRequests": [
+              "HEAD /api/hello",
+              "POST /v1/oauth/token",
+              "POST /v1/oauth/token"
+            ]
+          }
+        },
+        {
+          "name": "S4-token-oidc",
+          "atInit": {
+            "messagesRequests": 0,
+            "tokenExchangeOrRefreshRequests": 0,
+            "otherRequests": [
+              "HEAD /api/hello"
+            ]
+          }
+        },
+        {
+          "name": "S5-login-profile",
+          "atInit": {
+            "messagesRequests": 0,
+            "tokenExchangeOrRefreshRequests": 0,
+            "otherRequests": [
+              "HEAD /api/hello"
+            ]
+          }
+        },
+        {
+          "name": "S6-expired-login-profile",
+          "atInit": {
+            "messagesRequests": 0,
+            "tokenExchangeOrRefreshRequests": 0,
+            "otherRequests": [
+              "HEAD /api/hello"
+            ]
+          }
+        },
+        {
+          "name": "M1-login-then-oidc",
+          "atInit": {
+            "messagesRequests": 0,
+            "tokenExchangeOrRefreshRequests": 0,
+            "otherRequests": [
+              "HEAD /api/hello"
+            ]
+          }
+        },
+        {
+          "name": "M2-login-expires",
+          "atInit": {
+            "messagesRequests": 0,
+            "tokenExchangeOrRefreshRequests": 0,
+            "otherRequests": [
+              "HEAD /api/hello"
+            ]
+          }
+        },
+        {
+          "name": "M2p-login-expires-profile",
+          "atInit": {
+            "messagesRequests": 0,
+            "tokenExchangeOrRefreshRequests": 0,
+            "otherRequests": [
+              "HEAD /api/hello"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "每个 query 关后没有残留 claude 进程",
+      "ok": true,
+      "details": [
+        {
+          "name": "S1-login",
+          "left": 0
+        },
+        {
+          "name": "S1n-login-no-subscription-type",
+          "left": 0
+        },
+        {
+          "name": "S2-token",
+          "left": 0
+        },
+        {
+          "name": "S3-login-oidc",
+          "left": 0
+        },
+        {
+          "name": "S4-token-oidc",
+          "left": 0
+        },
+        {
+          "name": "S5-login-profile",
+          "left": 0
+        },
+        {
+          "name": "S6-expired-login-profile",
+          "left": 0
+        },
+        {
+          "name": "M1-login-then-oidc",
+          "left": 0
+        },
+        {
+          "name": "M2-login-expires",
+          "left": 0
+        },
+        {
+          "name": "M2p-login-expires-profile",
+          "left": 0
+        }
+      ]
+    }
+  ],
+  "notes": [],
+  "ms": 17438
+}

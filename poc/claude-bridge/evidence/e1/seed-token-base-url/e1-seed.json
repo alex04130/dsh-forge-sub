@@ -1,0 +1,450 @@
+{
+  "acct": "token",
+  "projectDirName": "<forge-bridge-xxxxxxxx>",
+  "fixtureRoot": "<tmp>/e1-fixture",
+  "a": {
+    "storeLoadCalls": [
+      {
+        "ev": "store.load",
+        "projectKey": "<cwd-key>",
+        "subpath": null
+      }
+    ],
+    "storeAppendedTypes": [
+      "queue-operation",
+      "user",
+      "attachment",
+      "assistant",
+      "last-prompt",
+      "custom-title",
+      "mode",
+      "cost-state"
+    ],
+    "tmpDirDuringRun": [
+      {
+        "name": "claude-resume-<random>",
+        "mode": "700",
+        "files": [
+          {
+            "rel": ".claude.json",
+            "kind": "file",
+            "mode": "664",
+            "size": 1458
+          },
+          {
+            "rel": ".claude.json.lock/",
+            "kind": "dir",
+            "mode": "775"
+          },
+          {
+            "rel": "backups/",
+            "kind": "dir",
+            "mode": "775"
+          },
+          {
+            "rel": "backups/.claude.json.backup.1796538593266",
+            "kind": "file",
+            "mode": "664",
+            "size": 763
+          },
+          {
+            "rel": "plugins/",
+            "kind": "dir",
+            "mode": "700"
+          },
+          {
+            "rel": "plugins/store/",
+            "kind": "dir",
+            "mode": "700"
+          },
+          {
+            "rel": "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+            "kind": "file",
+            "mode": "600",
+            "size": 92
+          },
+          {
+            "rel": "projects/",
+            "kind": "dir",
+            "mode": "700"
+          },
+          {
+            "rel": "projects/<cwd-key>/",
+            "kind": "dir",
+            "mode": "700"
+          },
+          {
+            "rel": "projects/<cwd-key>/<sid>.jsonl",
+            "kind": "file",
+            "mode": "600",
+            "size": 14022
+          },
+          {
+            "rel": "sessions/",
+            "kind": "dir",
+            "mode": "700"
+          },
+          {
+            "rel": "sessions/21.70a91d3eb801ef6da0f897e354670d48946e770685a3fdd4464edf0ca590c507.key",
+            "kind": "file",
+            "mode": "600",
+            "size": 141
+          },
+          {
+            "rel": "sessions/21.json",
+            "kind": "file",
+            "mode": "664",
+            "size": 586
+          },
+          {
+            "rel": "settings.json",
+            "kind": "file",
+            "mode": "600",
+            "size": 696
+          }
+        ],
+        "credentials": {
+          "exists": false
+        }
+      }
+    ],
+    "cliEnv": [
+      {
+        "CLAUDE_CONFIG_DIR": "<run><tmp>/claude-resume-<random>",
+        "CLAUDE_CODE_PROJECT_DIR_NAME": null,
+        "TMPDIR": "<run>/tmp",
+        "HOME": "<run>/os-home",
+        "hasCLAUDE_CODE_OAUTH_TOKEN": true,
+        "hasANTHROPIC_API_KEY": false
+      }
+    ],
+    "tmpDirAfterClose": [],
+    "accountDirCredentials": {
+      "exists": false
+    },
+    "accountDirChange": {
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "result": "The bench value for beta is 7.",
+      "terminal_reason": "completed",
+      "num_turns": 1
+    },
+    "sessionIdReported": "same as resume id"
+  },
+  "b": {
+    "seedFile": "projects/<forge-bridge-xxxxxxxx>/<sid>.jsonl (2191 bytes, 4 rows)",
+    "cliEnv": [
+      {
+        "CLAUDE_CONFIG_DIR": "<tmp>/e1-fixture/acct-b",
+        "CLAUDE_CODE_PROJECT_DIR_NAME": "forge-bridge-31112484",
+        "TMPDIR": "<run>/tmp",
+        "HOME": "<run>/os-home",
+        "hasCLAUDE_CODE_OAUTH_TOKEN": true,
+        "hasANTHROPIC_API_KEY": false
+      }
+    ],
+    "seedDirAfterClose": [
+      {
+        "name": "<sid>.jsonl",
+        "kind": "file",
+        "size": 14945
+      },
+      {
+        "name": "memory",
+        "kind": "dir"
+      }
+    ],
+    "seedFileGrewBytes": 12754,
+    "accountDirAfterRun": {
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538595605",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.b17f8381-c9d1-4bd6-aedd-bb975360b253.json"
+      ],
+      "changed": [
+        ".claude.json",
+        "projects/forge-bridge-31112484/<sid>.jsonl"
+      ],
+      "removed": []
+    },
+    "accountDirAfterDelete": {
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538595605",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.b17f8381-c9d1-4bd6-aedd-bb975360b253.json"
+      ],
+      "changed": [
+        ".claude.json"
+      ],
+      "removed": [
+        "projects/forge-bridge-31112484/<sid>.jsonl"
+      ]
+    },
+    "seedDirAfterDelete": [
+      "memory"
+    ],
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "result": "The bench value for beta is 7.",
+      "terminal_reason": "completed",
+      "num_turns": 1
+    },
+    "sessionIdReported": "same as resume id"
+  },
+  "compare": {
+    "mainRequestA": {
+      "seq": 2,
+      "bytes": 3713
+    },
+    "mainRequestB": {
+      "seq": 4,
+      "bytes": 3713
+    },
+    "messagesIdentical": true,
+    "systemIdenticalWithoutAttribution": true,
+    "toolsIdentical": true,
+    "paramsIdentical": true,
+    "attributionIdentical": true,
+    "attributionA": "x-anthropic-billing-header: cc_version=2.1.332.038; cc_entrypoint=sdk-ts;",
+    "attributionB": "x-anthropic-billing-header: cc_version=2.1.332.038; cc_entrypoint=sdk-ts;",
+    "metadataKeys": [
+      "user_id"
+    ],
+    "seededPrefixA": {
+      "count": 5,
+      "roles": [
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "heads": [
+        "What is the bench value for alpha? Use the lookup tool.",
+        "Looking it up. | tool_use:toolu_seed_e1_0001",
+        "tool_result:toolu_seed_e1_0001",
+        "The bench value for alpha is 42.",
+        "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <tmp> …[1899 chars]…  | And what is the bench value for beta?"
+      ]
+    }
+  },
+  "b0": {
+    "what": "种子放在 projects/<forge-bridge-xxxxxxxx>/<sid>.jsonl，不设 CLAUDE_CODE_PROJECT_DIR_NAME 地 resume",
+    "how": "result",
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "result": "The bench value for beta is 7.",
+      "terminal_reason": "completed",
+      "num_turns": 1
+    },
+    "resumedWithSeed": true,
+    "mainRequest": {
+      "seq": 6,
+      "bytes": 3713
+    },
+    "seededPrefix": {
+      "count": 5,
+      "roles": [
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "heads": [
+        "What is the bench value for alpha? Use the lookup tool.",
+        "Looking it up. | tool_use:toolu_seed_e1_0001",
+        "tool_result:toolu_seed_e1_0001",
+        "The bench value for alpha is 42.",
+        "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <tmp> …[1899 chars]…  | And what is the bench value for beta?"
+      ]
+    },
+    "sessionIdReported": "same as resume id",
+    "accountDirChange": {
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538596736",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.3b68d6c3-eaee-4df2-add6-9a24aad8787a.json"
+      ],
+      "changed": [
+        ".claude.json",
+        "projects/forge-bridge-31112484/<sid>.jsonl"
+      ],
+      "removed": []
+    },
+    "left": []
+  },
+  "c": {
+    "withProjectDirName": {
+      "how": "result",
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "result": "Fresh answer.",
+        "terminal_reason": "completed",
+        "num_turns": 1
+      },
+      "left": [],
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538597840",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "projects/forge-bridge-31112484/<sid>.jsonl",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.d55405f6-06f2-43a7-b395-81266d9d4671.json"
+      ],
+      "changed": [
+        ".claude.json"
+      ],
+      "removed": []
+    },
+    "withoutProjectDirName": {
+      "how": "result",
+      "result": {
+        "subtype": "success",
+        "is_error": false,
+        "result": "Fresh answer.",
+        "terminal_reason": "completed",
+        "num_turns": 1
+      },
+      "left": [],
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538599031",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "projects/<cwd-key>/<sid>.jsonl",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.b50bf624-b246-436d-8201-90d696ae196c.json"
+      ],
+      "changed": [
+        ".claude.json"
+      ],
+      "removed": []
+    }
+  },
+  "upstream": [
+    {
+      "seq": 1,
+      "method": "HEAD",
+      "path": "/api/hello",
+      "reqClass": null,
+      "outcome": "refused:hello",
+      "credential": "absent",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 2,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:a-main",
+      "credential": "match",
+      "bodyBytes": 3713
+    },
+    {
+      "seq": 3,
+      "method": "HEAD",
+      "path": "/api/hello",
+      "reqClass": null,
+      "outcome": "refused:hello",
+      "credential": "absent",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 4,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:b-main",
+      "credential": "match",
+      "bodyBytes": 3713
+    },
+    {
+      "seq": 5,
+      "method": "HEAD",
+      "path": "/api/hello",
+      "reqClass": null,
+      "outcome": "refused:hello",
+      "credential": "absent",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 6,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:b0-main",
+      "credential": "match",
+      "bodyBytes": 3713
+    },
+    {
+      "seq": 7,
+      "method": "HEAD",
+      "path": "/api/hello",
+      "reqClass": null,
+      "outcome": "refused:hello",
+      "credential": "absent",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 8,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:c-main",
+      "credential": "match",
+      "bodyBytes": 3218
+    },
+    {
+      "seq": 9,
+      "method": "HEAD",
+      "path": "/api/hello",
+      "reqClass": null,
+      "outcome": "refused:hello",
+      "credential": "absent",
+      "bodyBytes": 0
+    },
+    {
+      "seq": 10,
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "outcome": "answered:c0-main",
+      "credential": "match",
+      "bodyBytes": 3218
+    }
+  ],
+  "bodiesScanned": 5,
+  "leakedIntoBodies": {
+    "acctEmailLocal": [
+      2,
+      4,
+      6,
+      8,
+      10
+    ]
+  }
+}

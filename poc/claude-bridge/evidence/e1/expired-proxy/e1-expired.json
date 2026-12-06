@@ -1,0 +1,691 @@
+{
+  "store": {
+    "how": "result",
+    "upstream": [
+      {
+        "seq": 1,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 2,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 3,
+        "method": "POST",
+        "host": "api.anthropic.com",
+        "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 4,
+        "method": "GET",
+        "host": "api.anthropic.com",
+        "path": "/api/oauth/profile",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 5,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 6,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 7,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 8,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 9,
+        "method": "GET",
+        "host": "api.anthropic.com",
+        "path": "/api/claude_code_penguin_mode",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 10,
+        "method": "GET",
+        "host": "api.anthropic.com",
+        "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 11,
+        "method": "GET",
+        "host": "api.anthropic.com",
+        "path": "/api/claude_code_grove",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 12,
+        "method": "GET",
+        "host": "api.anthropic.com",
+        "path": "/api/oauth/organizations/00000000-e1e1-4e1e-8e1e-000000000002/referral/eligibility?campaign=claude_code_guest_pass",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 13,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 14,
+        "method": "POST",
+        "host": "api.anthropic.com",
+        "path": "/v1/messages?beta=true",
+        "outcome": "answered:store-401",
+        "status": 401,
+        "credential": "match"
+      },
+      {
+        "seq": 15,
+        "method": "POST",
+        "host": "api.anthropic.com",
+        "path": "/v1/messages?beta=true",
+        "outcome": "answered:store-401",
+        "status": 401,
+        "credential": "match"
+      },
+      {
+        "seq": 16,
+        "method": "POST",
+        "host": "api.anthropic.com",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 17,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 18,
+        "method": "POST",
+        "host": "api.anthropic.com",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "absent"
+      }
+    ],
+    "refreshAttemptsSeenByUpstream": 0,
+    "messagesRequests": 2,
+    "assistantErrors": [
+      {
+        "error": "authentication_failed",
+        "text": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+      }
+    ],
+    "apiRetries": [
+      {
+        "attempt": 1,
+        "error_status": 401,
+        "error": "authentication_failed"
+      },
+      {
+        "attempt": 2,
+        "error_status": 401,
+        "error": "authentication_failed"
+      }
+    ],
+    "authStatus": [],
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token.",
+      "api_error_status": 401,
+      "terminal_reason": "api_error"
+    },
+    "accountInfoAfter": {
+      "email": "***@example.invalid",
+      "organization": "E1MARK_ACCT_ORG_Q7",
+      "subscriptionType": "Claude Max",
+      "apiProvider": "firstParty"
+    },
+    "credentialsBefore": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": -3600000
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    },
+    "credentialsAfter": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": -3603553
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    },
+    "accountDirChange": {
+      "added": [],
+      "changed": [],
+      "removed": []
+    },
+    "tmpResumeDirsLeft": 0,
+    "sdkMessageTypes": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "system/api_retry",
+      "assistant",
+      "result/success"
+    ]
+  },
+  "seed": {
+    "how": "result",
+    "upstream": [
+      {
+        "seq": 19,
+        "method": "CONNECT",
+        "host": "platform.claude.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 20,
+        "method": "POST",
+        "host": "platform.claude.com",
+        "path": "/v1/oauth/token",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "absent"
+      },
+      {
+        "seq": 21,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 22,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 23,
+        "method": "GET",
+        "host": "api.anthropic.com",
+        "path": "/api/oauth/profile",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 24,
+        "method": "POST",
+        "host": "api.anthropic.com",
+        "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 25,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 26,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 27,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 28,
+        "method": "CONNECT",
+        "host": "platform.claude.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 29,
+        "method": "GET",
+        "host": "api.anthropic.com",
+        "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 30,
+        "method": "GET",
+        "host": "api.anthropic.com",
+        "path": "/api/claude_code_penguin_mode",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 31,
+        "method": "GET",
+        "host": "api.anthropic.com",
+        "path": "/api/claude_code_grove",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 32,
+        "method": "POST",
+        "host": "platform.claude.com",
+        "path": "/v1/oauth/token",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "absent"
+      },
+      {
+        "seq": 33,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 34,
+        "method": "CONNECT",
+        "host": "platform.claude.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 35,
+        "method": "POST",
+        "host": "api.anthropic.com",
+        "path": "/v1/messages?beta=true",
+        "outcome": "answered:seed-401",
+        "status": 401,
+        "credential": "match"
+      },
+      {
+        "seq": 36,
+        "method": "POST",
+        "host": "platform.claude.com",
+        "path": "/v1/oauth/token",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "absent"
+      },
+      {
+        "seq": 37,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 38,
+        "method": "GET",
+        "host": "api.anthropic.com",
+        "path": "/api/oauth/organizations/00000000-e1e1-4e1e-8e1e-000000000002/referral/eligibility?campaign=claude_code_guest_pass",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 39,
+        "method": "CONNECT",
+        "host": "platform.claude.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 40,
+        "method": "POST",
+        "host": "platform.claude.com",
+        "path": "/v1/oauth/token",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "absent"
+      },
+      {
+        "seq": 41,
+        "method": "CONNECT",
+        "host": "platform.claude.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 42,
+        "method": "POST",
+        "host": "platform.claude.com",
+        "path": "/v1/oauth/token",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "absent"
+      },
+      {
+        "seq": 43,
+        "method": "POST",
+        "host": "api.anthropic.com",
+        "path": "/v1/messages?beta=true",
+        "outcome": "answered:seed-401",
+        "status": 401,
+        "credential": "match"
+      },
+      {
+        "seq": 44,
+        "method": "CONNECT",
+        "host": "platform.claude.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 45,
+        "method": "POST",
+        "host": "platform.claude.com",
+        "path": "/v1/oauth/token",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "absent"
+      },
+      {
+        "seq": 46,
+        "method": "POST",
+        "host": "api.anthropic.com",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "match"
+      },
+      {
+        "seq": 47,
+        "method": "CONNECT",
+        "host": "api.anthropic.com:443",
+        "path": null,
+        "outcome": "tunnel-opened",
+        "status": 200,
+        "credential": "absent"
+      },
+      {
+        "seq": 48,
+        "method": "POST",
+        "host": "api.anthropic.com",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages",
+        "status": 404,
+        "credential": "absent"
+      }
+    ],
+    "refreshAttemptsSeenByUpstream": 12,
+    "messagesRequests": 2,
+    "assistantErrors": [
+      {
+        "error": "authentication_failed",
+        "text": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token."
+      }
+    ],
+    "apiRetries": [
+      {
+        "attempt": 1,
+        "error_status": 401,
+        "error": "authentication_failed"
+      },
+      {
+        "attempt": 2,
+        "error_status": 401,
+        "error": "authentication_failed"
+      }
+    ],
+    "authStatus": [],
+    "result": {
+      "subtype": "success",
+      "is_error": true,
+      "result": "Failed to authenticate. API Error: 401 OAuth token has expired. Please obtain a new token or refresh your existing token.",
+      "api_error_status": 401,
+      "terminal_reason": "api_error"
+    },
+    "accountInfoAfter": {
+      "email": "***@example.invalid",
+      "organization": "E1MARK_ACCT_ORG_Q7",
+      "subscriptionType": "Claude Max",
+      "apiProvider": "firstParty"
+    },
+    "credentialsBefore": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": -3600002
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    },
+    "credentialsAfter": {
+      "exists": true,
+      "mode": "600",
+      "topKeys": [
+        "claudeAiOauth"
+      ],
+      "claudeAiOauth": {
+        "keys": [
+          "accessToken",
+          "expiresAt",
+          "rateLimitTier",
+          "refreshToken",
+          "scopes",
+          "subscriptionType"
+        ],
+        "accessToken": "fixture-value",
+        "refreshToken": "present (the invented fixture value)",
+        "expiresInMs": -3603544
+      },
+      "hybridOauth": null,
+      "chatHistoryOauth": "absent"
+    },
+    "accountDirChange": {
+      "added": [
+        "backups/",
+        "backups/.claude.json.backup.1796538627993",
+        "plugins/store/",
+        "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+        "projects/",
+        "projects/forge-bridge-7014c2ab/",
+        "projects/forge-bridge-7014c2ab/<sid>.jsonl",
+        "sessions/",
+        "telemetry/",
+        "telemetry/1p_failed_events.<sid>.a34c88ef-a2b6-45f4-9ca6-1ca4e68557eb.json"
+      ],
+      "changed": [
+        ".claude.json"
+      ],
+      "removed": []
+    },
+    "tmpResumeDirsLeft": 0,
+    "sdkMessageTypes": [
+      "system/session_title_changed",
+      "command_lifecycle",
+      "system/init",
+      "system/status",
+      "system/api_retry",
+      "assistant",
+      "result/success"
+    ]
+  },
+  "debugAuthLines": [
+    "2026-12-06T06:30:27.980Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+    "2026-12-06T06:30:27.984Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+    "2026-12-06T06:30:28.001Z [ERROR] \"AxiosError: [url=https://platform.claude.com/v1/oauth/token,status=404,body=bench upstream: only POST /v1/messages is served] AxiosError: Request failed with status code 404\\n    at settle (/$bunfs/root/chunk-6yg56wxz.js:5:10898)\\n    at <anonymous> (/$bunfs/root/ch …[740 chars]… oot/chunk-6bm6jz2w.js:79:32066)\\n    at processTicksAndRejections (native:7:39)\"",
+    "2026-12-06T06:30:28.140Z [ERROR] \"AxiosError: [url=https://platform.claude.com/v1/oauth/token,status=404,body=bench upstream: only POST /v1/messages is served] AxiosError: Request failed with status code 404\\n    at settle (/$bunfs/root/chunk-6yg56wxz.js:5:10898)\\n    at <anonymous> (/$bunfs/root/ch …[740 chars]… oot/chunk-6bm6jz2w.js:79:32066)\\n    at processTicksAndRejections (native:7:39)\"",
+    "2026-12-06T06:30:28.150Z [ERROR] API error (attempt 1/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:28.156Z [ERROR] \"AxiosError: [url=https://platform.claude.com/v1/oauth/token,status=404,body=bench upstream: only POST /v1/messages is served] AxiosError: Request failed with status code 404\\n    at settle (/$bunfs/root/chunk-6yg56wxz.js:5:10898)\\n    at <anonymous> (/$bunfs/root/ch …[740 chars]… oot/chunk-6bm6jz2w.js:79:32066)\\n    at processTicksAndRejections (native:7:39)\"",
+    "2026-12-06T06:30:28.692Z [ERROR] \"AxiosError: [url=https://platform.claude.com/v1/oauth/token,status=404,body=bench upstream: only POST /v1/messages is served] AxiosError: Request failed with status code 404\\n    at settle (/$bunfs/root/chunk-6yg56wxz.js:5:10898)\\n    at <anonymous> (/$bunfs/root/ch …[799 chars]… oot/chunk-6bm6jz2w.js:79:22087)\\n    at processTicksAndRejections (native:7:39)\"",
+    "2026-12-06T06:30:28.696Z [ERROR] \"AxiosError: [url=https://platform.claude.com/v1/oauth/token,status=404,body=bench upstream: only POST /v1/messages is served] AxiosError: Request failed with status code 404\\n    at settle (/$bunfs/root/chunk-6yg56wxz.js:5:10898)\\n    at <anonymous> (/$bunfs/root/ch …[740 chars]… oot/chunk-6bm6jz2w.js:79:32066)\\n    at processTicksAndRejections (native:7:39)\"",
+    "2026-12-06T06:30:28.702Z [ERROR] API error (attempt 2/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:29.879Z [ERROR] \"AxiosError: [url=https://platform.claude.com/v1/oauth/token,status=404,body=bench upstream: only POST /v1/messages is served] AxiosError: Request failed with status code 404\\n    at settle (/$bunfs/root/chunk-6yg56wxz.js:5:10898)\\n    at <anonymous> (/$bunfs/root/ch …[799 chars]… oot/chunk-6bm6jz2w.js:79:22087)\\n    at processTicksAndRejections (native:7:39)\"",
+    "2026-12-06T06:30:29.881Z [ERROR] Error in API request: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:29.882Z [ERROR] API auth_error: OAuth token has expired. Please obtain a new token or refresh your existing token.",
+    "2026-12-06T06:30:24.438Z [DEBUG] CA certs: stores=bundled,system, extraCertsPath=<run>/ca/ca.pem",
+    "2026-12-06T06:30:24.443Z [DEBUG] CA certs: Appended extra certificates from NODE_EXTRA_CA_CERTS (<run>/ca/ca.pem)",
+    "2026-12-06T06:30:24.458Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.fea13bada7ff",
+    "2026-12-06T06:30:24.458Z [DEBUG] Renaming <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.fea13bada7ff to <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json",
+    "2026-12-06T06:30:24.458Z [DEBUG] File <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json written atomically",
+    "2026-12-06T06:30:24.459Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.532c0ad88389",
+    "2026-12-06T06:30:24.459Z [DEBUG] Renaming <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.532c0ad88389 to <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json",
+    "2026-12-06T06:30:24.459Z [DEBUG] File <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json written atomically",
+    "2026-12-06T06:30:24.459Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.c5e822334cf3",
+    "2026-12-06T06:30:24.459Z [DEBUG] Renaming <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.c5e822334cf3 to <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json",
+    "2026-12-06T06:30:24.459Z [DEBUG] File <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json written atomically",
+    "2026-12-06T06:30:24.460Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.1c7f5d68ec8d",
+    "2026-12-06T06:30:24.460Z [DEBUG] Renaming <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.1c7f5d68ec8d to <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json",
+    "2026-12-06T06:30:24.460Z [DEBUG] File <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json written atomically",
+    "2026-12-06T06:30:24.460Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.4f440f0d23ee",
+    "2026-12-06T06:30:24.460Z [DEBUG] Renaming <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.4f440f0d23ee to <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json",
+    "2026-12-06T06:30:24.461Z [DEBUG] File <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json written atomically",
+    "2026-12-06T06:30:24.461Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.91eb6d3b6efd",
+    "2026-12-06T06:30:24.464Z [DEBUG] Renaming <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.91eb6d3b6efd to <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json",
+    "2026-12-06T06:30:24.464Z [DEBUG] File <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json written atomically",
+    "2026-12-06T06:30:24.482Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/skills, project=[<tmp>/e1-fixture/cwd/.claude/skills]",
+    "2026-12-06T06:30:24.526Z [DEBUG] Watching for changes in setting files <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/settings.json, <tmp>/e1-fixture/cwd/.claude/settings.json, <tmp>/e1-fixture/cwd/.claude/settings.local.json...",
+    "2026-12-06T06:30:24.526Z [DEBUG] Loading skills from: managed=/etc/claude-code/.claude/skills, user=<run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/skills, project=[<tmp>/e1-fixture/cwd/.claude/skills]",
+    "2026-12-06T06:30:24.615Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.a14a61c5db78",
+    "2026-12-06T06:30:24.615Z [DEBUG] [API REQUEST] /v1/messages x-client-request-id=d94aeea0-77af-4015-9644-701477c383db source=sdk",
+    "2026-12-06T06:30:24.617Z [DEBUG] Renaming <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.a14a61c5db78 to <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json",
+    "2026-12-06T06:30:24.618Z [DEBUG] File <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json written atomically",
+    "2026-12-06T06:30:24.621Z [ERROR] API error (attempt 1/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:24.631Z [DEBUG] Writing to temp file: <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.47531ad75d03",
+    "2026-12-06T06:30:24.631Z [DEBUG] Renaming <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json.tmp.15.47531ad75d03 to <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json",
+    "2026-12-06T06:30:24.631Z [DEBUG] File <run><tmp>/claude-resume-62ec13ec-b817-443d-8066-b63856655c1d/.claude.json written atomically",
+    "2026-12-06T06:30:25.188Z [ERROR] API error (attempt 2/11): 401 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:26.335Z [ERROR] Error in API request: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired. Please obtain a new token or refresh your existing token.\"}}",
+    "2026-12-06T06:30:26.336Z [ERROR] API auth_error: OAuth token has expired. Please obtain a new token or refresh your existing token."
+  ]
+}

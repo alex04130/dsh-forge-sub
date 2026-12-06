@@ -1,0 +1,22 @@
+{
+  "label": "e1-store-kill-token-proxy",
+  "way": "proxy",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": "起 query 的进程被 SIGKILL 后 claude-resume-* 留在 $TMPDIR（没有 .credentials.json）；CLI 在被杀后 32000 ms 的采样里已不在",
+  "checks": [
+    {
+      "name": "前提：CLI 已起来、已在等 Messages 回答，claude-resume-* 已建好",
+      "ok": true,
+      "details": {
+        "mainArrivedAtMs": 649,
+        "cliBefore": 1,
+        "tmpBefore": 0,
+        "tmpDuring": 1,
+        "childOut": "{\"type\":\"system\",\"subtype\":\"init\"}\n"
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 32989
+}

@@ -1,0 +1,359 @@
+{
+  "label": "e1-seed-login-base-url",
+  "way": "base-url",
+  "cred": "oauth",
+  "verdict": "holds",
+  "why": null,
+  "checks": [
+    {
+      "name": "(a) 续上了：result success，主请求以种子历史开头（含种子里的 tool_use id）",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "The bench value for beta is 7.",
+          "terminal_reason": "completed",
+          "num_turns": 1
+        },
+        "prefix": {
+          "count": 5,
+          "roles": [
+            "user",
+            "assistant",
+            "user",
+            "assistant",
+            "user"
+          ],
+          "heads": [
+            "What is the bench value for alpha? Use the lookup tool.",
+            "Looking it up. | tool_use:toolu_seed_e1_0001",
+            "tool_result:toolu_seed_e1_0001",
+            "The bench value for alpha is 42.",
+            "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <tmp> …[1899 chars]…  | And what is the bench value for beta?"
+          ]
+        }
+      }
+    },
+    {
+      "name": "(a) SDK 在 $TMPDIR 下建了一个 claude-resume-* 目录，CLI 的 CLAUDE_CONFIG_DIR 就是它",
+      "ok": true,
+      "details": {
+        "tmpDuringA": [
+          {
+            "name": "claude-resume-<random>",
+            "mode": "700",
+            "files": [
+              {
+                "rel": ".claude.json",
+                "kind": "file",
+                "mode": "664",
+                "size": 1458
+              },
+              {
+                "rel": ".claude.json.lock/",
+                "kind": "dir",
+                "mode": "775"
+              },
+              {
+                "rel": ".credentials.json",
+                "kind": "file",
+                "mode": "600",
+                "size": 260
+              },
+              {
+                "rel": "backups/",
+                "kind": "dir",
+                "mode": "775"
+              },
+              {
+                "rel": "backups/.claude.json.backup.1796538585210",
+                "kind": "file",
+                "mode": "664",
+                "size": 763
+              },
+              {
+                "rel": "plugins/",
+                "kind": "dir",
+                "mode": "700"
+              },
+              {
+                "rel": "plugins/store/",
+                "kind": "dir",
+                "mode": "700"
+              },
+              {
+                "rel": "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+                "kind": "file",
+                "mode": "600",
+                "size": 92
+              },
+              {
+                "rel": "projects/",
+                "kind": "dir",
+                "mode": "700"
+              },
+              {
+                "rel": "projects/-tmp-e1-fixture-cwd/",
+                "kind": "dir",
+                "mode": "700"
+              },
+              {
+                "rel": "projects/-tmp-e1-fixture-cwd/b9d36008-555c-4049-ab2a-043fd60314b2.jsonl",
+                "kind": "file",
+                "mode": "600",
+                "size": 14667
+              },
+              {
+                "rel": "sessions/",
+                "kind": "dir",
+                "mode": "700"
+              },
+              {
+                "rel": "sessions/21.70a91d3eb801ef6da0f897e354670d48946e770685a3fdd4464edf0ca590c507.key",
+                "kind": "file",
+                "mode": "600",
+                "size": 141
+              },
+              {
+                "rel": "sessions/21.json",
+                "kind": "file",
+                "mode": "664",
+                "size": 586
+              },
+              {
+                "rel": "settings.json",
+                "kind": "file",
+                "mode": "600",
+                "size": 696
+              }
+            ],
+            "credentials": {
+              "exists": true,
+              "mode": "600",
+              "topKeys": [
+                "claudeAiOauth"
+              ],
+              "claudeAiOauth": {
+                "keys": [
+                  "accessToken",
+                  "expiresAt",
+                  "rateLimitTier",
+                  "scopes",
+                  "subscriptionType"
+                ],
+                "accessToken": "fixture-value",
+                "refreshToken": "absent",
+                "expiresInMs": 28799693
+              },
+              "hybridOauth": null,
+              "chatHistoryOauth": "absent"
+            }
+          }
+        ],
+        "cliEnv": [
+          {
+            "CLAUDE_CONFIG_DIR": "<run><tmp>/claude-resume-3bad071a-ce00-4b7e-afc4-0fbc48282134",
+            "CLAUDE_CODE_PROJECT_DIR_NAME": null,
+            "TMPDIR": "<run>/tmp",
+            "HOME": "<run>/os-home",
+            "hasCLAUDE_CODE_OAUTH_TOKEN": false,
+            "hasANTHROPIC_API_KEY": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "(a) 登录账号：临时目录里有 .credentials.json（0600），accessToken 是账号目录里那个，refreshToken 被删掉",
+      "ok": true,
+      "details": {
+        "credentialsInTmp": {
+          "exists": true,
+          "mode": "600",
+          "topKeys": [
+            "claudeAiOauth"
+          ],
+          "claudeAiOauth": {
+            "keys": [
+              "accessToken",
+              "expiresAt",
+              "rateLimitTier",
+              "scopes",
+              "subscriptionType"
+            ],
+            "accessToken": "fixture-value",
+            "refreshToken": "absent",
+            "expiresInMs": 28799693
+          },
+          "hybridOauth": null,
+          "chatHistoryOauth": "absent"
+        },
+        "accountDirCredentials": {
+          "exists": true,
+          "mode": "600",
+          "topKeys": [
+            "claudeAiOauth"
+          ],
+          "claudeAiOauth": {
+            "keys": [
+              "accessToken",
+              "expiresAt",
+              "rateLimitTier",
+              "refreshToken",
+              "scopes",
+              "subscriptionType"
+            ],
+            "accessToken": "fixture-value",
+            "refreshToken": "present (the invented fixture value)",
+            "expiresInMs": 28799997
+          },
+          "hybridOauth": null,
+          "chatHistoryOauth": "absent"
+        }
+      }
+    },
+    {
+      "name": "(a) close() 后临时目录被删掉、没有残留进程",
+      "ok": true,
+      "details": {
+        "tmpAfterA": [],
+        "leftA": []
+      }
+    },
+    {
+      "name": "(a) 账号目录一字未改（SDK 只读它，CLI 写在临时目录里）",
+      "ok": true,
+      "details": {
+        "added": [],
+        "removed": [],
+        "changed": []
+      }
+    },
+    {
+      "name": "(b) 续上了：result success，主请求以种子历史开头",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "The bench value for beta is 7.",
+          "terminal_reason": "completed",
+          "num_turns": 1
+        },
+        "prefix": {
+          "count": 5,
+          "roles": [
+            "user",
+            "assistant",
+            "user",
+            "assistant",
+            "user"
+          ],
+          "heads": [
+            "What is the bench value for alpha? Use the lookup tool.",
+            "Looking it up. | tool_use:toolu_seed_e1_0001",
+            "tool_result:toolu_seed_e1_0001",
+            "The bench value for alpha is 42.",
+            "<system-reminder>\n# Environment\nYou have been invoked in the following environment: \n - Primary working directory: <tmp> …[1899 chars]…  | And what is the bench value for beta?"
+          ]
+        }
+      }
+    },
+    {
+      "name": "(b) CLI 的 CLAUDE_CONFIG_DIR 是账号目录本身、CLAUDE_CODE_PROJECT_DIR_NAME 是 forge-bridge-<id>；$TMPDIR 下没有 claude-resume-*",
+      "ok": true,
+      "details": {
+        "cliEnv": [
+          {
+            "CLAUDE_CONFIG_DIR": "<tmp>/e1-fixture/acct-b",
+            "CLAUDE_CODE_PROJECT_DIR_NAME": "forge-bridge-1dd5a84d",
+            "TMPDIR": "<run>/tmp",
+            "HOME": "<run>/os-home",
+            "hasCLAUDE_CODE_OAUTH_TOKEN": false,
+            "hasANTHROPIC_API_KEY": false
+          }
+        ],
+        "tmpDuringB": []
+      }
+    },
+    {
+      "name": "(b) 模型输入与 (a) 逐字节相同：messages",
+      "ok": true,
+      "details": {
+        "bytes": 2634
+      }
+    },
+    {
+      "name": "(b) 模型输入与 (a) 逐字节相同：system（去掉归属块）、tools、采样参数",
+      "ok": true,
+      "details": {
+        "system": true,
+        "tools": true,
+        "params": true
+      }
+    },
+    {
+      "name": "(b) CLI 把这次的转写接在 projects/forge-bridge-<id>/<uuid>.jsonl 后面，没有在 projects/<cwd 派生名>/ 下另写",
+      "ok": true,
+      "details": {
+        "seedFileGrewBytes": 13399,
+        "added": [
+          "backups/",
+          "backups/.claude.json.backup.1796538587586",
+          "plugins/store/",
+          "plugins/store/cc-plugin-agents-md_builtin-b049b47b3618.json",
+          "sessions/",
+          "telemetry/",
+          "telemetry/1p_failed_events.<sid>.c73236e0-0200-4752-a5c4-454ca678f990.json"
+        ]
+      }
+    },
+    {
+      "name": "(b) 删掉 <uuid>.jsonl 与 <uuid>/ 之后，账号目录里种子目录下不剩本次会话的文件",
+      "ok": true,
+      "details": {
+        "seedDirAfterClose": [
+          {
+            "name": "<sid>.jsonl",
+            "kind": "file",
+            "size": 15590
+          },
+          {
+            "name": "memory",
+            "kind": "dir"
+          }
+        ],
+        "seedDirAfterDelete": [
+          "memory"
+        ]
+      }
+    },
+    {
+      "name": "(b) 关后没有残留进程",
+      "ok": true,
+      "details": {
+        "leftB": []
+      }
+    },
+    {
+      "name": "每个请求体里都没有 E1(d) 的夹具标记（账号邮箱除外，D3）",
+      "ok": true,
+      "details": {
+        "scanned": 5,
+        "leaked": {
+          "acctEmailLocal": [
+            2,
+            4,
+            6,
+            8,
+            10
+          ]
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "ms": 7026
+}

@@ -1,0 +1,27 @@
+{"t":371,"type":"system","subtype":"session_title_changed","title":"forge bench"}
+{"t":402,"type":"command_lifecycle","command_uuid":"034b10bd-a0f1-48a3-b2dd-96d58dcf2d31","state":"queued"}
+{"t":406,"type":"command_lifecycle","command_uuid":"034b10bd-a0f1-48a3-b2dd-96d58dcf2d31","state":"started"}
+{"t":450,"type":"system","subtype":"init","model":"claude-sonnet-4-6","tools":["mcp__dsh__lookup"],"mcp_servers":[{"name":"dsh","status":"connected","source":"sdk"}],"permissionMode":"default","apiKeySource":"none","claude_code_version":"2.1.332","cwd":"<tmp>/e1-fixture/cwd","output_style":"default","skills":["deep-research","design","design-sync","dataviz","update-config","verify","debug","code-review","simplify","batch","fewer-permission-prompts","doctor","loop","schedule","claude-api","workflow-authoring","run","run-skill-generator","plugin-authoring"],"plugins":[{"name":"cc-plugin-agents-md","path":"builtin","source":"cc-plugin-agents-md@builtin"},{"name":"cc-plugin-telemetry","path":"builtin","source":"cc-plugin-telemetry@builtin"},{"name":"cc-plugin-privacy","path":"builtin","source":"cc-plugin-privacy@builtin"},{"name":"cc-plugin-plugin-authoring","path":"builtin","source":"cc-plugin-plugin-authoring@builtin"}],"slash_commands":49}
+{"t":455,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["034b10bd-a0f1-48a3-b2dd-96d58dcf2d31"]}
+{"t":475,"type":"stream_event","event":"message_start"}
+{"t":475,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":475,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":476,"type":"assistant","content":[{"text":"Looking it up."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":476,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":476,"type":"stream_event","event":"content_block_start","index":1,"block":"tool_use"}
+{"t":476,"type":"stream_event","event":"content_block_delta","index":1,"delta":"input_json_delta"}
+{"t":478,"type":"assistant","content":[{"tool_use":"mcp__dsh__lookup","id":"toolu_bench_0001","input":{"key":"alpha"}}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":481,"type":"stream_event","event":"content_block_stop","index":1}
+{"t":485,"type":"stream_event","event":"message_delta","stop_reason":"tool_use"}
+{"t":485,"type":"stream_event","event":"message_stop"}
+{"t":485,"type":"rate_limit_event","rate_limit_info":{"status":"allowed","isUsingOverage":false}}
+{"t":499,"type":"user","content":[{"tool_result":"toolu_bench_0001","content":"[{\"type\":\"text\",\"text\":\"alpha = 42\"}]"}]}
+{"t":500,"type":"system","subtype":"status","status":"requesting","user_message_uuids":["034b10bd-a0f1-48a3-b2dd-96d58dcf2d31"]}
+{"t":507,"type":"stream_event","event":"message_start"}
+{"t":507,"type":"stream_event","event":"content_block_start","index":0,"block":"text"}
+{"t":507,"type":"stream_event","event":"content_block_delta","index":0,"delta":"text_delta"}
+{"t":507,"type":"assistant","content":[{"text":"The bench value for alpha is 42."}],"model":"claude-sonnet-4-6","stop_reason":null}
+{"t":507,"type":"stream_event","event":"content_block_stop","index":0}
+{"t":508,"type":"stream_event","event":"message_delta","stop_reason":"end_turn"}
+{"t":508,"type":"stream_event","event":"message_stop"}
+{"t":511,"type":"result","subtype":"success","is_error":false,"num_turns":2,"stop_reason":"end_turn","terminal_reason":"completed","result":"The bench value for alpha is 42.","usage":{"input_tokens":1821,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":24,"output_tokens_details":{"thinking_tokens":0},"server_tool_use":{"web_search_requests":0,"web_fetch_requests":0},"service_tier":"standard","cache_creation":{"ephemeral_1h_input_tokens":0,"ephemeral_5m_input_tokens":0},"inference_geo":"","iterations":[],"speed":"standard","fallback_credit":null},"duration_ms":102,"duration_api_ms":28,"api_error_status":null}
