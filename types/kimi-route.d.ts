@@ -23,6 +23,16 @@ export interface KimiInner {
   resolveModel: (provider: string, model: string, signal?: AbortSignal) => Promise<ModelInfo>
 }
 
+/**
+ * providers/kimi/failures.js 的 classifyKimiFailure 对一次失败的结论（kimi-key-route-plan 3.4、4.4）。
+ * status：失败原文开头的状态码，没有就是只旁观的 fetch 看到的，都没有是 null；inStream：原文没有状态码开头（200 之后在流里报的，或连接断了）；
+ * type、code：上游正文里的 type、code 字段（先看顶层、再看 error 里面），不是 DSH 的 failure.code；
+ * retryAfterMs：只在额度用尽时，由旁观到的 retry-after 换算（秒数或 HTTP 日期），没有或不合法就不给。
+ */
+export type KimiFailureVerdict =
+  | { kind: 'quota', status: number | null, inStream: boolean, type: string | null, code: string | null, retryAfterMs?: number }
+  | { kind: 'key-rejected' | 'other', status: number | null, inStream: boolean, type: string | null, code: string | null }
+
 /** loadDshPi() 的结果：载入自查过了才有 inner。 */
 export type KimiInnerState =
   | { ok: true, inner: KimiInner, versions: { dshPi: string, piAi: string }, warnings: string[] }
