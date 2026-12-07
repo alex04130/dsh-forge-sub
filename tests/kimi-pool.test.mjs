@@ -146,11 +146,13 @@ test('加载时：人取消置顶、停用、移除当前 key 之后再加载不
   assert.deepEqual(pinnedOf(h), [false], '挤出日志之后')
   assert.equal((await h.api.currentAccount({ provider: 'kimi', pool: 'key' })).current, null)
   assert.ok(!switchesOf(h.state.accounts.get()).some((/** @type {any} */ entry) => entry.provider === 'kimi'))
-  // 当前 key 没有切号记录（有切号记录之前就置顶的），人取消置顶、停用、移除它，再加载都不置顶（停用、移除时剩下的那一把也不）。
-  for (const action of ['unpin', 'disable', 'remove']) {
+  // 当前 key 没有切号记录（有切号记录之前就置顶的），人取消置顶、停用、移除它、或在面板上删掉这把 key（credentialsUnset），
+  // 再加载都不置顶（停用、移除、删掉时剩下的那一把也不）。
+  for (const action of ['unpin', 'disable', 'remove', 'credentialsUnset']) {
     const accounts = action === 'unpin' ? [{ ...a, pinned: true }] : [{ ...a, pinned: true }, b]
-    const other = await kimiService(t, { secrets, files: { accounts: { version: 1, accounts, removed: [] } } })
-    await other.api.accountAction(action, { provider: 'kimi', accountId: a.accountId })
+    const other = await kimiService(t, { secrets: { ...secrets }, files: { accounts: { version: 1, accounts, removed: [] } } })
+    if (action === 'credentialsUnset') await other.api.credentialsUnset({ provider: 'kimi', accountId: a.accountId })
+    else await other.api.accountAction(action, { provider: 'kimi', accountId: a.accountId })
     await other.reload()
     assert.deepEqual(pinnedOf(other), action === 'disable' ? [false, false] : [false], action)
     assert.equal((await other.api.currentAccount({ provider: 'kimi', pool: 'key' })).current, null, action)

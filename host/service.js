@@ -194,7 +194,7 @@ export function createService(deps) {
   }
 
   /**
-   * 人要取消置顶、停用、移除的是 claude 的当前号、或一个 key 池（keyPoolOf）的当前 key：在账号登记里记下「人取消过这个池的当前号」
+   * 人要取消置顶、停用、移除（含面板上删 key，credentialsUnset）的是 claude 的当前号、或一个 key 池（keyPoolOf）的当前 key：在账号登记里记下「人取消过这个池的当前号」
    * （currentCleared，claude 记家名，key 池记「家/池」），G5 的 'only-account' 与加载时的 'only-key' 从此不再为这个池置顶。
    * 记的是人的动作，桥开没开都记（这次动作本来就要写账号登记）；动的不是当前号、或别的家与池（Grok、ChatGPT 等）时什么也不写。
    * @param {import('../store/state.js').AccountRecord} record
@@ -1233,6 +1233,8 @@ export function createService(deps) {
     const credentials = deps.credentials()
     if (typeof credentials?.unset !== 'function') throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个 DSH 的凭据库不能写')
     await credentials.unset(record.source.ref)
+    // 删的是 key 池的当前 key：同「移除」，记下人取消过这个池的当前 key（须在拿掉账号之前看它是不是当前）。
+    await noteCurrentCleared(record)
     await dropAccount(record.provider, record.accountId)
     await discover()
     // key 池的成员少了一把（删了最后一把，这一家路由就没有能用的 key 了）：让 DSH 重新列模型。
