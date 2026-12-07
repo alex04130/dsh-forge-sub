@@ -35,6 +35,10 @@ npm test        # 先 tsc --noEmit，再 node --expose-gc --test --test-timeout=
 
 起真插件入口（`plugin.js` 的 `apply`）的测试，都要先调 `tests/kimi-harness.mjs` 的 `isolateRuntimes`（今天不盘点账号的也调）：插件盘点各家官方 runtime（`inventory`、`models`、填 key 都会盘点）时会在这台机器上找 `agy`、`~/.claude`，找到就用本机的登录起它们。
 
+这条规矩由 `tests/isolation-guard.test.mjs` 守着，认不出的写法一律算不过：`apply` 的 `commands` 要用 `isolateRuntimes(…)` 回的那一份；不经插件入口、直接调 `createRuntimeProviders` 的，`commands` 里 `agy`、`claude` 要指到不存在的路径或 `process.execPath`，并带 `loadClaudeSdk`（`NO_CLAUDE_SDK` 或本文件写的假函数）；`readClaudeSlot` 带 `loadSdk`，`agyLogin`、`claudeAuthLogin` 带 `spawn`。
+
+在装了官方 CLI 并登录过的机器上，用 `npm run test:sandbox` 跑：它在断网的 bwrap 沙箱里跑同一条 `npm test`，用户目录换成假的，`agy`、`claude`、`codex` 等换成只记账的假命令，跑完报出假命令被调了几次（不是 0 就算失败）、起过哪些子进程、试过哪些连网。运行目录由环境变量 `SUB_SANDBOX_SCRATCH` 定。
+
 ## 供应商
 
 | id | 类型 | 额度从哪里读 | 账号从哪里来 |

@@ -12,7 +12,8 @@
     "./client": "./client/index.js"
   },
   "scripts": {
-    "test": "tsc --noEmit && node --expose-gc --test --test-timeout=120000 tests/*.test.mjs"
+    "test": "tsc --noEmit && node --expose-gc --test --test-timeout=120000 tests/*.test.mjs",
+    "test:sandbox": "sh tools/sandbox-test/run.sh"
   },
   "engines": {
     "node": ">=24.22.3",
