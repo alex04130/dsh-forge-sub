@@ -155,7 +155,9 @@ export function createService(deps) {
   /**
    * 桥的那一家（claude，不分池）的唯一账号置顶（claude-bridge 方案 G5）：桥开着、这一家没有当前号、只有一个启用账号、又从没有过切号记录
    * （pool 为 null 的也算），就给它置顶，记一条 { by: 'auto', reason: 'only-account' }。发现写完之后与 Claude 登录成功之后各做一次；
-   * 人有意取消置顶后不会被置顶回去（那时已有切号记录）。桥关着、没事可做时什么也不写。
+   * 只看 claude 自己的切号记录（别家的不挡）。人有意取消过当前号（取消置顶、停用、移除当前号）就不再做：切号记录所有家共用、只留最近
+   * MAX_SWITCHES 条，取消置顶又不写记录，光看日志，claude 那条被别家挤掉、或当前号本来就没有记录时会被置顶回去；所以另记在账号登记的
+   * currentCleared 里（见 noteCurrentCleared）。桥关着、没事可做时什么也不写。
    * 比较与改内存在 update 里同步做完；写盘失败只记一笔（内存里已经置顶了，下一次写会带上）。
    * @returns {Promise<boolean>} 置顶了没有（置顶了，调用方随后 notifyAccounts）
    */
@@ -164,6 +166,7 @@ export function createService(deps) {
     let pinned = false
     const write = state.accounts.update((file) => {
       if (currentOfPool(file.accounts, CLAUDE, null) !== null) return file
+      if (Array.isArray(file.currentCleared) && file.currentCleared.includes(CLAUDE)) return file
       const enabled = accountsOfPool(file.accounts, CLAUDE, null).filter((account) => account.enabled !== false)
       if (enabled.length !== 1) return file
       if ((Array.isArray(file.switches) ? file.switches : []).some((entry) => entry?.provider === CLAUDE)) return file
@@ -173,6 +176,20 @@ export function createService(deps) {
     })
     await write.catch((error) => warn('forge-subscription: 给唯一的 Claude 账号置顶，写盘失败', error))
     return pinned
+  }
+
+  /**
+   * 人要取消置顶、停用、移除的是 claude 的当前号：在账号登记里记下「人取消过 claude 的当前号」（currentCleared），G5 从此不再为它置顶。
+   * 记的是人的动作，桥开没开都记（这次动作本来就要写账号登记）；动的不是当前号、或别家时什么也不写。
+   * @param {import('../store/state.js').AccountRecord} record
+   */
+  async function noteCurrentCleared(record) {
+    if (record.provider !== CLAUDE) return
+    await state.accounts.update((file) => {
+      if (currentOfPool(file.accounts, CLAUDE, null)?.accountId !== record.accountId) return file
+      const cleared = Array.isArray(file.currentCleared) ? file.currentCleared : []
+      return cleared.includes(CLAUDE) ? file : { ...file, currentCleared: [...cleared, CLAUDE] }
+    })
   }
 
   const logins = createLoginManager({ now, logger: deps.logger })
@@ -1216,6 +1233,7 @@ export function createService(deps) {
     const record = requireAccount(body ?? {})
     /** 移除时注销的结果（只有能注销的原生账号才有）。 @type {{ ok: true } | { ok: false, message: string } | undefined} */
     let revoke
+    if (action === 'unpin' || action === 'disable' || action === 'remove') await noteCurrentCleared(record)
     switch (action) {
       // 启停与置顶会改变原生路由的目录（没有启用账号时它是空的；目录取自置顶的那个），所以都要通知。
       case 'pin':

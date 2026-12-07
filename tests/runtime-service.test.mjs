@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { API_METHODS, CLAUDE_REFRESH_DEBOUNCE_MS, ONLY_ACCOUNT_REASON, createService } from '../host/service.js'
 import { normalizeConfig } from '../host/config.js'
 import { accountIdFor } from '../core/ids.js'
-import { openState, readingKey } from '../store/state.js'
+import { MAX_SWITCHES, openState, readingKey } from '../store/state.js'
 
 const START = Date.UTC(2026, 11, 7, 12)
 const MINUTE = 60_000
@@ -216,12 +216,42 @@ test('G5：两个启用账号、已有切号记录（pool 为 null 的也算）�
     ['两个启用账号', { accounts: [record(0), record(1)] }],
     ['已有切号记录', { accounts: [record(0)], switches: [{ at: START - MINUTE, by: 'panel', provider: 'claude', pool: null, from: null, to: B }] }],
     ['停用的那个不算：只剩一个启用的就置顶', { accounts: [record(0), record(1, { enabled: false })], expect: true }],
+    ['别家的切号记录不挡：只看 claude 自己的', { accounts: [record(0)], switches: [{ at: START - MINUTE, by: 'panel', provider: 'grok', pool: null, from: null, to: 'fake-grok-account' }, { at: START - MINUTE, by: 'auto', provider: 'kimi', pool: 'key', from: null, to: 'fake-kimi-key', reason: 'only-key' }], expect: true }],
   ])) {
     const h = await harness(t, options)
     await h.api.inventory()
     assert.equal(h.changes.length, options.expect === true ? 1 : 0, label)
     assert.equal(await h.pool.current(), options.expect === true ? A : null, label)
     await h.close()
+  }
+})
+
+test('G5：人取消过当前号就不再置顶回去，claude 的切号记录被别家的记录挤出日志、或当前号本来就没有切号记录时也一样', async (t) => {
+  /** 别家的切号记录，足够把日志里 claude 的那条挤掉。 @param {any} h */
+  const crowdOut = (h) => h.state.accounts.update((/** @type {any} */ file) => ({
+    ...file,
+    switches: [...(file.switches ?? []), ...Array.from({ length: MAX_SWITCHES }, (_, index) => ({ at: START + index, by: 'panel', provider: 'grok', pool: null, from: null, to: 'fake-grok-' + (index % 2) }))].slice(-MAX_SWITCHES),
+  }))
+  // G5 置顶过，人取消置顶，之后别家写满日志。
+  const h = await harness(t, { accounts: [record(0)] })
+  await h.api.inventory()
+  await h.api.accountAction('unpin', { provider: 'claude', accountId: A })
+  await crowdOut(h)
+  assert.ok(!switchesOf(h).some((/** @type {any} */ entry) => entry.provider === 'claude'))
+  await h.api.inventory()
+  assert.equal(await h.pool.current(), null, '挤出日志之后')
+  assert.deepEqual(h.changes.map((/** @type {any} */ change) => change.by), ['auto', null])
+  await h.close()
+  // 当前号没有切号记录（有切号记录之前就置顶的），人取消置顶、停用、移除它，下一次发现都不置顶（停用、移除时剩下的那个也不）。
+  for (const action of ['unpin', 'disable', 'remove']) {
+    const accounts = action === 'unpin' ? [record(0, { pinned: true })] : [record(0, { pinned: true }), record(1)]
+    const other = await harness(t, { accounts })
+    await other.api.accountAction(action, { provider: 'claude', accountId: A })
+    await other.api.inventory()
+    assert.equal(await other.pool.current(), null, action)
+    assert.deepEqual(other.changes, [{ provider: 'claude', from: A, to: null, by: null }], action)
+    assert.deepEqual(switchesOf(other), [], action)
+    await other.close()
   }
 })
 
@@ -344,6 +374,17 @@ test('整号额度用尽后号池请服务层刷新（登录账号）：走读�
   // 这次刷新也算进去抖：紧接着的事件不再刷新。
   await h.pool.reportRateLimit(A, event('allowed', 0.2))
   assert.equal(h.quotaCalls.length, 1)
+
+  // 桥关着：号池照样请刷新，服务层不刷新、不写读数。
+  const off = await harness(t, { accounts: [record(0, { pinned: true })], bridge: false })
+  const readingsBefore = JSON.stringify(off.state.readings.get())
+  const offBinding = await off.pool.acquire({ model: MODEL })
+  await off.pool.failAfterOutput(offBinding.bindingId, { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: 'account' })
+  await off.pool.release(offBinding.bindingId)
+  await drain()
+  await off.state.flush()
+  assert.deepEqual(off.quotaCalls, [])
+  assert.equal(JSON.stringify(off.state.readings.get()), readingsBefore)
 })
 
 test('在用超额（token 账号）：rejected 加 isUsingOverage 时窗口照实写、盘点带 usingOverage，选号不排除它、不换号，开关开、关都一样', async (t) => {

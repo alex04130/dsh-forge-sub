@@ -58,8 +58,9 @@ export function resolveStateDir(options = {}) {
  * @typedef {{ at: number, by: 'panel' | 'leader' | 'login' | 'auto', provider: string, pool: string | null, from: string | null, to: string, reason?: string }} SwitchEntry
  *   一次「设为当前」：谁（面板、leader、登录后自动、本模块自己）、何时、哪一家哪个池、从哪个账号换到哪个账号（from 为 null 是之前没有当前号）。
  *   reason：为什么换（可选）。by 'auto' 只由本模块自己写：'quota-exhausted'（额度用尽，全局切号）、'only-key'（加载时池里只有一把 key）、'only-account'（桥开着时 claude 只有一个启用账号）。
- * @typedef {{ version: 1, accounts: AccountRecord[], removed: string[], switches?: SwitchEntry[] }} AccountsFile
+ * @typedef {{ version: 1, accounts: AccountRecord[], removed: string[], switches?: SwitchEntry[], currentCleared?: string[] }} AccountsFile
  *   removed：被用户移除的「provider:accountId」，发现逻辑不会把它们加回来。
+ *   currentCleared：人取消过当前号（取消置顶、停用、移除了当前号）的家；眼下只记 claude，有它就不再做 'only-account' 置顶（host/service.js）。
  *   switches：切号记录，最近的在后，最多 MAX_SWITCHES 条；旧文件没有这个字段，当作空表。
  * @typedef {{ fetchedAt: number | null, windows: any[], balances?: any, lastError?: { code: string, message: string, at: number } | null, unavailable?: string | null }} ReadingRecord
  * @typedef {{ version: 1, readings: Record<string, ReadingRecord> }} ReadingsFile
