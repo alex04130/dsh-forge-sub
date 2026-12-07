@@ -1,6 +1,6 @@
 // @ts-check
 // ClaudeDriver 一（claude-bridge 方案 B7）：选项、Claude 的环境、进程内 MCP、接假 SDK 跑驱动契约。全部经 tests/fakes/scripted-claude-sdk.js 的
-// 假 SDK 与假 spawn：不起进程、不连网、不载入真 SDK、不写盘；令牌、账号、路径都是编的。
+// 假 SDK 与假 spawn：不起进程、不连网、不载入真 SDK、不写盘（B9 那一部分除外，见下）；令牌、账号、路径都是编的。
 // ClaudeDriver 二（B8，文件后半）：E4 的 119 份夹具在假 SDK 上原样重放，每份都落到方案 3.4 表对的那一行（驱动交的码与范围、经块写出后
 // DSH 看到的结束、号池该做什么）；G22 对 E1(e) 记下的每种形状；拒答、max_tokens、半截流（G39）、超额在用。
 //   - 3.3 表每一项有断言（含 ENABLE_TOOL_SEARCH=false、CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK=1；MCP_CONNECTION_NONBLOCKING 不出现；
@@ -12,19 +12,28 @@
 //   - 事件的基本成形（usage 用本次采样的、不用 result 的；挂起中的插话是 'next'）、forceKill、rss。
 //   - SDK 载不到、自带的 CLI 不是 2.1.332 时 open 以 NO_ADAPTER 拒绝（G24、G25）；加载器本身不载入（它字面 import 官方 SDK）。
 //   - G16：tsconfig.json 的程序里没有加载器与两个 SDK 的声明；装了两个 SDK 时 tsconfig.sdk.json 的程序 0 错（核手写类型对得上真类型）。
+// ClaudeDriver 三（B9，文件末尾）：种入与 C-resume、claude-files.js。这一部分在测试运行器给的临时目录里写盘（测完删），当账号目录用：
+//   种子与删除只落在 projects/forge-bridge-<实例 id>/ 下（缺省账号目录的样子也一样），每次重建新 uuid、写之前建目录，关掉时等子进程退出再删；
+//   C-resume 照 E2 记下的序列重放（续跑变量、不推 user、不设 MCP_CONNECTION_NONBLOCKING），清单没 parked 走退路（G33）；可拨时钟下的陈旧目录。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Session } from 'node:inspector/promises'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
+import { lstat, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { run as runDriverContract } from './contracts/runtime-driver.contract.js'
 import {
   ClaudeDriver, ClaudeSession, CLAUDE_TRAITS, CLIENT_APP, DEFAULT_SUSPEND_MS, FIXED_ENV, NO_ADAPTER, OPTION_KEYS, PINNED_CLAUDE_CODE_VERSION, PROJECT_DIR_PREFIX,
-  SESSION_TITLE, UNSET_ENV, assertProductOptions, checkClaudeSdk, claudeEnv, claudeQueryOptions,
+  RESUME_ENV, RESUME_PROMPT, SESSION_TITLE, UNSET_ENV, assertProductOptions, checkClaudeSdk, claudeEnv, claudeQueryOptions,
 } from '../bridge/drivers/claude.js'
+import {
+  DEFAULT_STALE_MS, SWEEP_INTERVAL_MS, instanceDir, isSessionId, removeSession, sessionPaths, staleAfterMs, startStaleSweeper, sweepStale, writeSeed,
+} from '../bridge/drivers/claude-files.js'
+import { seedRows } from '../bridge/drivers/claude-rows.js'
 import { MAX_NATIVE_NAME_LENGTH, MAX_RESULT_SIZE_CHARS, MCP_TIMEOUT_MARGIN_MS, NATIVE_TOOL_PREFIX, createDshMcpServer, mcpToolList } from '../bridge/drivers/claude-mcp.js'
 import {
   ACCOUNT_WIDE_WINDOWS, ORG_POLICY_LIMIT_PREFIXES, USAGE_LIMIT_ERROR_PREFIXES, checkAccountSource, classifyResult, describeAccount,
@@ -77,11 +86,12 @@ const specOf = (over = {}) => ({
 /**
  * 一个接假 SDK 的驱动。
  * @param {ScriptedClaudeSdkOptions} script
- * @param {{ parentEnv?: Record<string, string | undefined>, suspendMs?: number, initTimeoutMs?: number, resolveToken?: (accountId: string) => Promise<string> }} [options]
+ * @param {{ parentEnv?: Record<string, string | undefined>, suspendMs?: number, initTimeoutMs?: number, resolveToken?: (accountId: string) => Promise<string>,
+ *   spawn?: ReturnType<typeof fakeSpawn> }} [options]
  */
 function rig(script, options = {}) {
   const sdk = createScriptedClaudeSdk(script)
-  const spawn = fakeSpawn()
+  const spawn = options.spawn ?? fakeSpawn()
   /** @type {string[]} */
   const tokenAsks = []
   const driver = new ClaudeDriver({
@@ -163,7 +173,7 @@ test('3.3 表：交给 query() 的选项逐项照表，没有别的键（不用�
   const { driver, sdk } = rig({ turns: [[{ pause: 'silent' }]] })
   await openFor(t, driver, specOf())
   const options = sdk.queries[0].options
-  assert.deepEqual(Object.keys(options).sort(), OPTION_KEYS.filter((key) => key !== 'effort').sort())
+  assert.deepEqual(Object.keys(options).sort(), OPTION_KEYS.filter((key) => key !== 'effort' && key !== 'resume').sort())
   assert.equal(options.permissionMode, 'default')
   assert.deepEqual(options.tools, [])
   assert.deepEqual(options.settingSources, [])
@@ -596,7 +606,7 @@ test('假 SDK 直接重放 E4 夹具里 CLI 交出的原样（照记下的毫秒
   assert.deepEqual(init.sdk_mcp_manifests_parked, { dsh: 'parked' })
 })
 
-test('驱动：traits 是 claude 的；SDK 只载入一次；带种子或续跑的 open 这一部分还不收', async () => {
+test('驱动：traits 是 claude 的；SDK 只载入一次；续跑（C-resume）的种子不以工具结果结尾就拒绝、不起会话', async () => {
   const { driver, sdk } = rig({ turns: [[{ pause: 'silent' }], [{ pause: 'silent' }]] })
   assert.equal(driver.id, 'claude')
   assert.deepEqual(driver.traits, CLAUDE_TRAITS)
@@ -605,8 +615,9 @@ test('驱动：traits 是 claude 的；SDK 只载入一次；带种子或续跑�
   assert.equal(sdk.loads, 1)
   await a.close()
   await b.close()
-  await assert.rejects(driver.open(specOf({ seed: [{ kind: 'user', content: [{ type: 'text', text: '旧' }] }] })), { code: 'UNSUPPORTED_OPTION' })
-  await assert.rejects(driver.open(specOf({ start: { resumeAtResults: true } })), { code: 'UNSUPPORTED_OPTION' })
+  await assert.rejects(driver.open(specOf({ start: { resumeAtResults: true } })), { code: 'UNKNOWN' })
+  await assert.rejects(driver.open(specOf({ seed: [{ kind: 'user', content: [{ type: 'text', text: '旧' }] }], start: { resumeAtResults: true } })), { code: 'UNKNOWN' })
+  assert.equal(sdk.queries.length, 2, '拒绝的续跑不该起会话')
   assert.throws(() => new ClaudeDriver({ loadSdk: sdk.loadSdk, resolveToken: async () => TOKEN, instanceId: '../x', runtimeCwd: CWD }), TypeError)
 })
 
@@ -1117,4 +1128,405 @@ test('半截流（G39）：前面没有 message_delta 的 message_stop 也交 sa
   const events = await readUntil(session, () => false)
   assert.deepEqual(events.map((event) => event.type === 'failure' ? event.code : event.type), ['sampling-end', 'STREAM_CLOSED', 'dead'])
   assert.ok(!JSON.stringify(events).includes('非流式的回答'))
+})
+
+// ── ClaudeDriver 三（B9）：种入与 C-resume、claude-files.js（G17 乙、G33、G36） ──
+// 账号目录一律是测试运行器给的临时目录（沙箱里 HOME 也是假的）；「缺省账号目录」照它的样子摆成 <假 HOME>/.claude，旁边有 CLI 自己的东西。
+
+/** 测试用的临时根目录，测完删。 @param {import('node:test').TestContext} t */
+async function tempRoot(t) {
+  const root = await mkdtemp(join(tmpdir(), 'forge-b9-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  return root
+}
+
+/**
+ * 一棵目录的样子：相对路径 → 'dir' 或文件内容与修改时间。不跟符号链接。
+ * @param {string} root @returns {Promise<Map<string, string>>}
+ */
+async function snapshot(root) {
+  /** @type {Map<string, string>} */
+  const out = new Map()
+  /** @param {string} dir */
+  const walk = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name)
+      const rel = relative(root, path).split(sep).join('/')
+      if (entry.isDirectory()) {
+        out.set(rel, 'dir')
+        await walk(path)
+      } else {
+        const info = await lstat(path)
+        out.set(rel, entry.isSymbolicLink() ? 'link' : info.mtimeMs + ':' + (await readFile(path, 'utf8')))
+      }
+    }
+  }
+  await walk(root)
+  return out
+}
+
+/** 两次样子之间变了的路径（多了、少了、改了），排好序。 @param {Map<string, string>} before @param {Map<string, string>} after */
+function changed(before, after) {
+  const paths = new Set([...before.keys(), ...after.keys()])
+  return [...paths].filter((path) => before.get(path) !== after.get(path)).sort()
+}
+
+const UUID_A = '11111111-2222-4333-8444-555555555555'
+const UUID_B = '66666666-7777-4888-9999-aaaaaaaaaaaa'
+
+/**
+ * 摆一个缺省账号目录：<HOME>/.claude.json、<HOME>/.claude/ 里 CLI 自己的东西、别的项目目录、别的实例的目录、本实例另一个会话的种子。
+ * @param {string} root
+ */
+async function defaultAccountHome(root) {
+  const home = join(root, 'home')
+  const configDir = join(home, '.claude')
+  const own = join(configDir, 'projects', PROJECT_DIR_PREFIX + INSTANCE)
+  for (const dir of ['sessions', 'backups', 'plugins/store', 'telemetry', 'projects/-work-repo', 'projects/forge-bridge-other-1']) await mkdir(join(configDir, dir), { recursive: true })
+  await mkdir(own, { recursive: true })
+  await writeFile(join(home, '.claude.json'), '{"fixture":true}\n')
+  await writeFile(join(configDir, 'settings.json'), '{}\n')
+  await writeFile(join(configDir, 'sessions', '4242.json'), '{}\n')
+  await writeFile(join(configDir, 'projects', '-work-repo', UUID_A + '.jsonl'), '{"cli":"own transcript"}\n')
+  await writeFile(join(configDir, 'projects', 'forge-bridge-other-1', UUID_A + '.jsonl'), '{"other":"instance"}\n')
+  // 本实例另一个还开着的会话的种子：关掉这一个时不该动它。
+  await writeFile(join(own, UUID_B + '.jsonl'), '{"sibling":"session"}\n')
+  return { home, configDir, own }
+}
+
+/** 一份停在助手回答上的种子（带一次调用与结果）。 @type {import('../types/runtime-driver.js').SeedItem[]} */
+const SEED_TOOL = [
+  { kind: 'user', content: [{ type: 'text', text: '测试：查 otter' }] },
+  { kind: 'assistant', text: '我去查。' },
+  { kind: 'tool-call', callId: 'call_1', name: 'read', args: { path: 'otter.txt' } },
+  { kind: 'tool-result', callId: 'call_1', text: 'OTTER-7731', isError: false },
+]
+const SEED_ANSWERED = [...SEED_TOOL, { kind: /** @type {const} */ ('assistant'), text: 'OTTER-7731' }]
+
+/** 一个账号在 configDir 上的 spec。 @param {string} configDir @param {Partial<OpenSpec>} [over] */
+const seededSpec = (configDir, over = {}) => specOf({ account: { accountId: 'claude:default', configDir, auth: 'login' }, ...over })
+
+test('种入（推 prompt）：种子照 CLI 的行写进 projects/forge-bridge-<实例 id>/<新 uuid>.jsonl，resume 它、不设续跑变量、推 prompt；关掉后删 <uuid>.jsonl 与 <uuid>/；缺省账号目录里别的一概不动', async (t) => {
+  const root = await tempRoot(t)
+  const { home, configDir, own } = await defaultAccountHome(root)
+  const before = await snapshot(home)
+  const { driver, sdk } = rig({ turns: [[...textSampling('续上了'), resultSuccess()]], transcript: true })
+  const session = /** @type {ClaudeSession} */ (await driver.open(seededSpec(configDir, { seed: SEED_ANSWERED })))
+  const query = sdk.queries[0]
+  const uuid = String(query.options.resume)
+  assert.match(uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  assert.equal(session.startKind, 'seeded')
+  assert.equal(RESUME_ENV in query.options.env, false, '推 prompt 的种入不设续跑变量')
+  assert.equal('MCP_CONNECTION_NONBLOCKING' in query.options.env, false)
+  assert.deepEqual(query.pushed.map((message) => message.message.content), [[{ type: 'text', text: '测试：第一句' }]])
+  // 种子：CLI 的行（B6 的 seedRows），version 是加载自查的、cwd 是 runtime-cwd、sessionId 是这个 uuid、工具名是原生名。
+  const file = join(own, uuid + '.jsonl')
+  const lines = (await readFile(file, 'utf8')).trim().split('\n').map((line) => JSON.parse(line))
+  assert.equal(lines.length, 4 + 1, '种子 4 行（user、带 tool_use 的 assistant、tool_result、assistant），再加假 CLI 接上的 1 行')
+  const seeded = lines.slice(0, 4)
+  assert.ok(seeded.every((row) => row.sessionId === uuid && row.version === '2.1.332' && row.cwd === CWD && row.entrypoint === 'sdk-ts'))
+  assert.deepEqual(seeded.map((row) => row.type), ['user', 'assistant', 'user', 'assistant'])
+  assert.deepEqual(seeded[1].message.content.map((/** @type {any} */ block) => block.type === 'tool_use' ? block.name : block.text), ['我去查。', NATIVE_TOOL_PREFIX + 'read'])
+  assert.equal(seeded[1].message.model, 'claude-sonnet-5-5')
+  assert.equal(lines[4].type, 'queue-operation', '假 CLI 把这次的转写接在种子后面（E1(b)）')
+  await stat(join(own, uuid, 'tool-results', 'fake-result.txt'))
+  const events = await readUntil(session, turnEnd)
+  assert.deepEqual(events.at(-1), { type: 'turn-end', reason: 'stop' })
+  await session.close()
+  await assert.rejects(stat(file), { code: 'ENOENT' })
+  await assert.rejects(stat(join(own, uuid)), { code: 'ENOENT' })
+  // 整个假 HOME 里，前后变了的只有本实例的目录（它本来就在）里面的东西——而关掉之后那些也删完了：一处都没变。
+  assert.deepEqual(changed(before, await snapshot(home)), [])
+})
+
+test('种入的文件操作只落在本实例的目录下：开着时多出的、关掉时删掉的，路径全在 .claude/projects/forge-bridge-<实例 id>/ 里（缺省账号目录）', async (t) => {
+  const root = await tempRoot(t)
+  const { home, configDir } = await defaultAccountHome(root)
+  const before = await snapshot(home)
+  const { driver } = rig({ turns: [[{ pause: 'silent' }]], transcript: true })
+  const session = await driver.open(seededSpec(configDir, { seed: SEED_ANSWERED }))
+  const opened = await snapshot(home)
+  const prefix = '.claude/projects/' + PROJECT_DIR_PREFIX + INSTANCE + '/'
+  const added = changed(before, opened)
+  assert.ok(added.length >= 3, JSON.stringify(added))
+  for (const path of added) assert.ok(path.startsWith(prefix), '本实例的目录外有变化：' + path)
+  await session.close()
+  const closed = await snapshot(home)
+  for (const path of changed(opened, closed)) assert.ok(path.startsWith(prefix), '关掉时删了本实例的目录外的东西：' + path)
+  assert.ok(closed.has(prefix + UUID_B + '.jsonl'), '本实例别的会话的种子不该被删')
+  assert.deepEqual(changed(before, closed), [])
+})
+
+test('每次重建用新 uuid、写之前建目录：两个种入的会话各自一个文件，关掉一个不删另一个；本实例的目录被删掉之后再种照样写得进', async (t) => {
+  const root = await tempRoot(t)
+  const configDir = join(root, 'slot-1')
+  const own = join(configDir, 'projects', PROJECT_DIR_PREFIX + INSTANCE)
+  const { driver, sdk } = rig({ turns: [[{ pause: 'silent' }]] })
+  const a = await driver.open(seededSpec(configDir, { seed: SEED_ANSWERED }))
+  const b = await driver.open(seededSpec(configDir, { seed: SEED_ANSWERED }))
+  const [ua, ub] = sdk.queries.map((query) => String(query.options.resume))
+  assert.notEqual(ua, ub)
+  assert.deepEqual((await readdir(own)).sort(), [ua + '.jsonl', ub + '.jsonl'].sort())
+  await a.close()
+  assert.deepEqual(await readdir(own), [ub + '.jsonl'])
+  await b.close()
+  assert.deepEqual(await readdir(own), [])
+  // 别的实例把这个（空着的）目录当陈旧删掉了：下一次种入照样先建目录。
+  await rm(join(configDir, 'projects'), { recursive: true })
+  const c = await driver.open(seededSpec(configDir, { seed: SEED_ANSWERED }))
+  const uc = String(sdk.queries[2].options.resume)
+  assert.ok(![ua, ub].includes(uc))
+  await stat(join(own, uc + '.jsonl'))
+  await c.close()
+  assert.deepEqual(await readdir(own), [])
+})
+
+test('全新会话：不写种子、不带 resume；CLI 写在本实例目录里的转写（uuid 取 system/init 的 session_id）关掉时删掉', async (t) => {
+  const root = await tempRoot(t)
+  const configDir = join(root, 'slot-2')
+  const own = join(configDir, 'projects', PROJECT_DIR_PREFIX + INSTANCE)
+  const { driver, sdk } = rig({ turns: [[...textSampling('你好'), resultSuccess()]], transcript: true })
+  const session = /** @type {ClaudeSession} */ (await driver.open(seededSpec(configDir)))
+  assert.equal(session.startKind, 'fresh')
+  assert.equal('resume' in sdk.queries[0].options, false)
+  await readUntil(session, turnEnd)
+  const sid = sdk.queries[0].sessionId
+  assert.deepEqual((await readdir(own)).sort(), [sid, sid + '.jsonl'].sort())
+  await session.close()
+  assert.deepEqual(await readdir(own), [])
+})
+
+test('关掉时先等 CLI 子进程退出再删（它可能还在往转写里写）；退出了才删', async (t) => {
+  const root = await tempRoot(t)
+  const configDir = join(root, 'slot-3')
+  const own = join(configDir, 'projects', PROJECT_DIR_PREFIX + INSTANCE)
+  // 子进程不随 SDK 的 signal 退出：由测试决定它什么时候退。
+  const inner = fakeSpawn()
+  /** @type {any} */
+  let child = null
+  const spawn = { ...inner, spawn: /** @type {typeof inner.spawn} */ ((command, args, options) => (child = inner.spawn(command, args, { ...options, signal: new AbortController().signal }))) }
+  const { driver, sdk } = rig({ turns: [[{ pause: 'silent' }]] }, { spawn })
+  const session = await driver.open(seededSpec(configDir, { seed: SEED_ANSWERED }))
+  const file = join(own, String(sdk.queries[0].options.resume) + '.jsonl')
+  let closed = false
+  const closing = session.close().then(() => { closed = true })
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.equal(closed, false, '子进程还没退出，close 不该落定')
+  await stat(file)
+  child.kill('SIGTERM')
+  await within(closing, '子进程退出之后 close 落定')
+  await assert.rejects(stat(file), { code: 'ENOENT' })
+})
+
+/**
+ * E2 记下的一次 C-resume（cresume20-proxy-sonnet-5-5 的第 2 次，毫秒照记下的、从 query() 起算）：标题、命令起止、system/init、
+ * requesting，续跑那次采样调 DSH 的工具、答完再采样一次文字，result。消息的样子照 CLI 原样，值是编的。
+ * @returns {FakeStep[]}
+ */
+function cresumeRecorded() {
+  /** @param {number} t @param {FakeStep[]} steps */
+  const at = (t, steps) => steps.map((step) => ({ ...step, t }))
+  return [
+    { type: 'system', subtype: 'session_title_changed', title: SESSION_TITLE, t: 0 },
+    { type: 'command_lifecycle', command_uuid: 'fixture-command', state: 'started', t: 2 },
+    { type: 'system', subtype: 'init', model: 'claude-sonnet-5-5', tools: [NATIVE_TOOL_PREFIX + 'read'], mcp_servers: [{ name: 'dsh', status: 'connected', source: 'sdk' }], permissionMode: 'default', apiKeySource: 'none', claude_code_version: '2.1.332', t: 40 },
+    { type: 'system', subtype: 'status', status: 'requesting', t: 43 },
+    ...at(59, toolSampling([{ id: 'toolu_bench_0001', name: NATIVE_TOOL_PREFIX + 'read', input: { path: 'beta.txt' } }]).slice(0, -1)),
+    rateLimitEvent({ status: 'allowed', isUsingOverage: false }),
+    { calls: [{ id: 'toolu_bench_0001', name: NATIVE_TOOL_PREFIX + 'read', input: { path: 'beta.txt' } }], t: 81 },
+    { type: 'system', subtype: 'status', status: 'requesting', t: 83 },
+    ...at(89, textSampling('BETA-202 it is.')),
+    { ...resultSuccess(), t: 93 },
+  ]
+}
+
+test('C-resume 序列重放（G33）：种子以工具结果结尾，带 CLAUDE_CODE_RESUME_INTERRUPTED_TURN=1 resume 新 uuid、一条 user 都不推，不设 MCP_CONNECTION_NONBLOCKING；清单 parked 就照这个原生走完续跑的回合', async (t) => {
+  const root = await tempRoot(t)
+  const configDir = join(root, 'slot-4')
+  const own = join(configDir, 'projects', PROJECT_DIR_PREFIX + INSTANCE)
+  const { driver, sdk } = rig({ turns: [cresumeRecorded()], init: false, timing: 'recorded' })
+  const session = /** @type {ClaudeSession} */ (await driver.open(seededSpec(configDir, { seed: SEED_TOOL, start: { resumeAtResults: true } })))
+  assert.equal(sdk.queries.length, 1, 'parked 时不该走退路')
+  const query = sdk.queries[0]
+  assert.equal(session.startKind, 'c-resume')
+  assert.equal(query.options.env[RESUME_ENV], '1')
+  assert.equal('MCP_CONNECTION_NONBLOCKING' in query.options.env, false)
+  assert.ok(isSessionId(query.options.resume))
+  const seed = (await readFile(join(own, query.options.resume + '.jsonl'), 'utf8')).trim().split('\n').map((line) => JSON.parse(line))
+  assert.deepEqual(seed.at(-1).message.content.map((/** @type {any} */ block) => [block.type, block.tool_use_id]), [['tool_result', 'call_1']], '种子停在工具结果上')
+  /** @type {NativeEvent[]} */
+  const events = []
+  for (let round = 0; round < 3; round += 1) {
+    const got = await readUntil(session, (event) => turnEnd(event) || (event.type === 'sampling-end' && event.callIds.length > 0))
+    events.push(...got)
+    const last = got.at(-1)
+    if (last?.type === 'sampling-end') for (const id of last.callIds) await session.answer(id, { text: 'BETA-202', isError: false })
+    else break
+  }
+  assert.deepEqual(events.filter((event) => event.type === 'tool-call'), [{ type: 'tool-call', id: 'toolu_bench_0001', name: 'read', args: { path: 'beta.txt' } }])
+  assert.equal(events.filter((event) => event.type === 'text').map((event) => /** @type {{ delta: string }} */ (event).delta).join(''), 'BETA-202 it is.')
+  assert.deepEqual(events.at(-1), { type: 'turn-end', reason: 'stop' })
+  assert.deepEqual(query.mcpCalls.map((call) => call.result), [{ content: [{ type: 'text', text: 'BETA-202' }], isError: false }])
+  assert.deepEqual(query.pushed, [], 'C-resume 一条 user 都不推')
+  assert.deepEqual(query.calls, ['resume-turn', 'initializationResult'])
+  await session.close()
+  assert.deepEqual(await readdir(own), [])
+})
+
+test('G33 的退路：C-resume 起来时 initializationResult() 里没有 sdk_mcp_manifests_parked.dsh === \'parked\' 就立刻关掉，改走「种入到结果为止、再推续跑话」（新 uuid、不设续跑变量）', async (t) => {
+  for (const parked of [{}, { dsh: 'pending' }, { other: 'parked' }]) {
+    const root = await tempRoot(t)
+    const configDir = join(root, 'slot-5')
+    const own = join(configDir, 'projects', PROJECT_DIR_PREFIX + INSTANCE)
+    const { driver, sdk } = rig({ turns: [[...textSampling('退路上续上了'), resultSuccess()]], parked })
+    const session = /** @type {ClaudeSession} */ (await driver.open(seededSpec(configDir, { seed: SEED_TOOL, start: { resumeAtResults: true } })))
+    const what = JSON.stringify(parked)
+    assert.equal(sdk.queries.length, 2, what)
+    const [first, second] = sdk.queries
+    // 第一个：C-resume，核出没 parked 就关，一条都没推。
+    assert.equal(first.options.env[RESUME_ENV], '1', what)
+    assert.deepEqual(first.calls, ['resume-turn', 'initializationResult', 'close'], what)
+    assert.deepEqual(first.pushed, [], what)
+    // 第二个：新 uuid 的同一份种子，不设续跑变量，推一条续跑话（回合开头，不带 priority）。
+    assert.ok(isSessionId(second.options.resume) && second.options.resume !== first.options.resume, what)
+    assert.equal(RESUME_ENV in second.options.env, false, what)
+    assert.deepEqual(second.pushed, [{ type: 'user', message: { role: 'user', content: [{ type: 'text', text: RESUME_PROMPT }] }, parent_tool_use_id: null }], what)
+    assert.equal(RESUME_PROMPT, 'Continue from where you left off.')
+    assert.equal(session.startKind, 'c-resume-fallback', what)
+    // 第一个的种子在 open 落定前就删了；第二个的在。
+    assert.deepEqual(await readdir(own), [second.options.resume + '.jsonl'], what)
+    const rows = (await readFile(join(own, second.options.resume + '.jsonl'), 'utf8')).trim().split('\n').map((line) => JSON.parse(line))
+    assert.deepEqual(rows.map((row) => row.message.content), seedRows(SEED_TOOL, { sessionId: UUID_A, cwd: CWD, version: '2.1.332', model: 'claude-sonnet-5-5', toolName: (name) => NATIVE_TOOL_PREFIX + name }).map((row) => row.message.content), what)
+    const events = await readUntil(session, turnEnd)
+    assert.equal(events.filter((event) => event.type === 'text').map((event) => /** @type {{ delta: string }} */ (event).delta).join(''), '退路上续上了', what)
+    await session.close()
+    assert.deepEqual(await readdir(own), [], what)
+  }
+})
+
+test('运行时守门：resume 只能是 uuid；CLAUDE_CODE_RESUME_INTERRUPTED_TURN 只能是 \'1\' 且只和 resume 一起出现', () => {
+  const ok = claudeQueryOptionsFor({})
+  ok.resume = UUID_A
+  assert.doesNotThrow(() => assertProductOptions(ok))
+  ok.env[RESUME_ENV] = '1'
+  assert.doesNotThrow(() => assertProductOptions(ok))
+  const badResume = claudeQueryOptionsFor({})
+  badResume.resume = '../../x'
+  assert.throws(() => assertProductOptions(badResume), /resume/)
+  const envWithoutResume = claudeQueryOptionsFor({})
+  envWithoutResume.env[RESUME_ENV] = '1'
+  assert.throws(() => assertProductOptions(envWithoutResume), new RegExp(RESUME_ENV))
+  const wrongValue = claudeQueryOptionsFor({})
+  wrongValue.resume = UUID_A
+  wrongValue.env[RESUME_ENV] = 'true'
+  assert.throws(() => assertProductOptions(wrongValue), new RegExp(RESUME_ENV))
+})
+
+test('claude-files：路径只能落在 projects/forge-bridge-<实例 id>/ 下；会话 id 不是 uuid、实例 id 带别的字符、账号目录不是绝对路径都拒绝；同名种子不覆盖', async (t) => {
+  const root = await tempRoot(t)
+  const configDir = join(root, 'slot-6')
+  assert.equal(instanceDir(configDir, INSTANCE), join(configDir, 'projects', 'forge-bridge-' + INSTANCE))
+  const paths = sessionPaths({ configDir, instanceId: INSTANCE, sessionId: UUID_A })
+  assert.deepEqual(paths, { dir: instanceDir(configDir, INSTANCE), file: join(instanceDir(configDir, INSTANCE), UUID_A + '.jsonl'), sideDir: join(instanceDir(configDir, INSTANCE), UUID_A) })
+  for (const sessionId of ['../' + UUID_A, UUID_B.toUpperCase(), UUID_A + '/x', '', 'fake-session']) {
+    assert.throws(() => sessionPaths({ configDir, instanceId: INSTANCE, sessionId }), TypeError, sessionId)
+    await assert.rejects(writeSeed({ configDir, instanceId: INSTANCE, sessionId, text: 'x\n' }), TypeError)
+    await assert.rejects(removeSession({ configDir, instanceId: INSTANCE, sessionId }), TypeError)
+  }
+  for (const instanceId of ['..', 'a/b', '', 'a.b']) assert.throws(() => instanceDir(configDir, instanceId), TypeError, instanceId)
+  assert.throws(() => instanceDir('relative/dir', INSTANCE), TypeError)
+  const file = await writeSeed({ configDir, instanceId: INSTANCE, sessionId: UUID_A, text: '{"a":1}\n' })
+  assert.equal(file, paths.file)
+  await assert.rejects(writeSeed({ configDir, instanceId: INSTANCE, sessionId: UUID_A, text: '{"b":2}\n' }), { code: 'EEXIST' })
+  assert.equal(await readFile(file, 'utf8'), '{"a":1}\n')
+  await mkdir(join(paths.sideDir, 'tool-results'), { recursive: true })
+  await writeFile(join(paths.sideDir, 'tool-results', 'r.txt'), 'r')
+  await writeFile(join(paths.dir, UUID_B + '.jsonl'), 'b')
+  await removeSession({ configDir, instanceId: INSTANCE, sessionId: UUID_A })
+  assert.deepEqual(await readdir(paths.dir), [UUID_B + '.jsonl'])
+  await removeSession({ configDir, instanceId: INSTANCE, sessionId: UUID_A })
+})
+
+test('陈旧目录（可拨时钟）：别的实例的 forge-bridge-* 里最新的修改时间早于时限才删；本实例的、新鲜的（深处有一个新文件也算）、别的项目目录、不是目录的都不删', async (t) => {
+  const root = await tempRoot(t)
+  const configDir = join(root, 'slot-7')
+  const projects = join(configDir, 'projects')
+  const base = Date.now()
+  const old = new Date(base - 2 * DEFAULT_STALE_MS)
+  /** 建一个目录（连里面的东西）并把修改时间拨到 when。 @param {string} name @param {Date} when @param {Date} [deep] */
+  const make = async (name, when, deep) => {
+    const dir = join(projects, name)
+    await mkdir(join(dir, UUID_A, 'tool-results'), { recursive: true })
+    await writeFile(join(dir, UUID_A + '.jsonl'), '{}\n')
+    await writeFile(join(dir, UUID_A, 'tool-results', 'r.txt'), 'r')
+    for (const path of [join(dir, UUID_A, 'tool-results', 'r.txt'), join(dir, UUID_A, 'tool-results'), join(dir, UUID_A + '.jsonl'), join(dir, UUID_A), dir]) await utimes(path, when, when)
+    if (deep !== undefined) await utimes(join(dir, UUID_A, 'tool-results', 'r.txt'), deep, deep)
+  }
+  await make(PROJECT_DIR_PREFIX + INSTANCE, old)
+  await make('forge-bridge-stale-1', old)
+  await make('forge-bridge-fresh-1', new Date(base))
+  await make('forge-bridge-deepfresh-1', old, new Date(base))
+  await make('-work-repo', old)
+  await mkdir(join(projects, 'forge-bridge-empty-1'))
+  await utimes(join(projects, 'forge-bridge-empty-1'), old, old)
+  await writeFile(join(projects, 'forge-bridge-file-1'), 'not a dir')
+  await utimes(join(projects, 'forge-bridge-file-1'), old, old)
+  await symlink(join(projects, 'forge-bridge-stale-1'), join(projects, 'forge-bridge-link-1'))
+  const names = async () => (await readdir(projects)).sort()
+  const all = await names()
+  // 时钟拨在时限前一刻：一个都不删（陈旧的那个此刻还差一点）。
+  const staleMs = DEFAULT_STALE_MS
+  const sweptEarly = await sweepStale({ configDir, instanceId: INSTANCE, staleMs, now: old.getTime() + staleMs })
+  assert.deepEqual(sweptEarly, { removed: [], errors: [] })
+  assert.deepEqual(await names(), all)
+  // 拨到现在：别的实例陈旧的（连空着的）删掉，其余都在。
+  const swept = await sweepStale({ configDir, instanceId: INSTANCE, staleMs, now: base })
+  assert.deepEqual(swept.errors, [])
+  assert.deepEqual(swept.removed.sort(), ['forge-bridge-empty-1', 'forge-bridge-stale-1'])
+  assert.deepEqual(await names(), all.filter((name) => !swept.removed.includes(name)))
+  // 再拨到「新鲜的」也过了时限：它们才删；本实例的、别的项目目录、文件、链接始终在。
+  const later = await sweepStale({ configDir, instanceId: INSTANCE, staleMs, now: base + staleMs + 1 })
+  assert.deepEqual(later.removed.sort(), ['forge-bridge-deepfresh-1', 'forge-bridge-fresh-1'])
+  assert.deepEqual(await names(), ['-work-repo', 'forge-bridge-file-1', 'forge-bridge-link-1', PROJECT_DIR_PREFIX + INSTANCE].sort())
+  // 没有 projects/ 的账号目录：什么都不做。
+  assert.deepEqual(await sweepStale({ configDir: join(root, 'no-such-slot'), instanceId: INSTANCE, staleMs, now: base }), { removed: [], errors: [] })
+})
+
+test('陈旧时限是 claude.suspendMs 与 claude.idleMs 中较大者 + 10 分钟（缺省 40 分钟）；插件加载时查一次、之后每小时一次，每次现取各个账号目录', async (t) => {
+  assert.equal(staleAfterMs(30 * 60_000, 30 * 60_000), 40 * 60_000)
+  assert.equal(DEFAULT_STALE_MS, 40 * 60_000)
+  assert.equal(staleAfterMs(45 * 60_000, 20 * 60_000), 55 * 60_000)
+  assert.equal(staleAfterMs(20 * 60_000, 50 * 60_000), 60 * 60_000)
+  assert.throws(() => staleAfterMs(0, 1), RangeError)
+  const root = await tempRoot(t)
+  const slots = [join(root, 'slot-a'), join(root, 'slot-b')]
+  const base = Date.now()
+  for (const configDir of slots) {
+    const dir = join(configDir, 'projects', 'forge-bridge-gone-1')
+    await mkdir(dir, { recursive: true })
+    await utimes(dir, new Date(base - 2 * DEFAULT_STALE_MS), new Date(base - 2 * DEFAULT_STALE_MS))
+  }
+  /** @type {Array<{ fn: () => void, ms: number }>} */
+  const intervals = []
+  let cleared = 0
+  const timers = { setInterval: (/** @type {() => void} */ fn, /** @type {number} */ ms) => { intervals.push({ fn, ms }); return { unref() {} } }, clearInterval: () => { cleared += 1 } }
+  let asked = 0
+  const sweeper = startStaleSweeper({ configDirs: () => { asked += 1; return slots }, instanceId: INSTANCE, staleMs: DEFAULT_STALE_MS, now: () => base, timers })
+  await sweeper.first
+  assert.equal(asked, 1)
+  assert.deepEqual(intervals.map((interval) => interval.ms), [SWEEP_INTERVAL_MS])
+  assert.equal(SWEEP_INTERVAL_MS, 60 * 60_000)
+  for (const configDir of slots) assert.deepEqual(await readdir(join(configDir, 'projects')), [])
+  // 一小时后又有一个陈旧的：定时器那一下把它删掉。
+  const dir = join(slots[1], 'projects', 'forge-bridge-gone-2')
+  await mkdir(dir)
+  await utimes(dir, new Date(base - 2 * DEFAULT_STALE_MS), new Date(base - 2 * DEFAULT_STALE_MS))
+  intervals[0].fn()
+  await sweeper.tick()
+  assert.equal(asked, 2)
+  assert.deepEqual(await readdir(join(slots[1], 'projects')), [])
+  sweeper.stop()
+  assert.equal(cleared, 1)
+  await sweeper.tick()
+  assert.equal(asked, 2, 'stop 之后不再查')
 })

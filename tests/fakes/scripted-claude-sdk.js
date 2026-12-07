@@ -21,6 +21,14 @@
 // 否则是登录那种；script.account 给了就用它。initHang：initializationResult() 一直不落定（CLI 起不来的样子）。
 // B8 的失败序列：fixtureTurn 把 tests/fixtures/claude/ 的一份 E4 夹具写成一个回合（CLI 交出的消息原样带毫秒，记下的 MCP 调用按它的
 // 毫秒插成 calls 一步，不另出回显）；fixtureScript 再带上夹具记下的账号形状（recordedWith.accountFromInit）。
+// B9 的种入与 C-resume：会话 id 是选项里的 resume（CLI 续用种子的 uuid，E1(b)），否则新起一个 uuid，system/init 照它报；选项带 resume、
+// 环境里 CLAUDE_CODE_RESUME_INTERRUPTED_TURN 是 '1' 时不等推进来的 user，起来就开第一个回合（CLI 自己续跑，calls 记 'resume-turn'）。
+// transcript 为真时像 CLI 一样往 <CLAUDE_CONFIG_DIR>/projects/<CLAUDE_CODE_PROJECT_DIR_NAME>/ 写这次的转写：<会话 id>.jsonl 后面接一行、
+// 另建 <会话 id>/tool-results/ 放一个大结果（只在测试给的临时目录里）。
+
+import { randomUUID } from 'node:crypto'
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 /**
  * @import { ClaudeSdk, ClaudeQuery, ClaudeQueryOptions, ClaudeMessage, ClaudeUserMessage, ClaudeAccountInfo, ClaudeInitResult,
@@ -40,6 +48,7 @@
  *   queryError?: Error,
  *   lateInterrupt?: boolean,
  *   initHang?: boolean,
+ *   transcript?: boolean,
  * }} ScriptedClaudeSdkOptions
  *   account：initializationResult().account 与 accountInfo() 交的（缺省一个编的登录账号）；parked：sdk_mcp_manifests_parked（缺省 dsh 'parked'）；
  *   init：回合一开始先出 system/init（缺省 true）；queryError：给了就让 query() 当场抛它；lateInterrupt：interrupt 只记下、这一回合照剧本演完
@@ -116,6 +125,8 @@ export class ScriptedQuery {
   calls = []
   interrupts = 0
   closes = 0
+  /** CLI 的会话 id：续用种子的 uuid，否则新起的。 @type {string} */
+  sessionId
 
   /** @type {ScriptedClaudeSdkOptions} */
   #script
@@ -145,6 +156,7 @@ export class ScriptedQuery {
   constructor(params, script) {
     this.options = params.options
     this.#script = script
+    this.sessionId = params.options.resume ?? randomUUID()
     this.#server = /** @type {FakeMcpServer} */ (/** @type {unknown} */ (params.options.mcpServers.dsh.instance))
     void this.#server.connect(/** @type {never} */ ({}))
     const spawn = params.options.spawnClaudeCodeProcess
@@ -157,6 +169,21 @@ export class ScriptedQuery {
       this.spawns.push({ command: FAKE_CLI, args, cwd: params.options.cwd, envKeys: Object.keys(params.options.env).sort() })
     }
     void this.#readInput(params.prompt)
+    if (script.transcript === true) this.#writeTranscript()
+    // C-resume：CLI 起来就照种子续跑，不等 user。
+    if (params.options.resume !== undefined && params.options.env.CLAUDE_CODE_RESUME_INTERRUPTED_TURN === '1') {
+      this.calls.push('resume-turn')
+      this.#startTurn()
+    }
+  }
+
+  /** 像 CLI 一样把这次的转写写进项目目录：接在 <会话 id>.jsonl 后面，另放 <会话 id>/tool-results/ 里的一个大结果。 */
+  #writeTranscript() {
+    const env = this.options.env
+    const dir = join(String(env.CLAUDE_CONFIG_DIR), 'projects', String(env.CLAUDE_CODE_PROJECT_DIR_NAME))
+    mkdirSync(join(dir, this.sessionId, 'tool-results'), { recursive: true })
+    appendFileSync(join(dir, this.sessionId + '.jsonl'), JSON.stringify({ type: 'queue-operation', operation: 'enqueue', sessionId: this.sessionId }) + '\n')
+    writeFileSync(join(dir, this.sessionId, 'tool-results', 'fake-result.txt'), 'fake large result')
   }
 
   /** @param {AsyncIterable<ClaudeUserMessage>} prompt */
@@ -215,7 +242,7 @@ export class ScriptedQuery {
     if (this.#script.init !== false && !this.#initSent) {
       this.#initSent = true
       const { tools } = await this.#server.listTools()
-      this.#emit({ type: 'system', subtype: 'init', model: this.options.model, permissionMode: this.options.permissionMode, tools: tools.map((tool) => 'mcp__dsh__' + tool.name), mcp_servers: [{ name: 'dsh', status: 'connected' }], uuid: fakeUuid(), session_id: 'fake-session' })
+      this.#emit({ type: 'system', subtype: 'init', model: this.options.model, permissionMode: this.options.permissionMode, tools: tools.map((tool) => 'mcp__dsh__' + tool.name), mcp_servers: [{ name: 'dsh', status: 'connected' }], uuid: fakeUuid(), session_id: this.sessionId })
     }
     for (const step of steps) {
       if (!live()) return
@@ -470,8 +497,8 @@ export function fixtureScript(fixture, over = {}) {
 // ── 假的 CLI 子进程（ClaudeDriver 的 spawn 换成它，不起真进程） ──
 
 /**
- * 假 spawn：记下每次的参数（env 整份留在这里，是测试手里的，不在驱动持有的对象上），交回一个假的子进程；kill 记下信号并当场「退出」。
- * pid 用本进程的，rss 读得到数。
+ * 假 spawn：记下每次的参数（env 整份留在这里，是测试手里的，不在驱动持有的对象上），交回一个假的子进程；kill 记下信号并当场「退出」，
+ * spawn 时给的 signal 中止也算（同 node 的 spawn）。pid 用本进程的，rss 读得到数。
  */
 export function fakeSpawn() {
   /** @type {Array<{ command: string, args: string[], env: Record<string, string | undefined>, cwd?: string | undefined, stdio: unknown }>} */
@@ -513,6 +540,8 @@ export function fakeSpawn() {
         return this
       },
     }
+    // node 的 spawn 带 signal 时，中止就 kill('SIGTERM')：SDK 关会话时子进程随之退出（已经退出的不再杀）。
+    options.signal.addEventListener('abort', () => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM') }, { once: true })
     children.push({ signals })
     return /** @type {ClaudeSpawnedProcess} */ (/** @type {unknown} */ (child))
   }

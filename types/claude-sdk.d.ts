@@ -114,6 +114,8 @@ export type ClaudeQueryOptions = {
   canUseTool: ClaudeCanUseTool
   mcpServers: { dsh: ClaudeMcpServerConfig }
   spawnClaudeCodeProcess: (options: ClaudeSpawnOptions) => ClaudeSpawnedProcess
+  /** 种入时才有：种子文件的 uuid（每次重建新的，G17 乙）。 */
+  resume?: string
 }
 
 export type ClaudeQueryFn = (params: { prompt: AsyncIterable<ClaudeUserMessage>, options: ClaudeQueryOptions }) => ClaudeQuery

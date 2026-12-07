@@ -31,13 +31,27 @@
 // G22：query() 之后、推第一条 user 之前等 initializationResult()（有时限），account 的形状不是这个账号自己的凭据就关掉、open 以
 //   ACCOUNT_SIGN_IN_REQUIRED 拒绝；只在起会话时核，push、answer 前不调 accountInfo()（它只回起会话时的缓存）。
 // 中断：交出 turn-end interrupted，之后这一回合的消息一概不转，直到这一回合的 result；挂着的调用以错误答掉。关掉：SDK 的 close()，事件读完就结束。
+// 种入与 C-resume（B9；G17 乙、G33、MB §3.1）：
+//   种子不空时，每次 open 起一个新 uuid，照 claude-rows.js 把种子写成 CLI 的行，经 claude-files.js 写进
+//   <账号目录>/projects/forge-bridge-<实例 id>/<uuid>.jsonl（写之前建目录），query() 带 resume: <uuid>。不用会话存储。
+//   start 是 prompt：起来之后推这一段（同全新会话）。start 是 resumeAtResults（种子以工具结果结尾）：子进程环境加
+//   CLAUDE_CODE_RESUME_INTERRUPTED_TURN=1、一条 user 都不推，CLI 自己写续跑话再采样；MCP_CONNECTION_NONBLOCKING 照旧不设（E2）。
+//   C-resume 起来时（G22 之后）核 initializationResult().sdk_mcp_manifests_parked?.dsh === 'parked'：不是就立刻关掉这个原生，
+//   这一次改走「种入到结果为止、再推续跑话」：新 uuid 再写一份同样的种子、不设那个变量、推一条 user「Continue from where you left off.」。
+//   关掉（不论谁关、为什么关）：等 CLI 子进程退出（有时限）后删这个会话的 <uuid>.jsonl 与 <uuid>/；全新会话的 uuid 取 system/init 的
+//   session_id。别的一概不删。
 import { spawn as nodeSpawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { childEnv } from '../env.js'
 import { BridgeError, DSH_CODES } from '../failures.js'
-import { toolNameTable } from '../tools.js'
+import { nativeToolName, toolNameTable } from '../tools.js'
 import { authStatusFailure, checkAccountSource, classifyResult, nonStreamingFailure, refusalFailure } from './claude-failures.js'
+import { isSessionId, PROJECT_DIR_PREFIX, removeSession, writeSeed } from './claude-files.js'
 import { createDshMcpServer, MAX_NATIVE_NAME_LENGTH, MCP_SERVER_NAME, MCP_TIMEOUT_MARGIN_MS, NATIVE_TOOL_PREFIX } from './claude-mcp.js'
+import { seedFileText, seedRows } from './claude-rows.js'
+
+export { PROJECT_DIR_PREFIX }
 
 /** @import { RuntimeDriver, NativeSession, NativeEvent, OpenSpec, OpenAccount, Item, DriverTraits } from '../../types/runtime-driver.js' */
 /** @import { ClaudeFailure } from './claude-failures.js' */
@@ -55,8 +69,12 @@ const PACKAGE_VERSION = /** @type {{ version: string }} */ (JSON.parse(readFileS
 export const CLIENT_APP = 'forge-subscription/' + PACKAGE_VERSION
 /** 固定的会话标题：省掉 CLI 自己起标题的那次请求（MB §3.1）。 */
 export const SESSION_TITLE = 'forge'
-/** 种子与 CLI 转写的项目目录名前缀（G17 乙）：projects/forge-bridge-<实例 id>/。 */
-export const PROJECT_DIR_PREFIX = 'forge-bridge-'
+/** C-resume 时才设的变量（MB §3.1）：CLI 起来就照种子停下的地方续跑，自己写续跑话。 */
+export const RESUME_ENV = 'CLAUDE_CODE_RESUME_INTERRUPTED_TURN'
+/** 续跑话：CLI 在 C-resume 时自己写的那句原文（EX E2-3）；G33 的退路照样推这一句作 user。 */
+export const RESUME_PROMPT = 'Continue from where you left off.'
+/** 关掉之后最多等 CLI 子进程退出这么久再删它的转写（泵收尾卡死时 5 s 就强杀，这里只兜没有泵的情形）。 */
+export const EXIT_WAIT_MS = 10_000
 /** 挂起回收时限的缺省（claude.suspendMs，30 分钟）；MCP 的 timeout 再多给 10 分钟。 */
 export const DEFAULT_SUSPEND_MS = 30 * 60 * 1000
 /** 等 initializationResult() 最多这么久（G22 的核验在它之后；它在任何 Messages 请求之前回来，E1、E2）。 */
@@ -86,14 +104,14 @@ export const UNSET_ENV = Object.freeze([
 /** 交给 query() 的选项只能有这些键（会话存储、fallbackModel、maxTurns 一类都不在里面）。 */
 export const OPTION_KEYS = Object.freeze([
   'cwd', 'env', 'model', 'effort', 'thinking', 'systemPrompt', 'tools', 'settingSources', 'skills', 'strictMcpConfig', 'permissionMode',
-  'includePartialMessages', 'title', 'settings', 'canUseTool', 'mcpServers', 'spawnClaudeCodeProcess',
+  'includePartialMessages', 'title', 'settings', 'canUseTool', 'mcpServers', 'spawnClaudeCodeProcess', 'resume',
 ])
 
 const ID_SAFE = /^[A-Za-z0-9-]+$/
 
 /**
- * 子进程环境（3.3、MB §3.0）。token 只给长期 token 账号。
- * @param {{ parentEnv: Record<string, string | undefined>, configDir: string, instanceId: string, token?: string | undefined }} input
+ * 子进程环境（3.3、MB §3.0）。token 只给长期 token 账号；resumeInterrupted 只给 C-resume。
+ * @param {{ parentEnv: Record<string, string | undefined>, configDir: string, instanceId: string, token?: string | undefined, resumeInterrupted?: boolean }} input
  * @returns {Record<string, string>}
  */
 export function claudeEnv(input) {
@@ -104,15 +122,16 @@ export function claudeEnv(input) {
     CLAUDE_AGENT_SDK_CLIENT_APP: CLIENT_APP,
     CLAUDE_CODE_PROJECT_DIR_NAME: PROJECT_DIR_PREFIX + input.instanceId,
     ...FIXED_ENV,
+    [RESUME_ENV]: input.resumeInterrupted === true ? '1' : undefined,
     CLAUDE_CODE_OAUTH_TOKEN: input.token,
   })
 }
 
 /**
- * query() 的选项（3.3 表与 MB §3.1）。
+ * query() 的选项（3.3 表与 MB §3.1）。种入时有 resume（种子文件的 uuid）。
  * @param {{
  *   spec: OpenSpec, env: Record<string, string>, cwd: string, mcpServer: ClaudeMcpServerConfig,
- *   canUseTool: ClaudeCanUseTool, spawnClaudeCodeProcess: (options: ClaudeSpawnOptions) => ClaudeSpawnedProcess,
+ *   canUseTool: ClaudeCanUseTool, spawnClaudeCodeProcess: (options: ClaudeSpawnOptions) => ClaudeSpawnedProcess, resume?: string | undefined,
  * }} input
  * @returns {ClaudeQueryOptions}
  */
@@ -142,6 +161,7 @@ export function claudeQueryOptions(input) {
     if (!EFFORTS.includes(effort)) throw new BridgeError('Claude 不收这个档位：' + String(spec.effort), DSH_CODES.UNSUPPORTED_OPTION)
     options.effort = effort
   }
+  if (input.resume !== undefined) options.resume = input.resume
   return options
 }
 
@@ -183,6 +203,8 @@ export function assertProductOptions(options) {
   check(typeof env.CLAUDE_CONFIG_DIR === 'string' && env.CLAUDE_CONFIG_DIR !== '', '子进程环境没有 CLAUDE_CONFIG_DIR')
   check(env.CLAUDE_AGENT_SDK_CLIENT_APP === CLIENT_APP, 'CLAUDE_AGENT_SDK_CLIENT_APP 不是 ' + CLIENT_APP)
   check(typeof env.CLAUDE_CODE_PROJECT_DIR_NAME === 'string' && env.CLAUDE_CODE_PROJECT_DIR_NAME.startsWith(PROJECT_DIR_PREFIX), 'CLAUDE_CODE_PROJECT_DIR_NAME 不对')
+  check(options.resume === undefined || isSessionId(options.resume), 'resume 不是种子的 uuid')
+  check(!(RESUME_ENV in env) || (env[RESUME_ENV] === '1' && options.resume !== undefined), RESUME_ENV + ' 只在带种子的 C-resume 里设成 1')
   if (problems.length > 0) throw new BridgeError('Claude 原生会话的选项不合规，不起进程：' + problems.join('；'), DSH_CODES.UNKNOWN)
 }
 
@@ -273,6 +295,14 @@ class InputQueue {
 }
 
 /**
+ * 这个原生会话在账号目录里的东西：关掉时删 sessionId 的 <uuid>.jsonl 与 <uuid>/。种入的会话一开始就知道 uuid；全新会话的取 system/init 的
+ * session_id（还不知道时是 null）。
+ * @typedef {{ configDir: string, instanceId: string, sessionId: string | null }} SessionFiles
+ * 会话怎样起的：全新、种入后推 prompt、C-resume、C-resume 没核过清单之后走的退路（G33；给此刻表记重建原因用）。
+ * @typedef {'fresh' | 'seeded' | 'c-resume' | 'c-resume-fallback'} StartKind
+ */
+
+/**
  * 一次采样里一个内容块的状态。
  * @typedef {{ kind: 'text' | 'reasoning' } | { kind: 'tool', id: string, name: string, json: string } | { kind: 'skip' }} BlockState
  * @typedef {{ inputTokens: number, outputTokens: number, cacheReadTokens?: number, cacheWriteTokens?: number }} SamplingUsage
@@ -324,20 +354,36 @@ export class ClaudeSession {
 
   /** 起子进程的函数。 @type {ClaudeSpawn} */
   #spawn
+  /** 账号目录里这个会话的东西（不写盘的测试会话没有）。 @type {SessionFiles | null} */
+  #files
+  /** 关掉之后删文件的那一步（close 等它）。 @type {Promise<void>} */
+  #removal = Promise.resolve()
+  /** @type {StartKind} */
+  startKind
 
-  /** @param {ReturnType<typeof toolNameTable>} names @param {ClaudeSpawn} spawn */
-  constructor(names, spawn) {
+  /**
+   * @param {ReturnType<typeof toolNameTable>} names @param {ClaudeSpawn} spawn
+   * @param {SessionFiles | null} [files] @param {StartKind} [startKind]
+   */
+  constructor(names, spawn, files = null, startKind = 'fresh') {
     this.#names = names
     this.#spawn = spawn
+    this.#files = files === null ? null : { ...files }
+    this.startKind = startKind
   }
 
   /**
-   * 起 query()，核凭据来源（G22），再推第一段输入。options 只交给 SDK，会话不留（里面的环境带着令牌）。
-   * 核不过、等不到初始化结果、会话起来就没了：抛 BridgeError（调用方关掉会话），一条 user 都不推。
-   * @param {ClaudeQueryFn} query @param {ClaudeQueryOptions} options @param {Item[]} prompt
+   * 起 query()，核凭据来源（G22），再推第一段输入（prompt 是 null 的是 C-resume：一条都不推，CLI 自己续跑；先核清单是否 parked，G33）。
+   * options 只交给 SDK，会话不留（里面的环境带着令牌）。
+   * 核不过、等不到初始化结果、会话起来就没了：抛 BridgeError（调用方关掉会话），一条 user 都不推。C-resume 没核过清单：交回 'not-parked'
+   * （调用方关掉、改走退路）。
+   * @param {ClaudeQueryFn} query @param {ClaudeQueryOptions} options @param {Item[] | null} prompt
    * @param {{ auth: OpenAccount['auth'], initTimeoutMs: number }} check
+   * @returns {Promise<'started' | 'not-parked'>}
    */
   async start(query, options, prompt, check) {
+    // C-resume：CLI 一起来就自己开这一回合。
+    if (prompt === null) this.#inTurn = true
     const started = query({ prompt: this.#input.iterable, options })
     this.#query = started
     void this.#run()
@@ -345,7 +391,9 @@ export class ClaudeSession {
     const refused = checkAccountSource(check.auth, init.account)
     if (refused !== null) throw new BridgeError(refused.message, refused.code)
     if (this.#closed) throw new BridgeError('Claude 原生会话起来就没了', DSH_CODES.TRANSPORT)
+    if (prompt === null) return init.sdk_mcp_manifests_parked?.[MCP_SERVER_NAME] === 'parked' ? 'started' : 'not-parked'
     this.#pushMessage(prompt)
+    return 'started'
   }
 
   /**
@@ -392,6 +440,10 @@ export class ClaudeSession {
 
   /** @param {ClaudeMessage} message */
   #onMessage(message) {
+    // 全新会话的 uuid（关掉时删它的转写）：CLI 在 system/init 里报。
+    if (message.type === 'system' && message.subtype === 'init' && this.#files !== null && this.#files.sessionId === null && isSessionId(message.session_id)) {
+      this.#files.sessionId = message.session_id
+    }
     if (this.#closed) return
     // 额度读数原样交给号池（含 isUsingOverage）；status 'rejected' 也不当失败（G6）。
     if (message.type === 'rate_limit_event') return this.#emit({ type: 'quota', info: message.rate_limit_info })
@@ -632,6 +684,36 @@ export class ClaudeSession {
       // 已经关了的 SDK 会话再关可以抛，这里不管。
     }
     this.#endWhenDrained()
+    this.#removal = this.#removeFiles()
+  }
+
+  /** 关掉之后：等 CLI 子进程退出（有时限，它可能还在往转写里写），再删这个会话的 <uuid>.jsonl 与 <uuid>/。从不抛。 */
+  async #removeFiles() {
+    const files = this.#files
+    if (files === null) return
+    await this.#childGone()
+    if (files.sessionId === null) return
+    try {
+      await removeSession({ configDir: files.configDir, instanceId: files.instanceId, sessionId: files.sessionId })
+    } catch {
+      // 删不掉的留在本实例的目录里：本实例退出之后，别的实例按陈旧目录清掉（claude-files.js 的 sweepStale）。
+    }
+  }
+
+  /** CLI 子进程退出了（或从没起过）；最多等 EXIT_WAIT_MS。 @returns {Promise<void>} */
+  #childGone() {
+    const child = this.#child
+    if (child === null || child.exitCode !== null || child.signalCode !== null) return Promise.resolve()
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer)
+        child.off('exit', done)
+        resolve()
+      }
+      const timer = setTimeout(done, EXIT_WAIT_MS)
+      timer.unref?.()
+      child.once('exit', done)
+    })
   }
 
   /** @param {Item[]} items */
@@ -705,8 +787,10 @@ export class ClaudeSession {
     }
   }
 
+  /** 关掉；等到这个会话的种子与转写删完（或删不了）才落定。 */
   close = async () => {
     this.#shutdown()
+    await this.#removal
   }
 
   rss = () => (this.#closed ? null : rssOf(this.#child?.pid))
@@ -810,21 +894,42 @@ export class ClaudeDriver {
     }
   }
 
-  /** @param {OpenSpec} spec */
+  /**
+   * 起一个原生会话：全新（种子空）、种入后推 prompt、或 C-resume（种子以工具结果结尾、一条都不推）。C-resume 没核过清单（G33）时
+   * 那一个已经关掉，这一次改走「种入到结果为止、再推续跑话」，交回的是退路上的会话。
+   * @param {OpenSpec} spec
+   */
   open = async (spec) => {
-    if (spec.seed.length > 0 || !('prompt' in spec.start)) {
-      throw new BridgeError('forge-claude 还不能带着历史起原生会话（种入与续跑还没接）', DSH_CODES.UNSUPPORTED_OPTION)
-    }
-    const prompt = spec.start.prompt
+    const resume = 'resumeAtResults' in spec.start
+    if (resume && spec.seed.at(-1)?.kind !== 'tool-result') throw new BridgeError('续跑（C-resume）要种子以工具结果结尾', DSH_CODES.UNKNOWN)
     const sdk = await (this.#sdk ??= loadChecked(this.#loadSdk))
+    if (!('prompt' in spec.start)) {
+      const session = await this.#launch(sdk, spec, null)
+      if (session !== null) return session
+      // G33 的退路：新 uuid 再种一次，推续跑话作 user（模型多看到一句续跑话与 NRR，D3 接受的一类）。
+      return /** @type {ClaudeSession} */ (await this.#launch(sdk, spec, [{ type: 'text', text: RESUME_PROMPT }], 'c-resume-fallback'))
+    }
+    return /** @type {ClaudeSession} */ (await this.#launch(sdk, spec, spec.start.prompt))
+  }
+
+  /**
+   * 起一个 query()：种子不空就写种子、带 resume；prompt 是 null 的是 C-resume。C-resume 没核过清单就关掉、交回 null。
+   * @param {ClaudeSdk} sdk @param {OpenSpec} spec @param {Item[] | null} prompt @param {StartKind} [kind]
+   * @returns {Promise<ClaudeSession | null>}
+   */
+  async #launch(sdk, spec, prompt, kind) {
     const names = toolNameTable(spec.tools.map((tool) => tool.name), { maxLength: MAX_NATIVE_NAME_LENGTH })
-    const session = new ClaudeSession(names, this.#options.spawn)
+    const { account } = spec
+    const { instanceId, runtimeCwd } = this.#options
+    // 每次种入一个新 uuid（G17：种子文件名每次新的，旧的不续用）。
+    const sessionId = spec.seed.length > 0 ? randomUUID() : null
+    const startKind = kind ?? (sessionId === null ? 'fresh' : prompt === null ? 'c-resume' : 'seeded')
+    const session = new ClaudeSession(names, this.#options.spawn, { configDir: account.configDir, instanceId, sessionId }, startKind)
     const mcpServer = createDshMcpServer(sdk.mcp, {
       tools: spec.tools.map((tool) => ({ ...tool, name: names.toNative(tool.name) })),
       onCall: session.onCall,
       timeoutMs: this.#options.suspendMs + MCP_TIMEOUT_MARGIN_MS,
     })
-    const { account } = spec
     /** @type {string | undefined} */
     let token
     if (account.auth === 'token') {
@@ -833,20 +938,43 @@ export class ClaudeDriver {
     }
     // 这里不建闭包：令牌只是这个函数的局部变量，交进环境对象、经选项交给 SDK 之后就不再有人引用它。
     try {
+      if (sessionId !== null) await this.#writeSeed(sdk, spec, sessionId)
       const options = claudeQueryOptions({
         spec,
-        env: claudeEnv({ parentEnv: this.#options.parentEnv, configDir: account.configDir, instanceId: this.#options.instanceId, token }),
-        cwd: this.#options.runtimeCwd,
+        env: claudeEnv({ parentEnv: this.#options.parentEnv, configDir: account.configDir, instanceId, token, resumeInterrupted: prompt === null }),
+        cwd: runtimeCwd,
         mcpServer,
         canUseTool: session.canUseTool,
         spawnClaudeCodeProcess: session.spawnClaudeCodeProcess,
+        resume: sessionId ?? undefined,
       })
       assertProductOptions(options)
-      await session.start(sdk.query, options, prompt, { auth: account.auth, initTimeoutMs: this.#options.initTimeoutMs })
+      const started = await session.start(sdk.query, options, prompt, { auth: account.auth, initTimeoutMs: this.#options.initTimeoutMs })
+      if (started === 'not-parked') {
+        await session.close()
+        return null
+      }
     } catch (error) {
       await session.close()
       throw redacted(error, token)
     }
     return session
+  }
+
+  /**
+   * 种子照 CLI 的行格式写进本实例的目录（写之前建目录）。version 是加载自查的 claudeCodeVersion；model 记这次请求的模型；
+   * 工具名照这次表的规整法换成原生名（种子里可以有这次表里已经没有的工具）。
+   * @param {ClaudeSdk} sdk @param {OpenSpec} spec @param {string} sessionId
+   */
+  async #writeSeed(sdk, spec, sessionId) {
+    const rows = seedRows(spec.seed, {
+      sessionId, cwd: this.#options.runtimeCwd, version: sdk.claudeCodeVersion, model: spec.model,
+      toolName: (name) => NATIVE_TOOL_PREFIX + nativeToolName(name, { maxLength: MAX_NATIVE_NAME_LENGTH }),
+    })
+    try {
+      await writeSeed({ configDir: spec.account.configDir, instanceId: this.#options.instanceId, sessionId, text: seedFileText(rows) })
+    } catch (error) {
+      throw new BridgeError('写不了种子文件：' + messageOf(error), DSH_CODES.UNKNOWN, { cause: error })
+    }
   }
 }
