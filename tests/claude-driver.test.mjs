@@ -31,7 +31,8 @@ import {
   RESUME_ENV, RESUME_PROMPT, SESSION_TITLE, UNSET_ENV, assertProductOptions, checkClaudeSdk, claudeEnv, claudeQueryOptions,
 } from '../bridge/drivers/claude.js'
 import {
-  DEFAULT_STALE_MS, SWEEP_INTERVAL_MS, instanceDir, isSessionId, removeSession, sessionPaths, staleAfterMs, startStaleSweeper, sweepStale, writeSeed,
+  DEFAULT_STALE_MS, SWEEP_INTERVAL_MS, instanceDir, instanceOwner, isSessionId, newInstanceId, processAlive, removeSession, sessionPaths, staleAfterMs,
+  startStaleSweeper, sweepStale, writeSeed,
 } from '../bridge/drivers/claude-files.js'
 import { seedRows } from '../bridge/drivers/claude-rows.js'
 import { MAX_NATIVE_NAME_LENGTH, MAX_RESULT_SIZE_CHARS, MCP_TIMEOUT_MARGIN_MS, NATIVE_TOOL_PREFIX, createDshMcpServer, mcpToolList } from '../bridge/drivers/claude-mcp.js'
@@ -1173,6 +1174,8 @@ function changed(before, after) {
 
 const UUID_A = '11111111-2222-4333-8444-555555555555'
 const UUID_B = '66666666-7777-4888-9999-aaaaaaaaaaaa'
+/** 一定不在的进程号：比 Linux 能给的最大进程号（2^22）还大，kill(pid, 0) 回 ESRCH。 */
+const DEAD_PID = 2147483647
 
 /**
  * 摆一个缺省账号目录：<HOME>/.claude.json、<HOME>/.claude/ 里 CLI 自己的东西、别的项目目录、别的实例的目录、本实例另一个会话的种子。
@@ -1447,12 +1450,14 @@ test('claude-files：路径只能落在 projects/forge-bridge-<实例 id>/ 下�
   await removeSession({ configDir, instanceId: INSTANCE, sessionId: UUID_A })
 })
 
-test('陈旧目录（可拨时钟）：别的实例的 forge-bridge-* 里最新的修改时间早于时限才删；本实例的、新鲜的（深处有一个新文件也算）、别的项目目录、不是目录的都不删', async (t) => {
+test('陈旧目录（可拨时钟）：主人进程已不在的别的实例的 forge-bridge-* 里最新的修改时间早于时限才删；本实例的、新鲜的（深处有一个新文件也算）、别的项目目录、不是目录的都不删', async (t) => {
   const root = await tempRoot(t)
   const configDir = join(root, 'slot-7')
   const projects = join(configDir, 'projects')
   const base = Date.now()
   const old = new Date(base - 2 * DEFAULT_STALE_MS)
+  /** 主人进程已不在的别的实例（进程号用不到的那么大；记下的陈旧时限 1 毫秒，算的是本实例的）。 @param {string} tag */
+  const dead = (tag) => PROJECT_DIR_PREFIX + newInstanceId({ pid: DEAD_PID, staleMs: 1, nonce: tag })
   /** 建一个目录（连里面的东西）并把修改时间拨到 when。 @param {string} name @param {Date} when @param {Date} [deep] */
   const make = async (name, when, deep) => {
     const dir = join(projects, name)
@@ -1463,15 +1468,15 @@ test('陈旧目录（可拨时钟）：别的实例的 forge-bridge-* 里最新�
     if (deep !== undefined) await utimes(join(dir, UUID_A, 'tool-results', 'r.txt'), deep, deep)
   }
   await make(PROJECT_DIR_PREFIX + INSTANCE, old)
-  await make('forge-bridge-stale-1', old)
-  await make('forge-bridge-fresh-1', new Date(base))
-  await make('forge-bridge-deepfresh-1', old, new Date(base))
+  await make(dead('stale-1'), old)
+  await make(dead('fresh-1'), new Date(base))
+  await make(dead('deepfresh-1'), old, new Date(base))
   await make('-work-repo', old)
-  await mkdir(join(projects, 'forge-bridge-empty-1'))
-  await utimes(join(projects, 'forge-bridge-empty-1'), old, old)
-  await writeFile(join(projects, 'forge-bridge-file-1'), 'not a dir')
-  await utimes(join(projects, 'forge-bridge-file-1'), old, old)
-  await symlink(join(projects, 'forge-bridge-stale-1'), join(projects, 'forge-bridge-link-1'))
+  await mkdir(join(projects, dead('empty-1')))
+  await utimes(join(projects, dead('empty-1')), old, old)
+  await writeFile(join(projects, dead('file-1')), 'not a dir')
+  await utimes(join(projects, dead('file-1')), old, old)
+  await symlink(join(projects, dead('stale-1')), join(projects, dead('link-1')))
   const names = async () => (await readdir(projects)).sort()
   const all = await names()
   // 时钟拨在时限前一刻：一个都不删（陈旧的那个此刻还差一点）。
@@ -1482,14 +1487,63 @@ test('陈旧目录（可拨时钟）：别的实例的 forge-bridge-* 里最新�
   // 拨到现在：别的实例陈旧的（连空着的）删掉，其余都在。
   const swept = await sweepStale({ configDir, instanceId: INSTANCE, staleMs, now: base })
   assert.deepEqual(swept.errors, [])
-  assert.deepEqual(swept.removed.sort(), ['forge-bridge-empty-1', 'forge-bridge-stale-1'])
+  assert.deepEqual(swept.removed.sort(), [dead('empty-1'), dead('stale-1')].sort())
   assert.deepEqual(await names(), all.filter((name) => !swept.removed.includes(name)))
   // 再拨到「新鲜的」也过了时限：它们才删；本实例的、别的项目目录、文件、链接始终在。
   const later = await sweepStale({ configDir, instanceId: INSTANCE, staleMs, now: base + staleMs + 1 })
-  assert.deepEqual(later.removed.sort(), ['forge-bridge-deepfresh-1', 'forge-bridge-fresh-1'])
-  assert.deepEqual(await names(), ['-work-repo', 'forge-bridge-file-1', 'forge-bridge-link-1', PROJECT_DIR_PREFIX + INSTANCE].sort())
+  assert.deepEqual(later.removed.sort(), [dead('deepfresh-1'), dead('fresh-1')].sort())
+  assert.deepEqual(await names(), ['-work-repo', dead('file-1'), dead('link-1'), PROJECT_DIR_PREFIX + INSTANCE].sort())
   // 没有 projects/ 的账号目录：什么都不做。
   assert.deepEqual(await sweepStale({ configDir: join(root, 'no-such-slot'), instanceId: INSTANCE, staleMs, now: base }), { removed: [], errors: [] })
+})
+
+test('陈旧目录只清主人已不在的：别的实例的进程还在时，目录再旧（睡过一觉、时钟跳了）也不删；主人记下的时限比本实例长时按长的算；名字认不出主人的不删', async (t) => {
+  const root = await tempRoot(t)
+  const configDir = join(root, 'slot-8')
+  const projects = join(configDir, 'projects')
+  // 实例 id：p<进程号>-s<本实例的陈旧时限>-<随机>；认得出、认不出的样子（裸的 uuid 哪怕前两段全是数字也认不出）。
+  const longStale = staleAfterMs(2 * 3600_000, 10 * 60_000)
+  const ownStale = staleAfterMs(30 * 60_000, 10 * 60_000)
+  assert.deepEqual([longStale, ownStale], [7_800_000, 2_400_000])
+  assert.equal(newInstanceId({ pid: 4321, staleMs: longStale, nonce: UUID_A }), 'p4321-s7800000-' + UUID_A)
+  assert.deepEqual(instanceOwner('p4321-s7800000-' + UUID_A), { pid: 4321, staleMs: 7_800_000 })
+  for (const id of [INSTANCE, UUID_A, '4321-7800000-x', 'p0-s1-x', 'p12-s0-x', 'p12-s1-', 'oldinstance']) assert.equal(instanceOwner(id), null, id)
+  for (const pid of [0, -1, 1.5]) assert.throws(() => newInstanceId({ pid, staleMs: 1, nonce: 'x' }), RangeError, String(pid))
+  assert.throws(() => newInstanceId({ pid: 1, staleMs: 1, nonce: 'a.b' }), TypeError)
+  assert.equal(processAlive(process.pid), true)
+  assert.equal(processAlive(DEAD_PID), false)
+  const base = Date.now()
+  /** @param {string} name @param {number} ageMs */
+  const make = async (name, ageMs) => {
+    const dir = join(projects, name)
+    await mkdir(dir, { recursive: true })
+    await writeFile(join(dir, UUID_A + '.jsonl'), '{}\n')
+    const when = new Date(base - ageMs)
+    await utimes(join(dir, UUID_A + '.jsonl'), when, when)
+    await utimes(dir, when, when)
+  }
+  // 还活着的别的实例（这个测试进程自己的进程号，另一个实例 id）：两天没动也在。
+  const live = PROJECT_DIR_PREFIX + newInstanceId({ pid: process.pid, staleMs: ownStale, nonce: UUID_B })
+  await make(live, 48 * 3600_000)
+  // 主人已不在、配的是 2 小时挂起：45 分钟没动还在（本实例只有 40 分钟），过了它自己的 2 小时 10 分钟才删。
+  const longDead = PROJECT_DIR_PREFIX + newInstanceId({ pid: DEAD_PID, staleMs: longStale, nonce: UUID_A })
+  await make(longDead, 45 * 60_000)
+  // 认不出主人的旧样子：再旧也不删。
+  await make('forge-bridge-oldinstance', 48 * 3600_000)
+  const own = newInstanceId({ pid: process.pid, staleMs: ownStale, nonce: 'self' })
+  const first = await sweepStale({ configDir, instanceId: own, staleMs: ownStale, now: base })
+  assert.deepEqual(first, { removed: [], errors: [] })
+  assert.deepEqual((await readdir(projects)).sort(), ['forge-bridge-oldinstance', live, longDead].sort())
+  const later = await sweepStale({ configDir, instanceId: own, staleMs: ownStale, now: base - 45 * 60_000 + longStale + 1 })
+  assert.deepEqual(later, { removed: [longDead], errors: [] })
+  assert.deepEqual((await readdir(projects)).sort(), ['forge-bridge-oldinstance', live].sort())
+  // 主人进程在不在由 alive 判：同一个目录，判它不在了才按时限删。
+  /** @type {number[]} */
+  const asked = []
+  const gone = await sweepStale({ configDir, instanceId: own, staleMs: ownStale, now: base, alive: (pid) => { asked.push(pid); return false } })
+  assert.deepEqual(gone.removed, [live])
+  assert.deepEqual(asked, [process.pid])
+  assert.deepEqual(await readdir(projects), ['forge-bridge-oldinstance'])
 })
 
 test('陈旧时限是 claude.suspendMs 与 claude.idleMs 中较大者 + 10 分钟（缺省 40 分钟）；插件加载时查一次、之后每小时一次，每次现取各个账号目录', async (t) => {
@@ -1502,7 +1556,7 @@ test('陈旧时限是 claude.suspendMs 与 claude.idleMs 中较大者 + 10 分�
   const slots = [join(root, 'slot-a'), join(root, 'slot-b')]
   const base = Date.now()
   for (const configDir of slots) {
-    const dir = join(configDir, 'projects', 'forge-bridge-gone-1')
+    const dir = join(configDir, 'projects', PROJECT_DIR_PREFIX + newInstanceId({ pid: DEAD_PID, staleMs: 1, nonce: 'gone-1' }))
     await mkdir(dir, { recursive: true })
     await utimes(dir, new Date(base - 2 * DEFAULT_STALE_MS), new Date(base - 2 * DEFAULT_STALE_MS))
   }
@@ -1518,7 +1572,7 @@ test('陈旧时限是 claude.suspendMs 与 claude.idleMs 中较大者 + 10 分�
   assert.equal(SWEEP_INTERVAL_MS, 60 * 60_000)
   for (const configDir of slots) assert.deepEqual(await readdir(join(configDir, 'projects')), [])
   // 一小时后又有一个陈旧的：定时器那一下把它删掉。
-  const dir = join(slots[1], 'projects', 'forge-bridge-gone-2')
+  const dir = join(slots[1], 'projects', PROJECT_DIR_PREFIX + newInstanceId({ pid: DEAD_PID, staleMs: 1, nonce: 'gone-2' }))
   await mkdir(dir)
   await utimes(dir, new Date(base - 2 * DEFAULT_STALE_MS), new Date(base - 2 * DEFAULT_STALE_MS))
   intervals[0].fn()

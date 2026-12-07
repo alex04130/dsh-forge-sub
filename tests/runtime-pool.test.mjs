@@ -531,11 +531,14 @@ test('3.5：登录账号的事件只当信号（不带窗口，服务层去抖�
   await h.pool.reportRateLimit(h.ids[0], event('five_hour'))
   await h.pool.reportRateLimit(h.ids[1], { status: 'rejected', isUsingOverage: true })
   await h.pool.reportRateLimit(h.ids[1], { status: 'allowed', rateLimitType: 'overage', utilization: 0.1 })
+  // 在用超额时带上用尽的那个套餐窗口的重置时刻（epoch 秒 → ISO），过了它「在用超额」就不再算数。
+  await h.pool.reportRateLimit(h.ids[0], { status: 'rejected', isUsingOverage: true, resetsAt: 1796548024 })
   await h.pool.reportRateLimit('not-an-account', event('five_hour'))
   assert.deepEqual(h.reports, [
     [h.ids[0], { auth: 'login', rejected: true, usingOverage: false }],
-    [h.ids[1], { auth: 'token', rejected: true, usingOverage: true }],
+    [h.ids[1], { auth: 'token', rejected: true, usingOverage: true, overageUntil: null }],
     [h.ids[1], { auth: 'token', rejected: false, usingOverage: null }],
+    [h.ids[0], { auth: 'login', rejected: true, usingOverage: true, overageUntil: new Date(1796548024 * 1000).toISOString() }],
   ])
   assert.equal(h.readings.size, 0)
 })

@@ -63,7 +63,8 @@ export function claudeEventWindows(info) {
 /**
  * 交给服务层的一条额度事件：登录账号只当信号（服务层去抖后经已有的读额度路径刷新）；长期 token 账号读不到 usage，事件是唯一来源，带上转换好的窗口
  * （没有能用的窗口时不带，免得把盘上的读数整份换成空的）。rejected：事件说 rejected（服务层当场刷新；它不是失败，G6）。
- * @typedef {{ auth: 'login' | 'token', rejected: boolean, usingOverage: boolean | null, windows?: EventWindow[] }} RateLimitReport
+ * overageUntil：事件说在用超额时，用尽的那个套餐窗口的重置时刻（ISO；事件的 resetsAt，没有是 null）：过了它就回到套餐额度，「在用超额」不再算数。
+ * @typedef {{ auth: 'login' | 'token', rejected: boolean, usingOverage: boolean | null, overageUntil?: string | null, windows?: EventWindow[] }} RateLimitReport
  */
 
 /**
@@ -343,12 +344,14 @@ export class SlotRuntimePool {
       const sink = this.#deps.rateLimit
       if (record === undefined || sink === undefined || info === null || typeof info !== 'object') return
       const auth = this.#authOf(record)
-      const raw = /** @type {{ status?: unknown, isUsingOverage?: unknown }} */ (info)
+      const raw = /** @type {{ status?: unknown, isUsingOverage?: unknown, resetsAt?: unknown }} */ (info)
       const windows = auth === 'token' ? claudeEventWindows(info) : []
+      const resetsAt = typeof raw.resetsAt === 'number' && Number.isFinite(raw.resetsAt) && raw.resetsAt > 0 ? new Date(raw.resetsAt * 1000).toISOString() : null
       await sink(accountId, {
         auth,
         rejected: raw.status === 'rejected',
         usingOverage: typeof raw.isUsingOverage === 'boolean' ? raw.isUsingOverage : null,
+        ...(raw.isUsingOverage === true ? { overageUntil: resetsAt } : {}),
         ...(windows.length > 0 ? { windows } : {}),
       })
     } catch (error) {

@@ -395,7 +395,7 @@ test('在用超额（token 账号）：rejected 加 isUsingOverage 时窗口照�
     const h = await harness(t, { accounts: [record(0, { pinned: true, token: true }), record(1)], autoSwitch })
     await h.pool.reportRateLimit(A, event('rejected', 1, { overage: true }))
     assert.deepEqual(readingOf(h, A).windows.map((/** @type {any} */ window) => [window.kind, window.usedPercent, window.status]), [['5h', 100, 'rejected']])
-    assert.deepEqual(readingOf(h, A).overage, { using: true, at: START })
+    assert.deepEqual(readingOf(h, A).overage, { using: true, at: START, until: new Date(START + 120 * MINUTE).toISOString() })
     const shown = claudeOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === A)
     assert.equal(shown.state, 'blocked', '套餐窗口照实显示用尽')
     assert.equal(shown.usingOverage, true)
@@ -440,13 +440,78 @@ test('在用超额（登录账号）：rejected 当场刷新，读额度路径�
     await drain()
     assert.equal(h.quotaCalls.length, 1)
     assert.deepEqual(readingOf(h, A).windows, exhausted())
-    assert.deepEqual(readingOf(h, A).overage, { using: true, at: START })
+    assert.deepEqual(readingOf(h, A).overage, { using: true, at: START, until: new Date(START + 120 * MINUTE).toISOString() })
     assert.equal(claudeOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === A).usingOverage, true)
     const binding = await h.pool.acquire({ model: MODEL })
     assert.equal(binding.accountId, A, '开关' + (autoSwitch ? '开' : '关'))
     await h.pool.release(binding.bindingId)
     await h.close()
   }
+})
+
+test('在用超额只算到那个套餐窗口重置为止：之后同一个号的新鲜读数又显示用尽，就照用尽排除（关着 POOL_EXHAUSTED），盘点也不再说在用超额', async (t) => {
+  const exhausted = () => [{ kind: '5h', usedPercent: 100, resetsAt: new Date(h.clock.now + 120 * MINUTE).toISOString() }]
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch: false, quotaWindows: () => exhausted() })
+  await report(h, A, event('rejected', 1, { overage: true }))
+  assert.equal(readingOf(h, A).overage.using, true)
+  // 窗口重置之前（超过读数证据的 30 分钟也一样：事件只在状态变化时来）：照常在服务。
+  h.clock.now = START + 90 * MINUTE
+  await report(h, A, event('allowed', 0.5, { type: 'seven_day' }))
+  assert.equal(readingOf(h, A).fetchedAt, START + 90 * MINUTE, '刷新过：读数是新鲜的')
+  assert.equal(claudeOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === A).usingOverage, true)
+  const serving = await h.pool.acquire({ model: MODEL })
+  assert.equal(serving.accountId, A)
+  await h.pool.release(serving.bindingId)
+  // 八天后：那个窗口早就重置过，又用尽了；没有新的事件说在用超额。
+  h.clock.now = START + 8 * 24 * 60 * MINUTE
+  await report(h, A, event('allowed', 0.5, { type: 'seven_day' }))
+  assert.equal(readingOf(h, A).fetchedAt, h.clock.now)
+  assert.equal(claudeOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === A).usingOverage, undefined, '盘点不再说在用超额')
+  await assert.rejects(h.pool.acquire({ model: MODEL }), { code: 'POOL_EXHAUSTED' })
+})
+
+test('在用超额的事件没带重置时刻：只在读数证据的时限（30 分钟）内算数', async (t) => {
+  const exhausted = () => [{ kind: '5h', usedPercent: 100, resetsAt: new Date(h.clock.now + 120 * MINUTE).toISOString() }]
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch: false, quotaWindows: () => exhausted() })
+  const { resetsAt: _drop, ...noReset } = event('rejected', 1, { overage: true })
+  await report(h, A, noReset)
+  const binding = await h.pool.acquire({ model: MODEL })
+  assert.equal(binding.accountId, A)
+  await h.pool.release(binding.bindingId)
+  h.clock.now = START + 31 * MINUTE
+  await report(h, A, event('rejected', 1))
+  assert.equal(claudeOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === A).usingOverage, undefined)
+  await assert.rejects(h.pool.acquire({ model: MODEL }), { code: 'POOL_EXHAUSTED' })
+})
+
+test('开关开、整号额度用尽时不换到已知登录失效的号：落到下一个能用的号并设为当前；当前号自己登录失效时照样先用它（G3：登录失效不换号）', async (t) => {
+  const C = ids[2]
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1), record(2)], autoSwitch: true })
+  await h.pool.reportAuthLost(B, '假的：登录过期')
+  const before = await h.pool.acquire({ model: MODEL })
+  assert.equal(before.accountId, A)
+  const outcome = await h.pool.failBeforeOutput(before.bindingId, { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: 'account', retryAfterMs: 30 * MINUTE })
+  await h.pool.release(before.bindingId)
+  assert.deepEqual(outcome, { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: C })
+  assert.equal(await h.pool.current(), C)
+  await h.close()
+
+  // 出内容之后的整号用尽：外层改当前号时同样跳过登录失效的号。
+  const g = await harness(t, { accounts: [record(0, { pinned: true }), record(1), record(2)], autoSwitch: true })
+  await g.pool.reportAuthLost(B, '假的：登录过期')
+  const after = await g.pool.acquire({ model: MODEL })
+  await g.pool.commit(after.bindingId)
+  await g.pool.failAfterOutput(after.bindingId, { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: 'account', retryAfterMs: 30 * MINUTE })
+  await g.pool.release(after.bindingId)
+  assert.equal(await g.pool.current(), C)
+  await g.close()
+
+  // 当前号自己被标了登录失效：开关开也照样用它（让它自己报登录失效），不因此换号。
+  const k = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch: true })
+  await k.pool.reportAuthLost(A, '假的：登录过期')
+  const own = await k.pool.acquire({ model: MODEL })
+  assert.equal(own.accountId, A)
+  await k.pool.release(own.bindingId)
 })
 
 test('自动切换开关只有一个来源：里面那一层（落到下一个号）与外面那一层（改当前号）跟着同一个设置走，出内容前后、开关两种都对', async (t) => {

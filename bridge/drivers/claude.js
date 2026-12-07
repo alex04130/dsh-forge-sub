@@ -121,6 +121,21 @@ export const ONE_SHOT_OPTION_KEYS = Object.freeze([
 ])
 /** 一次性调用带了 maxTokens 时设的变量（MB §2.6：实测生效）。 */
 export const MAX_OUTPUT_ENV = 'CLAUDE_CODE_MAX_OUTPUT_TOKENS'
+/**
+ * SDK 在 DSH 进程里读的这个变量（不经子进程的白名单，管不到）：设成真值时 SDK 不预送进程内 MCP 的清单，C-resume 的首个请求缺工具（E2：0/20），
+ * 每次都落到 G33 的退路（关掉、再起一次推续跑提示）。3.3 表「子进程环境」那一行：describe() 见到它就告警。
+ */
+export const MANIFESTS_OFF_ENV = 'CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS'
+
+/**
+ * DSH 进程的环境里这个变量是不是 SDK 认的真值（同 SDK：去掉首尾空白、不分大小写的 1、true、yes、on）；是就给 describe() 的那一句告警。
+ * @param {Record<string, string | undefined>} env @returns {string | null}
+ */
+export function manifestsOffWarning(env) {
+  const value = env[MANIFESTS_OFF_ENV]
+  if (typeof value !== 'string' || !['1', 'true', 'yes', 'on'].includes(value.trim().toLowerCase())) return null
+  return 'forge-claude：DSH 进程的环境里设了 ' + MANIFESTS_OFF_ENV + '，SDK 不预送工具清单，每次接着用原生会话（C-resume）都要多起一次 Claude Code 才有工具；去掉这个变量再启动 DSH 即可'
+}
 
 const ID_SAFE = /^[A-Za-z0-9-]+$/
 

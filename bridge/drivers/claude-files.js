@@ -3,8 +3,11 @@
 //   - 写种子：<uuid>.jsonl（每次重建一个新 uuid，写之前照样建目录：本实例的目录空着时可能已被别的实例当陈旧删掉）；
 //   - 原生关掉时删本实例这个会话的 <uuid>.jsonl 与同名的 <uuid>/（CLI 把大结果放在那里）；不用 SDK 自己的删会话函数（G17：它在 DSH 进程里
 //     按哪个配置目录、哪个项目名找文件没写明）；
-//   - 清陈旧的 forge-bridge-* 目录：别的实例留下的、里面最新的修改时间（连目录自己的）早于「claude.suspendMs 与 claude.idleMs 中较大者
-//     + 10 分钟」（缺省 40 分钟）才删；本实例的从不当陈旧删；插件加载时与之后每小时查一次（startStaleSweeper）。
+//   - 清陈旧的 forge-bridge-* 目录：只清别的实例留下的、名字认得出主人（实例 id 是「p<进程号>-s<主人自己的陈旧时限>-<随机>」，newInstanceId）
+//     而主人的进程已经不在的；这样的目录里最新的修改时间（连目录自己的）早于「本实例与主人两个陈旧时限中较大者」才删。陈旧时限是
+//     「claude.suspendMs 与 claude.idleMs 中较大者 + 10 分钟」（缺省 40 分钟）。主人进程还在（含进程号被别的进程复用）、名字认不出主人的
+//     都不删（宁可留着）：只看墙钟会把还活着的实例的目录删掉（机器睡过一觉、时钟跳了，或主人的时限配得比本实例长）。
+//     本实例的从不当陈旧删；插件加载时与之后每小时查一次（startStaleSweeper）。
 // 不读任何文件的内容；不碰账号目录里别的东西（CLI 自己写的 .claude.json、backups/、plugins/store/、sessions/、telemetry/、登录状态，
 // 别的 projects/ 子目录）。每个路径都先核过落在 projects/forge-bridge-<id>/ 之内（或就是别的实例的那个目录本身）才动；不跟符号链接。
 import { lstat, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
@@ -25,6 +28,43 @@ export const MAX_WALK_ENTRIES = 10_000
 export const MAX_WALK_DEPTH = 4
 
 const INSTANCE_ID = /^[A-Za-z0-9-]+$/
+/** newInstanceId 的样子：p<进程号>-s<陈旧时限毫秒>-<随机>（带字母前缀，裸的 uuid 不会碰巧对上）。 */
+const OWNED_INSTANCE_ID = /^p([1-9][0-9]{0,9})-s([1-9][0-9]{0,15})-[A-Za-z0-9-]+$/
+
+/**
+ * 本实例的 id：带上进程号与本实例自己的陈旧时限，别的实例清扫时据此认出主人还活着没有、该按多长的时限算陈旧。
+ * @param {{ pid: number, staleMs: number, nonce: string }} input
+ */
+export function newInstanceId(input) {
+  if (!Number.isSafeInteger(input.pid) || input.pid <= 0) throw new RangeError('进程号要是正整数')
+  if (!Number.isSafeInteger(input.staleMs) || input.staleMs <= 0) throw new RangeError('陈旧时限要是正整数')
+  return checkInstanceId(`p${input.pid}-s${input.staleMs}-${input.nonce}`)
+}
+
+/**
+ * 从实例 id 认出主人的进程号与陈旧时限；不是 newInstanceId 的样子给 null。
+ * @param {string} instanceId @returns {{ pid: number, staleMs: number } | null}
+ */
+export function instanceOwner(instanceId) {
+  const match = OWNED_INSTANCE_ID.exec(instanceId)
+  if (match === null) return null
+  const pid = Number(match[1])
+  const staleMs = Number(match[2])
+  return Number.isSafeInteger(pid) && Number.isSafeInteger(staleMs) ? { pid, staleMs } : null
+}
+
+/**
+ * 这个进程号还在不在：kill(pid, 0) 只有 ESRCH 算不在；EPERM（别的用户的进程）与别的错误都算在（宁可留着）。
+ * @param {number} pid
+ */
+export function processAlive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return /** @type {{ code?: unknown }} */ (error)?.code !== 'ESRCH'
+  }
+}
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** 是不是 CLI 用的会话 uuid（小写、带连字符）：只有这样的名字才拿来拼路径。 @param {unknown} value @returns {value is string} */
@@ -144,9 +184,9 @@ async function newestMtime(dir) {
 }
 
 /**
- * 清一个账号目录里别的实例留下的陈旧 forge-bridge-* 目录。本实例的、不是目录的（含符号链接）、名字后面不是实例 id 样子的都不碰。
- * 返回删掉的目录名与出错的（一个出错不挡别的）。
- * @param {{ configDir: string, instanceId: string, staleMs: number, now?: number }} input
+ * 清一个账号目录里别的实例留下的陈旧 forge-bridge-* 目录。本实例的、不是目录的（含符号链接）、名字认不出主人的、主人进程还在的都不碰；
+ * 其余的按本实例与主人两个陈旧时限中较大者算。返回删掉的目录名与出错的（一个出错不挡别的）。
+ * @param {{ configDir: string, instanceId: string, staleMs: number, now?: number, alive?: ((pid: number) => boolean) | undefined }} input
  * @returns {Promise<{ removed: string[], errors: Array<{ name: string, error: unknown }> }>}
  */
 export async function sweepStale(input) {
@@ -154,6 +194,7 @@ export async function sweepStale(input) {
   const own = PROJECT_DIR_PREFIX + checkInstanceId(input.instanceId)
   if (!Number.isInteger(input.staleMs) || input.staleMs <= 0) throw new RangeError('陈旧时限要是正整数')
   const now = input.now ?? Date.now()
+  const alive = input.alive ?? processAlive
   /** @type {string[]} */
   const removed = []
   /** @type {Array<{ name: string, error: unknown }>} */
@@ -169,11 +210,13 @@ export async function sweepStale(input) {
   for (const entry of entries) {
     const name = entry.name
     if (!entry.isDirectory() || name === own || !name.startsWith(PROJECT_DIR_PREFIX)) continue
-    if (!INSTANCE_ID.test(name.slice(PROJECT_DIR_PREFIX.length))) continue
+    const owner = instanceOwner(name.slice(PROJECT_DIR_PREFIX.length))
+    if (owner === null) continue
     try {
+      if (alive(owner.pid)) continue
       const dir = under(projects, name)
       const newest = await newestMtime(dir)
-      if (newest === null || !(newest < now - input.staleMs)) continue
+      if (newest === null || !(newest < now - Math.max(input.staleMs, owner.staleMs))) continue
       await rm(dir, { recursive: true, force: true })
       removed.push(name)
     } catch (error) {
@@ -186,7 +229,7 @@ export async function sweepStale(input) {
 /**
  * 插件加载时查一次、之后每小时查一次（G17）。configDirs 每次现取（号池里的各个槽目录与缺省账号目录）。同一时刻只跑一轮；stop 之后不再起。
  * @param {{
- *   configDirs: () => Iterable<string>, instanceId: string, staleMs: number, now?: () => number, intervalMs?: number,
+ *   configDirs: () => Iterable<string>, instanceId: string, staleMs: number, now?: () => number, intervalMs?: number, alive?: (pid: number) => boolean,
  *   onError?: (configDir: string, error: unknown) => void,
  *   timers?: { setInterval: (fn: () => void, ms: number) => unknown, clearInterval: (handle: any) => void },
  * }} options
@@ -205,7 +248,7 @@ export function startStaleSweeper(options) {
     for (const configDir of options.configDirs()) {
       if (stopped) return
       try {
-        const { errors } = await sweepStale({ configDir, instanceId: options.instanceId, staleMs: options.staleMs, now: now() })
+        const { errors } = await sweepStale({ configDir, instanceId: options.instanceId, staleMs: options.staleMs, now: now(), alive: options.alive })
         for (const { error } of errors) options.onError?.(configDir, error)
       } catch (error) {
         options.onError?.(configDir, error)

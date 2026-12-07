@@ -28,8 +28,8 @@ import { poolOfRoute, poolInfo } from './core/ids.js'
 import { openState, resolveStateDir, retireCodexHomeAccounts, retireKimiLoginAccounts } from './store/state.js'
 import { BridgeAdapter, CLAUDE_PROVIDER, CLAUDE_ROUTE } from './bridge/adapter.js'
 import { BridgeRegistry } from './bridge/registry.js'
-import { ClaudeDriver, EFFORTS as CLAUDE_EFFORTS } from './bridge/drivers/claude.js'
-import { staleAfterMs, startStaleSweeper } from './bridge/drivers/claude-files.js'
+import { ClaudeDriver, EFFORTS as CLAUDE_EFFORTS, manifestsOffWarning } from './bridge/drivers/claude.js'
+import { newInstanceId, staleAfterMs, startStaleSweeper } from './bridge/drivers/claude-files.js'
 
 export const name = 'forge-subscription'
 
@@ -238,7 +238,9 @@ export function apply(ctx, rawConfig, testDeps = {}) {
   /** 桥开着时：驱动（SDK 只载一次，插件重载才重来）与建一份适配器、会话表的办法（在 inject(['llm']) 里用）。 */
   const bridge = bridgeOn ? createBridge() : null
   function createBridge() {
-    const instanceId = randomUUID()
+    const staleMs = staleAfterMs(config.bridge.claude.suspendMs, config.bridge.claude.idleMs)
+    // 实例 id 带进程号与本实例的陈旧时限：别的 DSH 进程清扫共用的账号目录时，主人还活着就不删，死了按两边较长的时限算（G17）。
+    const instanceId = newInstanceId({ pid: process.pid, staleMs, nonce: randomUUID() })
     const claudePool = async () => (await ready).runtimePools.claude
     const loadSdk = testDeps.loadClaudeSdk ?? (async () => (await import(CLAUDE_SDK_LOADER.href)).loadClaudeSdk())
     const driver = new ClaudeDriver({
@@ -265,7 +267,7 @@ export function apply(ctx, rawConfig, testDeps = {}) {
         sweeper = startStaleSweeper({
           configDirs: () => service.bridge.configDirs(),
           instanceId,
-          staleMs: staleAfterMs(config.bridge.claude.suspendMs, config.bridge.claude.idleMs),
+          staleMs,
           onError: (_dir, error) => logger.warn('forge-subscription: forge-claude 清扫陈旧会话目录时出错', error),
         })
       }, () => {})
@@ -317,8 +319,14 @@ export function apply(ctx, rawConfig, testDeps = {}) {
     }
     /** 盘点里 claude 一家的 routeStatus（契约 §1，形状同 kimiRouteStatus）。 */
     const routeStatus = () => (sdkState === null ? { route: CLAUDE_ROUTE, state: 'loading' } : sdkState.ok ? { route: CLAUDE_ROUTE, state: 'available' } : { route: CLAUDE_ROUTE, state: 'unavailable', reason: sdkState.reason })
-    /** describe() 的告警：只在不可用时有一句。 */
-    const status = () => (sdkState !== null && !sdkState.ok ? 'forge-claude 不可用：' + sdkState.reason : null)
+    /** describe() 的告警：不可用时一句；DSH 进程的环境里关了 SDK 的 MCP 清单预送时一句（3.3 表「子进程环境」，每次现读）。 */
+    const status = () => {
+      const lines = []
+      if (sdkState !== null && !sdkState.ok) lines.push('forge-claude 不可用：' + sdkState.reason)
+      const manifests = manifestsOffWarning(process.env)
+      if (manifests !== null) lines.push(manifests)
+      return lines
+    }
     return { open, routeStatus, status }
   }
 

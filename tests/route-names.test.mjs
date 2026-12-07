@@ -8,6 +8,7 @@ import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BridgeRegistry } from '../bridge/registry.js'
+import { MANIFESTS_OFF_ENV, manifestsOffWarning } from '../bridge/drivers/claude.js'
 import { POOLS, accountIdFor, poolInfo, routeDisplayName, ROUTE_SERIES } from '../core/ids.js'
 import { GROK_ROUTE, GROK_ROUTE_NAME } from '../providers/grok/index.js'
 import { CODEX_ROUTE, CODEX_ROUTE_NAME } from '../providers/chatgpt/index.js'
@@ -123,7 +124,8 @@ function spyRegistry(cleanups) {
 /** 一个 claude 账号（槽目录在测试的临时目录里），槽目录下放一个早已陈旧的、别的实例留下的会话目录（G17 的清扫会删它）。 @param {string} dir */
 async function seedClaudeSlot(dir) {
   const slot = join(dir, 'claude-slot')
-  const stale = join(slot, 'projects', 'forge-bridge-oldinstance')
+  // 主人进程已不在（进程号比 Linux 能给的都大）的实例：名字是 p<进程号>-s<陈旧时限>-<随机>。
+  const stale = join(slot, 'projects', 'forge-bridge-p2147483647-s2400000-oldinstance')
   await mkdir(stale, { recursive: true })
   await writeFile(join(stale, 'x.jsonl'), '{}\n')
   const old = new Date(Date.now() - 48 * 3600_000)
@@ -238,6 +240,33 @@ test('订阅桥开着而 SDK 载不到（G24）：forge-claude 照样登记，�
   const status = inventory.providers.find((/** @type {any} */ provider) => provider.id === 'claude').routeStatus
   assert.equal(status?.state, 'unavailable')
   assert.equal('forge-claude 不可用：' + status.reason, warning)
+})
+
+test('订阅桥开着、DSH 进程的环境里关了 SDK 的 MCP 清单预送（CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS）：describe() 告警一句（3.3 表「子进程环境」）；去掉就没有', async (t) => {
+  assert.equal(MANIFESTS_OFF_ENV, 'CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS')
+  // 同 SDK 认的真值：去掉首尾空白、不分大小写的 1、true、yes、on。
+  for (const value of ['1', 'true', ' TRUE ', 'yes', 'On']) assert.match(String(manifestsOffWarning({ [MANIFESTS_OFF_ENV]: value })), /CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS/, value)
+  for (const value of [undefined, '', '0', 'false', 'off', 'no']) assert.equal(manifestsOffWarning({ [MANIFESTS_OFF_ENV]: value }), null, String(value))
+  const { apply } = await import('../plugin.js')
+  const { dir, cleanups } = await sandboxFor(t, 'bridge-manifests')
+  const isolated = isolateRuntimes(dir)
+  cleanups.push(() => isolated.restore())
+  const before = process.env[MANIFESTS_OFF_ENV]
+  cleanups.push(() => { if (before === undefined) delete process.env[MANIFESTS_OFF_ENV]; else process.env[MANIFESTS_OFF_ENV] = before })
+  const sdk = { query: () => { throw new Error('这条测试不该起 query') }, mcp: { Server: class {}, ListToolsRequestSchema: {}, CallToolRequestSchema: {} }, claudeCodeVersion: '2.1.332' }
+  const { ctx, services, disposers } = pluginCtx()
+  cleanups.push(async () => { for (const dispose of disposers.reverse()) await dispose() })
+  apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: { claude: { enabled: true } } }, { loadClaudeSdk: async () => /** @type {any} */ (sdk) })
+  process.env[MANIFESTS_OFF_ENV] = '1'
+  const on = await services.forgeSubscription.describe()
+  const lines = on.warnings.filter((/** @type {string} */ line) => line.includes('forge-claude'))
+  assert.deepEqual(lines, [manifestsOffWarning(process.env)], JSON.stringify(on.warnings))
+  // SDK 载得到，这一句之外不为 forge-claude 告警；路由照样可用（G33 的退路兜着）。
+  const inventory = await services.forgeSubscription.inventory()
+  assert.deepEqual(inventory.providers.find((/** @type {any} */ provider) => provider.id === 'claude').routeStatus, { route: 'forge-claude', state: 'available' })
+  delete process.env[MANIFESTS_OFF_ENV]
+  const off = await services.forgeSubscription.describe()
+  assert.ok(!off.warnings.some((/** @type {string} */ line) => line.includes('forge-claude')), JSON.stringify(off.warnings))
 })
 
 test('订阅桥关着（G34）：不载入桥的 SDK 加载器、不清扫 Claude 账号目录、不挂会话事件、不为 forge-claude 告警或发通知；开着时同一份状态下这几样都有', async (t) => {

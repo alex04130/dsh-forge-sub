@@ -22,7 +22,7 @@ import { PROVIDERS, accountIdFor, canonicalProviderId, keyPoolOf, loginKindOf, p
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
 import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS } from '../core/inventory.js'
 import { buildModels, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
-import { createQuotaFreshness, ageOf } from '../core/freshness.js'
+import { EVIDENCE_MAX_AGE_MS, createQuotaFreshness, ageOf } from '../core/freshness.js'
 import { EXCLUSION, FAILURE, ROTATION, accountsOfPool, createSelector, currentOfPool, routeAccounts, windowKey } from '../core/selection.js'
 import { quotaChanged } from '../providers/chatgpt/quota.js'
 import { groupAgyModels } from '../providers/runtime/agy-usage.js'
@@ -80,7 +80,7 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *   kimiCatalog?: () => Promise<{ models: Array<{ id: string, label: string }> } | { error: string }>,
  *   kimiStatus?: () => string | null,
  *   kimiRoute?: () => unknown,
- *   claudeStatus?: () => string | null,
+ *   claudeStatus?: () => string | string[] | null,
  *   claudeRoute?: () => unknown,
  *   ownRoutes?: readonly string[],
  *   bridgeClaudeEnabled?: () => boolean,
@@ -95,7 +95,7 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *           kimi 的路由。面板不读它：forge-kimi 不可用时人看到的那一行来自 kimiRoute（盘点的 routeStatus）。
  *           kimiStatus：forge-kimi 此刻的状态（载入中、不可用的原因、载入自查的告警、内层的拒绝计数），进 describe() 的告警；没什么可说是 null。
  *           kimiRoute：forge-kimi 能不能用（{ route, state: loading | available | unavailable, reason? }），进盘点里 kimi 一家的 routeStatus（契约 §1）。
- *           claudeStatus、claudeRoute：forge-claude 的同样两样（G24：SDK 载不到、自查不过时写明原因；插件入口只在桥开着时给）。
+ *           claudeStatus、claudeRoute：forge-claude 的同样两样（G24：SDK 载不到、自查不过时写明原因；claudeStatus 可以是几句；插件入口只在桥开着时给）。
  *           ownRoutes：插件入口登记给 DSH 的本模块路由（forge-grok、forge-chatgpt-codex、forge-kimi），启停在它们上面照办；models() 每家的
  *           enforcedOn 就是其中归到这一家的。不给是没有（启停只是登记）。
  *           bridgeClaudeEnabled：桥（forge-claude）开没开（配置的 bridge.claude.enabled，B11 接上；不给是关）。关着时服务不为 claude 置顶，
@@ -435,11 +435,19 @@ export function createService(deps) {
   /** 盘上的读数。 @param {string} provider @param {string} accountId */
   const readingOf = (provider, accountId) => state.readings.get().readings[readingKey(provider, accountId)] ?? null
   /**
-   * 读数里记的「在不在用超额」（claude 的额度事件 isUsingOverage，见 claudeRateLimit）：{ using, at }。只有额度事件写它；
+   * 读数里记的「在不在用超额」（claude 的额度事件 isUsingOverage，见 claudeRateLimit）：{ using, at, until? }。只有额度事件写它；
    * 读额度路径整份写读数时原样带过去（overageOf），直到下一个说了 isUsingOverage 的事件改它。
-   * @param {any} reading
+   * 此刻算不算数（选号不拿用尽排除它、盘点带 usingOverage）：using 为真，且还没过 until（事件说的、用尽的那个套餐窗口的重置时刻：过了就回到套餐额度）；
+   * 事件没给重置时刻的，只在读数证据的时限（EVIDENCE_MAX_AGE_MS）之内算。过了的不再挡用尽的证据，面板也不再说「在用超额」。
+   * @param {any} reading @param {number} at
    */
-  const usingOverage = (reading) => reading?.overage?.using === true
+  const usingOverage = (reading, at) => {
+    const overage = reading?.overage
+    if (overage?.using !== true) return false
+    const until = typeof overage.until === 'string' ? Date.parse(overage.until) : NaN
+    if (Number.isFinite(until)) return at < until
+    return typeof overage.at === 'number' && at - overage.at <= EVIDENCE_MAX_AGE_MS
+  }
   /** @param {any} reading */
   const overageOf = (reading) => (reading?.overage !== null && typeof reading?.overage === 'object' ? { overage: reading.overage } : {})
 
@@ -701,13 +709,14 @@ export function createService(deps) {
 
   /** 只归一、不发现、不触发刷新（给写操作之后回显用）。 */
   function snapshot() {
-    const built = buildInventory({ now: now(), sources: buildSources(), cooldowns: selector.cooldowns() })
-    // 在用超额的号（claude）在盘点里带 usingOverage: true：窗口照实显示（套餐额度可能已用尽），面板另写「在用超额」。
+    const at = now()
+    const built = buildInventory({ now: at, sources: buildSources(), cooldowns: selector.cooldowns() })
+    // 在用超额（此刻还算数的，见 usingOverage）的号（claude）在盘点里带 usingOverage: true：窗口照实显示（套餐额度可能已用尽），面板另写「在用超额」。
     return {
       ...built,
       providers: built.providers.map((provider) => (provider.id !== CLAUDE ? provider : {
         ...provider,
-        accounts: provider.accounts.map((account) => (usingOverage(readingOf(CLAUDE, account.accountId)) ? { ...account, usingOverage: true } : account)),
+        accounts: provider.accounts.map((account) => (usingOverage(readingOf(CLAUDE, account.accountId), at) ? { ...account, usingOverage: true } : account)),
       })),
     }
   }
@@ -1367,6 +1376,16 @@ export function createService(deps) {
   }
 
   /**
+   * 最近一次读取说登录失效（同 core/inventory 的 needsLogin）：lastError 是 QUOTA_AUTH_REQUIRED，且晚于读数时间。
+   * @param {any} stored
+   */
+  const needsLoginOf = (stored) => {
+    const lastError = stored?.lastError
+    return lastError?.code === ERROR_CODES.QUOTA_AUTH_REQUIRED && typeof lastError.at === 'number'
+      && (typeof stored?.fetchedAt !== 'number' || lastError.at > stored.fetchedAt)
+  }
+
+  /**
    * 把一家的账号拼成选号候选：窗口带上「此刻是否算用尽」的判定，带上账号所在的池。
    * 不换号的池里，最近一次读取说登录失效（同 core/inventory 的 needsLogin）的号标成 NEEDS_LOGIN 排除：它是唯一的候选，
    * 不能让请求一次次撞上去。自动换号的池与没有池的供应商不这样标（照旧由失败冷却来管，和 Grok 一样）。
@@ -1380,7 +1399,7 @@ export function createService(deps) {
       const age = ageOf(stored?.fetchedAt, at)
       // 在用超额（claude 的额度事件说 isUsingOverage，方案第 7 节第 2 条的缺省）：套餐窗口用尽了，号照常在服务，用尽不算排除它的证据。
       // 超额也用完时是明确的额度错误，照旧经失败冷却与全局切号处理。
-      const overage = usingOverage(stored)
+      const overage = usingOverage(stored, at)
       const windows = (stored?.windows ?? []).map(normalizeWindow).map((window) => ({
         kind: window.kind,
         scope: window.scope ?? null,
@@ -1389,10 +1408,7 @@ export function createService(deps) {
         exhausted: !overage && isExhaustedEvidence(window, age, at),
       }))
       const pool = poolOf(account)
-      const lastError = stored?.lastError
-      const needsLogin = lastError?.code === ERROR_CODES.QUOTA_AUTH_REQUIRED && typeof lastError.at === 'number'
-        && (typeof stored?.fetchedAt !== 'number' || lastError.at > stored.fetchedAt)
-      const blocked = needsLogin && poolRotation(provider, pool) === ROTATION.none ? EXCLUSION.needsLogin : null
+      const blocked = needsLoginOf(stored) && poolRotation(provider, pool) === ROTATION.none ? EXCLUSION.needsLogin : null
       return { accountId: account.accountId, enabled: account.enabled, pinned: account.pinned, multiplier: account.multiplier, pool, blocked, windows }
     })
   }
@@ -1628,7 +1644,10 @@ export function createService(deps) {
     const token = isTokenAccount(record)
     const windows = token && Array.isArray(report?.windows) && report.windows.length > 0 ? report.windows : null
     const overage = typeof report?.usingOverage === 'boolean' ? report.usingOverage : null
-    const overageChanged = overage !== null && readingOf(CLAUDE, accountId)?.overage?.using !== overage
+    const until = overage === true && typeof report?.overageUntil === 'string' ? report.overageUntil : null
+    const stored = readingOf(CLAUDE, accountId)?.overage
+    // 变了才写；仍在用超额时，换了重置时刻（新的一个窗口）、或没给重置时刻（只按时限算，记下这次的时刻）也写。
+    const overageChanged = overage !== null && (stored?.using !== overage || (overage && (until === null || stored?.until !== until)))
     if (windows !== null || overageChanged) {
       await state.readings.update((file) => {
         const previous = file.readings[key] ?? { fetchedAt: null, windows: [] }
@@ -1639,7 +1658,7 @@ export function createService(deps) {
             [key]: {
               ...previous,
               ...(windows === null ? {} : { fetchedAt: at, windows, lastError: null }),
-              ...(overage === null ? {} : { overage: { using: overage, at } }),
+              ...(overage === null ? {} : { overage: { using: overage, at, ...(until === null ? {} : { until }) } }),
             },
           },
         }
@@ -1655,7 +1674,16 @@ export function createService(deps) {
   /** 自动切换开关：里面那一层（选号时当前号因额度不能用要不要落到下一个号）与外面那一层（改不改当前号）用同一个，不会一开一关。 */
   const claudeAutoSwitch = () => state.autoSwitch(CLAUDE)
   const claudeAllowlist = () => state.settings.get().allowlist
-  const claudeCandidates = () => candidatesFor(CLAUDE)
+  /**
+   * 桥的选号候选（两层共用）：当前号以外、已知登录失效的号标成 NEEDS_LOGIN 排除，整号额度用尽时不换到它、也不把它设为当前
+   * （登录失效不换回来，G3：换过去就整家卡住）。当前号自己登录失效照样先用它，让它自己报（不因此换号）。
+   */
+  const claudeCandidates = () => {
+    const current = currentOfPool(allAccounts(), CLAUDE, null)?.accountId ?? null
+    return candidatesFor(CLAUDE).map((candidate) => (candidate.blocked === null && candidate.accountId !== current && needsLoginOf(currentReading(CLAUDE, candidate.accountId))
+      ? { ...candidate, blocked: EXCLUSION.needsLogin }
+      : candidate))
+  }
   /**
    * 桥（forge-claude）的号池，只在进程内（不进 ctx.forgeSubscription，不进任何路由）。SlotRuntimePool 选号、记失败、转换额度事件，
    * 外面包 RuntimeAutoSwitch 做全局切号（整号明确用尽、这家开着自动切换时改当前号）。B11 把它交给桥。
@@ -1807,13 +1835,13 @@ export function createService(deps) {
 
   /**
    * 插件自己的路由的状态那一句（插件入口的 kimiStatus、claudeStatus；没有就是空）。读它出错也写成一句，不让 describe() 失败。
-   * @param {(() => string | null) | undefined} read @param {string} route @returns {string[]}
+   * @param {(() => string | string[] | null) | undefined} read @param {string} route @returns {string[]}
    */
   function statusWarnings(read, route) {
     if (typeof read !== 'function') return []
     try {
       const status = read()
-      return typeof status === 'string' && status !== '' ? [status] : []
+      return (Array.isArray(status) ? status : [status]).filter((line) => typeof line === 'string' && line !== '')
     } catch (/** @type {any} */ error) {
       return [route + ' 的状态读不到（' + String(error?.message ?? error) + '）']
     }
