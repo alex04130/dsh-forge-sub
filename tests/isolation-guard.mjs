@@ -6,19 +6,33 @@
 //
 // 规矩（判不过就写明文件、行与原因）：
 //   1. 测试命令跑的测试文件（package.json 的 test 里的 glob）凡是经任何路径载入插件入口（plugin.js）的，要调 tests/kimi-harness.mjs 的
-//      isolateRuntimes，且至少认得出一处 apply 调用；不论哪个文件，插件入口的每一处 apply 都要带 commands。
+//      isolateRuntimes，且至少认得出一处 apply 调用；不论哪个文件，插件入口的每一处 apply 都要带 commands，而且 commands 的值
+//      必须就是 isolateRuntimes(…) 回的那一份的 .commands（const 绑定的结果、或经本文件函数的参数原样传进来）：它在 apply 之前
+//      已经算出来，也就是 isolateRuntimes 已经调过（HOME、CLAUDE_CONFIG_DIR 已经换掉）。
 //   2. 官方 runtime 的发现与起进程，绕过插件入口直接用的也一样（providers/runtime/）：createRuntimeProviders 要带 commands 与
 //      loadClaudeSdk，readClaudeSlot 要带 loadSdk，agyLogin、claudeAuthLogin 要带 spawn——缺省的那一份会找这台机器上的 agy、
-//      claude，或载入官方 SDK 起它自带的 Claude Code。commands 写成对象时要把 agy、claude 都指到别处。
-//   3. 认得出的写法：import / export … from / import() / require / createRequire 出来的 require，单引号、双引号、模板字符串，
+//      claude，或载入官方 SDK 起它自带的 Claude Code。不只看键在不在，也看值：
+//      - commands 的 agy、claude 都要指到 /nonexistent/ 下（规整之后）或是 process.execPath；NO_RUNTIME_COMMANDS 与
+//        isolateRuntimes 回的 commands 都算。裸名（'agy'）、环境变量、undefined、算不出的键、展开认不出的对象都不算。
+//      - loadClaudeSdk、loadSdk、spawn 要是这个文件里写的函数（箭头函数、函数表达式、函数声明、方法）或台子的 NO_CLAUDE_SDK；
+//        undefined、null、条件里有一支落空、别处拿来的函数都不算。claude-sdk.js 的 loadClaudeSdk（缺省的那一份）一律不许用。
+//      - 值跟着 const、本文件函数的返回值（不是 async、只有一处 return 且在最后）、本文件函数的参数（每一处调用的实参都要过；
+//        函数导出了、被当值拿走、参数被重新赋值都认不出）、条件与 ?? || && 的每一支走；跟不下去的就认不出。
+//      - 据以判定的对象被改写也认不出：任何文件里写 x.agy / x.claude / x.commands / x.spawn / x.loadSdk / x.loadClaudeSdk
+//        （赋值、delete、++、解构赋值、Object.assign 之类带这些键）都不过；据以判定的那几个名字被重新赋值、或用算不出的键写
+//        （c[k] = …、Object.assign(c, 读不出的对象)）也不过。Object、Reflect 只能当 Object.x(…) 直接用。
+//   3. tests/ 下载入本仓库以外的包只认 EXTERNAL_OK 里的（官方 Agent SDK 会起它自带的 Claude Code）；经本模块别的文件字面载入
+//      @anthropic-ai/ 下的包（poc/ 那样）也不过——providers/runtime/claude-sdk.js 除外，它的载入器由上面的规矩看着。
+//   4. 认得出的写法：import / export … from / import() / require / createRequire 出来的 require，单引号、双引号、模板字符串，
 //      './../plugin.js'、'../plugin'（require 补扩展名）、'..'（包目录）、本包自己的名字（@forge/subscription，exports 的 '.'），
 //      new URL('../plugin.js', import.meta.url)、fileURLToPath、pathToFileURL、path.join / resolve、import.meta.dirname、
 //      const 绑定的字符串与拼接。拿法认得出：具名导入（不改名）、命名空间、解构（不改名、不带 ...rest）、只为副作用的载入、
 //      原样再导出（export { apply } from / export * from / import 后 export { apply }）。
-//   4. 认不出的都算不过：载入的路径不是上面这些能算出来的；拿到 apply（或上面那几个函数）之后改名、当值传走、拿去 .then；
+//   5. 认不出的都算不过：载入的路径不是上面这些能算出来的；拿到 apply（或上面那几个函数）之后改名、当值传走、拿去 .then；
 //      apply 的选项不是读得出的对象；起子进程、worker、eval、new Function、vm 时传的代码或路径算不出来，或提到插件入口，
-//      或用 shell、包管理器；node:module 的 register 一类；node:test 的 run；tests/ 下的符号链接；解析出错的源码；
-//      tests/ 下不是 JS 的文件提到插件入口。
+//      或用 shell、包管理器；子进程、worker 跑 tests/ 以外的文件；node:module 的 register 一类；node:test 的 run；
+//      tests/ 下的符号链接；解析出错的源码；tests/ 下不是 JS 的文件提到插件入口；受看管的函数取 .bind、.apply 之类
+//      （.call 认得：选项往后挪一位再判）。
 //   注释里、不是载入用的字符串里提到插件入口不算（它们到不了任何载入：载入的路径必须是算得出来的）。
 import ts from 'typescript'
 import { builtinModules } from 'node:module'
@@ -31,16 +45,36 @@ export const PLUGIN_ENTRY = 'plugin.js'
 export const HARNESS = 'tests/kimi-harness.mjs'
 export const ISOLATE = 'isolateRuntimes'
 /**
- * 受看管的导出：module 相对仓库根；arg 是选项在第几个参数；needs 是选项里必须写出的键。
- * @type {ReadonlyArray<{ module: string, name: string, arg: number, needs: string[] }>}
+ * 受看管的导出：module 相对仓库根；arg 是选项在第几个参数；needs：选项里必须写出的键，与它的值要过哪一条（VALUE_RULES）；
+ * forbidden：测试里一律不许用，写明为什么。
+ * @type {ReadonlyArray<{ module: string, name: string, arg: number, needs: Readonly<Record<string, keyof typeof VALUE_RULES>>, forbidden?: string }>}
  */
 export const GUARDED = Object.freeze([
-  { module: PLUGIN_ENTRY, name: 'apply', arg: 1, needs: ['commands'] },
-  { module: 'providers/runtime/index.js', name: 'createRuntimeProviders', arg: 0, needs: ['commands', 'loadClaudeSdk'] },
-  { module: 'providers/runtime/claude-sdk.js', name: 'readClaudeSlot', arg: 0, needs: ['loadSdk'] },
-  { module: 'providers/runtime/login.js', name: 'agyLogin', arg: 0, needs: ['spawn'] },
-  { module: 'providers/runtime/login.js', name: 'claudeAuthLogin', arg: 0, needs: ['spawn'] },
+  { module: PLUGIN_ENTRY, name: 'apply', arg: 1, needs: { commands: 'isolated' } },
+  { module: 'providers/runtime/index.js', name: 'createRuntimeProviders', arg: 0, needs: { commands: 'commands', loadClaudeSdk: 'fake' } },
+  { module: 'providers/runtime/claude-sdk.js', name: 'readClaudeSlot', arg: 0, needs: { loadSdk: 'fake' } },
+  { module: 'providers/runtime/claude-sdk.js', name: 'loadClaudeSdk', arg: 0, needs: {}, forbidden: '它就是缺省的那一份：载入官方 Agent SDK，起它自带的 Claude Code' },
+  { module: 'providers/runtime/login.js', name: 'agyLogin', arg: 0, needs: { spawn: 'fake' } },
+  { module: 'providers/runtime/login.js', name: 'claudeAuthLogin', arg: 0, needs: { spawn: 'fake' } },
 ])
+/** 值要过的几条（判不过时接在原因后面）。 */
+export const VALUE_RULES = Object.freeze({
+  isolated: '起插件入口要交 tests/kimi-harness.mjs 的 isolateRuntimes(…) 回的 commands（先换掉 HOME 与 CLAUDE_CONFIG_DIR）',
+  commands: 'agy、claude 都要指到 /nonexistent/ 下或 process.execPath（NO_RUNTIME_COMMANDS、isolateRuntimes 回的 commands 都是）',
+  fake: '要是这个文件里写的函数或 NO_CLAUDE_SDK（不带、undefined 都落到缺省那一份，起真的）',
+})
+/** 选项里要看值的键，与各自可能要过的几条（哪一条由 GUARDED 定）。 */
+const VALUE_KEYS = { commands: ['isolated', 'commands'], loadClaudeSdk: ['fake'], loadSdk: ['fake'], spawn: ['fake'] }
+/** 写到这几个名字上（x.agy = …、delete x.spawn、Object.assign(x, { commands })）就认不出据以判定的值还是不是原来那样。 */
+const WATCHED = new Set(['agy', 'claude', 'commands', 'loadClaudeSdk', 'loadSdk', 'spawn'])
+/** tests/ 下可以载入的仓库外的包（只认这几个：别的包会不会起官方 CLI、载入官方 SDK，守门认不出）。 */
+export const EXTERNAL_OK = new Set(['typescript'])
+/** 经本模块别的文件字面载入就不过的包：官方 Agent SDK 与它的平台包（起它自带的 Claude Code）。 */
+const SDK_PACKAGE = /^@anthropic-ai\//
+/** 它载入官方 SDK 只经 loadClaudeSdk（不许用）与 readClaudeSlot（要带 loadSdk），不算「经别的文件载入 SDK」。 */
+const SDK_LOADER = 'providers/runtime/claude-sdk.js'
+/** commands 里认作「指到别处」的路径前缀（规整之后）。 */
+const NOWHERE = '/nonexistent/'
 
 const JS_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/
 /** 子进程、worker、eval 的参数里（仓库根的路径先换掉），算「提到插件入口」的写法。 */
@@ -63,8 +97,8 @@ const NODE_PRELOAD_FLAGS = new Set(['-r', '--require', '--import', '--loader', '
 
 /**
  * @typedef {{ s?: string, u?: string, node?: true }} Value  s：字符串；u：URL（href）；node：process.execPath
- * @typedef {{ keys: string[], unreadable: boolean, commandsOk: boolean | null }} Options
- *   commandsOk：没有 commands 键是 null；写成对象却没把 agy、claude 都指到别处是 false
+ * @typedef {{ keys: string[], unreadable: boolean, checks: Record<string, Record<string, string | null>> }} Options
+ *   checks：VALUE_KEYS 里写出的键 → 各条（isolated / commands / fake）→ 过了是 null，不过是原因
  * @typedef {{ type: 'call', line: number, text: string, spreadArgs: boolean, options: Options[] }
  *   | { type: 'member', line: number, text: string, name: string | null, call: null | { spreadArgs: boolean, options: Options[] } }
  *   | { type: 'export', line: number, text: string, exported: string }
@@ -265,7 +299,7 @@ export function classify(text, fileName, layout) {
   // ── 算值：字符串、URL、process.execPath ──
   /** const 绑定的初值。 @param {ts.Identifier} id */
   const constInit = (id) => {
-    const decl = checker.getSymbolAtLocation(id)?.valueDeclaration
+    const decl = symbolAt(id)?.valueDeclaration
     if (decl === undefined || !ts.isVariableDeclaration(decl) || !ts.isIdentifier(decl.name) || decl.initializer === undefined) return undefined
     return (ts.getCombinedNodeFlags(decl) & ts.NodeFlags.Const) !== 0 ? decl.initializer : undefined
   }
@@ -372,25 +406,53 @@ export function classify(text, fileName, layout) {
     return null
   }
 
-  // ── 读选项：apply(ctx, { … }) 之类的第 n 个参数写出了哪些键 ──
-  /** @param {ts.Identifier} id */
-  const functionBodyOf = (id) => {
-    const decl = checker.getSymbolAtLocation(id)?.valueDeclaration
-    /** @type {ts.Node | undefined} */
-    let fn = decl
-    if (decl !== undefined && ts.isVariableDeclaration(decl)) fn = (ts.getCombinedNodeFlags(decl) & ts.NodeFlags.Const) !== 0 ? decl.initializer : undefined
-    if (fn === undefined) return undefined
-    fn = skipOuter(fn)
-    if (!(ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn)) || fn.body === undefined) return undefined
+  // ── 读选项：apply(ctx, { … }) 之类的第 n 个参数写出了哪些键、值是什么 ──
+  /** @param {ts.NodeArray<ts.Expression> | undefined} args */
+  const hasSpread = (args) => (args ?? []).some((arg) => ts.isSpreadElement(arg))
+  /** x.name / x['name']（键算得出）的名字；不是取成员、或键算不出是 null。 @param {ts.Node} node */
+  const memberName = (node) => (ts.isPropertyAccessExpression(node) ? node.name.text
+    : !ts.isElementAccessExpression(node) ? null : ts.isNumericLiteral(skipOuter(node.argumentExpression)) ? /** @type {ts.NumericLiteral} */ (skipOuter(node.argumentExpression)).text : str(evaluate(node.argumentExpression)))
+  /** 对象字面量里一项的键：算不出是 null。 @param {ts.ObjectLiteralElementLike} prop */
+  const propName = (prop) => (prop.name === undefined ? null
+    : ts.isIdentifier(prop.name) || ts.isStringLiteralLike(prop.name) || ts.isNumericLiteral(prop.name) ? prop.name.text
+      : ts.isComputedPropertyName(prop.name) ? str(evaluate(prop.name.expression)) : null)
+  /** @param {ts.Node} node */
+  const isFunction = (node) => ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)
+  /**
+   * 调这个名字就是调本文件里的哪个函数（函数声明、const 绑定的箭头函数或函数表达式）；记进 via（它被重新赋值就认不出）。
+   * @param {ts.Identifier} id @param {Set<ts.Symbol>} via @returns {ts.FunctionDeclaration | ts.ArrowFunction | ts.FunctionExpression | undefined}
+   */
+  const localFunction = (id, via) => {
+    const symbol = symbolAt(id)
+    const decl = symbol?.valueDeclaration
+    if (symbol === undefined || decl === undefined) return undefined
+    if (ts.isFunctionDeclaration(decl)) { via.add(symbol); return decl }
+    if (ts.isVariableDeclaration(decl) && decl.initializer !== undefined && (ts.getCombinedNodeFlags(decl) & ts.NodeFlags.Const) !== 0) {
+      const fn = skipOuter(decl.initializer)
+      if (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) { via.add(symbol); return fn }
+    }
+    return undefined
+  }
+  /**
+   * 函数回的是哪个表达式：箭头函数的表达式体，或函数体里唯一的一处 return（在最后一句）。async、生成器回的不是这个值，认不出。
+   * @param {ts.FunctionLikeDeclaration} fn
+   */
+  const returnedBy = (fn) => {
+    if (fn.body === undefined || fn.asteriskToken !== undefined || (fn.modifiers ?? []).some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)) return undefined
     if (!ts.isBlock(fn.body)) return fn.body
-    const returns = fn.body.statements.filter(ts.isReturnStatement)
+    /** @type {ts.ReturnStatement[]} */
+    const returns = []
+    /** @param {ts.Node} node */
+    const visit = (node) => { if (ts.isFunctionLike(node) || ts.isClassLike(node)) return; if (ts.isReturnStatement(node)) returns.push(node); ts.forEachChild(node, visit) }
+    ts.forEachChild(fn.body, visit)
     return returns.length === 1 && returns[0] === fn.body.statements.at(-1) ? returns[0].expression : undefined
   }
   /**
-   * @param {ts.Node | undefined} input @param {number} [depth]
+   * @param {ts.Node | undefined} input @param {number} [depth] @param {Set<ts.Symbol>} [via] 跟过的名字记在这里
    * @returns {{ keys: Map<string, ts.Node | null>, unreadable: boolean }}
+   *   keys 的值：属性的值（简写是那个名字、方法是方法本身）；getter、setter 是 null。读不出的展开、算不出的键之前写出的键都作废（可能被盖掉）。
    */
-  const readKeys = (input, depth = 0) => {
+  const readKeys = (input, depth = 0, via = new Set()) => {
     const unreadable = { keys: new Map(), unreadable: true }
     if (input === undefined || depth > 6) return unreadable
     const node = skipOuter(input)
@@ -400,42 +462,339 @@ export function classify(text, fileName, layout) {
       let blind = false
       for (const prop of node.properties) {
         if (ts.isSpreadAssignment(prop)) {
-          const inner = readKeys(prop.expression, depth + 1)
+          const inner = readKeys(prop.expression, depth + 1, via)
+          if (inner.unreadable) { keys.clear(); blind = true }
           for (const [key, value] of inner.keys) keys.set(key, value)
-          blind ||= inner.unreadable
           continue
         }
-        const name = prop.name === undefined ? null
-          : ts.isIdentifier(prop.name) || ts.isStringLiteralLike(prop.name) || ts.isNumericLiteral(prop.name) ? prop.name.text
-            : ts.isComputedPropertyName(prop.name) ? str(evaluate(prop.name.expression)) : null
-        if (name === null) { blind = true; continue }
-        keys.set(name, ts.isPropertyAssignment(prop) ? prop.initializer : ts.isShorthandPropertyAssignment(prop) ? prop.name : null)
+        const name = propName(prop)
+        if (name === null) { keys.clear(); blind = true; continue }
+        keys.set(name, ts.isPropertyAssignment(prop) ? prop.initializer : ts.isShorthandPropertyAssignment(prop) ? prop.name : ts.isMethodDeclaration(prop) ? prop : null)
       }
       return { keys, unreadable: blind }
     }
-    if (ts.isIdentifier(node)) { const init = constInit(node); return init === undefined ? unreadable : readKeys(init, depth + 1) }
-    if (ts.isCallExpression(node) && ts.isIdentifier(skipOuter(node.expression))) {
-      const body = functionBodyOf(/** @type {ts.Identifier} */ (skipOuter(node.expression)))
-      return body === undefined ? unreadable : readKeys(body, depth + 1)
+    if (ts.isIdentifier(node)) {
+      const init = constInit(node)
+      if (init === undefined) return unreadable
+      const symbol = symbolAt(node)
+      if (symbol !== undefined) via.add(symbol)
+      return readKeys(init, depth + 1, via)
+    }
+    if (ts.isCallExpression(node) && ts.isIdentifier(skipOuter(node.expression)) && !hasSpread(node.arguments)) {
+      const fn = localFunction(/** @type {ts.Identifier} */ (skipOuter(node.expression)), via)
+      const body = fn === undefined ? undefined : returnedBy(fn)
+      return body === undefined ? unreadable : readKeys(body, depth + 1, via)
     }
     return unreadable
   }
-  /** commands 写成对象时，agy 与 claude 都要指到别处（写出两个键，或展开 NO_RUNTIME_COMMANDS、某个 .commands）。 @param {ts.Node | null | undefined} value */
-  const commandsCovered = (value) => {
-    if (value === null || value === undefined) return true
-    const node = skipOuter(value)
-    if (!ts.isObjectLiteralExpression(node)) return true
-    const { keys } = readKeys(node)
-    if (keys.has('agy') && keys.has('claude')) return true
-    return node.properties.some((prop) => ts.isSpreadAssignment(prop) && /(?:^|\.)(?:NO_RUNTIME_COMMANDS|commands)$/.test(prop.expression.getText(sf)))
+
+  // ── 值从哪里来：跟着 const、本文件函数的返回值与参数、条件的每一支走到底 ──
+  /** @typedef {ts.Node | { why: string }} Terminal 走到底的表达式；why 是跟不下去的原因 */
+  /** @param {Terminal} t @returns {t is { why: string }} */
+  const stuck = (t) => 'why' in t
+  /** 函数的名字（函数声明，或 const 绑定的箭头函数、函数表达式）；回调、方法、默认导出的没有。 @param {ts.SignatureDeclaration} fn */
+  const nameOfFunction = (fn) => {
+    if (ts.isFunctionDeclaration(fn)) return fn.name
+    if (!(ts.isArrowFunction(fn) || ts.isFunctionExpression(fn))) return undefined
+    const outer = outerOf(fn)
+    const parent = outer.parent
+    return ts.isVariableDeclaration(parent) && parent.initializer === outer && ts.isIdentifier(parent.name) && (ts.getCombinedNodeFlags(parent) & ts.NodeFlags.Const) !== 0 ? parent.name : undefined
   }
-  /** @param {ts.NodeArray<ts.Expression> | undefined} args */
+  /** @param {ts.Node} fn */
+  const usesArguments = (fn) => {
+    let found = false
+    /** @param {ts.Node} node */
+    const visit = (node) => { if (found || (node !== fn && ts.isFunctionLike(node) && !ts.isArrowFunction(node))) return; if (ts.isIdentifier(node) && node.text === 'arguments') found = true; else ts.forEachChild(node, visit) }
+    visit(fn)
+    return found
+  }
+  /**
+   * 一个值可能是哪些表达式。
+   * @param {ts.Node | undefined} input @param {Set<ts.Symbol>} via 跟过的名字（之后要看它们有没有被改写）@param {number} [depth] @returns {Terminal[]}
+   */
+  const terminals = (input, via, depth = 0) => {
+    if (input === undefined) return [{ why: '没有值（undefined）' }]
+    if (depth > 16) return [{ why: '跟得太深，认不出' }]
+    const node = skipOuter(input)
+    if (ts.isConditionalExpression(node)) return [...terminals(node.whenTrue, via, depth + 1), ...terminals(node.whenFalse, via, depth + 1)]
+    if (ts.isBinaryExpression(node)) {
+      const op = node.operatorToken.kind
+      if (op === ts.SyntaxKind.QuestionQuestionToken || op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.AmpersandAmpersandToken) return [...terminals(node.left, via, depth + 1), ...terminals(node.right, via, depth + 1)]
+      if (op === ts.SyntaxKind.CommaToken) return terminals(node.right, via, depth + 1)
+    }
+    if (ts.isIdentifier(node)) {
+      const symbol = symbolAt(node)
+      const decl = symbol?.valueDeclaration ?? symbol?.declarations?.[0]
+      if (symbol === undefined || decl === undefined) return [node]
+      if (ts.isVariableDeclaration(decl) && ts.isIdentifier(decl.name) && decl.initializer !== undefined && (ts.getCombinedNodeFlags(decl) & ts.NodeFlags.Const) !== 0) {
+        via.add(symbol)
+        return terminals(decl.initializer, via, depth + 1)
+      }
+      if (ts.isParameter(decl) && ts.isIdentifier(decl.name)) { via.add(symbol); return parameterTerminals(decl, via, depth + 1) }
+      if (ts.isFunctionDeclaration(decl)) { via.add(symbol); return [decl] }
+      return [node]
+    }
+    const key = memberName(node)
+    if (key !== null) {
+      const bases = terminals(/** @type {ts.PropertyAccessExpression | ts.ElementAccessExpression} */ (node).expression, via, depth + 1)
+      if (bases.length === 0 || !bases.every((base) => !stuck(base) && ts.isObjectLiteralExpression(base))) return [node]
+      return bases.flatMap((base) => {
+        const { keys, unreadable } = readKeys(/** @type {ts.Node} */ (base), 0, via)
+        if (!keys.has(key)) return [{ why: unreadable ? '认不出 ' + key + ' 是什么' : key + ' 没写（undefined）' }]
+        const value = keys.get(key)
+        return value === null || value === undefined ? [{ why: key + ' 写成 getter，认不出' }] : terminals(value, via, depth + 1)
+      })
+    }
+    if (ts.isCallExpression(node) && ts.isIdentifier(skipOuter(node.expression)) && !hasSpread(node.arguments)) {
+      const fn = localFunction(/** @type {ts.Identifier} */ (skipOuter(node.expression)), via)
+      const body = fn === undefined ? undefined : returnedBy(fn)
+      if (body !== undefined) return terminals(body, via, depth + 1)
+    }
+    return [node]
+  }
+  /**
+   * 本文件一个函数的参数：每一处调用传进来的实参（没传就是缺省值）。函数导出了、被当值拿走、用了 arguments，就认不出谁传进来。
+   * @param {ts.ParameterDeclaration} param @param {Set<ts.Symbol>} via @param {number} depth @returns {Terminal[]}
+   */
+  const parameterTerminals = (param, via, depth) => {
+    const fn = /** @type {ts.SignatureDeclaration} */ (param.parent)
+    if (param.dotDotDotToken !== undefined) return [{ why: '是 ...rest 参数，认不出' }]
+    const name = nameOfFunction(fn)
+    if (name === undefined) return [{ why: '是回调或方法的参数，认不出谁传进来' }]
+    const declaration = ts.isFunctionDeclaration(fn) ? fn : name.parent
+    if ((ts.getCombinedModifierFlags(/** @type {ts.Declaration} */ (declaration)) & ts.ModifierFlags.Export) !== 0) return [{ why: '是导出的函数 ' + name.text + ' 的参数，别的文件也能传进来' }]
+    if (usesArguments(fn)) return [{ why: name.text + ' 里用了 arguments，认不出参数' }]
+    const symbol = checker.getSymbolAtLocation(name)
+    if (symbol !== undefined) via.add(symbol)
+    const index = fn.parameters.indexOf(param)
+    /** @type {Terminal[]} */
+    const out = []
+    for (const ref of usesOfDecl(name)) {
+      const outer = outerOf(ref)
+      const call = outer.parent
+      if (!(ts.isCallExpression(call) && call.expression === outer) || hasSpread(call.arguments)) return [{ why: name.text + ' 被当值拿走（' + textOf(sf, call) + '），认不出谁传进来' }]
+      const arg = call.arguments[index]
+      if (arg !== undefined) out.push(...terminals(arg, via, depth + 1))
+      else if (param.initializer !== undefined) out.push(...terminals(param.initializer, via, depth + 1))
+      else out.push({ why: '有一处调用 ' + name.text + ' 没传这个参数（' + textOf(sf, call) + '）' })
+    }
+    return out
+  }
+
+  // ── 据以判定的对象有没有被改写 ──
+  /** @type {Array<{ root: ts.Symbol, line: number, text: string }>} 用算不出的键写、或重新赋值的地方（写到哪个名字上） */
+  const rewrites = []
+  /**
+   * 一处写：target 是被写的那个表达式（x、x.a.b、x[k]）。链上有 WATCHED 里的名字就不过；有算不出的键、或整个名字被重新赋值，记下来。
+   * @param {ts.Node} target @param {ts.Node} at @param {{ watched?: string | null, blind?: boolean, object?: true }} [extra] Object.assign 之类：另外带的键；object 是写对象的属性（不是给名字重新赋值）
+   */
+  const noteWrite = (target, at, extra = {}) => {
+    let node = skipOuter(target)
+    let blind = extra.blind === true
+    /** @type {string[]} */
+    const watched = extra.watched ? [extra.watched] : []
+    if (ts.isObjectLiteralExpression(node) || ts.isArrayLiteralExpression(node)) { destructuringTargets(node).forEach((inner) => noteWrite(inner, at)); return }
+    const rebind = ts.isIdentifier(node) && extra.object !== true
+    while (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const name = memberName(node)
+      if (name === null) blind = true
+      else if (WATCHED.has(name)) watched.push(name)
+      node = skipOuter(node.expression)
+    }
+    if (watched.length > 0) problem(at, '改写了 ' + watched.join('、') + '（守门据以判定的值），认不出它还是不是原来那样：' + textOf(sf, at))
+    if ((blind || rebind) && ts.isIdentifier(node)) {
+      const symbol = symbolAt(node)
+      if (symbol !== undefined) rewrites.push({ root: symbol, line: lineOf(sf, at), text: textOf(sf, at) })
+    }
+  }
+  /** 解构赋值左边要写的那些表达式。 @param {ts.ObjectLiteralExpression | ts.ArrayLiteralExpression} pattern @returns {ts.Node[]} */
+  const destructuringTargets = (pattern) => {
+    /** @param {ts.Node} node @returns {ts.Node} */
+    const target = (node) => (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken ? node.left : node)
+    if (ts.isArrayLiteralExpression(pattern)) return pattern.elements.filter((el) => !ts.isOmittedExpression(el)).map((el) => target(ts.isSpreadElement(el) ? el.expression : el))
+    return pattern.properties.map((prop) => (ts.isPropertyAssignment(prop) ? target(prop.initializer) : ts.isShorthandPropertyAssignment(prop) ? prop.name : ts.isSpreadAssignment(prop) ? prop.expression : prop))
+  }
+  /** Object.assign、Object.defineProperty、Reflect.set 之类：第一个参数被写。 @param {string} name @param {ts.CallExpression} call */
+  const objectWrite = (name, call) => {
+    const [target, key, ...rest] = call.arguments
+    if (target === undefined || hasSpread(call.arguments)) { problem(call, '认不出 ' + name + ' 写到哪里：' + textOf(sf, call)); return }
+    if (name === 'assign') {
+      for (const source of [key, ...rest].filter((arg) => arg !== undefined)) {
+        const { keys, unreadable } = readKeys(source)
+        const hit = [...keys.keys()].find((k) => WATCHED.has(k))
+        noteWrite(target, call, { watched: hit ?? null, blind: unreadable, object: true })
+      }
+      return
+    }
+    if (name === 'defineProperties') { const { keys, unreadable } = readKeys(key); noteWrite(target, call, { watched: [...keys.keys()].find((k) => WATCHED.has(k)) ?? null, blind: unreadable, object: true }); return }
+    const prop = key === undefined ? null : str(evaluate(key))
+    noteWrite(target, call, { watched: prop !== null && WATCHED.has(prop) ? prop : null, blind: prop === null, object: true })
+  }
+  /** Object、Reflect 上会写对象的几个。 */
+  const OBJECT_WRITERS = { Object: ['assign', 'defineProperty', 'defineProperties'], Reflect: ['set', 'defineProperty', 'deleteProperty'] }
+  /** 全局的 Object、Reflect：只认 Object.x(…) 直接用；写对象的那几个当值拿走、或 Object 本身当值传走，就认不出。 @param {ts.Node} at Object / Reflect（或 globalThis.Object）@param {'Object' | 'Reflect'} which */
+  const objectAccess = (at, which) => {
+    const node = outerOf(at)
+    const parent = node.parent
+    if (!((ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) && parent.expression === node)) {
+      if (ts.isTypeOfExpression(parent) || ts.isTypeNode(parent) || (ts.isBinaryExpression(parent) && parent.right === node && parent.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword)) return
+      problem(at, '认不出 ' + which + ' 拿去做什么：' + textOf(sf, parent))
+      return
+    }
+    const name = memberName(parent)
+    if (name === null) { problem(parent, '认不出 ' + which + ' 上拿的是什么：' + textOf(sf, parent)); return }
+    if (!OBJECT_WRITERS[which].includes(name)) return
+    const outer = outerOf(parent)
+    const call = outer.parent
+    if (ts.isCallExpression(call) && call.expression === outer) objectWrite(name, call)
+    else problem(parent, '认不出 ' + which + '.' + name + ' 拿去做什么：' + textOf(sf, call))
+  }
+  /** @param {ts.Node} node */
+  const findWrites = (node) => {
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) noteWrite(node.left, node)
+    else if ((ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) && (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)) noteWrite(node.operand, node)
+    else if (ts.isDeleteExpression(node)) noteWrite(node.expression, node)
+    else if ((ts.isForInStatement(node) || ts.isForOfStatement(node)) && !ts.isVariableDeclarationList(node.initializer)) noteWrite(node.initializer, node)
+    ts.forEachChild(node, findWrites)
+  }
+  findWrites(sf)
+  /** 跟过的名字后来被重新赋值、或用算不出的键写过：认不出值还是不是原来那样。 @param {Set<ts.Symbol>} via */
+  const rewriteReason = (via) => {
+    const hit = rewrites.find((item) => via.has(item.root))
+    return hit === undefined ? null : '经过的 ' + hit.root.name + ' 在第 ' + hit.line + ' 行被改写（' + hit.text + '），认不出它还是不是原来那样'
+  }
+
+  // ── 值要过的几条 ──
+  const harnessFile = posix.join(layout.root, HARNESS)
+  /** 这个 import 是不是 tests/kimi-harness.mjs 的。 @param {ts.Node} decl */
+  const fromHarness = (decl) => {
+    /** @type {ts.Node | undefined} */
+    let n = decl
+    while (n !== undefined && !ts.isImportDeclaration(n)) n = n.parent
+    if (n === undefined || !ts.isStringLiteralLike(n.moduleSpecifier)) return false
+    const target = resolveSpecifier({ s: n.moduleSpecifier.text }, dir, layout)
+    return target !== null && 'file' in target && target.file === harnessFile
+  }
+  /** 这个表达式是不是台子导出的那个名字（具名 import 或命名空间上取）。 @param {ts.Node} input @param {string} name */
+  const harnessRef = (input, name) => {
+    const node = skipOuter(input)
+    if (ts.isIdentifier(node)) {
+      const decl = symbolAt(node)?.declarations?.[0]
+      return decl !== undefined && ts.isImportSpecifier(decl) && (decl.propertyName ?? decl.name).text === name && fromHarness(decl)
+    }
+    if (memberName(node) !== name) return false
+    const base = skipOuter(/** @type {ts.PropertyAccessExpression} */ (node).expression)
+    const decl = ts.isIdentifier(base) ? symbolAt(base)?.declarations?.[0] : undefined
+    return decl !== undefined && ts.isNamespaceImport(decl) && fromHarness(decl)
+  }
+  /** isolateRuntimes(…) 这个调用（台子里那个）。 @param {Terminal} t */
+  const isIsolateCall = (t) => !stuck(t) && ts.isCallExpression(t) && !hasSpread(t.arguments) && harnessRef(t.expression, ISOLATE)
+  /** isolateRuntimes(…) 回的那一份的 .commands。 @param {Terminal} t @param {Set<ts.Symbol>} via */
+  const isIsolatedCommands = (t, via) => {
+    if (stuck(t) || memberName(t) !== 'commands') return false
+    const bases = terminals(/** @type {ts.PropertyAccessExpression} */ (t).expression, via)
+    return bases.length > 0 && bases.every(isIsolateCall)
+  }
+  /** @param {Terminal} t @param {Set<ts.Symbol>} via */
+  const isSafeCommandsSource = (t, via) => !stuck(t) && (harnessRef(t, 'NO_RUNTIME_COMMANDS') || isIsolatedCommands(t, via))
+  /** @param {ts.Node} t */
+  const describe = (t) => {
+    if (ts.isIdentifier(t) && t.text === 'undefined' && isGlobal(t)) return '是 undefined（等于没带）'
+    if (t.kind === ts.SyntaxKind.NullKeyword) return '是 null（等于没带）'
+    return '认不出是什么：' + textOf(sf, t)
+  }
+  /** commands 里一个命令：/nonexistent/ 下（规整之后）或 process.execPath；台子的 NO_RUNTIME_COMMANDS.agy 也算。 @param {ts.Node} node @param {Set<ts.Symbol>} via */
+  const commandReason = (node, via) => {
+    for (const t of terminals(node, via)) {
+      if (stuck(t)) return t.why
+      const value = evaluate(t)
+      if (value?.node === true) continue
+      const s = str(value)
+      if (s !== null && posix.normalize(s).startsWith(NOWHERE)) continue
+      if ((memberName(t) === 'agy' || memberName(t) === 'claude') && harnessRef(/** @type {ts.PropertyAccessExpression} */ (t).expression, 'NO_RUNTIME_COMMANDS')) continue
+      if (s !== null) return "是 '" + s + "'（" + (s.includes('/') ? '不在 ' + NOWHERE + ' 下，可能就是真的 CLI' : '裸名会在 PATH 与 ~/.local/bin 里找到这台机器上的 CLI') + '）'
+      return describe(t)
+    }
+    return null
+  }
+  /**
+   * commands 对象字面量里 agy、claude 最后各是什么（展开照先后盖）：键 → 过了是 null，不过是原因。只记写到的键。
+   * @param {ts.ObjectLiteralExpression} object @param {Set<ts.Symbol>} via @param {number} depth @returns {Map<string, string | null>}
+   */
+  const commandEntries = (object, via, depth) => {
+    /** @type {Map<string, string | null>} */
+    const state = new Map()
+    /** @param {string | null} reason */
+    const both = (reason) => { state.set('agy', reason); state.set('claude', reason) }
+    for (const prop of object.properties) {
+      if (ts.isSpreadAssignment(prop)) {
+        const sources = terminals(prop.expression, via)
+        const only = sources.length === 1 ? sources[0] : null
+        if (only !== null && !stuck(only) && ts.isObjectLiteralExpression(only) && depth < 6) { for (const [key, reason] of commandEntries(only, via, depth + 1)) state.set(key, reason) }
+        else if (sources.length > 0 && sources.every((source) => isSafeCommandsSource(source, via))) both(null)
+        else both('展开了认不出的 ' + textOf(sf, prop.expression))
+        continue
+      }
+      const name = propName(prop)
+      if (name === null) { both('有算不出的键 ' + textOf(sf, prop)); continue }
+      if (name !== 'agy' && name !== 'claude') continue
+      state.set(name, ts.isPropertyAssignment(prop) ? commandReason(prop.initializer, via) : ts.isShorthandPropertyAssignment(prop) ? commandReason(prop.name, via) : '写成方法或 getter，认不出')
+    }
+    return state
+  }
+  /** @param {ts.Node} node @param {Set<ts.Symbol>} via @returns {string | null} */
+  const commandsReason = (node, via) => {
+    for (const t of terminals(node, via)) {
+      if (stuck(t)) return t.why
+      if (isSafeCommandsSource(t, via)) continue
+      if (!ts.isObjectLiteralExpression(t)) return describe(t)
+      const state = commandEntries(t, via, 0)
+      for (const key of ['agy', 'claude']) {
+        if (!state.has(key)) return '没写 ' + key + "（缺省是裸名 '" + key + "'，会在 PATH 与 ~/.local/bin 里找到这台机器上的 " + key + '）'
+        const reason = state.get(key)
+        if (reason !== null) return key + ' ' + reason
+      }
+    }
+    return null
+  }
+  /** @param {ts.Node} node @param {Set<ts.Symbol>} via @returns {string | null} */
+  const isolatedReason = (node, via) => {
+    for (const t of terminals(node, via)) {
+      if (stuck(t)) return t.why
+      if (isIsolatedCommands(t, via)) continue
+      if (harnessRef(t, 'NO_RUNTIME_COMMANDS')) return '是 NO_RUNTIME_COMMANDS，不是 isolateRuntimes(…) 回的 commands'
+      return '不是 isolateRuntimes(…) 回的 commands（' + textOf(sf, t) + '）'
+    }
+    return null
+  }
+  /** @param {ts.Node} node @param {Set<ts.Symbol>} via @returns {string | null} */
+  const fakeReason = (node, via) => {
+    for (const t of terminals(node, via)) {
+      if (stuck(t)) return t.why
+      if (isFunction(t) || harnessRef(t, 'NO_CLAUDE_SDK')) continue
+      return describe(t)
+    }
+    return null
+  }
+  /** @param {string} kind @param {ts.Node | null | undefined} value @param {Set<ts.Symbol>} via */
+  const valueReason = (kind, value, via) => {
+    if (value === null || value === undefined) return '写成 getter，认不出'
+    const reason = kind === 'isolated' ? isolatedReason(value, via) : kind === 'commands' ? commandsReason(value, via) : fakeReason(value, via)
+    return reason ?? rewriteReason(via)
+  }
+  /** @param {ts.NodeArray<ts.Expression> | undefined} args @returns {Options[]} */
   const optionsOf = (args) => (args ?? []).map((arg) => {
-    const { keys, unreadable } = readKeys(arg)
-    return { keys: [...keys.keys()], unreadable, commandsOk: keys.has('commands') ? commandsCovered(keys.get('commands')) : null }
+    /** @type {Set<ts.Symbol>} */
+    const via = new Set()
+    const { keys, unreadable } = readKeys(arg, 0, via)
+    /** @type {Options['checks']} */
+    const checks = {}
+    for (const [key, kinds] of Object.entries(VALUE_KEYS)) {
+      if (!keys.has(key)) continue
+      checks[key] = Object.fromEntries(kinds.map((kind) => [kind, valueReason(kind, keys.get(key), new Set(via))]))
+    }
+    return { keys: [...keys.keys()], unreadable, checks }
   })
-  /** @param {ts.NodeArray<ts.Expression> | undefined} args */
-  const hasSpread = (args) => (args ?? []).some((arg) => ts.isSpreadElement(arg))
 
   /** 一个名字的一处使用。 @param {ts.Identifier} id @returns {Use} */
   const useOf = (id) => {
@@ -550,6 +909,7 @@ export function classify(text, fileName, layout) {
       if (node.text === 'require') requireFunction([node], dir)
       else if (node.text === 'eval' || node.text === 'Function') codeCall(node, node.text)
       else if (['globalThis', 'global', 'self', 'window'].includes(node.text)) globalAccess(node)
+      else if (node.text === 'Object' || node.text === 'Reflect') objectAccess(node, node.text)
       else if (node.text === 'process') processAccess(node)
       else if (node.text === 'module') moduleAccess(node)
     }
@@ -574,6 +934,7 @@ export function classify(text, fileName, layout) {
     else if (name === 'eval' || name === 'Function') codeCall(parent, name)
     else if (name === 'process') processAccess(parent)
     else if (name === 'require' || name === 'module') problem(parent, '认不出：' + textOf(sf, parent))
+    else if (name === 'Object' || name === 'Reflect') objectAccess(parent, name)
   }
   /** CommonJS 的 module：module.require 当 require；module.exports 之类不管；别的（module.constructor._load 之类）认不出。 @param {ts.Identifier} id */
   const moduleAccess = (id) => {
@@ -798,6 +1159,9 @@ export function classify(text, fileName, layout) {
     verdict.sites.push(site)
     if (target === null) problem(node, '认不出载入的是什么：' + site.text)
     else if ('builtin' in target) builtinShape(target.builtin, shape, node)
+    else if ('external' in target && !EXTERNAL_OK.has(target.external)) {
+      problem(node, '载入本仓库以外的包 ' + target.external + '：守门认不出它会不会起官方 CLI、载入官方 SDK（@anthropic-ai/claude-agent-sdk 会起它自带的 Claude Code）；要用先加进 tests/isolation-guard.mjs 的 EXTERNAL_OK 并写明为什么：' + site.text)
+    }
   }
   verdict.problems.sort((a, b) => a.line - b.line)
   return verdict
@@ -891,6 +1255,20 @@ export function judge(tree) {
     return result
   }
   for (const path of scannedFiles) reaches(path)
+  /** @type {Map<string, boolean>} */
+  const sdkMemo = new Map()
+  /** 经本模块别的文件字面载入官方 SDK（@anthropic-ai/ 下的包）；claude-sdk.js 的载入器另有规矩看着，不算。 @param {string} path @param {Set<string> | null} [seen] */
+  const reachesSdk = (path, seen = null) => {
+    if (path === SDK_LOADER) return false
+    if (sdkMemo.has(path)) return /** @type {boolean} */ (sdkMemo.get(path))
+    const visiting = seen ?? new Set()
+    if (visiting.has(path) || path.startsWith('..') || !files.has(path)) return false
+    visiting.add(path)
+    const verdict = verdictOf(path)
+    const result = verdict.sites.some((site) => site.target !== null && 'external' in site.target && SDK_PACKAGE.test(site.target.external)) || edges(verdict).some((next) => reachesSdk(next, visiting))
+    if (seen === null || result) sdkMemo.set(path, result)
+    return result
+  }
 
   // 再导出：tests/ 的 helper（或本模块别处）把受看管的名字原样交出去，拿它的人也照样判
   /** @type {Map<string, Set<string>>} 受看管的「模块\u0000名字」→ 交出它的文件 */
@@ -938,13 +1316,16 @@ export function judge(tree) {
           if (call === null) { flag(use.line, '认不出 ' + local + ' 拿去做什么（' + module + ' 的 ' + name + '）：' + use.text); return }
           count.set(name, (count.get(name) ?? 0) + 1)
           if (guarded === undefined) return
+          if (guarded.forbidden !== undefined) { flag(use.line, '用了 ' + module + ' 的 ' + name + '（' + guarded.forbidden + '）：' + call.text); return }
           // 没写这个参数就是什么键都没带；参数里有展开（f(...args)）就认不出
-          const options = call.spreadArgs ? undefined : (call.options[guarded.arg] ?? { keys: [], unreadable: false, commandsOk: null })
+          /** @type {Options | undefined} */
+          const options = call.spreadArgs ? undefined : (call.options[guarded.arg] ?? { keys: [], unreadable: false, checks: {} })
           if (options === undefined) { flag(use.line, '认不出 ' + name + ' 的选项：' + call.text); return }
-          for (const need of guarded.needs) {
-            if (!options.keys.includes(need)) flag(use.line, (options.unreadable ? '认不出 ' + name + ' 的选项里有没有 ' + need : name + ' 没带 ' + need) + '：' + call.text)
+          for (const [need, kind] of Object.entries(guarded.needs)) {
+            if (!options.keys.includes(need)) { flag(use.line, (options.unreadable ? '认不出 ' + name + ' 的选项里有没有 ' + need : name + ' 没带 ' + need) + '：' + call.text); continue }
+            const reason = options.checks[need]?.[kind] ?? null
+            if (reason !== null) flag(use.line, name + ' 的 ' + need + '：' + reason + '（' + VALUE_RULES[kind] + '）：' + call.text)
           }
-          if (options.commandsOk === false) flag(use.line, name + ' 的 commands 没把 agy、claude 都指到别处：' + call.text)
         }
         const shape = site.shape
         if (shape.unknown !== undefined) { flag(site.line, '认不出 ' + from + ' 拿去做什么：' + shape.unknown); continue }
@@ -960,7 +1341,15 @@ export function judge(tree) {
           if (named.imported === 'default' && guarded !== undefined) { flag(site.line, '认不出：拿 ' + from + ' 的 default：' + site.text); continue }
           if (named.imported !== name) continue
           if (named.local !== name && guarded !== undefined) flag(site.line, '认不出：' + name + ' 改名成 ' + named.local + '：' + site.text)
-          for (const use of named.uses) checkCall(use, named.local)
+          for (const use of named.uses) {
+            // 函数本身上取成员：apply.call(this, ctx, 选项) 的选项往后挪一位；bind、apply 之类认不出参数怎么排
+            if (guarded !== undefined && use.type === 'member' && use.name !== '') {
+              if (use.name === 'call' && use.call !== null) checkCall({ type: 'call', line: use.line, text: use.text, spreadArgs: use.call.spreadArgs, options: use.call.options.slice(1) }, named.local)
+              else flag(use.line, '认不出 ' + named.local + '.' + String(use.name) + ' 的用法（参数怎么排）：' + use.text)
+              continue
+            }
+            checkCall(use, named.local)
+          }
         }
         for (const use of shape.namespace?.uses ?? []) {
           if (use.type === 'member' && use.name === '') continue
@@ -969,9 +1358,12 @@ export function judge(tree) {
         }
       }
     }
-    // 载入的文件仓库里没有（在仓库外，或是跑起来才写出来的）：认不出里面是什么
+    // 载入的文件仓库里没有（在仓库外，或是跑起来才写出来的）：认不出里面是什么；经 tests/ 以外的文件载入官方 SDK 也不过
     for (const site of verdict.sites) {
-      if (site.target !== null && 'file' in site.target && !files.has(rel(site.target.file))) flag(site.line, '载入的文件不在仓库里（或跑起来才有），认不出里面是什么：' + site.text)
+      if (site.target === null || !('file' in site.target)) continue
+      const target = rel(site.target.file)
+      if (!files.has(target)) flag(site.line, '载入的文件不在仓库里（或跑起来才有），认不出里面是什么：' + site.text)
+      else if (!scanned(target) && reachesSdk(target)) flag(site.line, '经 ' + target + ' 载入官方 Claude Agent SDK（@anthropic-ai/），它会起自带的 Claude Code：' + site.text)
     }
     // 子进程、worker 要跑的文件：是自己就不管（自己的规矩照样判）；别的文件载入插件入口、或仓库里没有，就认不出
     for (const item of verdict.processTargets) {
@@ -979,6 +1371,7 @@ export function judge(tree) {
       if (target === path) continue
       if (!files.has(target)) flag(item.line, '子进程或 worker 跑的文件不在仓库里，认不出里面是什么：' + item.text)
       else if (reaches(target)) flag(item.line, '在子进程或 worker 里载入插件入口，认不出它隔离了没有：' + item.text)
+      else if (!scanned(target)) flag(item.line, '子进程或 worker 跑的是 tests/ 以外的 ' + target + '：那里守门只跟字面写着的载入，认不出它起不起官方 CLI：' + item.text)
     }
     // eval、-e、Worker eval 的代码：当一份源码再判；相对路径从工作目录算，也从这个文件的目录算
     for (const item of verdict.codeStrings) {
@@ -986,6 +1379,7 @@ export function judge(tree) {
       for (const problem of inners[0].problems) flag(item.line, '交出去跑的代码里：' + problem.message)
       if (inners.some((inner) => edges(inner).some((next) => reaches(next)))) flag(item.line, '交出去跑的代码载入插件入口，认不出它隔离了没有')
       if (inners.every((inner) => edges(inner).some((next) => !files.has(next)))) flag(item.line, '交出去跑的代码载入仓库里没有的文件，认不出里面是什么')
+      if (inners.some((inner) => edges(inner).some((next) => files.has(next) && !scanned(next) && reachesSdk(next)))) flag(item.line, '交出去跑的代码经 tests/ 以外的文件载入官方 Claude Agent SDK')
     }
   }
 

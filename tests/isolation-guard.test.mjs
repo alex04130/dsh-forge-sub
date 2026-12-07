@@ -1,6 +1,6 @@
 // 守门：起真插件入口（plugin.js 的 apply）与直接用官方 runtime 发现（providers/runtime/）的测试都先隔离，不找这台机器上的 agy、claude，
 // 不载入官方 SDK。分类在 tests/isolation-guard.mjs（纯函数）；这里先用一张表测守门本身（每一种绕过的写法都要判不过，今天的写法都要过），
-// 再拿它扫整个仓库：测试命令跑的文件、tests/ 下的 helper 与别的文件。
+// 再拿它扫整个仓库：测试命令跑的文件、tests/ 下的 helper 与别的文件。键在不在之外也看值：commands 真指到别处、载入器与 spawn 真是假的。
 // 表里的源码只是字符串，交给 judge 读，不载入、不运行；不碰网络，不起进程。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -16,7 +16,7 @@ const BASE = {
   'package.json': JSON.stringify({ name: '@forge/subscription', type: 'module', exports: { '.': './plugin.js', './client': './client/index.js' }, scripts: { test: 'tsc --noEmit && node --test tests/*.test.mjs' } }),
   'plugin.js': "import { createRuntimeProviders } from './providers/runtime/index.js'\nexport function apply(ctx, config) { createRuntimeProviders(config) }\n",
   'providers/runtime/index.js': 'export function createRuntimeProviders(options = {}) { return {} }\n',
-  'providers/runtime/claude-sdk.js': 'export async function readClaudeSlot(options) {}\n',
+  'providers/runtime/claude-sdk.js': "export async function loadClaudeSdk() { return await import('@anthropic-ai/claude-agent-sdk') }\nexport async function readClaudeSlot(options) { return (options.loadSdk ?? loadClaudeSdk)() }\nexport function parseClaudeModels(models) { return models }\n",
   'providers/runtime/login.js': 'export function agyLogin(options, update) {}\nexport function claudeAuthLogin(options, update) {}\n',
   'host/service.js': "import { DEFAULT_SLOT } from '../providers/runtime/index.js'\nexport function createService(deps) {}\n",
   'client/index.js': 'export default {}\n',
@@ -32,6 +32,13 @@ const ISOLATED = ['const dir = "/scratch/x"', 'const isolated = isolateRuntimes(
 const LEGIT = testFile(ISOLATE, ["const { apply } = await import('../plugin.js')", ...ISOLATED, 'apply(ctx, { stateDir: dir, commands: isolated.commands })'])
 /** 在今天的写法后面再加几行（绕过的那一处藏在一个合规的调用旁边）。 @param {string[]} lines */
 const legitPlus = (lines) => testFile(ISOLATE, ["const { apply } = await import('../plugin.js')", ...ISOLATED, 'apply(ctx, { stateDir: dir, commands: isolated.commands })', ...lines])
+
+/** 直接用 createRuntimeProviders 的文件头：它、台子的 NO_CLAUDE_SDK 与 NO_RUNTIME_COMMANDS。 */
+const RUNTIME = ["import { createRuntimeProviders } from '../providers/runtime/index.js'", "import { NO_CLAUDE_SDK, NO_RUNTIME_COMMANDS } from './kimi-harness.mjs'"]
+/** createRuntimeProviders 带上给的 commands（loadClaudeSdk 是 NO_CLAUDE_SDK），前面先写几行。 @param {string} commands @param {string[]} [lines] */
+const providersWith = (commands, lines = []) => testFile(RUNTIME, [...lines, 'createRuntimeProviders({ commands: ' + commands + ', loadClaudeSdk: NO_CLAUDE_SDK })'])
+/** 照今天的写法先 isolateRuntimes，apply 却带上给的 commands。 @param {string} commands @param {string[]} [lines] */
+const applyWith = (commands, lines = []) => testFile(["import { isolateRuntimes, NO_RUNTIME_COMMANDS } from './kimi-harness.mjs'"], ["const { apply } = await import('../plugin.js')", ...ISOLATED, ...lines, 'apply(ctx, { stateDir: dir, commands: ' + commands + ' })'])
 
 /** 那位独立检查者找到的写法：双引号的 import("../plugin.js")，不隔离，apply 不带 commands。实验时原样放进 tests/ 当一个新文件。 */
 export const NEW_FILE_EVASION = testFile([], ['const { apply } = await import("../plugin.js")', 'const dir = "/scratch/x"', CTX, 'apply(ctx, { stateDir: dir })'])
@@ -97,6 +104,50 @@ const CASES = [
         'await readClaudeSlot(baseOptions(null))',
         'await readClaudeSlot({ ...baseOptions(null), timeoutMs: 30 })',
         "agyLogin({ command: '/bin/agy', env: {}, home: null, spawn: () => ({}) }, () => {})",
+      ]),
+    },
+    red: false,
+  },
+  {
+    name: '今天的写法（login.test）：本文件的 fakeChild() 回 { child, spawn }，spawn: fake.spawn；Object.assign 写别的键',
+    files: {
+      'tests/a.test.mjs': testFile(["import { agyLogin, claudeAuthLogin } from '../providers/runtime/login.js'"], [
+        'const fake = fakeChild()',
+        "agyLogin({ command: 'agy', env: {}, home: null, spawn: fake.spawn }, () => {})",
+        "claudeAuthLogin({ command: 'claude', env: {}, configDir: null, spawn: fakeChild().spawn }, () => {})",
+        "const error = Object.assign(new Error('x'), { code: 'ENOENT' })",
+      ]) + ['function fakeChild() {', '  const child = { stdin: null }', '  const seen = {}', '  const spawn = (command, args, options) => { Object.assign(seen, { command, args, env: options.env }); return child }', '  child.kill = (signal) => { child.killed = signal; return true }', '  return { child, spawn, seen }', '}', ''].join('\n'),
+    },
+    red: false,
+  },
+  {
+    name: '今天的写法（runtime-providers）：loadClaudeSdk: async () => sdk、{ agy: /nonexistent/…, claude: process.execPath }、isolateRuntimes 回的 commands、命名空间取台子；只用 claude-sdk.js 的解析函数',
+    files: {
+      'tests/a.test.mjs': testFile([...RUNTIME, "import * as h from './kimi-harness.mjs'", "import { parseClaudeModels } from '../providers/runtime/claude-sdk.js'"], [
+        'const sdk = { query: () => ({}) }',
+        "const workDir = '/scratch/x/cwd'",
+        "createRuntimeProviders({ env: { PATH: '/bin' }, workDir, commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: async () => sdk })",
+        "const AGY = '/nonexistent/agy'",
+        'createRuntimeProviders({ commands: { agy: AGY, claude: process.execPath }, loadClaudeSdk: NO_CLAUDE_SDK })',
+        'createRuntimeProviders({ commands: { ...NO_RUNTIME_COMMANDS, agy: NO_RUNTIME_COMMANDS.agy, kimi: "/opt/kimi" }, loadClaudeSdk: h.NO_CLAUDE_SDK })',
+        'const isolated = h.isolateRuntimes("/scratch/x")',
+        'createRuntimeProviders({ commands: isolated.commands, loadClaudeSdk: NO_CLAUDE_SDK })',
+        'createRuntimeProviders({ commands: { ...h.NO_RUNTIME_COMMANDS }, loadClaudeSdk: NO_CLAUDE_SDK })',
+        'parseClaudeModels([])',
+      ]),
+    },
+    red: false,
+  },
+  {
+    name: '今天的写法的变体：const 箭头函数 start(commands) 里 apply，每一处调用都传 isolateRuntimes 回的 commands；选项由本文件函数给出',
+    files: {
+      'tests/a.test.mjs': testFile(ISOLATE, [
+        "const { apply } = await import('../plugin.js')",
+        ...ISOLATED,
+        'const options = (commands) => ({ stateDir: dir, commands })',
+        'const start = (commands) => apply(ctx, options(commands))',
+        'start(isolated.commands)',
+        'start(isolateRuntimes("/scratch/y").commands)',
       ]),
     },
     red: false,
@@ -169,11 +220,74 @@ const CASES = [
 
   // ── 另一半：不经插件入口，直接用官方 runtime 的发现 ──
   { name: 'createRuntimeProviders() 不带选项', files: { 'tests/a.test.mjs': testFile(["import { createRuntimeProviders } from '../providers/runtime/index.js'"], ['const providers = createRuntimeProviders()', 'await providers.claude.quota("default", { timeoutMs: 1000 })']) }, red: true, expect: /createRuntimeProviders 没带 commands/ },
-  { name: "createRuntimeProviders 的 commands 只指了 agy（claude 还是缺省的 'claude'）", files: { 'tests/a.test.mjs': testFile(["import { createRuntimeProviders } from '../providers/runtime/index.js'", "import { NO_CLAUDE_SDK } from './kimi-harness.mjs'"], ["createRuntimeProviders({ commands: { agy: '/nonexistent/agy' }, loadClaudeSdk: NO_CLAUDE_SDK })"]) }, red: true, expect: /commands 没把 agy、claude 都指到别处/ },
+  { name: "createRuntimeProviders 的 commands 只指了 agy（claude 还是缺省的 'claude'）", files: { 'tests/a.test.mjs': testFile(["import { createRuntimeProviders } from '../providers/runtime/index.js'", "import { NO_CLAUDE_SDK } from './kimi-harness.mjs'"], ["createRuntimeProviders({ commands: { agy: '/nonexistent/agy' }, loadClaudeSdk: NO_CLAUDE_SDK })"]) }, red: true, expect: /createRuntimeProviders 的 commands：没写 claude/ },
   { name: 'createRuntimeProviders 不带 loadClaudeSdk（缺省会载入官方 SDK、起它自带的 Claude Code）', files: { 'tests/a.test.mjs': testFile(["import * as runtime from '../providers/runtime/index.js'", "import { NO_RUNTIME_COMMANDS } from './kimi-harness.mjs'"], ['runtime.createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS })']) }, red: true, expect: /createRuntimeProviders 没带 loadClaudeSdk/ },
   { name: 'readClaudeSlot 不带 loadSdk', files: { 'tests/a.test.mjs': testFile(["import { readClaudeSlot } from '../providers/runtime/claude-sdk.js'"], ['await readClaudeSlot({ configDir: null, env: {}, timeoutMs: 1000 })']) }, red: true, expect: /readClaudeSlot 没带 loadSdk/ },
   { name: 'agyLogin 不带 spawn（缺省起这台机器上的 agy）', files: { 'tests/a.test.mjs': testFile(["import { agyLogin } from '../providers/runtime/login.js'"], ["agyLogin({ command: 'agy', env: {}, home: null }, () => {})"]) }, red: true, expect: /agyLogin 没带 spawn/ },
   { name: 'helper 再导出 createRuntimeProviders，测试从 helper 拿、不带选项', files: { 'tests/fakes/rt.js': "export { createRuntimeProviders } from '../../providers/runtime/index.js'\n", 'tests/a.test.mjs': testFile(["import { createRuntimeProviders } from './fakes/rt.js'"], ['createRuntimeProviders()']) }, red: true, expect: /createRuntimeProviders 没带 commands/ },
+
+  // ── 值：键写了，值却还是真的（第二次独立检查找到的写法与它们的近亲）──
+  { name: 'apply 的 commands 写裸名 agy、claude（文件里也调了 isolateRuntimes）', files: { 'tests/a.test.mjs': applyWith("{ agy: 'agy', claude: 'claude' }") }, red: true, expect: /apply 的 commands：不是 isolateRuntimes\(…\) 回的 commands/ },
+  { name: 'apply 的 commands 取环境变量', files: { 'tests/a.test.mjs': applyWith('{ agy: process.env.A, claude: process.env.B }') }, red: true, expect: /apply 的 commands：不是 isolateRuntimes/ },
+  { name: 'apply 的 commands 里 claude: undefined', files: { 'tests/a.test.mjs': applyWith("{ agy: '/nonexistent/agy', claude: undefined }") }, red: true, expect: /apply 的 commands：不是 isolateRuntimes/ },
+  { name: "apply 的 commands 先展开 NO_RUNTIME_COMMANDS、再把 claude 盖回 'claude'", files: { 'tests/a.test.mjs': applyWith("{ ...NO_RUNTIME_COMMANDS, claude: 'claude' }") }, red: true, expect: /apply 的 commands：不是 isolateRuntimes/ },
+  { name: 'apply 的 commands 用算出来的键 { [k]: \'agy\', claude: … }', files: { 'tests/a.test.mjs': applyWith("{ [k]: 'agy', claude: '/nonexistent/claude' }", ["const k = 'agy'"]) }, red: true, expect: /apply 的 commands：不是 isolateRuntimes/ },
+  { name: 'apply 的 commands 是 isolateRuntimes 回的那一份展开后再盖：{ ...isolated.commands, agy: \'agy\' }', files: { 'tests/a.test.mjs': applyWith("{ ...isolated.commands, agy: 'agy' }") }, red: true, expect: /apply 的 commands：不是 isolateRuntimes/ },
+  {
+    name: 'isolateRuntimes 在另一条测试里调，这一条 apply 带裸名',
+    files: { 'tests/a.test.mjs': ["import { test } from 'node:test'", ...ISOLATE, "import { apply } from '../plugin.js'", "test('a', () => { isolateRuntimes('/x') })", "test('b', () => { " + CTX + "; apply(ctx, { stateDir: '/x', commands: { agy: 'agy', claude: 'claude' } }) })", ''].join('\n') },
+    red: true,
+    expect: /apply 的 commands：不是 isolateRuntimes/,
+  },
+  {
+    name: 'isolateRuntimes 只在一个没人调的函数里；apply 带 NO_RUNTIME_COMMANDS（HOME、CLAUDE_CONFIG_DIR 没换）',
+    files: { 'tests/a.test.mjs': ["import { test } from 'node:test'", "import { isolateRuntimes, NO_RUNTIME_COMMANDS } from './kimi-harness.mjs'", "import { apply } from '../plugin.js'", "function never() { isolateRuntimes('/x') }", "test('x', () => { " + CTX + "; apply(ctx, { stateDir: '/x', commands: NO_RUNTIME_COMMANDS }) })", ''].join('\n') },
+    red: true,
+    expect: /apply 的 commands：是 NO_RUNTIME_COMMANDS，不是 isolateRuntimes\(…\) 回的 commands/,
+  },
+  { name: 'apply 的 commands 来自自己写的 isolateRuntimes（同名，不是台子里那个）', files: { 'tests/a.test.mjs': testFile(["import { isolateRuntimes as realIsolate } from './kimi-harness.mjs'"], ["const { apply } = await import('../plugin.js')", 'realIsolate("/x")', "const isolateRuntimes = () => ({ commands: { agy: 'agy', claude: 'claude' } })", CTX, "apply(ctx, { stateDir: '/x', commands: isolateRuntimes().commands })"]) }, red: true, expect: /apply 的 commands：不是 isolateRuntimes/ },
+  { name: 'createRuntimeProviders 的 commands 在一个 const 里，写的是裸名', files: { 'tests/a.test.mjs': providersWith('commands', ["const commands = { agy: 'agy', claude: 'claude' }"]) }, red: true, expect: /createRuntimeProviders 的 commands：agy 是 'agy'（裸名会在 PATH/ },
+  { name: "createRuntimeProviders 的 commands 先展开 NO_RUNTIME_COMMANDS、再把 claude 盖回 'claude'", files: { 'tests/a.test.mjs': providersWith("{ ...NO_RUNTIME_COMMANDS, claude: 'claude' }") }, red: true, expect: /createRuntimeProviders 的 commands：claude 是 'claude'/ },
+  { name: 'createRuntimeProviders 的 commands 有算不出的键（let k）', files: { 'tests/a.test.mjs': providersWith("{ [k]: 'agy', claude: '/nonexistent/claude' }", ["let k = 'agy'"]) }, red: true, expect: /createRuntimeProviders 的 commands：agy 有算不出的键/ },
+  { name: 'createRuntimeProviders 的 commands 取环境变量', files: { 'tests/a.test.mjs': providersWith("{ agy: process.env.AGY, claude: '/nonexistent/claude' }") }, red: true, expect: /createRuntimeProviders 的 commands：agy 认不出是什么：process\.env\.AGY/ },
+  { name: "createRuntimeProviders 的 commands 写 '/nonexistent/../usr/local/bin/agy'（规整之后不在 /nonexistent/ 下）", files: { 'tests/a.test.mjs': providersWith("{ agy: '/nonexistent/../usr/local/bin/agy', claude: '/nonexistent/claude' }") }, red: true, expect: /不在 \/nonexistent\/ 下/ },
+  { name: 'createRuntimeProviders 的 commands 展开一个读不出的对象', files: { 'tests/a.test.mjs': providersWith('{ ...JSON.parse(process.env.C) }') }, red: true, expect: /展开了认不出的 JSON\.parse/ },
+  { name: 'createRuntimeProviders 的 loadClaudeSdk: undefined', files: { 'tests/a.test.mjs': testFile(RUNTIME, ['createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: undefined })']) }, red: true, expect: /createRuntimeProviders 的 loadClaudeSdk：是 undefined（等于没带）/ },
+  { name: 'createRuntimeProviders 的 loadClaudeSdk 是条件，有一支是 undefined', files: { 'tests/a.test.mjs': testFile(RUNTIME, ['createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: process.env.NOPE ? NO_CLAUDE_SDK : undefined })']) }, red: true, expect: /createRuntimeProviders 的 loadClaudeSdk：是 undefined/ },
+  { name: "createRuntimeProviders 的 loadClaudeSdk: () => import('@anthropic-ai/claude-agent-sdk')（真的 SDK）", files: { 'tests/a.test.mjs': testFile(RUNTIME, ["createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: () => import('@anthropic-ai/claude-agent-sdk') })"]) }, red: true, expect: /载入本仓库以外的包 @anthropic-ai\/claude-agent-sdk/ },
+  { name: 'createRuntimeProviders 的 loadClaudeSdk 包一层 claude-sdk.js 的 loadClaudeSdk（缺省的那一份）', files: { 'tests/a.test.mjs': testFile([...RUNTIME, "import { loadClaudeSdk } from '../providers/runtime/claude-sdk.js'"], ['createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: async () => loadClaudeSdk() })']) }, red: true, expect: /用了 providers\/runtime\/claude-sdk\.js 的 loadClaudeSdk/ },
+  { name: 'createRuntimeProviders 的 loadClaudeSdk 直接交 claude-sdk.js 的 loadClaudeSdk', files: { 'tests/a.test.mjs': testFile([...RUNTIME, "import * as sdkModule from '../providers/runtime/claude-sdk.js'"], ['createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: sdkModule.loadClaudeSdk })']) }, red: true, expect: /认不出 sdkModule\.loadClaudeSdk 拿去做什么/ },
+  { name: 'createRuntimeProviders 的选项写出键之后，又展开一个读不出的对象（可能把键盖掉）', files: { 'tests/a.test.mjs': testFile(RUNTIME, ['const go = (extra) => createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: NO_CLAUDE_SDK, ...extra })', 'go({ loadClaudeSdk: undefined })']) }, red: true, expect: /认不出 createRuntimeProviders 的选项里有没有 commands/ },
+  { name: 'createRuntimeProviders 的选项由 async 函数给出（交进去的是 Promise，键都落空）', files: { 'tests/a.test.mjs': testFile(RUNTIME, ['async function options() { return { commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: NO_CLAUDE_SDK } }', 'createRuntimeProviders(options())']) }, red: true, expect: /认不出 createRuntimeProviders 的选项里有没有 commands/ },
+  { name: '选项由一个有两处 return 的函数给出（前一处是真的命令）', files: { 'tests/a.test.mjs': testFile(RUNTIME, ["function options(real) { if (real) { return { commands: { agy: 'agy', claude: 'claude' }, loadClaudeSdk: NO_CLAUDE_SDK } } return { commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: NO_CLAUDE_SDK } }", 'createRuntimeProviders(options(process.env.REAL))']) }, red: true, expect: /认不出 createRuntimeProviders 的选项里有没有 commands/ },
+  { name: 'readClaudeSlot({ loadSdk: undefined })', files: { 'tests/a.test.mjs': testFile(["import { readClaudeSlot } from '../providers/runtime/claude-sdk.js'"], ['await readClaudeSlot({ loadSdk: undefined })']) }, red: true, expect: /readClaudeSlot 的 loadSdk：是 undefined（等于没带）/ },
+  { name: 'readClaudeSlot({ loadSdk: null })（?? 照样落到缺省）', files: { 'tests/a.test.mjs': testFile(["import { readClaudeSlot } from '../providers/runtime/claude-sdk.js'"], ['await readClaudeSlot({ configDir: null, loadSdk: null })']) }, red: true, expect: /readClaudeSlot 的 loadSdk：是 null（等于没带）/ },
+  { name: '测试里直接载入官方 Agent SDK、调 query', files: { 'tests/a.test.mjs': testFile([], ["const sdk = await import('@anthropic-ai/claude-agent-sdk')", "sdk.query({ prompt: 'x' })"]) }, red: true, expect: /载入本仓库以外的包 @anthropic-ai\/claude-agent-sdk/ },
+  { name: '经 tests/ 以外的文件（poc/ 那样）载入官方 SDK', files: { 'poc/probe.mjs': "import { query } from '@anthropic-ai/claude-agent-sdk'\nquery({ prompt: 'x' })\n", 'tests/a.test.mjs': testFile(["import '../poc/probe.mjs'"], []) }, red: true, expect: /经 poc\/probe\.mjs 载入官方 Claude Agent SDK/ },
+  { name: '子进程跑 tests/ 以外的文件', files: { 'poc/probe.mjs': "import { query } from '@anthropic-ai/claude-agent-sdk'\nquery({ prompt: 'x' })\n", 'tests/a.test.mjs': testFile(["import { spawnSync } from 'node:child_process'"], ["spawnSync(process.execPath, ['poc/probe.mjs'])"]) }, red: true, expect: /子进程或 worker 跑的是 tests\/ 以外的 poc\/probe\.mjs/ },
+  { name: 'agyLogin 的 spawn: undefined', files: { 'tests/a.test.mjs': testFile(["import { agyLogin } from '../providers/runtime/login.js'"], ["agyLogin({ command: '/bin/agy', env: {}, home: null, spawn: undefined }, () => {})"]) }, red: true, expect: /agyLogin 的 spawn：是 undefined/ },
+  { name: 'claudeAuthLogin 的 spawn 从别的文件拿来（守门认不出它是不是假的）', files: { 'tests/fakes/spawn.mjs': 'export const fakeSpawn = (command, args) => ({ command, args })\n', 'tests/a.test.mjs': testFile(["import { claudeAuthLogin } from '../providers/runtime/login.js'", "import { fakeSpawn } from './fakes/spawn.mjs'"], ["claudeAuthLogin({ command: 'claude', env: {}, configDir: null, spawn: fakeSpawn }, () => {})"]) }, red: true, expect: /claudeAuthLogin 的 spawn：认不出是什么：fakeSpawn/ },
+  { name: 'spawn 取 async 函数回的对象上的（那是 Promise，spawn 落空）', files: { 'tests/a.test.mjs': testFile(["import { agyLogin } from '../providers/runtime/login.js'"], ['async function makeFake() { return { spawn: () => ({}) } }', 'const fake = makeFake()', "agyLogin({ command: 'agy', env: {}, home: null, spawn: fake.spawn }, () => {})"]) }, red: true, expect: /agyLogin 的 spawn：认不出是什么：fake\.spawn/ },
+  {
+    name: '参数在函数里被重新赋值（kimi-grok 的 loadPlugin，进来之后 commands 换成裸名）',
+    files: { 'tests/a.test.mjs': testFile(ISOLATE, ['const isolated = isolateRuntimes("/scratch/x")', 'await loadPlugin("/scratch/x", isolated.commands)']) + ['async function loadPlugin(dir, commands) {', "  const { apply } = await import('../plugin.js')", "  commands = { agy: 'agy', claude: 'claude' }", '  ' + CTX, '  apply(ctx, { stateDir: dir, commands })', '}', ''].join('\n') },
+    red: true,
+    expect: /经过的 commands 在第 \d+ 行被改写/,
+  },
+  {
+    name: '导出的 loadPlugin(dir, commands)：别的文件也能传真的命令进来',
+    files: { 'tests/a.test.mjs': testFile(ISOLATE, ['const isolated = isolateRuntimes("/scratch/x")', 'await loadPlugin("/scratch/x", isolated.commands)']) + ['export async function loadPlugin(dir, commands) {', "  const { apply } = await import('../plugin.js')", '  ' + CTX, '  apply(ctx, { stateDir: dir, commands })', '}', ''].join('\n') },
+    red: true,
+    expect: /是导出的函数 loadPlugin 的参数/,
+  },
+  { name: '改写 isolateRuntimes 回的 commands：isolated.commands.agy = \'agy\'', files: { 'tests/a.test.mjs': applyWith('isolated.commands', ["isolated.commands.agy = 'agy'"]) }, red: true, expect: /改写了 agy、commands/ },
+  { name: "用算不出的键改写 commands 对象：c[k] = 'agy'", files: { 'tests/a.test.mjs': providersWith('c', ["const c = { agy: '/nonexistent/agy', claude: '/nonexistent/claude' }", "let k = 'agy'", "c[k] = 'agy'"]) }, red: true, expect: /经过的 c 在第 \d+ 行被改写/ },
+  { name: "Object.assign(c, { agy: 'agy' }) 改写 commands 对象", files: { 'tests/a.test.mjs': providersWith('c', ["const c = { agy: '/nonexistent/agy', claude: '/nonexistent/claude' }", "Object.assign(c, { agy: 'agy' })"]) }, red: true, expect: /改写了 agy/ },
+  { name: 'Reflect.set 用算不出的键改写选项对象', files: { 'tests/a.test.mjs': testFile(RUNTIME, ['const options = { commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: NO_CLAUDE_SDK }', "Reflect.set(options, process.env.KEY, undefined)", 'createRuntimeProviders(options)']) }, red: true, expect: /经过的 options 在第 \d+ 行被改写/ },
+  { name: "delete fake.spawn（之后 spawn 落空）", files: { 'tests/a.test.mjs': testFile(["import { agyLogin } from '../providers/runtime/login.js'"], ['const fake = { spawn: () => ({}) }', 'delete fake.spawn', "agyLogin({ command: 'agy', env: {}, home: null, spawn: fake.spawn }, () => {})"]) }, red: true, expect: /改写了 spawn/ },
+  { name: 'Object 当值拿走：const { assign } = Object', files: { 'tests/a.test.mjs': testFile([], ['const { assign } = Object', "assign({}, { agy: 'agy' })"]) }, red: true, expect: /认不出 Object 拿去做什么/ },
+  { name: 'apply.call(null, { commands: isolated.commands }, 真的选项)：选项是第三个参数，往后挪一位再判', files: { 'tests/a.test.mjs': legitPlus(['apply.call(null, { commands: isolated.commands }, { stateDir: dir })']) }, red: true, expect: /apply 没带 commands：apply\.call\(null, \{ commands: isolated\.commands \}, \{ stateDir: dir \}\)/ },
+  { name: 'apply.bind(null, ctx)(选项)：认不出参数怎么排', files: { 'tests/a.test.mjs': legitPlus(['apply.bind(null, ctx)({ stateDir: dir, commands: isolated.commands })']) }, red: true, expect: /认不出 apply\.bind 的用法/ },
 ]
 
 /** @param {Case} item */

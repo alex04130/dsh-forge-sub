@@ -148,15 +148,16 @@ export function isolateRuntimes(dir) {
   const saved = { HOME: process.env.HOME, CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR }
   process.env.HOME = dir
   process.env.CLAUDE_CONFIG_DIR = join(dir, 'no-claude')
-  return {
-    commands: { ...NO_RUNTIME_COMMANDS },
+  // 冻住：守门（tests/isolation-guard.mjs）认 apply 的 commands 就是这里回的 .commands，不许测试改写它（改了守门看不全）。
+  return Object.freeze({
+    commands: NO_RUNTIME_COMMANDS,
     restore() {
       for (const [name, value] of Object.entries(saved)) {
         if (value === undefined) delete process.env[name]
         else process.env[name] = value
       }
     },
-  }
+  })
 }
 
 /**
