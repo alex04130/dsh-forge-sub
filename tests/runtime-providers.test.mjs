@@ -1,4 +1,6 @@
 // 真实的 runtime 供应商表（providers/runtime/index.js）里不需要起官方 CLI 就能验证的部分。
+// 每一处 createRuntimeProviders 都带 commands（agy、claude 指到不存在的路径）与 loadClaudeSdk（假的，或一载入就失败）：
+// 以后改它的人加一次发现、读额度，也找不到这台机器上的 agy、claude，载入不了官方 SDK（守门见 tests/isolation-guard.mjs）。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -8,12 +10,13 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRuntimeProviders, DEFAULT_SLOT } from '../providers/runtime/index.js'
 import { LOGIN_KINDS, loginKindOf } from '../core/ids.js'
+import { NO_CLAUDE_SDK, NO_RUNTIME_COMMANDS } from './kimi-harness.mjs'
 
 const recorded = JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/claude-usage.json', import.meta.url)), 'utf8'))
 const USAGE_METHOD = 'usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET'
 
 test('三家都声明能现查额度与模型目录', () => {
-  const providers = createRuntimeProviders()
+  const providers = createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: NO_CLAUDE_SDK })
   for (const id of ['claude', 'chatgpt', 'agy']) {
     assert.equal(providers[id].capabilities.quota, 'live')
     assert.equal(providers[id].capabilities.models, true)
@@ -22,7 +25,7 @@ test('三家都声明能现查额度与模型目录', () => {
 })
 
 test('agy：每个账号一个 HOME；登录命令与登录方式', async () => {
-  const { agy } = createRuntimeProviders({ commands: { agy: '/nonexistent/agy' } })
+  const { agy } = createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: NO_CLAUDE_SDK })
   // 缺省槽与别的槽都会去找官方 CLI：找不到就是「上游不可达」。
   await assert.rejects(agy.quota('/accounts/agy/b', { timeoutMs: 1000 }), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
   await assert.rejects(agy.quota(DEFAULT_SLOT, { timeoutMs: 1000 }), { code: 'QUOTA_UPSTREAM_UNREACHABLE' })
@@ -33,7 +36,7 @@ test('agy：每个账号一个 HOME；登录命令与登录方式', async () => 
 })
 
 test('登录方式：chatgpt 是插件原生的常规登录（OAuth 贴回排在前面，再是设备码，都进常规池 codex）；claude 是登录与长期 token（后者要终端，且只能是单独的账号）', async () => {
-  const { chatgpt, claude } = createRuntimeProviders({ commands: { claude: process.execPath } })
+  const { chatgpt, claude } = createRuntimeProviders({ commands: { ...NO_RUNTIME_COMMANDS, claude: process.execPath }, loadClaudeSdk: NO_CLAUDE_SDK })
   assert.deepEqual(chatgpt.login.methods.map((m) => [m.id, m.kind, m.pool]), [['codex-browser', 'oauth', 'codex'], ['codex-device', 'device', 'codex']])
   // 原生登录不需要装 codex；凭据整份进 DSH 凭据库。设备码的说明只说怎么做，不教人去设置里开设备码登录（主人 2026-11-27 定）。
   assert.equal(await chatgpt.login.ready(), true)
@@ -51,7 +54,7 @@ test('登录方式：chatgpt 是插件原生的常规登录（OAuth 贴回排在
 })
 
 test('ChatGPT 不再经官方 codex：没有缺省登录可发现（不看 ~/.codex 或 CODEX_HOME），不起 codex 进程；额度与目录只认带凭据读写口的原生账号', async () => {
-  const { chatgpt } = createRuntimeProviders({ env: { PATH: '/nonexistent', CODEX_HOME: '/nonexistent/codex-home' } })
+  const { chatgpt } = createRuntimeProviders({ env: { PATH: '/nonexistent', CODEX_HOME: '/nonexistent/codex-home' }, commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: NO_CLAUDE_SDK })
   assert.deepEqual(await chatgpt.discoverSlots(), [])
   assert.equal(chatgpt.legacy, undefined)
   assert.equal(chatgpt.loginCommand, undefined)
@@ -61,7 +64,7 @@ test('ChatGPT 不再经官方 codex：没有缺省登录可发现（不看 ~/.co
 })
 
 test('登录方式的种类：每一家的每一种方式都认得出种类，一家之内不重复（面板一种一个按钮）', () => {
-  const providers = createRuntimeProviders()
+  const providers = createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: NO_CLAUDE_SDK })
   const kinds = Object.fromEntries(Object.values(providers).map((provider) => [provider.id, provider.login.methods.map((method) => [method.id, loginKindOf(method)])]))
   assert.deepEqual(kinds, {
     claude: [['oauth', 'oauth'], ['token', 'token']],
@@ -100,7 +103,7 @@ test('claude：经 SDK 读取；非缺省槽把登录目录交给子进程，工
     },
   }
   const workDir = join(dir, 'runtime-cwd')
-  const { claude } = createRuntimeProviders({ env: { PATH: '/bin', CLAUDECODE: '1' }, workDir, loadClaudeSdk: async () => sdk })
+  const { claude } = createRuntimeProviders({ env: { PATH: '/bin', CLAUDECODE: '1' }, workDir, commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: async () => sdk })
   const read = await claude.quota(DEFAULT_SLOT, { timeoutMs: 1000 })
   assert.deepEqual(read.account, { email: 'someone@example.com', plan: 'team' })
   assert.equal(read.windows.length, 3)

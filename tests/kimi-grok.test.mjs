@@ -11,10 +11,10 @@ import { normalizeConfig } from '../host/config.js'
 import { KEY_PROVIDERS } from '../providers/key/index.js'
 import { openState } from '../store/state.js'
 import { accountIdFor } from '../core/ids.js'
-import { isolateRuntimes } from './kimi-harness.mjs'
+import { NO_CLAUDE_SDK, NO_RUNTIME_COMMANDS, isolateRuntimes } from './kimi-harness.mjs'
 
 test('供应商表：Kimi 没有官方登录（只用 API key）；grok 是原生接入，不要 CLI、没有目录', async () => {
-  const { kimi, grok } = createRuntimeProviders()
+  const { kimi, grok } = createRuntimeProviders({ commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: NO_CLAUDE_SDK })
   assert.equal(kimi, undefined)
   // 配置里还写着 kimi 命令或 Kimi 登录的地区：明确报出来，而不是悄悄忽略。
   const command = normalizeConfig({ commands: { kimi: '/opt/kimi' } }).issues

@@ -131,6 +131,13 @@ export async function kimiService(t, options = {}) {
 export const NO_RUNTIME_COMMANDS = Object.freeze({ agy: '/nonexistent/agy', claude: '/nonexistent/claude' })
 
 /**
+ * 不经插件入口、直接 createRuntimeProviders 的测试交给它的 loadClaudeSdk：一载入就失败（同没装 SDK）。缺省的那一份会载入官方 Agent SDK，
+ * 起它自带的 Claude Code，用这台机器上 ~/.claude 的登录——commands.claude 管不到它。守门（tests/isolation-guard.mjs）要求
+ * 直接 createRuntimeProviders 的每一处都带 commands 与 loadClaudeSdk。
+ */
+export const NO_CLAUDE_SDK = async () => { throw Object.assign(new Error('测试里不载入官方 Claude Agent SDK'), { code: 'QUOTA_UPSTREAM_UNREACHABLE' }) }
+
+/**
  * 起真插件入口（plugin.js 的 apply）的测试都先调它（今天不盘点的也调：以后改它的人加一次盘点也起不了官方 CLI）：HOME 与 CLAUDE_CONFIG_DIR 指到这个测试自己的临时目录（里面没有 .claude、.gemini、.local/bin），
  * 交给 apply 的 commands 指到不存在的路径。不然插件盘点各家官方 runtime（inventory、models、填 key 都会盘点）时，会在这台机器上用主人的登录
  * 起他的 agy 与 Claude Code——globalThis.fetch 的守门挡不住子进程。Claude 的发现只看 CLAUDE_CONFIG_DIR ?? ~/.claude，不看 commands.claude，

@@ -23,7 +23,7 @@ import { openState, upsertDiscovered } from '../store/state.js'
 import { createChatgptProvider, createCodexVersionSource, buildCodexBundle, parseCodexBundle, ChatgptWireError, CODEX_ROUTE, CODEX_ROUTE_NAME, CODEX_DIST_TAGS_URL, RETRY_POLICY } from '../providers/chatgpt/index.js'
 import { PLUGIN_VERSION } from '../providers/chatgpt/wire.js'
 import { AUTH_COOLDOWN_MS } from '../core/selection.js'
-import { isolateRuntimes } from './kimi-harness.mjs'
+import { NO_CLAUDE_SDK, NO_RUNTIME_COMMANDS, isolateRuntimes } from './kimi-harness.mjs'
 
 // 防线：哪一处忘了注入 fetch，都在这里失败，而不是真的连到 OpenAI。
 globalThis.fetch = () => { throw new Error('测试里不许真的联网') }
@@ -224,7 +224,7 @@ async function harness(t, options = {}) {
   const logger = { warn: (...args) => warnings.push(args.map((arg) => (arg instanceof Error ? arg.message : String(arg))).join(' ')) }
   const chatgpt = createChatgptProvider({ fetch: openai.fetch, logger, now: () => clock.now, tokenOptions: { sleep: async () => {} }, loginOptions: { sleep: async () => {} }, ...(options.provider ?? {}) })
   // 插件入口用的就是这一份：runtime 供应商表里的 chatgpt 条目就是原生的那一个。
-  const runtime = createRuntimeProviders({ chatgpt: chatgpt.runtime }).chatgpt
+  const runtime = createRuntimeProviders({ chatgpt: chatgpt.runtime, commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: NO_CLAUDE_SDK }).chatgpt
   assert.equal(runtime, chatgpt.runtime)
   const state = await openState({ stateDir: dir, now: () => clock.now })
   const changed = []
