@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// E4 的夹具：把 evidence/e4/<组>-<账号>-<模型>/fixture-<信号>.json 搬进 fixtures/failures/<信号>.<账号>.<模型>.json，
-// 每份加上 expect（照 E4 看到的，这种信号该落到方案 3.4 表的哪一行、桥凭什么认），再写 fixtures/failures/index.json。
+// E4 的夹具：把 evidence/e4/<组>-<账号>-<模型>/fixture-<信号>.json 搬进仓库的 tests/fixtures/claude/<信号>.<账号>.<模型>.json，
+// 每份加上 expect（照 E4 看到的，这种信号该落到方案 3.4 表的哪一行、桥凭什么认），再写 tests/fixtures/claude/index.json。
+// 夹具原先写在本目录的 fixtures/failures/，B6 用 git mv 搬进了 tests/fixtures/claude/（只留一份）。E4 之后方案 3.4 改了的几种信号
+// （q-seat-tier、a-400-credit-low）expect 照现行 3.4 写，E4 当时的写法留作 expectAtE4。
 // 搬完搜一遍：夹具里不许有用户主目录、临时目录、主人的 DSH 目录的路径，也不许有令牌字样（sk-ant-、runner 编的 benchfixture 前缀）。有就退出码 65。
 //
-//   node e4/make-fixtures.mjs [--evidence evidence/e4] [--out fixtures/failures] [--keep]
+//   node e4/make-fixtures.mjs [--evidence evidence/e4] [--out ../../tests/fixtures/claude] [--keep]
 //
 // --keep：证据目录里的 fixture-*.json 不删（缺省搬走，免得同一份内容在仓库里存两遍）。只用 Node 自带的模块，宿主机上跑，不起任何进程。
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, statSync } from 'node:fs'
@@ -14,7 +16,7 @@ const HERE = dirname(dirname(fileURLToPath(import.meta.url)))
 const args = process.argv.slice(2)
 const flag = (name, dflt) => { const i = args.indexOf(`--${name}`); return i === -1 ? dflt : args[i + 1] }
 const evidenceRoot = resolve(HERE, flag('evidence', 'evidence/e4'))
-const outDir = resolve(HERE, flag('out', 'fixtures/failures'))
+const outDir = resolve(HERE, flag('out', '../../tests/fixtures/claude'))
 const keep = args.includes('--keep')
 
 // ---------- expect：照 E4 看到的写（README「E4 的结论」逐条有出处） ----------
@@ -35,6 +37,19 @@ const TRANSIENT_NOTE = '不记冷却、不换号；DSH 在同一个号上重试'
 const quotaAcct = (extra = {}) => ({ row: ROW.acct, code: '开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）', scope: 'account', pool: '冷却到 rate_limit_info.resetsAt，当场刷新读数', recognizeBy: QUOTA_RECOGNIZE, ...extra })
 const quotaModel = (models, extra = {}) => ({ row: ROW.model, code: '同上（G8）', scope: 'model', models, pool: '只冷却这一组模型，当前号不动', recognizeBy: QUOTA_RECOGNIZE, ...extra })
 
+const CREDIT_LOW_RECOGNIZE = 'assistant.error "billing_error"、api_error_status 400、没有 api_error、正文「Credit balance is too low」'
+/** 方案 3.4、G7 定为分模型的两种（B6）：没有 rateLimitType 的额度错误（seat tier）与 billing_error。 */
+const quotaModelByPlan = (recognizeBy) => ({
+  row: ROW.model, code: '开关关：ACCOUNT_QUOTA；开着时这个模型的请求落到下一个号（G8）', scope: 'model',
+  pool: '只冷却这次请求的模型，有 rate_limit_info.resetsAt 冷却到它（seat tier 有），没有就 5 分钟（billing_error），当前号不动', recognizeBy,
+  note: '方案 3.4、G7 定为分模型（B6 搬夹具时改）：没有 rateLimitType 的额度错误与 billing_error 说不出冷却哪一组模型，宁少换不多换；E4 当时的写法在 expectAtE4',
+})
+/** E4 跑完时照当时的方案写的 expect（方案其后改了的几种），夹具里留作 expectAtE4。 */
+const EXPECT_AT_E4 = {
+  'q-seat-tier': { ...quotaAcct(), scope: 'unknown', note: '正文在 USAGE_LIMIT_ERROR_PREFIXES 里、api_error 是 usage_limit_reached，但没有 rateLimitType：G7 照写会当分模型，到底冷却哪组模型由方案定' },
+  'a-400-credit-low': { row: ROW.acct, code: 'G6 第一条照写：额度用尽（billing_error）', scope: 'unknown', pool: '没有 rate_limit_info、没有 resetsAt：冷却到何时 3.4 没写', recognizeBy: CREDIT_LOW_RECOGNIZE, note: '这是 API 预付余额的错误，订阅登录上会不会出现没看到；要不要照 G6 换号由方案定' },
+}
+
 const EXPECT = {
   'q-five-hour': quotaAcct(),
   'q-five-hour-minimal': quotaAcct({ note: '只有 status、reset、representative-claim 三个头也一样认得出' }),
@@ -44,7 +59,7 @@ const EXPECT = {
   'q-seven-day-opus': quotaModel('opus'),
   'q-seven-day-sonnet': quotaModel('sonnet'),
   'q-seven-day-overage-included': quotaModel('fable', { note: '与 G7 不同：CLI 把它叫「Fable limit」，正文还说「Switch to another model … to continue」，是 Fable 的分模型窗口，不是整号' }),
-  'q-seat-tier': { ...quotaAcct(), scope: 'unknown', note: '正文在 USAGE_LIMIT_ERROR_PREFIXES 里、api_error 是 usage_limit_reached，但没有 rateLimitType：G7 照写会当分模型，到底冷却哪组模型由方案定' },
+  'q-seat-tier': quotaModelByPlan(QUOTA_RECOGNIZE),
   'q-org-policy': { row: ROW.org, code: 'UNKNOWN（带原文）', scope: null, pool: '不冷却、不换号', recognizeBy: 'assistant.error === "rate_limit"、没有 api_error、正文以 ORG_POLICY_LIMIT_PREFIXES 开头：只看 assistant.error 会误当成限流' },
   'q-status-only': { row: ROW.none, code: '无（CLI 当限流重试了一次，第二次成功）', scope: null, pool: '—', recognizeBy: '只有 unified-status: rejected、没有 representative-claim 与 overage-status 时，CLI 不当额度：api_retry 一次（429）', note: '一直这样回就落到 t-429-plain 那一行' },
   'ok-warning': { row: ROW.none, code: '无', scope: null, pool: 'reportRateLimit（allowed_warning、five_hour、unifiedWindows）', recognizeBy: '成功的回答，rate_limit_event status allowed_warning' },
@@ -57,7 +72,7 @@ const EXPECT = {
   'a-403-verification': { row: ROW.auth, code: 'ACCOUNT_SIGN_IN_REQUIRED', scope: 'account', pool: 'reportAuthLost，不冷却、不换号', recognizeBy: `${AUTH_RECOGNIZE}；另有 api_error_code "verification_required"` },
   'a-login-refresh-rejected': { row: ROW.auth, code: 'ACCOUNT_SIGN_IN_REQUIRED', scope: 'account', pool: 'reportAuthLost，不冷却、不换号', recognizeBy: AUTH_RECOGNIZE, note: '刷新被 invalid_grant 拒了一次就不再试，没有 Messages 请求；CLI 自己把账号目录里的 .credentials.json 改写了（访问与刷新 token 都换掉，expiresAt 约为 0）' },
   'a-400-org-disabled': { row: ROW.unknown, code: 'UNKNOWN（带原文）', scope: null, pool: '不冷却、不换号', recognizeBy: 'assistant.error "unknown"、api_error_status 400、正文「This organization has been disabled.」', note: '3.4 表没有这一行；L1 撞到照「停的规矩」' },
-  'a-400-credit-low': { row: ROW.acct, code: 'G6 第一条照写：额度用尽（billing_error）', scope: 'unknown', pool: '没有 rate_limit_info、没有 resetsAt：冷却到何时 3.4 没写', recognizeBy: 'assistant.error "billing_error"、api_error_status 400、没有 api_error、正文「Credit balance is too low」', note: '这是 API 预付余额的错误，订阅登录上会不会出现没看到；要不要照 G6 换号由方案定' },
+  'a-400-credit-low': quotaModelByPlan(CREDIT_LOW_RECOGNIZE),
   't-429-plain': { row: ROW.transient, code: 'RATE_LIMIT', scope: null, pool: TRANSIENT_NOTE, recognizeBy: 'assistant.error "rate_limit"、没有 api_error、正文「Server is temporarily limiting requests (not your usage limit)」；CLI 先自己重试 10 次（约 3 分钟）', note: '错误前面紧挨着一条 rate_limit_event {status:"rejected"}、没有 rateLimitType：G6 第三条照写会误判成额度用尽' },
   't-429-plain-once': { row: ROW.none, code: '无（CLI 重试一次后成功）', scope: null, pool: '—', recognizeBy: 'api_retry 429 一次，之后正常回答' },
   't-429-plain-ra90': { row: ROW.transient, code: 'RATE_LIMIT', scope: null, pool: TRANSIENT_NOTE, recognizeBy: '同 t-429-plain 的正文与 rejected 事件，但 retry-after 90（超过 60 s）时 CLI 一次都不重试，约 0.25 s 就交' },
@@ -110,7 +125,8 @@ for (const run of readdirSync(evidenceRoot).sort()) {
     const fx = JSON.parse(readFileSync(join(dir, f), 'utf8'))
     const expect = EXPECT[id] ?? null
     if (!expect) missingExpect.add(id)
-    const out = { fixture: id, account: acct, model: `claude-${model}`, expect, ...fx }
+    const atE4 = EXPECT_AT_E4[id]
+    const out = { fixture: id, account: acct, model: `claude-${model}`, expect, ...(atE4 ? { expectAtE4: atE4 } : {}), ...fx }
     const name = `${id}.${acct}.${model}.json`
     const text = JSON.stringify(out, null, 2) + '\n'
     for (const [what, re] of BAD) if (re.test(text)) problems.push(`${name}: ${what}`)
@@ -118,6 +134,7 @@ for (const run of readdirSync(evidenceRoot).sort()) {
     const o = fx.observed ?? {}
     index.push({
       file: name, fixture: id, account: acct, model: `claude-${model}`, row: expect?.row ?? null, code: expect?.code ?? null, scope: expect?.scope ?? null,
+      ...(atE4 ? { expectAtE4: { row: atE4.row, code: atE4.code, scope: atE4.scope } } : {}),
       result: o.result ? { subtype: o.result.subtype, is_error: o.result.is_error, terminal_reason: o.result.terminal_reason ?? null, api_error_status: o.result.api_error_status ?? null, api_error: o.result.api_error ?? null, ms: o.result.t } : null,
       assistantError: (o.assistantErrors ?? []).map((e) => e.error),
       apiRetries: (o.apiRetries ?? []).length,
@@ -128,7 +145,7 @@ for (const run of readdirSync(evidenceRoot).sort()) {
     if (!keep) rmSync(join(dir, f))
   }
 }
-const indexText = JSON.stringify({ note: '由 e4/make-fixtures.mjs 生成；每份夹具的 expect 照 E4 看到的写，出处见 poc/claude-bridge/README.md「E4 的结论」', fixtures: index }, null, 2) + '\n'
+const indexText = JSON.stringify({ note: '由 poc/claude-bridge/e4/make-fixtures.mjs 生成；每份夹具的 expect 照 E4 看到的写，出处见 poc/claude-bridge/README.md「E4 的结论」。B6 搬进本目录时照方案 3.4 改了 q-seat-tier.* 与 a-400-credit-low.* 6 份（首块前分模型额度用尽），E4 当时的写法留在 expectAtE4', fixtures: index }, null, 2) + '\n'
 for (const [what, re] of BAD) if (re.test(indexText)) problems.push(`index.json: ${what}`)
 writeFileSync(join(outDir, 'index.json'), indexText)
 console.log(`fixtures: ${index.length} → ${outDir}`)

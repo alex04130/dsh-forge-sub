@@ -1,14 +1,19 @@
 {
-  "note": "由 e4/make-fixtures.mjs 生成；每份夹具的 expect 照 E4 看到的写，出处见 poc/claude-bridge/README.md「E4 的结论」",
+  "note": "由 poc/claude-bridge/e4/make-fixtures.mjs 生成；每份夹具的 expect 照 E4 看到的写，出处见 poc/claude-bridge/README.md「E4 的结论」。B6 搬进本目录时照方案 3.4 改了 q-seat-tier.* 与 a-400-credit-low.* 6 份（首块前分模型额度用尽），E4 当时的写法留在 expectAtE4",
   "fixtures": [
     {
       "file": "a-400-credit-low.login.sonnet-5-5.json",
       "fixture": "a-400-credit-low",
       "account": "login",
       "model": "claude-sonnet-5-5",
-      "row": "3.4「首块前整号额度用尽」",
-      "code": "G6 第一条照写：额度用尽（billing_error）",
-      "scope": "unknown",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开着时这个模型的请求落到下一个号（G8）",
+      "scope": "model",
+      "expectAtE4": {
+        "row": "3.4「首块前整号额度用尽」",
+        "code": "G6 第一条照写：额度用尽（billing_error）",
+        "scope": "unknown"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -242,9 +247,14 @@
       "fixture": "a-400-credit-low",
       "account": "token",
       "model": "claude-sonnet-4-6",
-      "row": "3.4「首块前整号额度用尽」",
-      "code": "G6 第一条照写：额度用尽（billing_error）",
-      "scope": "unknown",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开着时这个模型的请求落到下一个号（G8）",
+      "scope": "model",
+      "expectAtE4": {
+        "row": "3.4「首块前整号额度用尽」",
+        "code": "G6 第一条照写：额度用尽（billing_error）",
+        "scope": "unknown"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -454,9 +464,14 @@
       "fixture": "a-400-credit-low",
       "account": "token",
       "model": "claude-sonnet-5-5",
-      "row": "3.4「首块前整号额度用尽」",
-      "code": "G6 第一条照写：额度用尽（billing_error）",
-      "scope": "unknown",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开着时这个模型的请求落到下一个号（G8）",
+      "scope": "model",
+      "expectAtE4": {
+        "row": "3.4「首块前整号额度用尽」",
+        "code": "G6 第一条照写：额度用尽（billing_error）",
+        "scope": "unknown"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -1454,9 +1469,14 @@
       "fixture": "q-seat-tier",
       "account": "login",
       "model": "claude-sonnet-5-5",
-      "row": "3.4「首块前整号额度用尽」",
-      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
-      "scope": "unknown",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开着时这个模型的请求落到下一个号（G8）",
+      "scope": "model",
+      "expectAtE4": {
+        "row": "3.4「首块前整号额度用尽」",
+        "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+        "scope": "unknown"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -1763,9 +1783,14 @@
       "fixture": "q-seat-tier",
       "account": "token",
       "model": "claude-sonnet-4-6",
-      "row": "3.4「首块前整号额度用尽」",
-      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
-      "scope": "unknown",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开着时这个模型的请求落到下一个号（G8）",
+      "scope": "model",
+      "expectAtE4": {
+        "row": "3.4「首块前整号额度用尽」",
+        "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+        "scope": "unknown"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -2072,9 +2097,14 @@
       "fixture": "q-seat-tier",
       "account": "token",
       "model": "claude-sonnet-5-5",
-      "row": "3.4「首块前整号额度用尽」",
-      "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
-      "scope": "unknown",
+      "row": "3.4「首块前分模型额度用尽」",
+      "code": "开关关：ACCOUNT_QUOTA；开着时这个模型的请求落到下一个号（G8）",
+      "scope": "model",
+      "expectAtE4": {
+        "row": "3.4「首块前整号额度用尽」",
+        "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
+        "scope": "unknown"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,

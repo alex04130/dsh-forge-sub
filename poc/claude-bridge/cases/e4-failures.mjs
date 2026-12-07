@@ -2,7 +2,7 @@
 // 假上游照文档与二进制给出的信号逐种回答，每种信号起一个新的 query（新进程、新配置目录），记下 CLI 交出的全部 SDK 消息
 // （assistant.error、api_retry、rate_limit_event、model_refusal_*、result 的 subtype / is_error / terminal_reason / api_error_*、
 // 文字），连同假上游这次答了什么（状态、头、正文或 SSE 事件）与 CLI 发了哪些请求（模型、max_tokens），写成 fixture-<信号>.json。
-// e4/make-fixtures.mjs 再把它们抄进 fixtures/failures/（B8 的表驱动测试用）。
+// e4/make-fixtures.mjs 再把它们抄进仓库的 tests/fixtures/claude/（B8 的表驱动测试用）。
 //
 //   --args '{"group":"quota"}'                 一组：quota | ok | auth | refusal | content | content2 | autocontinue
 //                                              | transient-a | transient-b | transient-c | transient-d | all

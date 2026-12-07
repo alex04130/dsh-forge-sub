@@ -32,9 +32,9 @@
 | `e2/run-capture.mjs`、`e2/capture-dsh-request.mjs` | 在接缝小样的沙箱里起 DSH（假路由，不起 claude）录 DSH 第一次主请求，写成本机夹具 `fixtures/e2-local/dsh-request.json`（目录自带 `.gitignore`，DSH 的提示与工具说明不进仓库；进仓库的只有大小与摘要） |
 | `evidence/e2/` | E2 的证据（见下面「E2 的结论」）；raw 日志大于 250 KB 的压成 `.gz`（`zcat` 看），`upstream-records.json` 与 `requests.jsonl` 行数相同时删掉了前者 |
 | `cases/e4-failures.mjs` | E4：失败信号逐种发（带额度头的 429、限流、过载、5xx、断流、登录类、拒答、`max_tokens`、上下文超长、`autoContinueAtUsageLimit`），每种一个新进程，记 CLI 交出的全部 SDK 消息与假上游答了什么，写成 `fixture-<信号>.json` |
-| `e4/make-fixtures.mjs` | 把 `evidence/e4/*/fixture-*.json` 搬进 `fixtures/failures/<信号>.<账号>.<模型>.json`，加上 `expect`（落到方案 3.4 的哪一行、凭什么认），写 `index.json`，再搜一遍开发机路径与令牌 |
-| `fixtures/failures/` | E4 的失败夹具（B6 再搬进 `tests/fixtures/claude/`，B8 的表驱动测试用）；`index.json` 是一览 |
-| `evidence/e4/` | E4 的证据（见下面「E4 的结论」）：每次运行的 `summary.json`、`preflight.json`、`e4-index.json`、`requests.jsonl` 等；`fixture-*.json` 已搬进 `fixtures/failures/`，`upstream-records.json` 与 `requests.jsonl` 行数相同就删掉了前者 |
+| `e4/make-fixtures.mjs` | 把 `evidence/e4/*/fixture-*.json` 搬进仓库的 `tests/fixtures/claude/<信号>.<账号>.<模型>.json`，加上 `expect`（落到方案 3.4 的哪一行、凭什么认），写 `index.json`，再搜一遍开发机路径与令牌 |
+| `tests/fixtures/claude/`（仓库根下） | E4 的失败夹具，B8 的表驱动测试用；`index.json` 是一览。原先在本目录的 `fixtures/failures/`，B6 用 `git mv` 搬了过去（只留一份） |
+| `evidence/e4/` | E4 的证据（见下面「E4 的结论」）：每次运行的 `summary.json`、`preflight.json`、`e4-index.json`、`requests.jsonl` 等；`fixture-*.json` 已搬进夹具目录（现在是仓库的 `tests/fixtures/claude/`），`upstream-records.json` 与 `requests.jsonl` 行数相同就删掉了前者 |
 | `lib/e3-common.mjs` | E3 几个 case 共用：记下子进程的 `spawnClaudeCodeProcess`（同一个沙箱里几个 query 并行时单独等某一个 CLI 退出）、带时刻的 SDK 消息摘要、停滞计时的读法（相邻两条 SDK 消息的最长间隔、哪些间隔够 5 分钟）、自己写回答用的 SSE 与非流式 JSON 片段 |
 | `cases/e3-hold.mjs` | E3（N5、P-C2）：一个沙箱一种设置（不设 / `CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS=0` / 再加 `disableAutoBackground`），两个 35 分钟挂起（5.5、4.6）并行，同时依次跑 150 秒的挂起、挂起中推 user、宿主设 `CLAUDE_AUTO_BACKGROUND_TASKS=1` 的对照 |
 | `cases/e3-watchdog.mjs` | E3（N7）：上游在响应头前、`message_start` 后、第一段文字后停 6 分钟（另有带 ping 的、一直停的、重试也慢的、关掉非流式回退的），无额度头的 429（`retry-after: 5`）、529、500 各 3 次与一直失败；记 CLI 何时掐断、`api_retry`、SDK 消息的最长间隔，算桥的 5 分钟停滞计时会不会开火 |
@@ -316,7 +316,7 @@ node run.mjs cases/e2-cresume20.mjs --way proxy --model claude-sonnet-5-5 --time
 node run.mjs cases/e4-failures.mjs --way proxy --model claude-sonnet-5-5 --args '{"group":"quota"}'                 # 组见 case 文件头
 node run.mjs cases/e4-failures.mjs --way proxy --model claude-sonnet-5-5 --args '{"group":"auth","acct":"login"}'   # 登录账号
 node run.mjs cases/e4-failures.mjs --way proxy --model claude-sonnet-5-5 --args '{"only":["q-five-hour"]}' --save evidence/e4/x
-node e4/make-fixtures.mjs        # 把 evidence/e4/*/fixture-*.json 搬进 fixtures/failures/，加 expect，写 index.json，再搜路径与令牌
+node e4/make-fixtures.mjs        # 把 evidence/e4/*/fixture-*.json 搬进 ../../tests/fixtures/claude/，加 expect，写 index.json，再搜路径与令牌
 ```
 
 transient-a、-b、-c 各要 6–8 分钟（CLI 自己重试 10 次，退避到约 35 s），`--timeout 1300`；别的组一两分钟以内。
@@ -327,7 +327,7 @@ transient-a、-b、-c 各要 6–8 分钟（CLI 自己重试 10 次，退避到�
 | sonnet-5-5，登录账号：quota、ok、auth、autocontinue | holds | `evidence/e4/<组>-login-sonnet-5-5/` |
 | sonnet-4-6，token 账号：quota、ok、auth、refusal、content、content2、transient-c | holds | `evidence/e4/<组>-token-sonnet-4-6/` |
 
-夹具：`fixtures/failures/<信号>.<账号>.<模型>.json`，每份有 `expect`（这种信号照 E4 看到的、跑完时方案 3.4 的写法该落到哪一行、码、范围、凭什么认；**之后方案改了的以方案 3.4 为准**：`q-seat-tier.*` 与 `a-400-credit-low.*` 这 6 份的 `expect.row` 写的是「首块前整号额度用尽」、`scope: 'unknown'`，方案 G7 其后定为「首块前分模型额度用尽」——只冷却这次请求的模型，有 `resetsAt` 冷却到它、没有就 5 分钟，当前号不动；B6 搬夹具时照 3.4 改，这里的原文只作 E4 当时的记录）、`planRow`（跑之前照方案写的预期）、`observed`（摘要）、`upstreamAnswers`（假上游逐个请求答了什么：状态、头、正文或 SSE 事件，CLI 发的模型、`max_tokens`、是否流式）、`requests`（假上游看到的全部请求，含 Anthropic 自家接口）、`mcpCalls`、`messages`（CLI 交出的全部 SDK 消息原样，带相对 `query()` 的毫秒）。`fixtures/failures/index.json` 是一览。
+夹具：仓库的 `tests/fixtures/claude/<信号>.<账号>.<模型>.json`（B6 从本目录的 `fixtures/failures/` 搬过去），每份有 `expect`（这种信号照 E4 看到的、跑完时方案 3.4 的写法该落到哪一行、码、范围、凭什么认；**之后方案改了的以方案 3.4 为准**：`q-seat-tier.*` 与 `a-400-credit-low.*` 这 6 份的 `expect.row` 写的是「首块前整号额度用尽」、`scope: 'unknown'`，方案 G7 其后定为「首块前分模型额度用尽」——只冷却这次请求的模型，有 `resetsAt` 冷却到它、没有就 5 分钟，当前号不动；B6 搬夹具时已照 3.4 改，E4 当时的写法留在每份的 `expectAtE4`，`index.json` 同步）、`planRow`（跑之前照方案写的预期）、`observed`（摘要）、`upstreamAnswers`（假上游逐个请求答了什么：状态、头、正文或 SSE 事件，CLI 发的模型、`max_tokens`、是否流式）、`requests`（假上游看到的全部请求，含 Anthropic 自家接口）、`mcpCalls`、`messages`（CLI 交出的全部 SDK 消息原样，带相对 `query()` 的毫秒）。`tests/fixtures/claude/index.json` 是一览。
 
 **额度（G6、G7）。** 带额度头的 429 一律**立刻交出、不重试**（`api_retry` 0 次，`query()` 之后约 0.25 s 有 `result`），三样一起来、相隔 1–2 ms：`rate_limit_event`（`status: 'rejected'`、`rateLimitType` = `representative-claim`、`resetsAt`、`unifiedWindows`）→ `assistant`（`error: 'rate_limit'`，模型 `<synthetic>`，正文是 CLI 自己按头造的「You've hit your 5-hour limit · resets …」一类）→ `result`（`subtype: 'success'`、`is_error: true`、`terminal_reason: 'api_error'`、`api_error_status: 429`）。另外 `assistant` 与 `result` 都带**类型外**字段 `api_error: 'usage_limit_reached'`、`api_error_type: 'rate_limit_error'`，`assistant` 还带 `api_error_params.rate_limit_info`（`status`、`resetsAt`、`rateLimitType`、`overageStatus`、`overageDisabledReason`、`isUsingOverage`）。各 claim 的正文：`five_hour`「5-hour limit」、`seven_day`「weekly limit」、`seven_day_opus`「Opus limit」、`seven_day_sonnet`「Sonnet limit」、`seven_day_overage_included`「**Fable limit** … Switch to another model … to continue」、`overage`「You're out of usage credits」；没有 claim、`overage-disabled-reason` 是 `seat_tier_level_disabled` 时「Your seat type doesn't include usage credits」（也带 `usage_limit_reached`，但没有 `rateLimitType`）。登录账号与 token 账号一样，只是正文的提示语有差别。只给 `status`、`reset`、`representative-claim` 三个头也一样认得出。
 - **G6 第三条（「紧挨着的 `rate_limit_event` 是 `rejected`」）照写会误判，两处看到：** (1) 无额度头的 429，CLI 重试完交错误之前也发一条 `rate_limit_event {status:'rejected'}`（没有 `rateLimitType`）；(2) 请求成功、只是在用超额（`ok-overage-in-use`）：`rate_limit_event` 是 `status:'rejected'`、`isUsingOverage: true`，后面没有任何错误。能把额度与限流分开的是 `api_error: 'usage_limit_reached'`（只在额度上有）与正文前缀（`USAGE_LIMIT_ERROR_PREFIXES`）。

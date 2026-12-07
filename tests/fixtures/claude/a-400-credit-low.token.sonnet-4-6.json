@@ -1,21 +1,29 @@
 {
-  "fixture": "q-seat-tier",
+  "fixture": "a-400-credit-low",
   "account": "token",
-  "model": "claude-sonnet-5-5",
+  "model": "claude-sonnet-4-6",
   "expect": {
-    "row": "3.4「首块前整号额度用尽」",
-    "code": "开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）",
-    "scope": "unknown",
-    "pool": "冷却到 rate_limit_info.resetsAt，当场刷新读数",
-    "recognizeBy": "assistant.error === \"rate_limit\" 且 assistant.api_error（result.api_error 同值）=== \"usage_limit_reached\"；正文以 USAGE_LIMIT_ERROR_PREFIXES 之一开头；窗口取 assistant.api_error_params.rate_limit_info.rateLimitType（同一请求前面那条 rate_limit_event 的 rateLimitType 相同）。api_error、api_error_params 是类型外字段",
-    "note": "正文在 USAGE_LIMIT_ERROR_PREFIXES 里、api_error 是 usage_limit_reached，但没有 rateLimitType：G7 照写会当分模型，到底冷却哪组模型由方案定"
+    "row": "3.4「首块前分模型额度用尽」",
+    "code": "开关关：ACCOUNT_QUOTA；开着时这个模型的请求落到下一个号（G8）",
+    "scope": "model",
+    "pool": "只冷却这次请求的模型，有 rate_limit_info.resetsAt 冷却到它（seat tier 有），没有就 5 分钟（billing_error），当前号不动",
+    "recognizeBy": "assistant.error \"billing_error\"、api_error_status 400、没有 api_error、正文「Credit balance is too low」",
+    "note": "方案 3.4、G7 定为分模型（B6 搬夹具时改）：没有 rateLimitType 的额度错误与 billing_error 说不出冷却哪一组模型，宁少换不多换；E4 当时的写法在 expectAtE4"
   },
-  "planRow": "G6 算额度（「Your seat type doesn't include usage」）；没有 representative-claim，G7 认不出",
+  "expectAtE4": {
+    "row": "3.4「首块前整号额度用尽」",
+    "code": "G6 第一条照写：额度用尽（billing_error）",
+    "scope": "unknown",
+    "pool": "没有 rate_limit_info、没有 resetsAt：冷却到何时 3.4 没写",
+    "recognizeBy": "assistant.error \"billing_error\"、api_error_status 400、没有 api_error、正文「Credit balance is too low」",
+    "note": "这是 API 预付余额的错误，订阅登录上会不会出现没看到；要不要照 G6 换号由方案定"
+  },
+  "planRow": "G6 第一条：billing_error 算额度",
   "recordedWith": {
     "claudeCode": "2.1.332",
     "way": "proxy",
     "account": "token",
-    "model": "claude-sonnet-5-5",
+    "model": "claude-sonnet-4-6",
     "settingsOverride": {},
     "envOverride": {},
     "accountFromInit": {
@@ -25,9 +33,9 @@
   },
   "how": "result",
   "timing": {
-    "firstMessagesRequestMs": 228,
-    "resultMs": 241,
-    "closeToGoneMs": 565,
+    "firstMessagesRequestMs": 248,
+    "resultMs": 255,
+    "closeToGoneMs": 566,
     "stillAlive": 0
   },
   "observed": {
@@ -37,96 +45,77 @@
       "command_lifecycle",
       "system/init",
       "system/status",
-      "rate_limit_event",
-      "assistant(error=rate_limit)",
+      "assistant(error=billing_error)",
       "result/success",
       "command_lifecycle"
     ],
     "assistantErrors": [
       {
-        "t": 238,
-        "error": "rate_limit",
+        "t": 252,
+        "error": "billing_error",
         "model": "<synthetic>",
-        "text": "Your seat type doesn't include usage credits"
+        "text": "Credit balance is too low"
       }
     ],
     "assistantTexts": [],
     "apiRetries": [],
-    "rateLimitEvents": [
-      {
-        "t": 238,
-        "status": "rejected",
-        "resetsAt": 1796547999,
-        "overageStatus": "rejected",
-        "overageDisabledReason": "seat_tier_level_disabled",
-        "isUsingOverage": false
-      }
-    ],
+    "rateLimitEvents": [],
     "refusal": [],
     "otherSystem": [
       {
-        "t": 173,
+        "t": 194,
         "type": "system",
         "subtype": "session_title_changed",
         "title": "forge bench"
       },
       {
-        "t": 213,
+        "t": 234,
         "type": "system",
         "subtype": "status",
         "status": "requesting",
         "user_message_uuids": [
-          "e010a47f-ab1b-450c-b779-0fc5dfff5a94"
+          "1587207c-67cf-46f0-b91e-16304f01e337"
         ]
       }
     ],
     "result": {
-      "t": 241,
+      "t": 255,
       "stop_reason": "stop_sequence",
       "terminal_reason": "api_error",
       "is_error": true,
       "num_turns": 1,
       "subtype": "success",
-      "api_error_status": 429,
-      "api_error_type": "rate_limit_error",
-      "api_error": "usage_limit_reached",
-      "result": "Your seat type doesn't include usage credits"
+      "api_error_status": 400,
+      "api_error_type": "invalid_request_error",
+      "result": "Credit balance is too low"
     }
   },
   "upstreamAnswers": [
     {
-      "seq": 94,
-      "t": 228,
+      "seq": 98,
+      "t": 248,
       "reqClass": "main",
       "isMain": true,
       "mainN": 1,
       "stream": true,
-      "model": "claude-sonnet-5-5",
-      "max_tokens": 128000,
+      "model": "claude-sonnet-4-6",
+      "max_tokens": 32000,
       "thinking": "adaptive",
-      "effort": "medium",
-      "messages": 2,
+      "effort": "high",
+      "messages": 1,
       "tools": [
-        "DeferredToolPlaceholder",
         "mcp__dsh__lookup"
       ],
       "systemHead": "<attribution> | You are a Claude agent, built on Anthropic's Claude Agent SDK. | You are the forge bench model. Use the tools you are given.",
-      "lastUserHead": "Look up the bench value for alpha with the lookup tool, then answer in one line.",
+      "lastUserHead": "5000000 tokens left</total_tokens>\n</system-reminder> <system-reminder>\nToday's date is 2026-12-06.\n</system-reminder>\n Look up the bench value for alpha with the lookup tool, then answer in one line.",
       "answered": {
-        "status": 429,
-        "headers": {
-          "anthropic-ratelimit-unified-status": "rejected",
-          "anthropic-ratelimit-unified-reset": "1796547999",
-          "anthropic-ratelimit-unified-overage-status": "rejected",
-          "anthropic-ratelimit-unified-overage-disabled-reason": "seat_tier_level_disabled",
-          "retry-after": "7200",
-          "x-should-retry": "false"
-        },
+        "status": 400,
+        "headers": {},
         "body": {
           "type": "error",
           "error": {
-            "type": "rate_limit_error",
-            "message": "This request would exceed your account's rate limit. Please try again later."
+            "type": "invalid_request_error",
+            "message": "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."
           }
         }
       }
@@ -135,8 +124,8 @@
   "mcpCalls": [],
   "requests": [
     {
-      "seq": 85,
-      "t": 94,
+      "seq": 89,
+      "t": 93,
       "via": "connect",
       "method": "CONNECT",
       "host": "api.anthropic.com:443",
@@ -147,8 +136,8 @@
       "model": null
     },
     {
-      "seq": 86,
-      "t": 94,
+      "seq": 90,
+      "t": 93,
       "via": "connect",
       "method": "CONNECT",
       "host": "api.anthropic.com:443",
@@ -159,7 +148,7 @@
       "model": null
     },
     {
-      "seq": 87,
+      "seq": 91,
       "t": 96,
       "via": "tunnel",
       "method": "GET",
@@ -172,8 +161,8 @@
       "model": null
     },
     {
-      "seq": 88,
-      "t": 97,
+      "seq": 92,
+      "t": 96,
       "via": "tunnel",
       "method": "GET",
       "host": "api.anthropic.com",
@@ -185,58 +174,8 @@
       "model": null
     },
     {
-      "seq": 89,
-      "t": 124,
-      "via": "connect",
-      "method": "CONNECT",
-      "host": "api.anthropic.com:443",
-      "path": null,
-      "status": 200,
-      "outcome": "tunnel-opened",
-      "credential": "absent",
-      "model": null
-    },
-    {
-      "seq": 90,
-      "t": 126,
-      "via": "tunnel",
-      "method": "POST",
-      "host": "api.anthropic.com",
-      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
-      "reqClass": null,
-      "status": 404,
-      "outcome": "refused:not-messages",
-      "credential": "match",
-      "model": null
-    },
-    {
-      "seq": 91,
-      "t": 172,
-      "via": "connect",
-      "method": "CONNECT",
-      "host": "api.anthropic.com:443",
-      "path": null,
-      "status": 200,
-      "outcome": "tunnel-opened",
-      "credential": "absent",
-      "model": null
-    },
-    {
-      "seq": 92,
-      "t": 196,
-      "via": "tunnel",
-      "method": "GET",
-      "host": "api.anthropic.com",
-      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-5-5",
-      "reqClass": null,
-      "status": 404,
-      "outcome": "refused:not-messages",
-      "credential": "match",
-      "model": null
-    },
-    {
       "seq": 93,
-      "t": 225,
+      "t": 140,
       "via": "connect",
       "method": "CONNECT",
       "host": "api.anthropic.com:443",
@@ -248,20 +187,20 @@
     },
     {
       "seq": 94,
-      "t": 228,
+      "t": 142,
       "via": "tunnel",
       "method": "POST",
       "host": "api.anthropic.com",
-      "path": "/v1/messages?beta=true",
-      "reqClass": "main",
-      "status": 429,
-      "outcome": "answered:quota-429",
+      "path": "/api/eval/sdk-zAZezfDKGoZuXXKe",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
       "credential": "match",
-      "model": "claude-sonnet-5-5"
+      "model": null
     },
     {
       "seq": 95,
-      "t": 2278,
+      "t": 193,
       "via": "connect",
       "method": "CONNECT",
       "host": "api.anthropic.com:443",
@@ -273,7 +212,57 @@
     },
     {
       "seq": 96,
-      "t": 2280,
+      "t": 217,
+      "via": "tunnel",
+      "method": "GET",
+      "host": "api.anthropic.com",
+      "path": "/api/claude_cli/bootstrap?entrypoint=sdk-ts&model=claude-sonnet-4-6",
+      "reqClass": null,
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "credential": "match",
+      "model": null
+    },
+    {
+      "seq": 97,
+      "t": 245,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 98,
+      "t": 248,
+      "via": "tunnel",
+      "method": "POST",
+      "host": "api.anthropic.com",
+      "path": "/v1/messages?beta=true",
+      "reqClass": "main",
+      "status": 400,
+      "outcome": "answered:400-invalid_request_error",
+      "credential": "match",
+      "model": "claude-sonnet-4-6"
+    },
+    {
+      "seq": 99,
+      "t": 2282,
+      "via": "connect",
+      "method": "CONNECT",
+      "host": "api.anthropic.com:443",
+      "path": null,
+      "status": 200,
+      "outcome": "tunnel-opened",
+      "credential": "absent",
+      "model": null
+    },
+    {
+      "seq": 100,
+      "t": 2284,
       "via": "tunnel",
       "method": "POST",
       "host": "api.anthropic.com",
@@ -287,35 +276,35 @@
   ],
   "messages": [
     {
-      "t": 173,
+      "t": 194,
       "type": "system",
       "subtype": "session_title_changed",
       "title": "forge bench",
-      "uuid": "9584fd25-7228-451d-a874-51ab95670439",
-      "session_id": "9d6381e7-84a5-4b26-9a4f-f8bff9f64e4b"
+      "uuid": "dca659d1-7f4d-44aa-a831-356f38c9733a",
+      "session_id": "1de454b4-bbb7-48aa-bb76-6148fd6aa47f"
     },
     {
-      "t": 190,
+      "t": 211,
       "type": "command_lifecycle",
-      "command_uuid": "e010a47f-ab1b-450c-b779-0fc5dfff5a94",
+      "command_uuid": "1587207c-67cf-46f0-b91e-16304f01e337",
       "state": "queued",
-      "uuid": "4377ff3d-2d34-4800-bce5-9a5e8d0d08ac",
-      "session_id": "9d6381e7-84a5-4b26-9a4f-f8bff9f64e4b"
+      "uuid": "cb14fe48-4af8-41c5-83fe-1e15e5f83425",
+      "session_id": "1de454b4-bbb7-48aa-bb76-6148fd6aa47f"
     },
     {
-      "t": 191,
+      "t": 213,
       "type": "command_lifecycle",
-      "command_uuid": "e010a47f-ab1b-450c-b779-0fc5dfff5a94",
+      "command_uuid": "1587207c-67cf-46f0-b91e-16304f01e337",
       "state": "started",
-      "uuid": "fc6a9fa5-c2e5-4de9-a99f-3f027dc72a54",
-      "session_id": "9d6381e7-84a5-4b26-9a4f-f8bff9f64e4b"
+      "uuid": "9d903949-2a1c-4b3f-ae98-c50bb6ea2546",
+      "session_id": "1de454b4-bbb7-48aa-bb76-6148fd6aa47f"
     },
     {
-      "t": 210,
+      "t": 232,
       "type": "system",
       "subtype": "init",
       "cwd": "<run>/runtime-cwd/8",
-      "session_id": "9d6381e7-84a5-4b26-9a4f-f8bff9f64e4b",
+      "session_id": "1de454b4-bbb7-48aa-bb76-6148fd6aa47f",
       "tools": [
         "mcp__dsh__lookup"
       ],
@@ -326,7 +315,7 @@
           "source": "sdk"
         }
       ],
-      "model": "claude-sonnet-5-5",
+      "model": "claude-sonnet-4-6",
       "permissionMode": "default",
       "slash_commands": [
         "deep-research",
@@ -460,49 +449,36 @@
       "analytics_disabled": false,
       "product_feedback_disabled": false,
       "served_by_anthropic": true,
-      "uuid": "c7daadaf-9d0b-495f-a1e9-ad5fc30de147",
+      "uuid": "3c681449-44d5-4054-b70e-0e9a158fa06f",
       "sandbox_enabled": false,
-      "messaging_socket_path": "<tmp>/cc-socks-1001/236.sock",
+      "messaging_socket_path": "<tmp>/cc-socks-1001/238.sock",
       "fast_mode_state": "off",
       "fast_mode_disabled_reason": "sdk_opt_in_required",
-      "per_turn_effort_active": true,
+      "per_turn_effort_active": false,
       "ultrathink_available": false,
       "ultrathink_typed_raises": false,
       "view_mode": "default",
       "user_message_uuids": [
-        "e010a47f-ab1b-450c-b779-0fc5dfff5a94"
+        "1587207c-67cf-46f0-b91e-16304f01e337"
       ]
     },
     {
-      "t": 213,
+      "t": 234,
       "type": "system",
       "subtype": "status",
       "status": "requesting",
-      "session_id": "9d6381e7-84a5-4b26-9a4f-f8bff9f64e4b",
-      "uuid": "f19ca863-4edd-4cbb-8b1d-3f8f559061fe",
+      "session_id": "1de454b4-bbb7-48aa-bb76-6148fd6aa47f",
+      "uuid": "6b6bee77-f8dd-4cc5-a386-b91411a18ddb",
       "user_message_uuids": [
-        "e010a47f-ab1b-450c-b779-0fc5dfff5a94"
+        "1587207c-67cf-46f0-b91e-16304f01e337"
       ]
     },
     {
-      "t": 238,
-      "type": "rate_limit_event",
-      "rate_limit_info": {
-        "status": "rejected",
-        "resetsAt": 1796547999,
-        "overageStatus": "rejected",
-        "overageDisabledReason": "seat_tier_level_disabled",
-        "isUsingOverage": false
-      },
-      "uuid": "a77d389b-5f05-4e5d-948b-0bae6427ac13",
-      "session_id": "9d6381e7-84a5-4b26-9a4f-f8bff9f64e4b"
-    },
-    {
-      "t": 238,
+      "t": 252,
       "type": "assistant",
       "message": {
         "diagnostics": null,
-        "id": "1f65acba-8d2c-4662-9350-26d771bcb961",
+        "id": "7faf11ba-dced-42f1-9813-726e7dcef5e2",
         "container": null,
         "model": "<synthetic>",
         "role": "assistant",
@@ -533,40 +509,30 @@
         "content": [
           {
             "type": "text",
-            "text": "Your seat type doesn't include usage credits"
+            "text": "Credit balance is too low"
           }
         ],
         "context_management": null
       },
       "parent_tool_use_id": null,
-      "session_id": "9d6381e7-84a5-4b26-9a4f-f8bff9f64e4b",
-      "uuid": "8ca9d65d-3686-48d7-9179-60a7bb30dbe1",
-      "timestamp": "2026-12-06T07:06:39.864Z",
-      "error": "rate_limit",
-      "request_id": "req_bench_e0094",
+      "session_id": "1de454b4-bbb7-48aa-bb76-6148fd6aa47f",
+      "uuid": "9674fde8-c771-4335-8853-631bf0f60018",
+      "timestamp": "2026-12-06T07:07:42.430Z",
+      "error": "billing_error",
+      "request_id": "req_bench_e0098",
       "is_api_error_message": true,
-      "api_error_status": 429,
-      "api_error": "usage_limit_reached",
-      "api_error_params": {
-        "rate_limit_info": {
-          "status": "rejected",
-          "resetsAt": 1796547999,
-          "overageStatus": "rejected",
-          "overageDisabledReason": "seat_tier_level_disabled",
-          "isUsingOverage": false
-        }
-      },
-      "api_error_type": "rate_limit_error",
-      "user_message_uuid": "e010a47f-ab1b-450c-b779-0fc5dfff5a94",
+      "api_error_status": 400,
+      "api_error_type": "invalid_request_error",
+      "user_message_uuid": "1587207c-67cf-46f0-b91e-16304f01e337",
       "user_message_uuids": [
-        "e010a47f-ab1b-450c-b779-0fc5dfff5a94"
+        "1587207c-67cf-46f0-b91e-16304f01e337"
       ]
     },
     {
-      "t": 241,
+      "t": 255,
       "duration_api_ms": 0,
       "stop_reason": "stop_sequence",
-      "session_id": "9d6381e7-84a5-4b26-9a4f-f8bff9f64e4b",
+      "session_id": "1de454b4-bbb7-48aa-bb76-6148fd6aa47f",
       "total_cost_usd": 0,
       "usage": {
         "output_tokens_details": {
@@ -623,29 +589,28 @@
       "is_error": true,
       "num_turns": 1,
       "subtype": "success",
-      "api_error_status": 429,
-      "api_error_type": "rate_limit_error",
-      "api_error": "usage_limit_reached",
-      "result": "Your seat type doesn't include usage credits",
+      "api_error_status": 400,
+      "api_error_type": "invalid_request_error",
+      "result": "Credit balance is too low",
       "type": "result",
-      "duration_ms": 47,
-      "uuid": "0a3a9289-f0ab-4ab2-86f8-5dfaba374ed5",
+      "duration_ms": 39,
+      "uuid": "1ce5b013-d465-42fe-9d8e-3953f3633852",
       "begun_message_ids": [],
-      "user_message_uuid": "e010a47f-ab1b-450c-b779-0fc5dfff5a94",
+      "user_message_uuid": "1587207c-67cf-46f0-b91e-16304f01e337",
       "user_message_uuids": [
-        "e010a47f-ab1b-450c-b779-0fc5dfff5a94"
+        "1587207c-67cf-46f0-b91e-16304f01e337"
       ],
       "queued_turn_count": 0,
       "result_index": 0,
       "model_usage_since_last_result": {}
     },
     {
-      "t": 242,
+      "t": 256,
       "type": "command_lifecycle",
-      "command_uuid": "e010a47f-ab1b-450c-b779-0fc5dfff5a94",
+      "command_uuid": "1587207c-67cf-46f0-b91e-16304f01e337",
       "state": "cancelled",
-      "uuid": "7913a660-1afd-42bd-ab4b-6d05ce3accff",
-      "session_id": "9d6381e7-84a5-4b26-9a4f-f8bff9f64e4b"
+      "uuid": "10d954c8-ef5e-4733-aa2e-91827cc5039c",
+      "session_id": "1de454b4-bbb7-48aa-bb76-6148fd6aa47f"
     }
   ]
 }

@@ -3,6 +3,14 @@
   "account": "login",
   "model": "claude-sonnet-5-5",
   "expect": {
+    "row": "3.4「首块前分模型额度用尽」",
+    "code": "开关关：ACCOUNT_QUOTA；开着时这个模型的请求落到下一个号（G8）",
+    "scope": "model",
+    "pool": "只冷却这次请求的模型，有 rate_limit_info.resetsAt 冷却到它（seat tier 有），没有就 5 分钟（billing_error），当前号不动",
+    "recognizeBy": "assistant.error \"billing_error\"、api_error_status 400、没有 api_error、正文「Credit balance is too low」",
+    "note": "方案 3.4、G7 定为分模型（B6 搬夹具时改）：没有 rateLimitType 的额度错误与 billing_error 说不出冷却哪一组模型，宁少换不多换；E4 当时的写法在 expectAtE4"
+  },
+  "expectAtE4": {
     "row": "3.4「首块前整号额度用尽」",
     "code": "G6 第一条照写：额度用尽（billing_error）",
     "scope": "unknown",
