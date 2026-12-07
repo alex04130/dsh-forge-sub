@@ -190,6 +190,7 @@ for (const { row, code, retryAfterMs } of NON_QUOTA_ROWS) {
       const binding = await h.pool.acquire({ model: SONNET })
       const outcome = await h.pool.failBeforeOutput(binding.bindingId, failure(code, null, retryAfterMs ?? 30 * MINUTE))
       assert.equal(outcome.action, 'throw', label)
+      assert.equal(outcome.code, code, label + '：原码交给 DSH，不归一（ACCOUNT_SIGN_IN_REQUIRED 不变成 AUTH，STREAM_CLOSED 不变成 TRANSPORT）')
       assert.ok(!('earliestRecoveryMs' in outcome), label)
       await h.pool.release(binding.bindingId)
       const after = await h.pool.acquire({ model: SONNET })

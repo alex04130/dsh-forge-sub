@@ -290,8 +290,8 @@ export class SlotRuntimePool {
     const binding = this.#binding(bindingId)
     if (binding.committed) throw new Error('已经产出内容之后不允许换号重发（binding ' + bindingId + '）')
     const code = normalizeFailureCode(f?.code)
-    // 只有额度一类交给选号引擎（G3）。
-    if (code !== FAILURE.QUOTA_EXCEEDED) return { action: /** @type {const} */ ('throw'), code: code === '' ? 'UNKNOWN' : code }
+    // 只有额度一类交给选号引擎（G3）。别的交回原码（3.4 表「交给 DSH」一栏）：归一会把 ACCOUNT_SIGN_IN_REQUIRED 变成 AUTH、STREAM_CLOSED 变成 TRANSPORT。
+    if (code !== FAILURE.QUOTA_EXCEEDED) return { action: /** @type {const} */ ('throw'), code: typeof f?.code === 'string' && f.code !== '' ? f.code : 'UNKNOWN' }
     const failed = binding.accountId
     const current = this.#currentId()
     const retry = typeof f.retryAfterMs === 'number' ? { retryAfterMs: f.retryAfterMs } : {}
