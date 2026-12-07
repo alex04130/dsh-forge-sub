@@ -434,6 +434,15 @@ test('令牌：SDK 起会话时抛的错误里带着令牌，open 交出的错�
   await session.close()
 })
 
+test('令牌：一次性调用（标题、压缩）起会话时 SDK 抛的错误里带着令牌，oneShot 交出的错误同样把它遮掉', async () => {
+  const leaky = rig({ turns: [], queryError: new Error('spawn failed with env CLAUDE_CODE_OAUTH_TOKEN=' + TOKEN) })
+  const account = { accountId: 'claude:token-shot', configDir: '/x', auth: /** @type {const} */ ('token') }
+  const error = await leaky.driver.oneShot({ account, model: 'claude-sonnet-5-5', system: '测试：系统提示', prompt: '起个标题' }).then(() => null, (caught) => caught)
+  assert.ok(error instanceof Error, '一次性调用该被拒')
+  assert.match(error.message, /<token>/)
+  assert.ok(!JSON.stringify({ error, message: error.message, stack: error.stack, cause: String(error.cause) }).includes(TOKEN), '一次性调用交出的错误里有令牌')
+})
+
 // ── 进程内 MCP ──
 
 test('进程内 MCP：tools/list 每件带 readOnlyHint、alwaysLoad、maxResultSizeChars 500000，参数原样；名字规整（mcp__dsh__ 前缀算在 64 里），超长截断', async (t) => {
@@ -915,6 +924,13 @@ test('classifyResult：is_error 为真就是失败（subtype 照样 \'success\'�
   const { api_error: _a, ...bare } = /** @type {any} */ (assistant)
   const { api_error: _b, ...bareResult } = /** @type {any} */ (result)
   assert.equal(classifyResult({ result: bareResult, assistant: bare })?.code, 'ACCOUNT_QUOTA')
+  // G6 两半都要：assistant.error 不是 'rate_limit' 时，api_error 是 usage_limit_reached、正文以 12 句之一开头也不算额度（不换号）。
+  const { error: _e, ...noError } = /** @type {any} */ (assistant)
+  for (const [what, other] of /** @type {Array<[string, any]>} */ ([['没有 error', noError], ['error unknown', { ...noError, error: 'unknown' }], ['error server_error', { ...noError, error: 'server_error' }]])) {
+    assert.equal(other.api_error, 'usage_limit_reached', what)
+    assert.notEqual(classifyResult({ result, assistant: other, now: (resetsAt - 3600) * 1000 })?.code, 'ACCOUNT_QUOTA', what)
+    assert.notEqual(classifyResult({ result: bareResult, assistant: { ...other, api_error: undefined } })?.code, 'ACCOUNT_QUOTA', what + '（只凭正文）')
+  }
   // 成功的不是失败；subtype 不是 success、没有 is_error 的也是失败（认不出的，UNKNOWN）。
   assert.equal(classifyResult({ result: resultSuccess() }), null)
   assert.equal(classifyResult({ result: { type: 'result', subtype: 'error_during_execution' } })?.code, 'UNKNOWN')
@@ -947,6 +963,7 @@ test('G22：E1(e) 的每种形状——登录（含 subscriptionType \'Claude AP
     ['刷新被拒的登录（tokenSource none）', 'login', { tokenSource: 'none', apiProvider: 'firstParty' }, false],
     ['登录账号的形状里带着 tokenSource（用的不是这份登录）', 'login', { ...E1E.login, tokenSource: 'CLAUDE_CODE_OAUTH_TOKEN' }, false],
     ['登录、apiProvider 不是 firstParty', 'login', { ...E1E.login, apiProvider: 'bedrock' }, false],
+    ['环境 token、apiProvider 不是 firstParty', 'token', { ...E1E.token, apiProvider: 'bedrock' }, false],
     ['登录、subscriptionType 空', 'login', { ...E1E.login, subscriptionType: '' }, false],
   ]
   for (const [what, auth, account, pass] of cases) {

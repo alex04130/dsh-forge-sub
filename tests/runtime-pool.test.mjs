@@ -76,6 +76,8 @@ function build(setup) {
   /** @type {unknown[]} */
   const warnings = []
   const selector = createSelector({ now: () => NOW, autoSwitch: () => setup.autoSwitch })
+  /** 插件的 allowlist（模型 → 放行的账号 id）：测试直接往里写。 @type {Record<string, string[]>} */
+  const allowlist = {}
   const candidates = () => store.get().accounts.filter((account) => account.provider === 'claude').map((account) => {
     const stored = readings.get(account.accountId)
     const age = ageOf(stored?.fetchedAt, NOW)
@@ -105,7 +107,7 @@ function build(setup) {
     accounts: () => store.get(),
     candidates,
     credentialService: () => ({ resolve: async (ref) => (secrets[ref] === undefined ? undefined : { value: secrets[ref] }) }),
-    allowlist: () => ({}),
+    allowlist: () => allowlist,
     limits,
     isModelEnabled: () => true,
     env: { CLAUDE_CONFIG_DIR: DEFAULT_DIR },
@@ -126,7 +128,7 @@ function build(setup) {
     accounts: store,
     candidates,
     cooldowns: () => selector.cooldowns(),
-    allowlist: () => ({}),
+    allowlist: () => allowlist,
     limits,
     now: () => NOW,
     onSwitched: (provider) => { switched.push(provider) },
@@ -135,7 +137,7 @@ function build(setup) {
   const changes = []
   pool.onCurrentChanged((change) => { changes.push(change) })
   return {
-    pool, inner, ids, store, selector, readings, candidates, limits, authLost, refreshed, reports, warnings, switched, changes, secrets,
+    pool, inner, ids, store, selector, readings, allowlist, candidates, limits, authLost, refreshed, reports, warnings, switched, changes, secrets,
     tokens: ids.map((_, index) => (isToken(index) ? tokenOf(index) : null)),
     current: () => currentOfPool(store.get().accounts, 'claude', null)?.accountId ?? null,
     switches: () => (store.get().switches ?? []).map(({ at: _at, ...entry }) => entry),
@@ -274,6 +276,19 @@ test('3.4「选号」：当前号因额度之外的原因在冷却（别处记�
   assert.equal(error?.code, 'POOL_EXHAUSTED')
   assert.equal(error.details.rotation, 'none')
   assert.deepEqual(error.details.cooling, [{ accountId: h.ids[0], reason: 'AUTH' }])
+})
+
+test('3.4「选号」（B2 的读法）：allowlist 不放行当前号跑这个模型时，开着也不落到别的号上（只因额度换号），别的模型照常', async () => {
+  const h = build({ accounts: 3, current: 0, autoSwitch: true })
+  h.allowlist[SONNET] = [h.ids[1], h.ids[2]]
+  const error = await rejection(h.pool.acquire({ model: SONNET }))
+  assert.ok(error !== null, '不该选出号来')
+  assert.equal(error.code, 'MODEL_NO_ALLOWED_ACCOUNT')
+  assert.equal(error.details.rotation, 'none')
+  assert.deepEqual(error.details.excluded, [{ accountId: h.ids[0], reason: 'MODEL_ALLOWLIST' }])
+  assert.equal(h.current(), h.ids[0], '当前号不动')
+  assert.deepEqual(h.switched, [])
+  assert.equal((await h.pool.acquire({ model: OPUS })).accountId, h.ids[0], '别的模型照常落在当前号上')
 })
 
 // ── 3.4 表：额度那几行 ───────────────────────────────────────────────────

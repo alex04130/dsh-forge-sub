@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BridgeRegistry } from '../bridge/registry.js'
 import { MANIFESTS_OFF_ENV, manifestsOffWarning } from '../bridge/drivers/claude.js'
+import { ScriptedDriver } from './fakes/scripted-driver.js'
 import { POOLS, accountIdFor, poolInfo, routeDisplayName, ROUTE_SERIES } from '../core/ids.js'
 import { GROK_ROUTE, GROK_ROUTE_NAME } from '../providers/grok/index.js'
 import { CODEX_ROUTE, CODEX_ROUTE_NAME } from '../providers/chatgpt/index.js'
@@ -211,6 +212,64 @@ test('订阅桥开着（bridge.claude.enabled）：登记 forge-claude，选择�
   emitted.length = 0
   await services.forgeSubscription.setPolicy({ allowlist: {} })
   assert.ok(!emitted.some(([, route]) => route === 'forge-claude'), JSON.stringify(emitted))
+})
+
+test('订阅桥开着、插件层的两处接线（G38、B10）：当前号经 setCurrent 变了，插件的会话表关掉旧号上闲着的原生、新号上的不动；收尾（插件重载）关掉表里全部原生', async (t) => {
+  const { apply } = await import('../plugin.js')
+  const { dir, cleanups } = await sandboxFor(t, 'bridge-wiring')
+  const isolated = isolateRuntimes(dir)
+  cleanups.push(() => isolated.restore())
+  // 两个 claude 登录账号，第一个是当前号（置顶）。
+  const state = join(dir, 'state')
+  await mkdir(state, { recursive: true })
+  const [first, second] = ['fake-identity-a', 'fake-identity-b'].map((identity) => accountIdFor('claude', identity))
+  const record = (/** @type {string} */ accountId, /** @type {string} */ identity, /** @type {boolean} */ pinned, /** @type {number} */ at) => ({
+    provider: 'claude', accountId, identity, label: identity, enabled: true, pinned, multiplier: 1, source: { kind: 'runtime-slot', slot: join(dir, 'slot-' + identity), auth: 'oauth' }, createdAt: at,
+  })
+  await writeFile(join(state, 'accounts.json'), JSON.stringify({ version: 1, removed: [], accounts: [record(first, 'fake-identity-a', true, 1), record(second, 'fake-identity-b', false, 2)] }))
+  const sdk = { query: () => { throw new Error('这条测试不该起 query') }, mcp: { Server: class {}, ListToolsRequestSchema: {}, CallToolRequestSchema: {} }, claudeCodeVersion: '2.1.332' }
+  const { ctx, services, handlers, disposers } = pluginCtx()
+  cleanups.push(async () => { for (const dispose of disposers.reverse()) await dispose() })
+  // 插件自己建的那一份会话表：经 session/disposed 交到表上时记下它（不碰 watch、closeAll 本身）。
+  /** @type {BridgeRegistry[]} */
+  const tables = []
+  const proto = /** @type {any} */ (BridgeRegistry.prototype)
+  const original = proto.sessionDisposed
+  proto.sessionDisposed = function (/** @type {unknown[]} */ ...args) { tables.push(this); return original.apply(this, args) }
+  cleanups.push(() => { proto.sessionDisposed = original })
+  apply(ctx, { stateDir: state, commands: isolated.commands, bridge: { claude: { enabled: true } } }, { loadClaudeSdk: async () => /** @type {any} */ (sdk) })
+  await services.forgeSubscription.describe()
+  for (const handler of handlers.get('session/disposed') ?? []) handler({ id: 'probe' })
+  assert.equal(tables.length, 1, '会话表收到了 session/disposed')
+  const table = tables[0]
+  /** 在插件的表上挂一个答完了的原生（同适配器 rebuild 的 begin、reserve、open、attach），读完流，交回原生。 @param {string} sessionId @param {string} accountId */
+  const idleOn = async (sessionId, accountId) => {
+    const answer = [{ type: 'block-start', block: 'text' }, { type: 'text', delta: '好' }, { type: 'block-end' }, { type: 'turn-end', reason: 'stop' }]
+    const driver = new ScriptedDriver({ turns: [/** @type {any} */ (answer)] })
+    const session = await table.begin(sessionId, 'forge-claude')
+    const slot = await table.reserve({ kind: 'main', sessionId })
+    const native = /** @type {any} */ (await driver.open({
+      account: { accountId, configDir: '/nonexistent/claude-slots/x', auth: 'login' }, model: 'claude-sonnet-5-5', system: '接线：系统提示', tools: [], seed: [], start: { prompt: [{ type: 'text', text: '接线' }] },
+    }))
+    const stream = table.attach(session, { native, slot, binding: { provider: 'claude', accountId, model: 'claude-sonnet-5-5' }, rebuild: { reason: 'no-session' } })
+    for (let i = 0; i < 20 && (await stream.next()).done !== true; i += 1) { /* 读到 done */ }
+    assert.equal(session.status, 'idle', sessionId)
+    return native
+  }
+  /** 泵先中断、再发 close（隔几个微任务）。 */
+  const settled = () => new Promise((resolve) => setImmediate(resolve))
+  const onFirst = await idleOn('s-first', first)
+  const onSecond = await idleOn('s-second', second)
+  // 当前号改成第二个：插件经 table.watch 接上的回调关第一个号上闲着的原生。
+  await services.forgeSubscription.setCurrent({ provider: 'claude', accountId: second, by: 'panel' })
+  for (let i = 0; i < 5; i += 1) await settled()
+  assert.ok(onFirst.closes > 0, '旧号上闲着的原生没关（table.watch 没接上号池）')
+  assert.equal(onSecond.closes, 0, '新号上的不动')
+  // 收尾（插件重载）：插件的 effect 关掉表里全部原生（closeAll）。
+  for (const dispose of disposers.splice(0).reverse()) await dispose()
+  for (let i = 0; i < 5; i += 1) await settled()
+  assert.ok(onSecond.closes > 0, '收尾没关表里的原生（closeAll）')
+  assert.equal(table.processes, 0)
 })
 
 test('订阅桥开着而 SDK 载不到（G24）：forge-claude 照样登记，不列模型，stream 与 resolveModel 抛 NO_ADAPTER 写明原因', async (t) => {
