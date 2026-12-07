@@ -211,6 +211,9 @@ class BridgeRun {
       if (this.#inner === null) await this.#begin()
       // 每一轮要么交出一块、要么结束、要么（出内容之前额度用尽、号池答 switch）换一个号重建；重建次数有上界。
       for (;;) {
+        // 重载可能落在 #begin、换号重建的等待里（launch、driver.open/oneShot 还没回来）：那时起的流一块也不读（读了会对已放掉的绑定 commit），
+        // 由 #endReloaded 收掉。
+        if (this.#reloaded) return this.#endReloaded()
         const inner = /** @type {BridgeStream} */ (this.#inner)
         /** @type {IteratorResult<StreamChunk, undefined> | 'reloaded'} */
         let result
@@ -300,6 +303,8 @@ class BridgeRun {
     return {
       ...(this.#signal === undefined ? {} : { signal: this.#signal }),
       commit: async () => {
+        // 重载之后绑定已经放掉：不再 commit，这一块也不交出（流以 TRANSPORT 结束）。
+        if (this.#reloaded) throw this.#adapter.reloadError()
         this.#committed = true
         await pool.commit(binding.bindingId)
       },
@@ -536,7 +541,11 @@ class BridgeRun {
 
   /** @template T @param {Promise<T>} promise @returns {Promise<T | 'reloaded'>} */
   #raceReload(promise) {
-    if (this.#reloaded) return Promise.resolve('reloaded')
+    if (this.#reloaded) {
+      // 不读它的结果也要接住，免得成为未处理的 rejection（DSH 会因此退出整个进程）。
+      promise.catch(() => {})
+      return Promise.resolve('reloaded')
+    }
     return Promise.race([promise, new Promise((resolve) => { this.#wakeReload = () => resolve('reloaded') })]).finally(() => { this.#wakeReload = null })
   }
 
@@ -553,6 +562,10 @@ class BridgeRun {
   /** 重载之后：第一次 next() 抛 TRANSPORT，之后一律 done。 @returns {Promise<IteratorResult<StreamChunk, undefined>>} */
   async #endReloaded() {
     await this.#end()
+    // 重载那一刻还没起好的尝试（#begin、换号重建还在等）随后才挂上：收掉它的流，一次性路径关临时进程、放名额（#end 那时没有可关的）。
+    const inner = this.#inner
+    if (inner !== null) await inner.return().catch(() => DONE)
+    await this.#closeAttempt()
     if (this.#reloadReported) return DONE
     this.#reloadReported = true
     throw this.#adapter.reloadError()

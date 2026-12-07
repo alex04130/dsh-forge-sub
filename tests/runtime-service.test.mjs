@@ -58,7 +58,9 @@ async function drain() {
 /**
  * 起一个服务。accounts：起服务之前写进账号登记的记录；switches：已有的切号记录；bridge：桥开没开（可在测试里改 h.flag.on）。
  * @param {import('node:test').TestContext} t
- * @param {{ accounts?: any[], switches?: any[], bridge?: boolean, autoSwitch?: boolean, slots?: string[], serving?: () => any[], quotaWindows?: () => any[] }} [options]
+ * catalogs：读额度时顺带给出的模型目录（槽目录 → 目录，同 Claude 的 runtime）；models：目录的现读（runtime.models），不给就没有这一项。
+ * @param {{ accounts?: any[], switches?: any[], bridge?: boolean, autoSwitch?: boolean, slots?: string[], serving?: () => any[], quotaWindows?: () => any[],
+ *   catalogs?: Record<string, any[]>, models?: (slot: string) => Promise<any[]> }} [options]
  */
 async function harness(t, options = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'fsub-b3-'))
@@ -95,7 +97,8 @@ async function harness(t, options = {}) {
         discoverSlots: async () => options.slots ?? [],
         loginCommand: () => ({ command: 'claude auth login', note: 'n' }),
         login: login.login,
-        quota: async (/** @type {string} */ slot) => { quotaCalls.push(slot); return { windows: quotaWindows() } },
+        quota: async (/** @type {string} */ slot) => { quotaCalls.push(slot); return { windows: quotaWindows(), ...(options.catalogs?.[slot] === undefined ? {} : { models: options.catalogs[slot] }) } },
+        ...(options.models === undefined ? {} : { models: options.models }),
       },
     },
     credentials: () => ({
@@ -482,6 +485,28 @@ test('setPolicy 改 allowlist 时通知 claude（只改 limits 不通知）；�
   assert.deepEqual(h.notified.filter((provider) => provider === 'claude'), ['claude'])
   assert.deepEqual(await h.pool.usableModels([MODEL]), [])
   assert.deepEqual(h.changes, [])
+})
+
+test('bridge.catalog（G13）：启用的 claude 账号各自最近读到的目录的并集，停用账号的不算；一个都没读到时现读一次；读不到就抛', async (t) => {
+  const entry = (/** @type {string} */ id) => ({ id, label: id, resolved: 'claude-' + id + '-5-5' })
+  const catalogs = { [record(0).source.slot]: [entry('sonnet')], [record(1).source.slot]: [entry('opus')], [record(2).source.slot]: [entry('haiku')] }
+  /** @type {string[]} */
+  const reads = []
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1), record(2)], catalogs, models: async (slot) => { reads.push(slot); return [entry('fable')] } })
+  for (const id of ids) await report(h, id, event('allowed', 0.1))
+  assert.equal(h.quotaCalls.length, 3)
+  assert.deepEqual(await h.service.bridge.catalog(), [entry('sonnet'), entry('opus'), entry('haiku')])
+  await h.api.accountAction('disable', { provider: 'claude', accountId: ids[2] })
+  assert.deepEqual(await h.service.bridge.catalog(), [entry('sonnet'), entry('opus')], '停用账号的目录不算')
+  assert.deepEqual(reads, [], '有读到的目录就不现读')
+
+  // 一个都还没读到：照 models() 的读法现读一次（第一个启用的账号）。
+  const fresh = await harness(t, { accounts: [record(0, { pinned: true })], models: async (slot) => { reads.push(slot); return [entry('fable')] } })
+  assert.deepEqual(await fresh.service.bridge.catalog(), [entry('fable')])
+  assert.deepEqual(reads, [record(0).source.slot])
+  // 读不到：抛（桥不列模型）。
+  const failing = await harness(t, { accounts: [record(0, { pinned: true })], models: async () => { throw new Error('读不到（编的）') } })
+  await assert.rejects(failing.service.bridge.catalog(), /读不到（编的）/)
 })
 
 test('panel.servingSessions()：只交注入的读取函数给的本进程桥的行（kind bridge），带 scope this-process；不给就是空表', async (t) => {

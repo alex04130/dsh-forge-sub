@@ -4,10 +4,11 @@
 // 起插件入口时开着桥一律交假的 SDK 加载器（守门的规矩 2a），这里从不载入官方 SDK、不起任何 claude 进程。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { POOLS, poolInfo, routeDisplayName, ROUTE_SERIES } from '../core/ids.js'
+import { BridgeRegistry } from '../bridge/registry.js'
+import { POOLS, accountIdFor, poolInfo, routeDisplayName, ROUTE_SERIES } from '../core/ids.js'
 import { GROK_ROUTE, GROK_ROUTE_NAME } from '../providers/grok/index.js'
 import { CODEX_ROUTE, CODEX_ROUTE_NAME } from '../providers/chatgpt/index.js'
 import { isolateRuntimes, NO_CLAUDE_SDK } from './kimi-harness.mjs'
@@ -86,6 +87,8 @@ function pluginCtx(extra = {}) {
   const disposers = []
   /** @type {Map<string, Array<(...args: any[]) => void>>} */
   const handlers = new Map()
+  /** @type {unknown[][]} */
+  const emitted = []
   /** @type {Record<string, any>} */
   const services = { llm: { registerAdapter: (/** @type {string[]} */ routes, /** @type {any} */ adapter) => { registered.push({ routes, adapter }); return () => {} }, listProviders: () => [], listModels: async () => [] }, ...extra }
   /** @type {any} */
@@ -94,15 +97,47 @@ function pluginCtx(extra = {}) {
     get: (/** @type {string} */ name) => services[name],
     provide: (/** @type {string} */ name, /** @type {unknown} */ value) => { services[name] = value },
     effect: (/** @type {() => unknown} */ fn) => { const dispose = fn(); disposers.push(() => (typeof dispose === 'function' ? dispose() : undefined)) },
-    emit: () => {},
+    emit: (/** @type {unknown[]} */ ...args) => { emitted.push(args) },
     on: (/** @type {string} */ name, /** @type {(...args: any[]) => void} */ handler) => {
       handlers.set(name, [...(handlers.get(name) ?? []), handler])
       return () => handlers.set(name, (handlers.get(name) ?? []).filter((entry) => entry !== handler))
     },
     inject: (/** @type {string[]} */ deps, /** @type {(scoped: any) => void} */ callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
-  return { ctx, services, registered, disposers, handlers }
+  return { ctx, services, registered, disposers, handlers, emitted }
 }
+
+/** DSH 的会话事件到没到会话表：BridgeRegistry 的两个入口记一笔（收尾时接回原样）。 @param {Array<() => unknown>} cleanups */
+function spyRegistry(cleanups) {
+  /** @type {unknown[][]} */
+  const calls = []
+  const proto = /** @type {any} */ (BridgeRegistry.prototype)
+  for (const name of ['sessionDisposed', 'sessionEvent']) {
+    const original = proto[name]
+    proto[name] = function (/** @type {unknown[]} */ ...args) { calls.push([name, ...args]); return original.apply(this, args) }
+    cleanups.push(() => { proto[name] = original })
+  }
+  return calls
+}
+
+/** 一个 claude 账号（槽目录在测试的临时目录里），槽目录下放一个早已陈旧的、别的实例留下的会话目录（G17 的清扫会删它）。 @param {string} dir */
+async function seedClaudeSlot(dir) {
+  const slot = join(dir, 'claude-slot')
+  const stale = join(slot, 'projects', 'forge-bridge-oldinstance')
+  await mkdir(stale, { recursive: true })
+  await writeFile(join(stale, 'x.jsonl'), '{}\n')
+  const old = new Date(Date.now() - 48 * 3600_000)
+  await utimes(join(stale, 'x.jsonl'), old, old)
+  await utimes(stale, old, old)
+  const state = join(dir, 'state')
+  await mkdir(state, { recursive: true })
+  const accountId = accountIdFor('claude', 'fake-identity-a')
+  await writeFile(join(state, 'accounts.json'), JSON.stringify({ version: 1, removed: [], accounts: [{ provider: 'claude', accountId, identity: 'fake-identity-a', label: 'C', enabled: true, pinned: false, multiplier: 1, source: { kind: 'runtime-slot', slot, auth: 'oauth' }, createdAt: 1 }] }))
+  return { stateDir: state, stale }
+}
+
+/** @param {string} path */
+const exists = (path) => stat(path).then(() => true, () => false)
 
 /** 临时状态目录与断网；收尾时倒着跑 cleanups，再接回 fetch、删目录（isolateRuntimes 由测试自己调，守门要看得见）。 @param {import('node:test').TestContext} t @param {string} label */
 async function sandboxFor(t, label) {
@@ -128,11 +163,12 @@ test('订阅桥开着（bridge.claude.enabled）：登记 forge-claude，选择�
   let loads = 0
   const sdk = { query: () => { throw new Error('这条测试不该起 query') }, mcp: { Server: class {}, ListToolsRequestSchema: {}, CallToolRequestSchema: {} }, claudeCodeVersion: '2.1.332' }
   const workspace = { id: 'ws-1' }
-  const { ctx, services, registered, disposers, handlers } = pluginCtx({
+  const { ctx, services, registered, disposers, handlers, emitted } = pluginCtx({
     agents: { currentInitiator: () => undefined, get: (/** @type {string} */ id) => (id === 's1' ? workspace : undefined) },
     workingDirectory: { get: (/** @type {unknown} */ session) => (session === workspace ? '/nonexistent/project' : undefined) },
   })
   cleanups.push(async () => { for (const dispose of disposers.reverse()) await dispose() })
+  const toRegistry = spyRegistry(cleanups)
   apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: { claude: { enabled: true } } }, { loadClaudeSdk: async () => { loads += 1; return /** @type {any} */ (sdk) } })
   assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi', 'forge-claude'])
   const claude = /** @type {{ routes: string[], adapter: any }} */ (registered.find((entry) => entry.routes.includes('forge-claude')))
@@ -146,12 +182,22 @@ test('订阅桥开着（bridge.claude.enabled）：登记 forge-claude，选择�
   assert.equal(handlers.get('session/event')?.length, 1)
   // 会话表收这两种事件（没有那个会话也照常收）。
   for (const handler of handlers.get('session/disposed') ?? []) handler({ id: 's1' })
-  for (const handler of handlers.get('session/event') ?? []) handler({ id: 's1' }, { type: 'tool/ptc-dispatch-start', data: { subCallId: 'x', name: 'subagent', rootCallId: 'r', parentCallId: 'p' } })
+  const dispatch = { type: 'tool/ptc-dispatch-start', data: { subCallId: 'x', name: 'subagent', rootCallId: 'r', parentCallId: 'p' } }
+  for (const handler of handlers.get('session/event') ?? []) handler({ id: 's1' }, dispatch)
+  assert.deepEqual(toRegistry, [['sessionDisposed', 's1'], ['sessionEvent', 's1', dispatch]], '两种事件都交到了会话表')
   assert.equal(claude.adapter.sessionDirectory('s1'), '/nonexistent/project')
   assert.equal(claude.adapter.sessionDirectory('s2'), null)
   delete services.workingDirectory
   assert.equal(claude.adapter.sessionDirectory('s1'), null, '没有 workingDirectory 服务就是 null')
-  await services.forgeSubscription.describe()
+  // SDK 载得到：describe() 不为 forge-claude 告警，盘点里 claude 一家的 routeStatus 是可用。
+  const described = await services.forgeSubscription.describe()
+  assert.ok(!described.warnings.some((/** @type {string} */ line) => line.includes('forge-claude')), JSON.stringify(described.warnings))
+  const inventory = await services.forgeSubscription.inventory()
+  assert.deepEqual(inventory.providers.find((/** @type {any} */ provider) => provider.id === 'claude').routeStatus, { route: 'forge-claude', state: 'available' })
+  // claude 的模型设置一变（allowlist）：让 DSH 重新列 forge-claude。
+  emitted.length = 0
+  await services.forgeSubscription.setPolicy({ allowlist: { 'claude-sonnet-5-5': [] } })
+  assert.ok(emitted.some(([name, route]) => name === 'llm/models-updated' && route === 'forge-claude'), JSON.stringify(emitted))
 
   // 收尾（插件重载）：旧适配器不再交出任何东西，事件处理函数摘掉。
   for (const dispose of disposers.splice(0).reverse()) await dispose()
@@ -159,6 +205,10 @@ test('订阅桥开着（bridge.claude.enabled）：登记 forge-claude，选择�
   await assert.rejects(claude.adapter.stream({ sessionId: 's1', model: 'claude-sonnet-5-5', messages: [] }).next(), { code: 'TRANSPORT' })
   assert.equal(handlers.get('session/disposed')?.length, 0)
   assert.equal(handlers.get('session/event')?.length, 0)
+  // 收尾之后账号变化不再为 forge-claude 发通知。
+  emitted.length = 0
+  await services.forgeSubscription.setPolicy({ allowlist: {} })
+  assert.ok(!emitted.some(([, route]) => route === 'forge-claude'), JSON.stringify(emitted))
 })
 
 test('订阅桥开着而 SDK 载不到（G24）：forge-claude 照样登记，不列模型，stream 与 resolveModel 抛 NO_ADAPTER 写明原因', async (t) => {
@@ -180,5 +230,38 @@ test('订阅桥开着而 SDK 载不到（G24）：forge-claude 照样登记，�
     return true
   })
   await assert.rejects(claude.adapter.resolveModel('forge-claude', 'claude-sonnet-5-5'), { code: 'NO_ADAPTER' })
-  await services.forgeSubscription.describe()
+  // describe() 的告警与盘点里 claude 一家的 routeStatus 写明原因（同 forge-kimi）。
+  const described = await services.forgeSubscription.describe()
+  const warning = described.warnings.find((/** @type {string} */ line) => line.startsWith('forge-claude 不可用：'))
+  assert.match(String(warning), /测试里不载入官方 Claude Agent SDK/)
+  const inventory = await services.forgeSubscription.inventory()
+  const status = inventory.providers.find((/** @type {any} */ provider) => provider.id === 'claude').routeStatus
+  assert.equal(status?.state, 'unavailable')
+  assert.equal('forge-claude 不可用：' + status.reason, warning)
+})
+
+test('订阅桥关着（G34）：不载入桥的 SDK 加载器、不清扫 Claude 账号目录、不挂会话事件、不为 forge-claude 告警或发通知；开着时同一份状态下这几样都有', async (t) => {
+  const { apply } = await import('../plugin.js')
+  for (const enabled of [false, true]) {
+    const { dir, cleanups } = await sandboxFor(t, 'bridge-' + (enabled ? 'on' : 'off') + '-g34')
+    const isolated = isolateRuntimes(dir)
+    cleanups.push(() => isolated.restore())
+    const { stateDir, stale } = await seedClaudeSlot(dir)
+    const { ctx, services, registered, disposers, handlers, emitted } = pluginCtx()
+    cleanups.push(async () => { for (const dispose of disposers.reverse()) await dispose() })
+    let loads = 0
+    apply(ctx, { stateDir, commands: isolated.commands, bridge: { claude: { enabled } } }, { loadClaudeSdk: async () => { loads += 1; throw new Error('测试里不载入官方 Claude Agent SDK') } })
+    const described = await services.forgeSubscription.describe()
+    await services.forgeSubscription.setPolicy({ allowlist: { 'claude-sonnet-5-5': [] } })
+    // 清扫起来的话，第一轮就在这段时间里跑完。
+    for (let round = 0; round < 40 && enabled && await exists(stale); round += 1) await new Promise((resolve) => setTimeout(resolve, 10))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const label = enabled ? '开着' : '关着'
+    assert.equal(registered.some((entry) => entry.routes.includes('forge-claude')), enabled, label)
+    assert.equal(loads > 0, enabled, label + '：载没载桥的 SDK 加载器')
+    assert.equal(await exists(stale), !enabled, label + '：陈旧会话目录在不在')
+    assert.equal(handlers.has('session/disposed') && handlers.has('session/event'), enabled, label)
+    assert.equal(described.warnings.some((/** @type {string} */ line) => line.includes('forge-claude')), enabled, label)
+    assert.equal(emitted.some(([, route]) => route === 'forge-claude'), enabled, label)
+  }
 })

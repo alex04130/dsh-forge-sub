@@ -80,6 +80,8 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *   kimiCatalog?: () => Promise<{ models: Array<{ id: string, label: string }> } | { error: string }>,
  *   kimiStatus?: () => string | null,
  *   kimiRoute?: () => unknown,
+ *   claudeStatus?: () => string | null,
+ *   claudeRoute?: () => unknown,
  *   ownRoutes?: readonly string[],
  *   bridgeClaudeEnabled?: () => boolean,
  *   servingSessions?: () => ReadonlyArray<import('../types/runtime-pool.js').ServingRow>,
@@ -93,6 +95,7 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *           kimi 的路由。面板不读它：forge-kimi 不可用时人看到的那一行来自 kimiRoute（盘点的 routeStatus）。
  *           kimiStatus：forge-kimi 此刻的状态（载入中、不可用的原因、载入自查的告警、内层的拒绝计数），进 describe() 的告警；没什么可说是 null。
  *           kimiRoute：forge-kimi 能不能用（{ route, state: loading | available | unavailable, reason? }），进盘点里 kimi 一家的 routeStatus（契约 §1）。
+ *           claudeStatus、claudeRoute：forge-claude 的同样两样（G24：SDK 载不到、自查不过时写明原因；插件入口只在桥开着时给）。
  *           ownRoutes：插件入口登记给 DSH 的本模块路由（forge-grok、forge-chatgpt-codex、forge-kimi），启停在它们上面照办；models() 每家的
  *           enforcedOn 就是其中归到这一家的。不给是没有（启停只是登记）。
  *           bridgeClaudeEnabled：桥（forge-claude）开没开（配置的 bridge.claude.enabled，B11 接上；不给是关）。关着时服务不为 claude 置顶，
@@ -668,13 +671,16 @@ export function createService(deps) {
     return loginReady.get(provider) === false ? '这台机器上没有装这家的官方 CLI' : '还没有登录'
   }
 
-  /** forge-kimi 能不能用（插件入口的 kimiRoute）；没给、读它出错是 undefined（盘点不带，面板不下结论）。形状由 core/inventory 再核一遍。 */
-  function kimiRouteStatusOf() {
-    if (typeof deps.kimiRoute !== 'function') return undefined
+  /**
+   * 插件自己的路由能不能用（插件入口的 kimiRoute、claudeRoute）；没给、读它出错是 undefined（盘点不带，面板不下结论）。形状由 core/inventory 再核一遍。
+   * @param {(() => unknown) | undefined} read @param {string} route
+   */
+  function routeStatusOf(read, route) {
+    if (typeof read !== 'function') return undefined
     try {
-      return deps.kimiRoute()
+      return read()
     } catch (error) {
-      deps.logger?.warn('forge-subscription: forge-kimi 的状态读不到', error)
+      deps.logger?.warn('forge-subscription: ' + route + ' 的状态读不到', error)
       return undefined
     }
   }
@@ -685,8 +691,8 @@ export function createService(deps) {
     for (const info of PROVIDERS) {
       const accounts = allAccounts().filter((account) => account.provider === info.id).map(rawAccount)
       sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), pools: poolsOf(info.id), login: loginInfo(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
-      if (info.id === 'kimi') {
-        const routeStatus = kimiRouteStatusOf()
+      if (info.id === 'kimi' || info.id === CLAUDE) {
+        const routeStatus = info.id === 'kimi' ? routeStatusOf(deps.kimiRoute, 'forge-kimi') : routeStatusOf(deps.claudeRoute, 'forge-claude')
         if (routeStatus !== undefined) sources[info.id].routeStatus = routeStatus
       }
     }
@@ -1795,18 +1801,21 @@ export function createService(deps) {
         autoSwitch: state.autoSwitch(info.id),
       })),
       accountActions: ACCOUNT_ACTIONS,
-      warnings: [...state.warnings(), ...kimiWarnings()],
+      warnings: [...state.warnings(), ...statusWarnings(deps.kimiStatus, 'forge-kimi'), ...statusWarnings(deps.claudeStatus, 'forge-claude')],
     }
   }
 
-  /** forge-kimi 的状态那一句（插件入口的 kimiStatus；没有就是空）。读它出错也写成一句，不让 describe() 失败。 @returns {string[]} */
-  function kimiWarnings() {
-    if (typeof deps.kimiStatus !== 'function') return []
+  /**
+   * 插件自己的路由的状态那一句（插件入口的 kimiStatus、claudeStatus；没有就是空）。读它出错也写成一句，不让 describe() 失败。
+   * @param {(() => string | null) | undefined} read @param {string} route @returns {string[]}
+   */
+  function statusWarnings(read, route) {
+    if (typeof read !== 'function') return []
     try {
-      const status = deps.kimiStatus()
+      const status = read()
       return typeof status === 'string' && status !== '' ? [status] : []
     } catch (/** @type {any} */ error) {
-      return ['forge-kimi 的状态读不到（' + String(error?.message ?? error) + '）']
+      return [route + ' 的状态读不到（' + String(error?.message ?? error) + '）']
     }
   }
 

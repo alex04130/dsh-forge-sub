@@ -179,6 +179,8 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       // 桥：开没开（关着时服务不为 claude 置顶、不因额度事件写读数）与此刻表（面板的 servingSessions）。
       bridgeClaudeEnabled: () => bridgeOn,
       servingSessions: () => (registry === null ? [] : registry.rows()),
+      // G24：forge-claude 载不到 SDK 时，盘点里 claude 一家的 routeStatus 与 describe() 的告警写明原因（同 forge-kimi）；桥关着没有这两样。
+      ...(bridgeOn ? { claudeRoute: () => bridge?.routeStatus(), claudeStatus: () => bridge?.status() ?? null } : {}),
     })
   })
   // 打开失败不能变成未处理的 rejection（那会让整个进程退出）；失败原因留给每次调用时抛出。
@@ -246,6 +248,13 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       runtimeCwd: join(stateDir, 'runtime-cwd'),
       suspendMs: config.bridge.claude.suspendMs,
     })
+    // G24：加载时就开始载入并自查 SDK（同 forge-kimi 载 pi 包；只在桥开着时），结果记下给盘点与 describe()。驱动记住成败，列模型、发请求时不再重载。
+    /** @type {{ ok: true } | { ok: false, reason: string } | null} */
+    let sdkState = null
+    void driver.ready().then(() => { sdkState = { ok: true } }, (error) => {
+      sdkState = { ok: false, reason: String(error?.message ?? error).replace(/^forge-claude 用不了：/, '') }
+      logger.warn('forge-subscription: forge-claude 不可用：' + sdkState.reason)
+    })
     // 陈旧会话目录的清扫（G17）：服务就绪之后才知道槽目录；插件收尾时停掉。
     ctx.effect(() => {
       let stopped = false
@@ -306,7 +315,11 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       })
       return { table, adapter }
     }
-    return { open }
+    /** 盘点里 claude 一家的 routeStatus（契约 §1，形状同 kimiRouteStatus）。 */
+    const routeStatus = () => (sdkState === null ? { route: CLAUDE_ROUTE, state: 'loading' } : sdkState.ok ? { route: CLAUDE_ROUTE, state: 'available' } : { route: CLAUDE_ROUTE, state: 'unavailable', reason: sdkState.reason })
+    /** describe() 的告警：只在不可用时有一句。 */
+    const status = () => (sdkState !== null && !sdkState.ok ? 'forge-claude 不可用：' + sdkState.reason : null)
+    return { open, routeStatus, status }
   }
 
   ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')

@@ -165,7 +165,8 @@ const mainRequest = (messages, over = {}) => ({ sessionId: 's1', model: MODEL, m
 
 test('路由：有 sessionId、没有 purpose 走主路径（从 none 起 rebuild 起原生），下一回合 new-turn 推给同一个原生；finish 带 replayState.response.nonce', async (t) => {
   const r = rig(t, { turns: [answer('好'), answer('再见')] })
-  const first = await drain(r.adapter.stream(mainRequest([sys('s0', '你是助手。'), user('u1', '你好')])))
+  // DSH 带了档位就照传给原生（G13）。
+  const first = await drain(r.adapter.stream(mainRequest([sys('s0', '你是助手。'), user('u1', '你好')], { reasoningEffort: 'high' })))
   assert.equal(first.error, null)
   assert.equal(textOf(first.chunks), '好')
   const finish = first.chunks.at(-1)
@@ -173,6 +174,7 @@ test('路由：有 sessionId、没有 purpose 走主路径（从 none 起 rebuil
   assert.equal(r.sessions().length, 1)
   const spec = /** @type {OpenSpec} */ (r.sessions()[0].spec)
   assert.equal(spec.model, MODEL)
+  assert.equal(spec.effort, 'high')
   assert.equal(spec.account.accountId, ACCOUNT_A)
   assert.equal(spec.account.configDir, '/nonexistent/claude-slots/' + ACCOUNT_A)
   assert.deepEqual(spec.tools.map((tool) => tool.name), ['read'])
@@ -180,7 +182,7 @@ test('路由：有 sessionId、没有 purpose 走主路径（从 none 起 rebuil
   assert.equal(r.scripted?.oneShots.length, 0)
 
   // DSH 带着 nonce 回来（占位认领），再加一句：同一个原生上开新回合。
-  const second = await drain(r.adapter.stream(mainRequest([sys('s0', '你是助手。'), user('u1', '你好'), asst('a1', { text: '好', nonce: 'nonce-1' }), user('u2', '再说一句')])))
+  const second = await drain(r.adapter.stream(mainRequest([sys('s0', '你是助手。'), user('u1', '你好'), asst('a1', { text: '好', nonce: 'nonce-1' }), user('u2', '再说一句')], { reasoningEffort: 'high' })))
   assert.equal(second.error, null)
   assert.equal(textOf(second.chunks), '再见')
   assert.equal(r.sessions().length, 1, '没有重建')
@@ -457,6 +459,45 @@ test('插件重载（G38）：停在 next() 上的在途流当场以 TRANSPORT �
   assert.equal(error?.code, 'TRANSPORT')
   assert.deepEqual(await r.adapter.listModels(CLAUDE_ROUTE), [])
   assert.equal(r.sessions().length, 2)
+})
+
+test('插件重载（G38）落在起原生的等待里（一次性 driver.oneShot、主路径 driver.open 还没回来）：停着的 next() 以 TRANSPORT 结束，随后起好的原生关掉，不对已放掉的绑定 commit，没有未处理的 rejection', async (t) => {
+  /** @type {unknown[]} */
+  const unhandled = []
+  const onUnhandled = (/** @type {unknown} */ reason) => { unhandled.push(reason) }
+  process.on('unhandledRejection', onUnhandled)
+  t.after(() => { process.off('unhandledRejection', onUnhandled) })
+  for (const path of /** @type {const} */ (['one-shot', 'main'])) {
+    const inner = new ScriptedDriver({ turns: [answer('不该交出')] })
+    /** @type {() => void} */
+    let open = () => {}
+    const gate = new Promise((resolve) => { open = () => resolve(undefined) })
+    const driver = /** @type {RuntimeDriver} */ ({
+      id: 'claude', traits: CLAUDE_TRAITS, ready: async () => {},
+      open: async (/** @type {OpenSpec} */ spec) => { if (path === 'main') await gate; return inner.open(spec) },
+      oneShot: async (/** @type {OneShotSpec} */ spec) => { if (path === 'one-shot') await gate; return inner.oneShot(spec) },
+    })
+    /** @type {string[]} */
+    const commits = []
+    const r = rig(t, { driver, pool: (memory) => ({ ...memory, commit: async (/** @type {string} */ id) => { commits.push(id); return memory.commit(id) } }) })
+    const request = path === 'one-shot' ? { sessionId: 's1', purpose: 'compaction', model: MODEL, messages: [user('u1', '你好')] } : mainRequest([user('u1', '你好')])
+    const stream = r.adapter.stream(request)
+    const pending = stream.next().then((value) => ({ value, error: null }), (error) => ({ value: null, error }))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    r.adapter.dispose()
+    await r.registry.closeAll('reload')
+    open()
+    const settled = await Promise.race([pending, new Promise((resolve) => setTimeout(() => resolve('卡住'), WAIT_MS))])
+    assert.notEqual(settled, '卡住', path)
+    assert.equal(/** @type {any} */ (settled).error?.code, 'TRANSPORT', path)
+    assert.deepEqual(await stream.next(), { done: true, value: undefined }, path)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    const sessions = path === 'one-shot' ? inner.oneShots : inner.sessions
+    assert.equal(sessions.length, 1, path)
+    assert.ok(sessions[0].closes >= 1 || sessions[0].returned, path + '：随后起好的原生关掉了')
+    assert.deepEqual(commits, [], path + '：重载之后不 commit')
+  }
+  assert.deepEqual(unhandled.map((reason) => String(/** @type {any} */ (reason)?.message ?? reason)), [])
 })
 
 // ── bridge 配置段 ──
