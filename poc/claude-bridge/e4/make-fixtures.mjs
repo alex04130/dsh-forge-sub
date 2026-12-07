@@ -2,7 +2,8 @@
 // E4 的夹具：把 evidence/e4/<组>-<账号>-<模型>/fixture-<信号>.json 搬进仓库的 tests/fixtures/claude/<信号>.<账号>.<模型>.json，
 // 每份加上 expect（照 E4 看到的，这种信号该落到方案 3.4 表的哪一行、桥凭什么认），再写 tests/fixtures/claude/index.json。
 // 夹具原先写在本目录的 fixtures/failures/，B6 用 git mv 搬进了 tests/fixtures/claude/（只留一份）。E4 之后方案 3.4 改了的几种信号
-// （q-seat-tier、a-400-credit-low）expect 照现行 3.4 写，E4 当时的写法留作 expectAtE4。
+// （B6：q-seat-tier、a-400-credit-low；B8：登录失效的 a-401-*、a-403-*、a-login-refresh-rejected 的 scope 照 3.4 与 RuntimeFailure
+// 改成 null——不是额度的失败没有范围）expect 照现行 3.4 写，E4 当时的写法留作 expectAtE4。
 // 搬完搜一遍：夹具里不许有用户主目录、临时目录、主人的 DSH 目录的路径，也不许有令牌字样（sk-ant-、runner 编的 benchfixture 前缀）。有就退出码 65。
 //
 //   node e4/make-fixtures.mjs [--evidence evidence/e4] [--out ../../tests/fixtures/claude] [--keep]
@@ -34,6 +35,17 @@ const ROW = {
 const QUOTA_RECOGNIZE = 'assistant.error === "rate_limit" 且 assistant.api_error（result.api_error 同值）=== "usage_limit_reached"；正文以 USAGE_LIMIT_ERROR_PREFIXES 之一开头；窗口取 assistant.api_error_params.rate_limit_info.rateLimitType（同一请求前面那条 rate_limit_event 的 rateLimitType 相同）。api_error、api_error_params 是类型外字段'
 const AUTH_RECOGNIZE = 'assistant.error ∈ {authentication_failed, oauth_org_not_allowed, verification_required}；result.is_error，subtype 仍是 "success"'
 const TRANSIENT_NOTE = '不记冷却、不换号；DSH 在同一个号上重试'
+/** 登录失效（3.4）：号池只 reportAuthLost，不冷却、不换号；不是额度，scope 是 null（B8 照 3.4 与 RuntimeFailure 改，E4 写的是 'account'）。 */
+const authLost = (extra = {}) => ({ row: ROW.auth, code: 'ACCOUNT_SIGN_IN_REQUIRED', scope: null, pool: 'reportAuthLost，不冷却、不换号', recognizeBy: AUTH_RECOGNIZE, ...extra })
+const AUTH_LOST = {
+  'a-401-expired': authLost({ note: 'CLI 先重试 2 次（api_retry 401）' }),
+  'a-401-invalid': authLost({ note: 'CLI 先重试 2 次' }),
+  'a-401-revoked': authLost({ note: '正文换成 CLI 自己的「OAuth token revoked」' }),
+  'a-403-revoked': authLost(),
+  'a-403-org-not-allowed': authLost({ note: '不重试；登录账号与 token 账号的正文不同' }),
+  'a-403-verification': authLost({ recognizeBy: `${AUTH_RECOGNIZE}；另有 api_error_code "verification_required"` }),
+  'a-login-refresh-rejected': authLost({ note: '刷新被 invalid_grant 拒了一次就不再试，没有 Messages 请求；CLI 自己把账号目录里的 .credentials.json 改写了（访问与刷新 token 都换掉，expiresAt 约为 0）' }),
+}
 const quotaAcct = (extra = {}) => ({ row: ROW.acct, code: '开关关：ACCOUNT_QUOTA；开关开且有下一个号：换号重发（G8）', scope: 'account', pool: '冷却到 rate_limit_info.resetsAt，当场刷新读数', recognizeBy: QUOTA_RECOGNIZE, ...extra })
 const quotaModel = (models, extra = {}) => ({ row: ROW.model, code: '同上（G8）', scope: 'model', models, pool: '只冷却这一组模型，当前号不动', recognizeBy: QUOTA_RECOGNIZE, ...extra })
 
@@ -48,6 +60,7 @@ const quotaModelByPlan = (recognizeBy) => ({
 const EXPECT_AT_E4 = {
   'q-seat-tier': { ...quotaAcct(), scope: 'unknown', note: '正文在 USAGE_LIMIT_ERROR_PREFIXES 里、api_error 是 usage_limit_reached，但没有 rateLimitType：G7 照写会当分模型，到底冷却哪组模型由方案定' },
   'a-400-credit-low': { row: ROW.acct, code: 'G6 第一条照写：额度用尽（billing_error）', scope: 'unknown', pool: '没有 rate_limit_info、没有 resetsAt：冷却到何时 3.4 没写', recognizeBy: CREDIT_LOW_RECOGNIZE, note: '这是 API 预付余额的错误，订阅登录上会不会出现没看到；要不要照 G6 换号由方案定' },
+  ...Object.fromEntries(Object.entries(AUTH_LOST).map(([id, expect]) => [id, { ...expect, scope: 'account' }])),
 }
 
 const EXPECT = {
@@ -64,13 +77,7 @@ const EXPECT = {
   'q-status-only': { row: ROW.none, code: '无（CLI 当限流重试了一次，第二次成功）', scope: null, pool: '—', recognizeBy: '只有 unified-status: rejected、没有 representative-claim 与 overage-status 时，CLI 不当额度：api_retry 一次（429）', note: '一直这样回就落到 t-429-plain 那一行' },
   'ok-warning': { row: ROW.none, code: '无', scope: null, pool: 'reportRateLimit（allowed_warning、five_hour、unifiedWindows）', recognizeBy: '成功的回答，rate_limit_event status allowed_warning' },
   'ok-overage-in-use': { row: ROW.none, code: '无', scope: null, pool: 'reportRateLimit；面板「在用超额」（第 7 节第 2 条）', recognizeBy: '请求成功，但 rate_limit_event 是 status "rejected"、isUsingOverage true：G6 第三条（紧挨着的 rejected 事件）照写会误判成额度用尽' },
-  'a-401-expired': { row: ROW.auth, code: 'ACCOUNT_SIGN_IN_REQUIRED', scope: 'account', pool: 'reportAuthLost，不冷却、不换号', recognizeBy: AUTH_RECOGNIZE, note: 'CLI 先重试 2 次（api_retry 401）' },
-  'a-401-invalid': { row: ROW.auth, code: 'ACCOUNT_SIGN_IN_REQUIRED', scope: 'account', pool: 'reportAuthLost，不冷却、不换号', recognizeBy: AUTH_RECOGNIZE, note: 'CLI 先重试 2 次' },
-  'a-401-revoked': { row: ROW.auth, code: 'ACCOUNT_SIGN_IN_REQUIRED', scope: 'account', pool: 'reportAuthLost，不冷却、不换号', recognizeBy: AUTH_RECOGNIZE, note: '正文换成 CLI 自己的「OAuth token revoked」' },
-  'a-403-revoked': { row: ROW.auth, code: 'ACCOUNT_SIGN_IN_REQUIRED', scope: 'account', pool: 'reportAuthLost，不冷却、不换号', recognizeBy: AUTH_RECOGNIZE },
-  'a-403-org-not-allowed': { row: ROW.auth, code: 'ACCOUNT_SIGN_IN_REQUIRED', scope: 'account', pool: 'reportAuthLost，不冷却、不换号', recognizeBy: AUTH_RECOGNIZE, note: '不重试；登录账号与 token 账号的正文不同' },
-  'a-403-verification': { row: ROW.auth, code: 'ACCOUNT_SIGN_IN_REQUIRED', scope: 'account', pool: 'reportAuthLost，不冷却、不换号', recognizeBy: `${AUTH_RECOGNIZE}；另有 api_error_code "verification_required"` },
-  'a-login-refresh-rejected': { row: ROW.auth, code: 'ACCOUNT_SIGN_IN_REQUIRED', scope: 'account', pool: 'reportAuthLost，不冷却、不换号', recognizeBy: AUTH_RECOGNIZE, note: '刷新被 invalid_grant 拒了一次就不再试，没有 Messages 请求；CLI 自己把账号目录里的 .credentials.json 改写了（访问与刷新 token 都换掉，expiresAt 约为 0）' },
+  ...AUTH_LOST,
   'a-400-org-disabled': { row: ROW.unknown, code: 'UNKNOWN（带原文）', scope: null, pool: '不冷却、不换号', recognizeBy: 'assistant.error "unknown"、api_error_status 400、正文「This organization has been disabled.」', note: '3.4 表没有这一行；L1 撞到照「停的规矩」' },
   'a-400-credit-low': quotaModelByPlan(CREDIT_LOW_RECOGNIZE),
   't-429-plain': { row: ROW.transient, code: 'RATE_LIMIT', scope: null, pool: TRANSIENT_NOTE, recognizeBy: 'assistant.error "rate_limit"、没有 api_error、正文「Server is temporarily limiting requests (not your usage limit)」；CLI 先自己重试 10 次（约 3 分钟）', note: '错误前面紧挨着一条 rate_limit_event {status:"rejected"}、没有 rateLimitType：G6 第三条照写会误判成额度用尽' },
@@ -145,7 +152,7 @@ for (const run of readdirSync(evidenceRoot).sort()) {
     if (!keep) rmSync(join(dir, f))
   }
 }
-const indexText = JSON.stringify({ note: '由 poc/claude-bridge/e4/make-fixtures.mjs 生成；每份夹具的 expect 照 E4 看到的写，出处见 poc/claude-bridge/README.md「E4 的结论」。B6 搬进本目录时照方案 3.4 改了 q-seat-tier.* 与 a-400-credit-low.* 6 份（首块前分模型额度用尽），E4 当时的写法留在 expectAtE4', fixtures: index }, null, 2) + '\n'
+const indexText = JSON.stringify({ note: '由 poc/claude-bridge/e4/make-fixtures.mjs 生成；每份夹具的 expect 照 E4 看到的写，出处见 poc/claude-bridge/README.md「E4 的结论」。B6 搬进本目录时照方案 3.4 改了 q-seat-tier.* 与 a-400-credit-low.* 6 份（首块前分模型额度用尽），B8 照 3.4 与 RuntimeFailure 把登录失效的 a-401-*、a-403-*、a-login-refresh-rejected 21 份的 scope 改成 null（不是额度的失败没有范围），E4 当时的写法留在 expectAtE4', fixtures: index }, null, 2) + '\n'
 for (const [what, re] of BAD) if (re.test(indexText)) problems.push(`index.json: ${what}`)
 writeFileSync(join(outDir, 'index.json'), indexText)
 console.log(`fixtures: ${index.length} → ${outDir}`)

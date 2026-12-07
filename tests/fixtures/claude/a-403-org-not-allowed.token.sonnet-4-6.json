@@ -5,6 +5,14 @@
   "expect": {
     "row": "3.4「登录失效」",
     "code": "ACCOUNT_SIGN_IN_REQUIRED",
+    "scope": null,
+    "pool": "reportAuthLost，不冷却、不换号",
+    "recognizeBy": "assistant.error ∈ {authentication_failed, oauth_org_not_allowed, verification_required}；result.is_error，subtype 仍是 \"success\"",
+    "note": "不重试；登录账号与 token 账号的正文不同"
+  },
+  "expectAtE4": {
+    "row": "3.4「登录失效」",
+    "code": "ACCOUNT_SIGN_IN_REQUIRED",
     "scope": "account",
     "pool": "reportAuthLost，不冷却、不换号",
     "recognizeBy": "assistant.error ∈ {authentication_failed, oauth_org_not_allowed, verification_required}；result.is_error，subtype 仍是 \"success\"",

@@ -6,8 +6,9 @@
 // 回合中推进来的记作插话（priority 照记）。回合里的一步是：
 //   - 一条 SDK 消息（照 CLI 交出的原样写，例如 E0–E4 证据里的 sdk-messages.jsonl、fixtures 的 messages）；可以带 t（相对 query() 的毫秒），
 //     timing 为 'recorded' 时照 t 等到那一刻再出，否则不等；
-//   - { calls: [{ id, name, input }] }：像 CLI 派发工具一样，先问 canUseTool，放行的经 MCP Server 的 tools/call（_meta 带
-//     'claudecode/toolUseId'）等答复，全部答完再出一条回显 tool_result 的 user，然后往下演；拒绝的直接回显错误；
+//   - { calls: [{ id, name, input }], t?, echo?, background? }：像 CLI 派发工具一样，先问 canUseTool，放行的经 MCP Server 的 tools/call
+//     （_meta 带 'claudecode/toolUseId'）等答复，全部答完再出一条回显 tool_result 的 user（echo 为 false 时不出：剧本里已有 CLI 原样的那条），
+//     然后往下演；拒绝的直接回显错误；t 同消息的 t；background 为真时不等答复、不回显，接着往下演（CLI 在流还没完时就派发的样子）；
 //   - { pause: 'silent' }：从这里起什么都不出，直到 interrupt 或 close。
 // 回合演完不自己收尾：剧本里写 result。interrupt：这一回合剩下的丢掉，出一条 result（error_during_execution、terminal_reason
 // 'aborted_streaming'——中断时 CLI 交出的 result 的样子证据里没记，这是假定；驱动不看它的字段）。close：消息结束、读输入停下、
@@ -16,6 +17,10 @@
 // 一类推出，从不带环境，令牌只经 env 交出去（E5 V4）。
 // 每个 query 记下收到的选项、推进来的消息、canUseTool 的判定、MCP 调用、interrupt 与 close 的次数、initializationResult 与 accountInfo
 // 的调用次序（calls），给测试断言。
+// 账号信息（initializationResult().account 与 accountInfo()）缺省照 E1(e) 记下的形状：环境里有 CLAUDE_CODE_OAUTH_TOKEN 的是 token 那种，
+// 否则是登录那种；script.account 给了就用它。initHang：initializationResult() 一直不落定（CLI 起不来的样子）。
+// B8 的失败序列：fixtureTurn 把 tests/fixtures/claude/ 的一份 E4 夹具写成一个回合（CLI 交出的消息原样带毫秒，记下的 MCP 调用按它的
+// 毫秒插成 calls 一步，不另出回显）；fixtureScript 再带上夹具记下的账号形状（recordedWith.accountFromInit）。
 
 /**
  * @import { ClaudeSdk, ClaudeQuery, ClaudeQueryOptions, ClaudeMessage, ClaudeUserMessage, ClaudeAccountInfo, ClaudeInitResult,
@@ -24,7 +29,7 @@
 
 /**
  * @typedef {{ id: string, name: string, input: Record<string, unknown> }} FakeCall
- * @typedef {(ClaudeMessage & { t?: number }) | { calls: FakeCall[] } | { pause: 'silent' }} FakeStep
+ * @typedef {(ClaudeMessage & { t?: number }) | { calls: FakeCall[], t?: number, echo?: boolean, background?: boolean } | { pause: 'silent' }} FakeStep
  * @typedef {{
  *   turns: FakeStep[][],
  *   account?: ClaudeAccountInfo,
@@ -34,6 +39,7 @@
  *   init?: boolean,
  *   queryError?: Error,
  *   lateInterrupt?: boolean,
+ *   initHang?: boolean,
  * }} ScriptedClaudeSdkOptions
  *   account：initializationResult().account 与 accountInfo() 交的（缺省一个编的登录账号）；parked：sdk_mcp_manifests_parked（缺省 dsh 'parked'）；
  *   init：回合一开始先出 system/init（缺省 true）；queryError：给了就让 query() 当场抛它；lateInterrupt：interrupt 只记下、这一回合照剧本演完
@@ -45,12 +51,14 @@ export const FAKE_CLI = '/nonexistent/claude-cli'
 /** 假 MCP 的两个请求 schema：驱动不看里面，只原样交给 setRequestHandler。 */
 export const FAKE_LIST_TOOLS = Object.freeze({ method: 'tools/list' })
 export const FAKE_CALL_TOOL = Object.freeze({ method: 'tools/call' })
-/** 缺省的账号（编的）。 @type {ClaudeAccountInfo} */
-export const FAKE_ACCOUNT = Object.freeze({ email: 'fixture@example.invalid', subscriptionType: 'max', tokenSource: 'none', apiKeySource: 'none', apiProvider: 'firstParty' })
+/** 缺省的登录账号（E1(e) 的形状：没有 tokenSource；值是编的）。 @type {ClaudeAccountInfo} */
+export const FAKE_ACCOUNT = Object.freeze({ email: 'fixture@example.invalid', organization: 'fixture-org', subscriptionType: 'Claude Max', apiProvider: 'firstParty' })
+/** 缺省的长期 token 账号（E1(e) 的形状）。 @type {ClaudeAccountInfo} */
+export const FAKE_TOKEN_ACCOUNT = Object.freeze({ tokenSource: 'CLAUDE_CODE_OAUTH_TOKEN', apiProvider: 'firstParty' })
 
 /** @param {unknown} step @returns {step is { pause: 'silent' }} */
 const isPause = (step) => typeof step === 'object' && step !== null && 'pause' in step
-/** @param {unknown} step @returns {step is { calls: FakeCall[] }} */
+/** @param {unknown} step @returns {step is { calls: FakeCall[], t?: number, echo?: boolean, background?: boolean }} */
 const isCalls = (step) => typeof step === 'object' && step !== null && 'calls' in step
 
 let uuidCounter = 0
@@ -213,8 +221,15 @@ export class ScriptedQuery {
       if (!live()) return
       if (isPause(step)) return
       if (isCalls(step)) {
+        await this.#waitUntil(step.t)
+        if (!live()) return
+        if (step.background === true) {
+          for (const call of step.calls) void this.#dispatch(call)
+          continue
+        }
         const results = await Promise.all(step.calls.map((call) => this.#dispatch(call)))
         if (!live()) return
+        if (step.echo === false) continue
         this.#emit({
           type: 'user', parent_tool_use_id: null, uuid: fakeUuid(), session_id: 'fake-session',
           message: { role: 'user', content: step.calls.map((call, i) => ({ type: 'tool_result', tool_use_id: call.id, content: results[i].content, is_error: results[i].isError })) },
@@ -290,16 +305,23 @@ export class ScriptedQuery {
     this.#end()
   }
 
+  /** 起会话时的账号信息：剧本给的，否则照环境里有没有长期 token 取 E1(e) 的两种形状之一。 @returns {ClaudeAccountInfo} */
+  #account() {
+    if (this.#script.account !== undefined) return { ...this.#script.account }
+    return { ...('CLAUDE_CODE_OAUTH_TOKEN' in this.options.env ? FAKE_TOKEN_ACCOUNT : FAKE_ACCOUNT) }
+  }
+
   /** @returns {Promise<ClaudeInitResult>} */
-  initializationResult = async () => {
+  initializationResult = () => {
     this.calls.push('initializationResult')
-    return { account: { ...(this.#script.account ?? FAKE_ACCOUNT) }, sdk_mcp_manifests_parked: { ...(this.#script.parked ?? { dsh: 'parked' }) }, claude_code_version: this.#script.claudeCodeVersion ?? '2.1.332' }
+    if (this.#script.initHang === true) return new Promise(() => {})
+    return Promise.resolve({ account: this.#account(), sdk_mcp_manifests_parked: { ...(this.#script.parked ?? { dsh: 'parked' }) }, claude_code_version: this.#script.claudeCodeVersion ?? '2.1.332' })
   }
 
   /** @returns {Promise<ClaudeAccountInfo>} */
   accountInfo = async () => {
     this.calls.push('accountInfo')
-    return { ...(this.#script.account ?? FAKE_ACCOUNT) }
+    return this.#account()
   }
 }
 
@@ -404,6 +426,46 @@ export const resultSuccess = () => ({
 
 /** 额度读数（原样交给号池）。 @param {Record<string, unknown>} info @returns {ClaudeMessage} */
 export const rateLimitEvent = (info) => ({ type: 'rate_limit_event', rate_limit_info: info, uuid: fakeUuid(), session_id: 'fake-session' })
+
+// ── E4 的夹具当剧本（B8 的失败序列） ──
+
+/**
+ * tests/fixtures/claude/ 里一份夹具的形状（只写这里读的几项）。
+ * @typedef {{
+ *   fixture: string, account: 'login' | 'token', model: string,
+ *   recordedWith: { accountFromInit?: ClaudeAccountInfo },
+ *   mcpCalls: Array<{ t: number, name: string, toolUseId: string, args: Record<string, unknown> }>,
+ *   messages: Array<ClaudeMessage & { t: number }>,
+ * }} ClaudeFixture
+ */
+
+/**
+ * 一份夹具 → 一个回合：CLI 交出的消息原样（带毫秒）；记下的 MCP 调用按它的毫秒插在第一条更晚的消息前面，成 calls 一步（不另出回显，
+ * 夹具里有 CLI 原样的那条 user）。名字照 CLI 里的写（mcp__dsh__<名>）。
+ * @param {ClaudeFixture} fixture @returns {FakeStep[]}
+ */
+export function fixtureTurn(fixture) {
+  /** @type {FakeStep[]} */
+  const steps = [...fixture.messages]
+  for (const call of [...fixture.mcpCalls].sort((a, b) => b.t - a.t)) {
+    const at = steps.findIndex((step) => 't' in step && typeof step.t === 'number' && step.t > call.t)
+    /** @type {FakeStep} */
+    const step = { calls: [{ id: call.toolUseId, name: 'mcp__dsh__' + call.name, input: call.args }], t: call.t, echo: false }
+    if (at === -1) steps.push(step)
+    else steps.splice(at, 0, step)
+  }
+  return steps
+}
+
+/**
+ * 一份夹具 → 假 SDK 的剧本：一个回合（fixtureTurn）、夹具里已有 system/init、账号信息是夹具记下的那一份。
+ * @param {ClaudeFixture} fixture @param {Partial<ScriptedClaudeSdkOptions>} [over]
+ * @returns {ScriptedClaudeSdkOptions}
+ */
+export function fixtureScript(fixture, over = {}) {
+  const account = fixture.recordedWith.accountFromInit
+  return { turns: [fixtureTurn(fixture)], init: false, ...(account === undefined ? {} : { account }), ...over }
+}
 
 // ── 假的 CLI 子进程（ClaudeDriver 的 spawn 换成它，不起真进程） ──
 

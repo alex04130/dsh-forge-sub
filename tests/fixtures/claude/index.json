@@ -1,5 +1,5 @@
 {
-  "note": "由 poc/claude-bridge/e4/make-fixtures.mjs 生成；每份夹具的 expect 照 E4 看到的写，出处见 poc/claude-bridge/README.md「E4 的结论」。B6 搬进本目录时照方案 3.4 改了 q-seat-tier.* 与 a-400-credit-low.* 6 份（首块前分模型额度用尽），E4 当时的写法留在 expectAtE4",
+  "note": "由 poc/claude-bridge/e4/make-fixtures.mjs 生成；每份夹具的 expect 照 E4 看到的写，出处见 poc/claude-bridge/README.md「E4 的结论」。B6 搬进本目录时照方案 3.4 改了 q-seat-tier.* 与 a-400-credit-low.* 6 份（首块前分模型额度用尽），B8 照 3.4 与 RuntimeFailure 把登录失效的 a-401-*、a-403-*、a-login-refresh-rejected 21 份的 scope 改成 null（不是额度的失败没有范围），E4 当时的写法留在 expectAtE4",
   "fixtures": [
     {
       "file": "a-400-credit-low.login.sonnet-5-5.json",
@@ -65,7 +65,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -92,7 +97,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -119,7 +129,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -146,7 +161,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -172,7 +192,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -199,7 +224,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -225,7 +255,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -306,7 +341,12 @@
       "model": "claude-sonnet-4-6",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -333,7 +373,12 @@
       "model": "claude-sonnet-4-6",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -360,7 +405,12 @@
       "model": "claude-sonnet-4-6",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -387,7 +437,12 @@
       "model": "claude-sonnet-4-6",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -413,7 +468,12 @@
       "model": "claude-sonnet-4-6",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -440,7 +500,12 @@
       "model": "claude-sonnet-4-6",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -523,7 +588,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -550,7 +620,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -577,7 +652,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -604,7 +684,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -630,7 +715,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,
@@ -657,7 +747,12 @@
       "model": "claude-sonnet-5-5",
       "row": "3.4「登录失效」",
       "code": "ACCOUNT_SIGN_IN_REQUIRED",
-      "scope": "account",
+      "scope": null,
+      "expectAtE4": {
+        "row": "3.4「登录失效」",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "scope": "account"
+      },
       "result": {
         "subtype": "success",
         "is_error": true,

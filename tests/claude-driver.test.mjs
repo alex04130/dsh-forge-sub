@@ -1,6 +1,8 @@
 // @ts-check
 // ClaudeDriver 一（claude-bridge 方案 B7）：选项、Claude 的环境、进程内 MCP、接假 SDK 跑驱动契约。全部经 tests/fakes/scripted-claude-sdk.js 的
 // 假 SDK 与假 spawn：不起进程、不连网、不载入真 SDK、不写盘；令牌、账号、路径都是编的。
+// ClaudeDriver 二（B8，文件后半）：E4 的 119 份夹具在假 SDK 上原样重放，每份都落到方案 3.4 表对的那一行（驱动交的码与范围、经块写出后
+// DSH 看到的结束、号池该做什么）；G22 对 E1(e) 记下的每种形状；拒答、max_tokens、半截流（G39）、超额在用。
 //   - 3.3 表每一项有断言（含 ENABLE_TOOL_SEARCH=false、CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK=1；MCP_CONNECTION_NONBLOCKING 不出现；
 //     DSH 给了档位才有 effort），起 query() 之前的运行时守门（assertProductOptions）对每一项改坏都拒绝；
 //   - 产品接线下给子进程的环境里没有任何 ANTHROPIC_*（DSH 进程的环境里放满了也没有）；
@@ -24,15 +26,21 @@ import {
   SESSION_TITLE, UNSET_ENV, assertProductOptions, checkClaudeSdk, claudeEnv, claudeQueryOptions,
 } from '../bridge/drivers/claude.js'
 import { MAX_NATIVE_NAME_LENGTH, MAX_RESULT_SIZE_CHARS, MCP_TIMEOUT_MARGIN_MS, NATIVE_TOOL_PREFIX, createDshMcpServer, mcpToolList } from '../bridge/drivers/claude-mcp.js'
+import {
+  ACCOUNT_WIDE_WINDOWS, ORG_POLICY_LIMIT_PREFIXES, USAGE_LIMIT_ERROR_PREFIXES, checkAccountSource, classifyResult, describeAccount,
+} from '../bridge/drivers/claude-failures.js'
+import { ChunkWriter } from '../bridge/chunks.js'
+import { poolAction, toRuntimeFailure } from '../bridge/failures.js'
 import { toolNameTable } from '../bridge/tools.js'
 import {
-  FakeMcpServer, FAKE_CALL_TOOL, FAKE_LIST_TOOLS, createScriptedClaudeSdk, fakeSpawn, rateLimitEvent, resultSuccess, textSampling, toolSampling,
+  FakeMcpServer, FAKE_ACCOUNT, FAKE_CALL_TOOL, FAKE_LIST_TOOLS, FAKE_TOKEN_ACCOUNT, createScriptedClaudeSdk, fakeSpawn, fixtureScript, fixtureTurn, rateLimitEvent,
+  resultSuccess, streamEvent, textSampling, toolSampling,
 } from './fakes/scripted-claude-sdk.js'
 
 /** @import { OpenSpec, NativeEvent, NativeSession, ToolSpec } from '../types/runtime-driver.js' */
 /** @import { ClaudeQueryOptions, ClaudeMessage } from '../types/claude-sdk.js' */
 /** @import { DriverScenario } from './contracts/runtime-driver.contract.js' */
-/** @import { FakeStep, ScriptedClaudeSdkOptions } from './fakes/scripted-claude-sdk.js' */
+/** @import { ClaudeFixture, FakeStep, ScriptedClaudeSdkOptions } from './fakes/scripted-claude-sdk.js' */
 
 const WAIT_MS = 2000
 const INSTANCE = 'inst-0001'
@@ -69,7 +77,7 @@ const specOf = (over = {}) => ({
 /**
  * 一个接假 SDK 的驱动。
  * @param {ScriptedClaudeSdkOptions} script
- * @param {{ parentEnv?: Record<string, string | undefined>, suspendMs?: number, resolveToken?: (accountId: string) => Promise<string> }} [options]
+ * @param {{ parentEnv?: Record<string, string | undefined>, suspendMs?: number, initTimeoutMs?: number, resolveToken?: (accountId: string) => Promise<string> }} [options]
  */
 function rig(script, options = {}) {
   const sdk = createScriptedClaudeSdk(script)
@@ -84,6 +92,7 @@ function rig(script, options = {}) {
     parentEnv: options.parentEnv ?? HOSTILE_PARENT,
     spawn: spawn.spawn,
     ...(options.suspendMs === undefined ? {} : { suspendMs: options.suspendMs }),
+    ...(options.initTimeoutMs === undefined ? {} : { initTimeoutMs: options.initTimeoutMs }),
   })
   return { driver, sdk, spawn, tokenAsks }
 }
@@ -485,6 +494,7 @@ test('一个带调用的回合：思考块、调用（名字换回 DSH 的）、
   assert.deepEqual(rest, [
     { type: 'block-start', block: 'text' }, { type: 'text', delta: '好了' }, { type: 'text', delta: '' }, { type: 'block-end' },
     { type: 'usage', inputTokens: 400, outputTokens: 9, cacheReadTokens: 0, cacheWriteTokens: 0 },
+    { type: 'sampling-end', callIds: [] },
     { type: 'turn-end', reason: 'stop' },
   ])
   const query = sdk.queries[0]
@@ -575,8 +585,9 @@ test('假 SDK 直接重放 E4 夹具里 CLI 交出的原样（照记下的毫秒
   const quota = messages.find((message) => message.type === 'rate_limit_event')
   assert.deepEqual(events, [
     { type: 'block-start', block: 'text' }, { type: 'text', delta: 'bench: the value is 42.' }, { type: 'block-end' },
-    { type: 'quota', info: quota?.rate_limit_info },
     { type: 'usage', inputTokens: 674, outputTokens: 12, cacheReadTokens: 0, cacheWriteTokens: 0 },
+    { type: 'sampling-end', callIds: [] },
+    { type: 'quota', info: quota?.rate_limit_info },
     { type: 'turn-end', reason: 'stop' },
   ])
   const query = sdk.queries[0]
@@ -678,4 +689,395 @@ test('G16：tsconfig.json 的程序里没有加载器、check 文件与两个 SD
   const files = ts.createProgram({ rootNames: parsed.fileNames, options: parsed.options }).getSourceFiles().map((source) => relative(ROOT, source.fileName).split(sep).join('/'))
   for (const file of ['bridge/drivers/claude.js', 'bridge/drivers/claude-mcp.js', 'tests/fakes/scripted-claude-sdk.js', 'tests/claude-driver.test.mjs', 'types/claude-sdk.d.ts']) assert.ok(files.includes(file), file)
   assert.deepEqual(files.filter((file) => file === 'bridge/drivers/claude-sdk-load.js' || file.endsWith('.check.ts') || /node_modules\/@(?:anthropic-ai|modelcontextprotocol)\//.test(file)), [])
+})
+
+// ── B8：E4 的夹具在假 SDK 上原样重放，落到方案 3.4 表对的那一行 ──
+
+const FIXTURE_DIR = new URL('./fixtures/claude/', import.meta.url)
+/** @type {{ fixtures: Array<{ file: string, fixture: string, account: 'login' | 'token', model: string, row: string, code: string, scope: string | null }> }} */
+const FIXTURE_INDEX = JSON.parse(readFileSync(new URL('index.json', FIXTURE_DIR), 'utf8'))
+/** @param {string} file @returns {ClaudeFixture} */
+const loadFixture = (file) => JSON.parse(readFileSync(new URL(file, FIXTURE_DIR), 'utf8'))
+/** 夹具里 CLI 调的 lookup 也在这次的工具表里。 @type {ToolSpec[]} */
+const FIXTURE_TOOLS = [...TOOLS, { name: 'lookup', description: '查', inputSchema: { type: 'object', properties: { key: { type: 'string' } } } }]
+
+/**
+ * 重放一份夹具：开会话（G22 拦下就记下 open 的错误），读到 turn-end stop 或事件结束；DSH 交来的调用一律当场答。事件原样留下，同时照 DSH 流
+ * 的样子交给块写出（bridge/chunks.js；交出 finish tool-calls 之后下一步是新的一个流），记下 DSH 看到的每个流怎样结束。
+ * @param {ClaudeFixture} fixture @param {Partial<ScriptedClaudeSdkOptions>} [over]
+ */
+async function replay(fixture, over = {}) {
+  const { driver, sdk } = rig(fixtureScript(fixture, over))
+  const spec = specOf({
+    model: fixture.model, tools: FIXTURE_TOOLS,
+    account: { accountId: 'claude:' + fixture.account, configDir: '/nonexistent/claude-slots/' + fixture.account, auth: fixture.account },
+  })
+  /** @type {NativeSession} */
+  let session
+  try {
+    session = await driver.open(spec)
+  } catch (error) {
+    return { sdk, events: /** @type {NativeEvent[]} */ ([]), ends: /** @type {string[]} */ ([]), open: /** @type {{ code: string, message: string }} */ (error), ended: true }
+  }
+  const iterator = session.events[Symbol.asyncIterator]()
+  /** @type {NativeEvent[]} */
+  const events = []
+  /** DSH 看到的每个流的结束：'finish:<kind>' 或失败码。 @type {string[]} */
+  const ends = []
+  let writer = new ChunkWriter()
+  let writing = true
+  let ended = false
+  try {
+    for (let i = 0; i < 1000; i += 1) {
+      const result = await within(iterator.next(), fixture.fixture + ' 的下一个事件')
+      if (result.done) {
+        ended = true
+        break
+      }
+      const event = result.value
+      events.push(event)
+      if (writing) {
+        const { chunks, end } = writer.write(event)
+        if (end === 'finish') {
+          const last = chunks.at(-1)
+          const kind = last?.type === 'finish' ? last.reason.kind : '?'
+          ends.push('finish:' + kind)
+          if (kind === 'tool-calls') writer = new ChunkWriter()
+          else writing = false
+        } else if (end !== null) {
+          ends.push(end.code)
+          writing = false
+        }
+      }
+      if (event.type === 'sampling-end') for (const id of event.callIds) await session.answer(id, { text: 'alpha = 42', isError: false })
+      if (event.type === 'turn-end' && event.reason === 'stop') break
+    }
+  } finally {
+    await session.close()
+  }
+  return { sdk, events, ends, open: null, ended }
+}
+
+const ROW = {
+  acct: '3.4「首块前整号额度用尽」',
+  model: '3.4「首块前分模型额度用尽」',
+  auth: '3.4「登录失效」',
+  transient: '3.4「限流、过载、5xx、断流、停滞、空回答、进程退出」',
+  refusal: '3.4「拒答」',
+  org: '3.4「组织策略「This service is disabled for your org」」',
+  context: 'MB §5.1「terminal_reason prompt_too_long」（K 类重建；3.4 表没有这一行）',
+  unknown: 'MB §5.1「认不出的失败」→ UNKNOWN 带原文（3.4 表没有这一行）',
+  none: '不是失败',
+}
+
+/**
+ * 每种信号该落到的地方：row 是夹具一览里的那一行；driver 是驱动交出的 failure 的码（G22 拦下时是 open 的错误码，没有失败是 null）；
+ * scope 是 failure 的范围；dsh 是 DSH 最后一个流的结束（块写出给的）；pool 是号池该做的（poolAction）；dead 是原生没了。
+ * @typedef {{ row: string, driver: string | null, scope: 'account' | 'model' | null, dsh: string, pool: 'quota' | 'auth-lost' | 'none', dead: boolean, open?: true }} Landing
+ */
+/** @param {string} row @param {string} code @param {Partial<Landing>} [over] @returns {Landing} */
+const fails = (row, code, over = {}) => ({ row, driver: code, scope: null, dsh: code, pool: 'none', dead: true, ...over })
+/** @param {Partial<Landing>} [over] @returns {Landing} */
+const fine = (over = {}) => ({ row: ROW.none, driver: null, scope: null, dsh: 'finish:stop', pool: 'none', dead: false, ...over })
+const quotaAccount = fails(ROW.acct, 'ACCOUNT_QUOTA', { scope: 'account', pool: 'quota' })
+const quotaModel = fails(ROW.model, 'ACCOUNT_QUOTA', { scope: 'model', pool: 'quota' })
+const signIn = fails(ROW.auth, 'ACCOUNT_SIGN_IN_REQUIRED', { pool: 'auth-lost' })
+const refused = fails(ROW.refusal, 'CONTENT_REFUSED')
+
+/** @type {Record<string, Landing>} */
+const LANDINGS = {
+  'q-five-hour': quotaAccount, 'q-five-hour-minimal': quotaAccount, 'q-seven-day': quotaAccount, 'q-overage': quotaAccount,
+  'q-five-hour-after-tool': quotaAccount,
+  'w-autocontinue-false': quotaAccount, 'w-autocontinue-true': quotaAccount, 'w-autocontinue-unset': quotaAccount,
+  'q-seven-day-opus': quotaModel, 'q-seven-day-sonnet': quotaModel, 'q-seven-day-overage-included': quotaModel,
+  'q-seat-tier': quotaModel, 'a-400-credit-low': quotaModel,
+  'q-org-policy': fails(ROW.org, 'UNKNOWN'),
+  'a-400-org-disabled': fails(ROW.unknown, 'UNKNOWN'),
+  'a-401-expired': signIn, 'a-401-invalid': signIn, 'a-401-revoked': signIn, 'a-403-revoked': signIn, 'a-403-org-not-allowed': signIn,
+  'a-403-verification': signIn,
+  // 刷新被拒的登录：CLI 起来时 account 里有 tokenSource 'none'，G22 在推第一条 user 之前就拦下。
+  'a-login-refresh-rejected': { ...signIn, dsh: 'open:ACCOUNT_SIGN_IN_REQUIRED', open: true },
+  't-429-plain': fails(ROW.transient, 'RATE_LIMIT'), 't-429-plain-ra90': fails(ROW.transient, 'RATE_LIMIT'),
+  't-529': fails(ROW.transient, 'SERVER'), 't-500': fails(ROW.transient, 'SERVER'),
+  't-cut-pre': fails(ROW.transient, 'TRANSPORT'),
+  // 半截流（G39）：半截的文字块已交出，块写出在 CLI 补的 message_stop 上以 STREAM_CLOSED 结束 DSH 的流（stream.js 随后关原生）；
+  // 驱动自己读下去会交 CLI 最后的错误，或照 G39 把非流式的整条回答判成 STREAM_CLOSED。
+  't-cut-mid': fails(ROW.transient, 'TRANSPORT', { dsh: 'STREAM_CLOSED' }),
+  't-sse-error': fails(ROW.transient, 'SERVER', { dsh: 'STREAM_CLOSED' }),
+  't-cut-mid-json-ok': fails(ROW.transient, 'STREAM_CLOSED'),
+  't-sse-error-json-ok': fails(ROW.transient, 'STREAM_CLOSED'),
+  't-cut-once': fine({ dsh: 'STREAM_CLOSED' }),
+  'r-refusal-product': refused, 'r-refusal-product-retry-ok': refused, 'r-refusal-unset': refused, 'r-refusal-unset-nocat': refused,
+  'r-refusal-switch-only': refused, 'r-refusal-env-only': refused, 'r-refusal-partial': refused, 'r-refusal-after-tool-use': refused,
+  'r-refusal-product-noretry': refused, 'r-refusal-unset-noretry': refused,
+  'm-max-tokens': { row: '只有文字就 max_tokens（MB §3.1：finish max-tokens 加 dead）', driver: null, scope: null, dsh: 'finish:max-tokens', pool: 'none', dead: true },
+  'm-max-tokens-once': { row: '只有文字就 max_tokens（MB §3.1）', driver: null, scope: null, dsh: 'finish:max-tokens', pool: 'none', dead: true },
+  'p-prompt-too-long': fails(ROW.context, 'CONTEXT_WINDOW_EXCEEDED'), 'p-prompt-too-long-autocompact': fails(ROW.context, 'CONTEXT_WINDOW_EXCEEDED'),
+  'p-blocking-limit': fails(ROW.context, 'CONTEXT_WINDOW_EXCEEDED'),
+  'q-status-only': fine(), 'ok-warning': fine(), 'ok-overage-in-use': fine(), 't-429-plain-once': fine(), 't-529-once': fine(), 'p-context-exceeded': fine(),
+}
+
+test('E4 的 119 份夹具在假 SDK 上重放，每份都落到 3.4 表对的那一行：驱动交的码与范围、DSH 看到的结束、号池该做的；只有明确的额度用尽读得成额度', async () => {
+  assert.equal(FIXTURE_INDEX.fixtures.length, 119)
+  assert.deepEqual([...new Set(FIXTURE_INDEX.fixtures.map((entry) => entry.fixture))].sort(), Object.keys(LANDINGS).sort(), '每种信号都要有一行')
+  /** @type {string[]} */
+  const quota = []
+  for (const entry of FIXTURE_INDEX.fixtures) {
+    const want = LANDINGS[entry.fixture]
+    const at = entry.file
+    assert.equal(entry.row, want.row, at + '：一览的行')
+    assert.equal(entry.scope, want.scope, at + '：一览的 scope')
+    const { events, ends, open, ended } = await replay(loadFixture(entry.file))
+    const failures = /** @type {Array<Extract<NativeEvent, { type: 'failure' }>>} */ (events.filter((event) => event.type === 'failure'))
+    assert.ok(failures.length <= 1, at + '：失败只交一次')
+    const failure = failures[0]
+    if (want.open === true) {
+      assert.equal(open?.code, want.driver, at + '：open 的错误码')
+      assert.equal(toRuntimeFailure({ code: open?.code }).scope, null, at)
+      assert.equal(poolAction(toRuntimeFailure({ code: open?.code })), want.pool, at)
+      continue
+    }
+    assert.equal(open, null, at + '：不该被 G22 拦下：' + String(open?.message))
+    assert.equal(failure?.code ?? null, want.driver, at + '：驱动交的码 ' + JSON.stringify(events.map((event) => event.type)))
+    assert.equal(ends.at(-1), want.dsh, at + '：DSH 看到的结束 ' + JSON.stringify(ends))
+    assert.equal(events.some((event) => event.type === 'dead'), want.dead, at + '：原生该不该没了')
+    assert.equal(ended, want.dead, at + '：dead 之后事件就结束')
+    if (failure !== undefined) {
+      assert.equal(failure.scope, want.scope, at + '：范围')
+      assert.equal(events.at(-1)?.type, 'dead', at + '：失败之后是 dead')
+      const pooled = toRuntimeFailure(failure)
+      assert.equal(pooled.scope, want.scope, at)
+      assert.equal(poolAction(pooled), want.pool, at + '：号池该做的')
+      if (pooled.code === 'ACCOUNT_QUOTA') quota.push(entry.file)
+    }
+    // DSH 看到的结束也照号池的读法：只有额度那几行读得成额度。
+    assert.equal(poolAction(toRuntimeFailure({ code: want.dsh })) === 'quota', want.pool === 'quota', at)
+  }
+  const quotaRows = FIXTURE_INDEX.fixtures.filter((entry) => entry.row === ROW.acct || entry.row === ROW.model).map((entry) => entry.file)
+  assert.deepEqual(quota.sort(), quotaRows.sort(), '读成额度的正好是 3.4 两个额度行的夹具')
+  assert.equal(quota.length, 36)
+})
+
+test('3.4 的几处易错的：subtype 仍是 \'success\' 也看 is_error 判失败；组织策略先于 \'rate_limit\'；限流、在用超额的 rejected 事件不当额度；seat tier、billing_error 只冷却这个模型', async () => {
+  // subtype 'success' 加 is_error：额度夹具的 result 正是这样。
+  const fiveHour = loadFixture('q-five-hour.token.sonnet-5-5.json')
+  const result = fiveHour.messages.find((message) => message.type === 'result')
+  assert.ok(result !== undefined && result.subtype === 'success' && result.is_error === true)
+  // 组织策略：assistant.error 也是 'rate_limit'，正文先看。
+  const org = await replay(loadFixture('q-org-policy.login.sonnet-5-5.json'))
+  const orgAssistant = loadFixture('q-org-policy.login.sonnet-5-5.json').messages.find((message) => message.type === 'assistant')
+  assert.equal(orgAssistant?.error, 'rate_limit')
+  assert.deepEqual(org.events.filter((event) => event.type === 'failure').map((event) => event.type === 'failure' && [event.code, event.scope]), [['UNKNOWN', null]])
+  assert.ok(org.events.some((event) => event.type === 'failure' && event.message.includes(ORG_POLICY_LIMIT_PREFIXES[0])), '组织策略的原文要带给 DSH')
+  // 无额度头的 429：前面紧挨着一条 rejected 事件，照样是限流。
+  const plain = await replay(loadFixture('t-429-plain.token.sonnet-5-5.json'))
+  assert.ok(plain.events.some((event) => event.type === 'quota' && /** @type {any} */ (event.info).status === 'rejected'))
+  assert.deepEqual(plain.events.filter((event) => event.type === 'failure').map((event) => event.type === 'failure' && event.code), ['RATE_LIMIT'])
+  // 在用超额：成功的回答带 rejected 加 isUsingOverage 的事件，不是失败；读数原样交给号池（号池写进 overage）。
+  const overage = await replay(loadFixture('ok-overage-in-use.login.sonnet-5-5.json'))
+  const quotaEvent = overage.events.find((event) => event.type === 'quota')
+  assert.deepEqual(quotaEvent?.type === 'quota' && { status: /** @type {any} */ (quotaEvent.info).status, using: /** @type {any} */ (quotaEvent.info).isUsingOverage }, { status: 'rejected', using: true })
+  assert.equal(overage.events.some((event) => event.type === 'failure' || event.type === 'dead'), false)
+  assert.deepEqual(overage.events.at(-1), { type: 'turn-end', reason: 'stop' })
+  // seat tier（没有 rateLimitType）与 billing_error：分模型。
+  for (const file of ['q-seat-tier.login.sonnet-5-5.json', 'a-400-credit-low.token.sonnet-5-5.json']) {
+    const { events } = await replay(loadFixture(file))
+    assert.deepEqual(events.filter((event) => event.type === 'failure').map((event) => event.type === 'failure' && [event.code, event.scope]), [['ACCOUNT_QUOTA', 'model']], file)
+  }
+  // 窗口名：整号的只有这三个（seven_day_overage_included 是 Fable 的分模型窗口）。
+  assert.deepEqual([...ACCOUNT_WIDE_WINDOWS], ['five_hour', 'seven_day', 'overage'])
+  assert.equal(USAGE_LIMIT_ERROR_PREFIXES.length, 12)
+})
+
+test('classifyResult：is_error 为真就是失败（subtype 照样 \'success\'），subtype 不是 success 也是；额度的 retryAfterMs 取同一条错误的 resetsAt；正文以 12 句之一开头也认得出额度', () => {
+  const fixture = loadFixture('q-five-hour.token.sonnet-5-5.json')
+  const assistant = fixture.messages.find((message) => message.type === 'assistant' && typeof message.error === 'string')
+  const result = fixture.messages.find((message) => message.type === 'result')
+  assert.ok(assistant !== undefined && result !== undefined)
+  const resetsAt = /** @type {any} */ (assistant).api_error_params.rate_limit_info.resetsAt
+  const quota = classifyResult({ result, assistant, now: (resetsAt - 3600) * 1000 })
+  assert.deepEqual(quota && [quota.code, quota.scope, quota.retryAfterMs], ['ACCOUNT_QUOTA', 'account', 3_600_000])
+  // 过了 resetsAt 就不给 retryAfterMs（号池用缺省 5 分钟）。
+  assert.equal(classifyResult({ result, assistant, now: (resetsAt + 1) * 1000 })?.retryAfterMs, undefined)
+  // 没有类型外的 api_error，只凭正文开头。
+  const { api_error: _a, ...bare } = /** @type {any} */ (assistant)
+  const { api_error: _b, ...bareResult } = /** @type {any} */ (result)
+  assert.equal(classifyResult({ result: bareResult, assistant: bare })?.code, 'ACCOUNT_QUOTA')
+  // 成功的不是失败；subtype 不是 success、没有 is_error 的也是失败（认不出的，UNKNOWN）。
+  assert.equal(classifyResult({ result: resultSuccess() }), null)
+  assert.equal(classifyResult({ result: { type: 'result', subtype: 'error_during_execution' } })?.code, 'UNKNOWN')
+  assert.equal(classifyResult({ result: { type: 'result', subtype: 'success', is_error: true } })?.code, 'UNKNOWN')
+})
+
+// ── G22：凭据来源（E1(e) 记下的形状） ──
+
+/** E1(e) 记下的 initializationResult().account（邮箱、组织换成编的）。 */
+const E1E = {
+  login: { email: 'fixture@example.invalid', organization: 'fixture-org', subscriptionType: 'Claude Max', apiProvider: 'firstParty' },
+  loginNoSubscription: { email: 'fixture@example.invalid', organization: 'fixture-org', subscriptionType: 'Claude API', apiProvider: 'firstParty' },
+  token: { tokenSource: 'CLAUDE_CODE_OAUTH_TOKEN', apiProvider: 'firstParty' },
+  oidcProfile: { apiProvider: 'firstParty' },
+}
+
+test('G22：E1(e) 的每种形状——登录（含 subscriptionType \'Claude API\'）与 token 放行；oidc profile 那种只有 apiProvider 的以 ACCOUNT_SIGN_IN_REQUIRED 拦下、写明看到的形状、一条 user 都不推', async () => {
+  assert.deepEqual(FAKE_ACCOUNT, E1E.login)
+  assert.deepEqual(FAKE_TOKEN_ACCOUNT, E1E.token)
+  /** @type {Array<[string, 'login' | 'token', import('../types/claude-sdk.js').ClaudeAccountInfo, boolean]>} */
+  const cases = [
+    ['登录', 'login', E1E.login, true],
+    ['登录、凭据里 subscriptionType 为 null（Claude API）', 'login', E1E.loginNoSubscription, true],
+    ['环境 token', 'token', E1E.token, true],
+    ['环境 token + oidc profile（环境 token 排在上面）', 'token', E1E.token, true],
+    ['登录 + oidc_federation 的 active profile', 'login', E1E.oidcProfile, false],
+    ['token 账号却是 oidc profile', 'token', E1E.oidcProfile, false],
+    ['登录账号却是环境 token', 'login', E1E.token, false],
+    ['token 账号却是登录', 'token', E1E.login, false],
+    ['刷新被拒的登录（tokenSource none）', 'login', { tokenSource: 'none', apiProvider: 'firstParty' }, false],
+    ['登录账号的形状里带着 tokenSource（用的不是这份登录）', 'login', { ...E1E.login, tokenSource: 'CLAUDE_CODE_OAUTH_TOKEN' }, false],
+    ['登录、apiProvider 不是 firstParty', 'login', { ...E1E.login, apiProvider: 'bedrock' }, false],
+    ['登录、subscriptionType 空', 'login', { ...E1E.login, subscriptionType: '' }, false],
+  ]
+  for (const [what, auth, account, pass] of cases) {
+    assert.equal(checkAccountSource(auth, account) === null, pass, what)
+    const { driver, sdk } = rig({ turns: [[...textSampling('答'), resultSuccess()]], account })
+    const spec = specOf({ account: { accountId: 'claude:g22', configDir: '/nonexistent/claude-slots/g22', auth } })
+    if (pass) {
+      const session = await driver.open(spec)
+      assert.deepEqual((await readUntil(session, turnEnd)).at(-1), { type: 'turn-end', reason: 'stop' }, what)
+      await session.close()
+      continue
+    }
+    await assert.rejects(driver.open(spec), (error) => {
+      assert.equal(/** @type {any} */ (error).code, 'ACCOUNT_SIGN_IN_REQUIRED', what)
+      assert.ok(/** @type {Error} */ (error).message.includes(describeAccount(account)), what + '：要写明看到的形状')
+      return true
+    })
+    const query = sdk.queries[0]
+    assert.equal(query.closes, 1, what + '：拦下就关')
+    assert.deepEqual(query.pushed, [], what + '：一条 user 都不推')
+    assert.deepEqual(query.calls, ['initializationResult', 'close'], what)
+  }
+  // 看到的形状只写字段在不在与三项的值，不写邮箱、组织。
+  const shown = describeAccount(E1E.login)
+  assert.ok(!shown.includes('fixture@example.invalid') && !shown.includes('fixture-org'), shown)
+  assert.match(describeAccount(E1E.oidcProfile), /tokenSource （无）、apiProvider "firstParty"、subscriptionType （无）/)
+})
+
+test('G22：只在起会话时核——等 initializationResult() 之后才推第一条 user；之后 push、answer 前都不调 accountInfo()', async (t) => {
+  const { driver, sdk } = rig({
+    turns: [
+      [...toolSampling([{ id: 'toolu_g22', name: NATIVE_TOOL_PREFIX + 'read', input: { path: 'g' } }]), ...textSampling('一'), resultSuccess()],
+      [...textSampling('二'), resultSuccess()],
+    ],
+  })
+  const session = await openFor(t, driver, specOf())
+  await readUntil(session, (event) => event.type === 'sampling-end')
+  await session.push([{ type: 'text', text: '插话' }])
+  await session.answer('toolu_g22', { text: 'g', isError: false })
+  await readUntil(session, turnEnd)
+  await session.push([{ type: 'text', text: '下一句' }])
+  await readUntil(session, turnEnd)
+  const query = sdk.queries[0]
+  await until(() => query.pushed.length === 3, '三条 user 都到了')
+  assert.equal(query.calls[0], 'initializationResult')
+  assert.deepEqual(query.calls.filter((call) => call === 'initializationResult' || call === 'accountInfo'), ['initializationResult'], '只在起会话时核一次，不调 accountInfo')
+})
+
+test('G22：initializationResult() 一直不落定时有时限：open 以 TIMEOUT 拒绝、关掉 CLI、一条 user 都不推', async () => {
+  const { driver, sdk } = rig({ turns: [[{ pause: 'silent' }]], initHang: true }, { initTimeoutMs: 50 })
+  await assert.rejects(driver.open(specOf()), { code: 'TIMEOUT' })
+  assert.equal(sdk.queries[0].closes, 1)
+  assert.deepEqual(sdk.queries[0].pushed, [])
+})
+
+// ── 拒答、max_tokens、半截流 ──
+
+test('拒答：第一个 stop_reason \'refusal\' 的 message_delta 上 CONTENT_REFUSED、dead；这次采样里完整的调用不交给 DSH，挂着的与之后才到的 MCP 调用都以错误答掉', async (t) => {
+  // 照 r-refusal-after-tool-use：完整的 tool_use 之后 refusal。CLI 在 message_delta 之前就派发了这个调用（流式派发的样子）。
+  const fixture = loadFixture('r-refusal-after-tool-use.token.sonnet-5-5.json')
+  const steps = fixtureTurn(fixture)
+  const deltaAt = steps.findIndex((step) => 'type' in step && step.type === 'stream_event' && /** @type {any} */ (step).event.type === 'message_delta')
+  const callAt = steps.findIndex((step) => 'calls' in step)
+  const moved = /** @type {{ calls: import('./fakes/scripted-claude-sdk.js').FakeCall[] }} */ (steps.splice(callAt, 1)[0])
+  assert.ok(callAt > deltaAt && deltaAt > 0)
+  steps.splice(deltaAt, 0, { calls: moved.calls, echo: false, background: true })
+  const { driver, sdk } = rig({ turns: [steps], init: false, account: FAKE_TOKEN_ACCOUNT })
+  const session = await openFor(t, driver, specOf({ tools: FIXTURE_TOOLS, account: { accountId: 'claude:r', configDir: '/nonexistent/claude-slots/r', auth: 'token' } }))
+  const events = await readUntil(session, () => false)
+  assert.deepEqual(events.map((event) => event.type), ['failure', 'dead'])
+  assert.equal(events[0].type === 'failure' && events[0].code, 'CONTENT_REFUSED')
+  assert.equal(events[0].type === 'failure' && events[0].scope, null)
+  const query = sdk.queries[0]
+  await until(() => query.mcpCalls.length === 1, '挂着的调用答掉了')
+  assert.deepEqual(query.mcpCalls[0].result.isError, true, '挂着的调用不该拿到 DSH 的答复')
+  await assert.rejects(session.answer('toolu_bench_e4_refused', { text: 'x', isError: false }))
+  // 之后才到的 MCP 调用：当场以错误答，DSH 看不见。
+  const server = /** @type {FakeMcpServer} */ (/** @type {unknown} */ (query.options.mcpServers.dsh.instance))
+  const late = await within(server.callTool({ name: 'lookup', arguments: { key: 'b' }, _meta: { 'claudecode/toolUseId': 'toolu_late' } }), '拒答之后的调用')
+  assert.equal(late.isError, true)
+})
+
+test('拒答：model_refusal_fallback（换了模型重试）置 dead、不交出那次回答；model_refusal_no_fallback 同样', async () => {
+  const fallback = await replay(loadFixture('r-refusal-unset-noretry.token.sonnet-5-5.json'))
+  assert.deepEqual(fallback.events.map((event) => event.type), ['failure', 'dead'])
+  assert.ok(!JSON.stringify(fallback.events).includes('fallback answer'), '换模型的那次回答不该交出')
+  // 前面没有 refusal 的 message_delta 时（例如服务端那条路的回退）也照样判：只凭这条系统消息。
+  for (const subtype of ['model_refusal_fallback', 'model_refusal_no_fallback']) {
+    const step = { type: 'system', subtype, original_model: 'claude-sonnet-5-5', fallback_model: 'claude-sonnet-5', request_id: null, content: '', uuid: 'u', session_id: 's' }
+    const { driver } = rig({ turns: [[streamEvent({ type: 'message_start', message: { usage: { input_tokens: 1 } } }), step, ...textSampling('不该到'), resultSuccess()]] })
+    const session = await driver.open(specOf())
+    const events = await readUntil(session, () => false)
+    assert.deepEqual(events.map((event) => event.type === 'failure' ? event.code : event.type), ['CONTENT_REFUSED', 'dead'], subtype)
+  }
+})
+
+test('只有文字的 max_tokens：第一个 stop_reason \'max_tokens\' 的 message_delta 上交 usage、turn-end max-tokens、dead，不等 CLI 自己续写', async () => {
+  const { events } = await replay(loadFixture('m-max-tokens.token.sonnet-5-5.json'))
+  assert.deepEqual(events.map((event) => event.type), ['block-start', 'text', 'block-end', 'usage', 'turn-end', 'dead'])
+  assert.deepEqual(events[4], { type: 'turn-end', reason: 'max-tokens' })
+  // 有完整的调用时照 tool-calls 收尾（MB §3.1）。
+  const sampling = toolSampling([{ id: 'toolu_mt', name: NATIVE_TOOL_PREFIX + 'read', input: { path: 'm' } }])
+  const withCall = sampling.map((step) => ('type' in step && step.type === 'stream_event' && /** @type {any} */ (step).event.type === 'message_delta'
+    ? streamEvent({ type: 'message_delta', delta: { stop_reason: 'max_tokens' }, usage: { output_tokens: 5 } }) : step))
+  const { driver } = rig({ turns: [withCall] })
+  const session = await driver.open(specOf())
+  const got = await readUntil(session, (event) => event.type === 'sampling-end')
+  assert.deepEqual(got.at(-1), { type: 'sampling-end', callIds: ['toolu_mt'] })
+  await session.close()
+})
+
+test('半截流（G39）：前面没有 message_delta 的 message_stop 也交 sampling-end（不交 usage）；没出过块就接着读重发；前面没有 stream_event 的整条 assistant 判 STREAM_CLOSED', async () => {
+  const halfStart = streamEvent({ type: 'message_start', message: { usage: { input_tokens: 3 } } })
+  const whole = { type: 'assistant', message: { id: 'msg_whole', role: 'assistant', model: 'claude-sonnet-5-5', content: [{ type: 'text', text: '非流式的回答' }], stop_reason: 'end_turn' }, parent_tool_use_id: null, uuid: 'w', session_id: 's' }
+  // 没出过块的半截，之后 CLI 流式重发成功：照常收尾。
+  const retried = rig({ turns: [[halfStart, streamEvent({ type: 'message_stop' }), { type: 'system', subtype: 'api_retry' }, ...textSampling('重发的'), resultSuccess()]] })
+  const okSession = await retried.driver.open(specOf())
+  const ok = await readUntil(okSession, turnEnd)
+  assert.deepEqual(ok.slice(0, 2), [{ type: 'sampling-end', callIds: [] }, { type: 'heartbeat' }])
+  const writer = new ChunkWriter()
+  const ends = ok.map((event) => writer.write(event).end).filter((end) => end !== null)
+  assert.deepEqual(ends, ['finish'], '没出过块的半截不该让 DSH 的流失败')
+  await okSession.close()
+  // 没出过块的半截之后来一条整条的回答（非流式回退）：STREAM_CLOSED、dead，不照它出块。
+  // 断流的那次采样里完整了的调用：不交给 DSH；CLI 已经派发过来的 tools/call 当场以错误答，之后才到的同样。
+  const toolStart = streamEvent({ type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'toolu_cut', name: NATIVE_TOOL_PREFIX + 'read', input: {} } })
+  const toolDelta = streamEvent({ type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"path":"c"}' } })
+  const cut = rig({ turns: [[halfStart, toolStart, toolDelta, streamEvent({ type: 'content_block_stop', index: 0 }),
+    { calls: [{ id: 'toolu_cut', name: NATIVE_TOOL_PREFIX + 'read', input: { path: 'c' } }], echo: false, background: true },
+    streamEvent({ type: 'message_stop' }), ...textSampling('重发的'), resultSuccess()]] })
+  const cutSession = await cut.driver.open(specOf())
+  const cutEvents = await readUntil(cutSession, turnEnd)
+  assert.deepEqual(cutEvents[0], { type: 'sampling-end', callIds: [] })
+  assert.equal(cutEvents.some((event) => event.type === 'tool-call'), false, '断流里的调用不该交给 DSH')
+  const cutQuery = cut.sdk.queries[0]
+  await until(() => cutQuery.mcpCalls.length === 1, '早派发的调用答掉了')
+  assert.equal(cutQuery.mcpCalls[0].result.isError, true)
+  const cutServer = /** @type {FakeMcpServer} */ (/** @type {unknown} */ (cutQuery.options.mcpServers.dsh.instance))
+  assert.equal((await within(cutServer.callTool({ name: 'read', arguments: { path: 'c' }, _meta: { 'claudecode/toolUseId': 'toolu_cut' } }), '断流之后才到的调用')).isError, true)
+  await cutSession.close()
+  const fallback = rig({ turns: [[halfStart, streamEvent({ type: 'message_stop' }), whole, resultSuccess()]] })
+  const session = await fallback.driver.open(specOf())
+  const events = await readUntil(session, () => false)
+  assert.deepEqual(events.map((event) => event.type === 'failure' ? event.code : event.type), ['sampling-end', 'STREAM_CLOSED', 'dead'])
+  assert.ok(!JSON.stringify(events).includes('非流式的回答'))
 })

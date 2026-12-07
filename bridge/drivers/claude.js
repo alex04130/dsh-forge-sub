@@ -15,19 +15,32 @@
 //   open 里抛出的错误把它遮掉。
 // 子进程：经 spawnClaudeCodeProcess 由驱动自己起（参数原样照 SDK 给的），句柄留在会话上：forceKill 是收尾卡死时的 SIGKILL（泵的 forceKill），
 //   rss 读它的常驻内存。stderr 不接（不接管道就不会写满卡住）。
-// 事件（这一部分只接成形的回合；拒答、半截、额度与失败的细分、G22 的凭据来源核对、种入与 C-resume 在后面两部分）：
-//   stream_event 的文字、思考块 → block-start / text / reasoning / block-end；tool_use 块在 content_block_stop 之后交 tool-call（名字换回 DSH 的）；
-//   message_stop 时这次采样有调用 → usage + sampling-end，等 answer（MCP 的 tools/call 等着）；end_turn → 等 result success → usage（本次采样的数，
-//   从不用 result.usage）+ turn-end stop；rate_limit_event → quota（原样）；api_retry → heartbeat；认不出的结束 → dead。
+// 事件（B8；MB §3.1、方案 3.4、G6、G7、G21、G22、G39；种入与 C-resume 在第三部分）：
+//   stream_event 的文字、思考块 → block-start / text / reasoning / block-end；tool_use 块完整了先留着，等这次采样的 message_delta 说了
+//   不是拒答才交 tool-call（名字换回 DSH 的）：拒答的那次采样里的调用 DSH 一个都看不见。
+//   message_stop：每个都交 sampling-end（callIds 可以空）；完整的采样（前面有 message_delta）先交本次采样的 usage（从不用 result.usage）；
+//   前面没有 message_delta 的（CLI 断流后自己补的）不交 usage、丢掉这次采样留着的调用，半截流由块写出判（G39）。end_turn 之后等
+//   result：成功的交 turn-end stop。rate_limit_event → quota（原样，含 isUsingOverage；status 'rejected' 也从不当失败，G6）；
+//   api_retry → heartbeat。
+//   失败一律交 failure（claude-failures.js 认出的码）再 dead、关掉 CLI：result 的 is_error（不看 subtype）配上紧挨着的 assistant.error；
+//   第一个 stop_reason 'refusal' 的 message_delta、model_refusal_fallback、model_refusal_no_fallback → CONTENT_REFUSED（之后到的 MCP 调用
+//   以错误答掉，不交给 DSH）；auth_status 报错 → ACCOUNT_SIGN_IN_REQUIRED；前面没有 stream_event 的整条 assistant（非流式回退）→
+//   STREAM_CLOSED（G39）；认不出的 stop_reason → UNKNOWN。只有文字的 max_tokens（第一个 stop_reason 'max_tokens' 的 message_delta，
+//   这次采样没有完整的调用）→ usage + turn-end max-tokens + dead，不等 CLI 自己续写。compact_boundary、conversation_reset、
+//   session_writes_lost → dead。
+// G22：query() 之后、推第一条 user 之前等 initializationResult()（有时限），account 的形状不是这个账号自己的凭据就关掉、open 以
+//   ACCOUNT_SIGN_IN_REQUIRED 拒绝；只在起会话时核，push、answer 前不调 accountInfo()（它只回起会话时的缓存）。
 // 中断：交出 turn-end interrupted，之后这一回合的消息一概不转，直到这一回合的 result；挂着的调用以错误答掉。关掉：SDK 的 close()，事件读完就结束。
 import { spawn as nodeSpawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { childEnv } from '../env.js'
 import { BridgeError, DSH_CODES } from '../failures.js'
 import { toolNameTable } from '../tools.js'
+import { authStatusFailure, checkAccountSource, classifyResult, nonStreamingFailure, refusalFailure } from './claude-failures.js'
 import { createDshMcpServer, MAX_NATIVE_NAME_LENGTH, MCP_SERVER_NAME, MCP_TIMEOUT_MARGIN_MS, NATIVE_TOOL_PREFIX } from './claude-mcp.js'
 
-/** @import { RuntimeDriver, NativeSession, NativeEvent, OpenSpec, Item, DriverTraits } from '../../types/runtime-driver.js' */
+/** @import { RuntimeDriver, NativeSession, NativeEvent, OpenSpec, OpenAccount, Item, DriverTraits } from '../../types/runtime-driver.js' */
+/** @import { ClaudeFailure } from './claude-failures.js' */
 /**
  * @import { ClaudeSdk, ClaudeSdkLoader, ClaudeQuery, ClaudeQueryFn, ClaudeQueryOptions, ClaudeMessage, ClaudeUserMessage, ClaudeEffort,
  *   ClaudeCanUseTool, ClaudeMcpServerConfig, ClaudeSpawnOptions, ClaudeSpawnedProcess } from '../../types/claude-sdk.js'
@@ -46,6 +59,8 @@ export const SESSION_TITLE = 'forge'
 export const PROJECT_DIR_PREFIX = 'forge-bridge-'
 /** 挂起回收时限的缺省（claude.suspendMs，30 分钟）；MCP 的 timeout 再多给 10 分钟。 */
 export const DEFAULT_SUSPEND_MS = 30 * 60 * 1000
+/** 等 initializationResult() 最多这么久（G22 的核验在它之后；它在任何 Messages 请求之前回来，E1、E2）。 */
+export const DEFAULT_INIT_TIMEOUT_MS = 120_000
 /** SDK 收的档位。 @type {readonly ClaudeEffort[]} */
 export const EFFORTS = Object.freeze(['low', 'medium', 'high', 'xhigh', 'max'])
 
@@ -187,10 +202,32 @@ function rssOf(pid) {
 
 /** @param {unknown} error */
 const messageOf = (error) => (error instanceof Error ? error.message : String(error))
+/** 断流的采样里丢掉的调用的答复。 */
+const DROPPED_CALL = '这次采样的流断了，调用没交给 DSH'
 /** @param {unknown} value @returns {Record<string, unknown>} */
 const record = (value) => (typeof value === 'object' && value !== null ? /** @type {Record<string, unknown>} */ (value) : {})
 /** @param {unknown} value @returns {number | undefined} */
 const count = (value) => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined)
+
+/**
+ * 等 initializationResult()，有时限（G22 的核验等它）。等不到以 TIMEOUT、SDK 报错以 TRANSPORT 抛 BridgeError；计时器总会清掉。
+ * @param {ClaudeQuery} query @param {number} ms @returns {Promise<import('../../types/claude-sdk.js').ClaudeInitResult>}
+ */
+async function initWithin(query, ms) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new BridgeError('Claude 原生会话 ' + ms + ' ms 内没有交回初始化结果', DSH_CODES.TIMEOUT)), ms)
+  })
+  try {
+    return await Promise.race([query.initializationResult(), late])
+  } catch (error) {
+    if (error instanceof BridgeError) throw error
+    throw new BridgeError('Claude 原生会话起不来：' + messageOf(error), DSH_CODES.TRANSPORT, { cause: error })
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 /** 推给 SDK 的 user 消息流：驱动 push，SDK 读；关了就结束。 */
 class InputQueue {
@@ -262,8 +299,18 @@ export class ClaudeSession {
   #blocks = new Map()
   /** 这次采样交出的调用。 @type {string[]} */
   #samplingCalls = []
+  /** 这次采样里完整了、等 message_delta 说不是拒答才交的调用。 @type {Array<{ id: string, name: string, args: unknown }>} */
+  #heldCalls = []
   /** @type {string | null} */
   #stopReason = null
+  /** 一次采样开着（message_start 之后、message_stop 之前）。 */
+  #sampling = false
+  /** 这次采样有过 message_delta（没有的 message_stop 是 CLI 断流后自己补的，G39）。 */
+  #sawDelta = false
+  /** 这一回合最后一条带 error 的 assistant（判错时配上 result）。 @type {ClaudeMessage | null} */
+  #errorAssistant = null
+  /** 断流的采样里丢掉的调用：CLI 早早派发过来的 tools/call 当场以错误答，不交给 DSH。 @type {Set<string>} */
+  #dropped = new Set()
   /** @type {SamplingUsage | null} */
   #usage = null
   /** 交出了 tool-call、还没 answer 的调用。 @type {Set<string>} */
@@ -285,13 +332,20 @@ export class ClaudeSession {
   }
 
   /**
-   * 起 query() 并推第一段输入。options 只交给 SDK，会话不留（里面的环境带着令牌）。
+   * 起 query()，核凭据来源（G22），再推第一段输入。options 只交给 SDK，会话不留（里面的环境带着令牌）。
+   * 核不过、等不到初始化结果、会话起来就没了：抛 BridgeError（调用方关掉会话），一条 user 都不推。
    * @param {ClaudeQueryFn} query @param {ClaudeQueryOptions} options @param {Item[]} prompt
+   * @param {{ auth: OpenAccount['auth'], initTimeoutMs: number }} check
    */
-  start(query, options, prompt) {
-    this.#query = query({ prompt: this.#input.iterable, options })
-    this.#pushMessage(prompt)
+  async start(query, options, prompt, check) {
+    const started = query({ prompt: this.#input.iterable, options })
+    this.#query = started
     void this.#run()
+    const init = await initWithin(started, check.initTimeoutMs)
+    const refused = checkAccountSource(check.auth, init.account)
+    if (refused !== null) throw new BridgeError(refused.message, refused.code)
+    if (this.#closed) throw new BridgeError('Claude 原生会话起来就没了', DSH_CODES.TRANSPORT)
+    this.#pushMessage(prompt)
   }
 
   /**
@@ -321,6 +375,7 @@ export class ClaudeSession {
       return ready
     }
     if (this.#closed) return { text: '会话已经关了', isError: true }
+    if (this.#dropped.has(call.toolUseId)) return { text: DROPPED_CALL, isError: true }
     return await new Promise((resolve) => { this.#waiters.set(call.toolUseId, resolve) })
   }
 
@@ -338,18 +393,58 @@ export class ClaudeSession {
   /** @param {ClaudeMessage} message */
   #onMessage(message) {
     if (this.#closed) return
+    // 额度读数原样交给号池（含 isUsingOverage）；status 'rejected' 也不当失败（G6）。
     if (message.type === 'rate_limit_event') return this.#emit({ type: 'quota', info: message.rate_limit_info })
     if (message.type === 'result') {
       if (this.#discarding) {
         this.#discarding = false
+        this.#errorAssistant = null
         return
       }
       return this.#onResult(message)
     }
     if (this.#discarding) return
-    if (message.type === 'stream_event' && message.parent_tool_use_id == null) return this.#onStreamEvent(record(message.event))
-    if (message.type === 'system' && message.subtype === 'api_retry') return this.#emit({ type: 'heartbeat' })
-    if (message.type === 'system' && message.subtype === 'compact_boundary') return this.#die('原生自己压缩了上下文')
+    if (message.parent_tool_use_id != null) return
+    switch (message.type) {
+      case 'stream_event':
+        return this.#onStreamEvent(record(message.event))
+      case 'assistant':
+        return this.#onAssistant(message)
+      case 'auth_status':
+        if (typeof message.error === 'string' && message.error !== '') return this.#fail(authStatusFailure(message.error))
+        return
+      case 'conversation_reset':
+        return this.#die('原生的会话被重置了')
+      case 'system':
+        break
+      default:
+        return
+    }
+    switch (message.subtype) {
+      case 'api_retry':
+        return this.#emit({ type: 'heartbeat' })
+      case 'model_refusal_fallback':
+      case 'model_refusal_no_fallback':
+        return this.#fail(refusalFailure(String(message.subtype)))
+      case 'compact_boundary':
+        return this.#die('原生自己压缩了上下文')
+      case 'session_writes_lost':
+        return this.#die('原生的转写没写进去')
+      default:
+    }
+  }
+
+  /**
+   * 整条的 assistant：带 error 的是 CLI 造的错误消息，留着配 result 判错；采样开着时的是流式块的副本（内容已经从 stream_event 交了）；
+   * 采样没开着、又不带 error 的，是非流式回退的回答（G39），不照它出块。
+   * @param {ClaudeMessage} message
+   */
+  #onAssistant(message) {
+    if (typeof message.error === 'string') {
+      this.#errorAssistant = message
+      return
+    }
+    if (!this.#sampling) this.#fail(nonStreamingFailure())
   }
 
   /** @param {Record<string, unknown>} event */
@@ -359,7 +454,10 @@ export class ClaudeSession {
       case 'message_start': {
         this.#blocks.clear()
         this.#samplingCalls = []
+        this.#heldCalls = []
         this.#stopReason = null
+        this.#sampling = true
+        this.#sawDelta = false
         const usage = record(record(event.message).usage)
         const cacheRead = count(usage.cache_read_input_tokens)
         const cacheWrite = count(usage.cache_creation_input_tokens)
@@ -401,21 +499,49 @@ export class ClaudeSession {
         return
       }
       case 'message_delta': {
+        this.#sawDelta = true
         const delta = record(event.delta)
         if (typeof delta.stop_reason === 'string') this.#stopReason = delta.stop_reason
         const output = count(record(event.usage).output_tokens)
         if (output !== undefined && this.#usage !== null) this.#usage.outputTokens = output
+        // 拒答（G21）：在第一个 refusal 上 dead，这次采样留着的调用一个都不交。
+        if (this.#stopReason === 'refusal') return this.#fail(refusalFailure("message_delta 的 stop_reason 'refusal'"))
+        for (const call of this.#heldCalls.splice(0)) {
+          this.#samplingCalls.push(call.id)
+          this.#awaiting.add(call.id)
+          this.#emit({ type: 'tool-call', id: call.id, name: call.name, args: call.args })
+        }
+        // 只有文字的 max_tokens（MB §3.1）：交 usage 与 turn-end max-tokens 就关，不等 CLI 自己续写。有完整的调用照 tool-calls 收尾。
+        if (this.#stopReason === 'max_tokens' && this.#samplingCalls.length === 0) {
+          this.#closeBlocks()
+          this.#emitUsage()
+          this.#inTurn = false
+          this.#emit({ type: 'turn-end', reason: 'max-tokens' })
+          this.#die('只有文字的 max_tokens：不等原生自己续写')
+        }
         return
       }
       case 'message_stop': {
-        if (this.#samplingCalls.length > 0) {
-          this.#emitUsage()
-          const callIds = this.#samplingCalls
-          this.#samplingCalls = []
-          return this.#emit({ type: 'sampling-end', callIds })
+        this.#sampling = false
+        const callIds = this.#samplingCalls
+        this.#samplingCalls = []
+        if (!this.#sawDelta) {
+          // CLI 断流后自己补的收尾（G39）：不交 usage，这次采样留着的调用丢掉（已经派发过来的当场以错误答）；半截流由块写出判。
+          for (const call of this.#heldCalls.splice(0)) {
+            this.#dropped.add(call.id)
+            const waiter = this.#waiters.get(call.id)
+            this.#waiters.delete(call.id)
+            waiter?.({ text: DROPPED_CALL, isError: true })
+          }
+          this.#usage = null
+          this.#closeBlocks()
+          return this.#emit({ type: 'sampling-end', callIds: [] })
         }
-        if (this.#stopReason === 'end_turn' || this.#stopReason === 'stop_sequence') return
-        return this.#die('认不出的采样结束：' + String(this.#stopReason))
+        if (callIds.length === 0 && this.#stopReason !== 'end_turn' && this.#stopReason !== 'stop_sequence') {
+          return this.#fail({ code: DSH_CODES.UNKNOWN, message: 'Claude 的采样以认不出的 stop_reason 结束：' + String(this.#stopReason), scope: null })
+        }
+        this.#emitUsage()
+        return this.#emit({ type: 'sampling-end', callIds })
       }
       default:
     }
@@ -432,9 +558,13 @@ export class ClaudeSession {
     } catch {
       return this.#die('原生交来的调用参数不是 JSON：' + state.id)
     }
-    this.#samplingCalls.push(state.id)
-    this.#awaiting.add(state.id)
-    this.#emit({ type: 'tool-call', id: state.id, name: dsh, args })
+    this.#heldCalls.push({ id: state.id, name: dsh, args })
+  }
+
+  /** 还开着的文字、思考块（断流时 CLI 没补 content_block_stop 的）一律关上。 */
+  #closeBlocks() {
+    for (const state of this.#blocks.values()) if (state.kind === 'text' || state.kind === 'reasoning') this.#emit({ type: 'block-end' })
+    this.#blocks.clear()
   }
 
   /** 本次采样的 usage（从不用 result.usage，那是按回合累计的）。 */
@@ -444,14 +574,21 @@ export class ClaudeSession {
     if (usage !== null) this.#emit({ type: 'usage', ...usage })
   }
 
-  /** @param {ClaudeMessage} message */
+  /** 回合的 result：判错看 is_error（不看 subtype），配上这一回合最后一条带 error 的 assistant。 @param {ClaudeMessage} message */
   #onResult(message) {
-    if (message.subtype === 'success' && message.is_error !== true) {
-      this.#emitUsage()
-      this.#inTurn = false
-      return this.#emit({ type: 'turn-end', reason: 'stop' })
-    }
-    this.#die('原生的回合以 ' + String(message.subtype) + ' 结束')
+    const failure = classifyResult({ result: message, assistant: this.#errorAssistant })
+    this.#errorAssistant = null
+    if (failure !== null) return this.#fail(failure)
+    this.#emitUsage()
+    this.#inTurn = false
+    return this.#emit({ type: 'turn-end', reason: 'stop' })
+  }
+
+  /** 失败：交 failure（DSH 码），再 dead、关掉。 @param {ClaudeFailure} failure */
+  #fail(failure) {
+    if (this.#closed) return
+    this.#emit({ type: 'failure', ...failure })
+    this.#die(failure.message)
   }
 
   /** 原生用不下去了：交出 dead，关掉。 @param {string} reason */
@@ -555,6 +692,9 @@ export class ClaudeSession {
     this.#discarding = true
     this.#blocks.clear()
     this.#samplingCalls = []
+    this.#heldCalls = []
+    this.#sampling = false
+    this.#errorAssistant = null
     this.#usage = null
     this.#settleCalls('调用被中断了')
     this.#emit({ type: 'turn-end', reason: 'interrupted' })
@@ -593,10 +733,11 @@ export class ClaudeSession {
  *   suspendMs?: number,
  *   parentEnv?: Record<string, string | undefined>,
  *   spawn?: ClaudeSpawn,
+ *   initTimeoutMs?: number,
  * }} ClaudeDriverOptions
  *   loadSdk：bridge/drivers/claude-sdk-load.js 的 loadClaudeSdk（插件入口交进来；测试交假的）；resolveToken：长期 token 账号的令牌现取（号池的）；
  *   instanceId：插件实例 id（每次插件加载新生成）；runtimeCwd：CLI 的工作目录（G23 的 runtime-cwd/）；suspendMs：挂起回收时限；
- *   parentEnv：白名单从它取（缺省 process.env）。
+ *   parentEnv：白名单从它取（缺省 process.env）；initTimeoutMs：等 initializationResult() 的时限（缺省 DEFAULT_INIT_TIMEOUT_MS）。
  */
 
 /** @type {ClaudeSpawn} */
@@ -660,10 +801,12 @@ export class ClaudeDriver {
     if (typeof options.runtimeCwd !== 'string' || options.runtimeCwd === '') throw new TypeError('ClaudeDriver 要 runtimeCwd')
     const suspendMs = options.suspendMs ?? DEFAULT_SUSPEND_MS
     if (!Number.isInteger(suspendMs) || suspendMs <= 0) throw new RangeError('suspendMs 要是正整数')
+    const initTimeoutMs = options.initTimeoutMs ?? DEFAULT_INIT_TIMEOUT_MS
+    if (!Number.isInteger(initTimeoutMs) || initTimeoutMs <= 0) throw new RangeError('initTimeoutMs 要是正整数')
     this.#loadSdk = options.loadSdk
     this.#options = {
       resolveToken: options.resolveToken, instanceId: options.instanceId, runtimeCwd: options.runtimeCwd, suspendMs,
-      parentEnv: options.parentEnv ?? process.env, spawn: options.spawn ?? defaultSpawn,
+      parentEnv: options.parentEnv ?? process.env, spawn: options.spawn ?? defaultSpawn, initTimeoutMs,
     }
   }
 
@@ -699,7 +842,7 @@ export class ClaudeDriver {
         spawnClaudeCodeProcess: session.spawnClaudeCodeProcess,
       })
       assertProductOptions(options)
-      session.start(sdk.query, options, prompt)
+      await session.start(sdk.query, options, prompt, { auth: account.auth, initTimeoutMs: this.#options.initTimeoutMs })
     } catch (error) {
       await session.close()
       throw redacted(error, token)

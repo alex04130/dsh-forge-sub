@@ -5,6 +5,14 @@
   "expect": {
     "row": "3.4「登录失效」",
     "code": "ACCOUNT_SIGN_IN_REQUIRED",
+    "scope": null,
+    "pool": "reportAuthLost，不冷却、不换号",
+    "recognizeBy": "assistant.error ∈ {authentication_failed, oauth_org_not_allowed, verification_required}；result.is_error，subtype 仍是 \"success\"",
+    "note": "刷新被 invalid_grant 拒了一次就不再试，没有 Messages 请求；CLI 自己把账号目录里的 .credentials.json 改写了（访问与刷新 token 都换掉，expiresAt 约为 0）"
+  },
+  "expectAtE4": {
+    "row": "3.4「登录失效」",
+    "code": "ACCOUNT_SIGN_IN_REQUIRED",
     "scope": "account",
     "pool": "reportAuthLost，不冷却、不换号",
     "recognizeBy": "assistant.error ∈ {authentication_failed, oauth_org_not_allowed, verification_required}；result.is_error，subtype 仍是 \"success\"",

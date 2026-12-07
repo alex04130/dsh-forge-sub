@@ -5,17 +5,23 @@
 // 唯一的例外是 mcpServers.dsh.instance：SDK 声明它是高层 McpServer，实际只调 connect（E0、G15 照低层 Server 用，SDK 的 connectSdkMcpServer），
 // 所以这里把那一项单拿出来核：其余字段赋给 McpSdkServerConfig，真 Server 赋给 McpServerInstance、两个处理函数挂到真 Server 上。
 
-import type { AccountInfo, McpSdkServerConfig, Options, Query, SDKControlInitializeResponse, SDKMessage, SDKUserMessage, SpawnOptions } from '@anthropic-ai/claude-agent-sdk'
+import type {
+  AccountInfo, McpSdkServerConfig, Options, ORG_POLICY_LIMIT_PREFIXES as SdkOrgPolicyPrefixes, Query, SDKControlInitializeResponse, SDKMessage, SDKUserMessage,
+  SpawnOptions, USAGE_LIMIT_ERROR_PREFIXES as SdkUsageLimitPrefixes,
+} from '@anthropic-ai/claude-agent-sdk'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import type {
   ClaudeAccountInfo, ClaudeCanUseTool, ClaudeInitResult, ClaudeMcpModule, ClaudeMcpServerConfig, ClaudeMessage, ClaudeQuery, ClaudeQueryOptions,
   ClaudeSpawnOptions, ClaudeUserMessage, McpCallToolRequest, McpCallToolResult, McpListToolsRequest, McpListToolsResult, McpServerInstance,
 } from './claude-sdk.js'
+import { ORG_POLICY_LIMIT_PREFIXES, USAGE_LIMIT_ERROR_PREFIXES } from '../bridge/drivers/claude-failures.js'
 
 /** A 能赋给 B。 */
 type Assignable<A, B> = [A] extends [B] ? true : false
 type Expect<T extends true> = T
+/** 两边互相能赋值（元组逐句一样）。 */
+type Same<A, B> = Assignable<A, B> extends true ? Assignable<B, A> : false
 
 // 驱动交出去的
 type OptionsWithoutInstance = Omit<ClaudeQueryOptions, 'mcpServers'> & { mcpServers: Record<string, McpSdkServerConfig & { instance: never }> }
@@ -41,3 +47,7 @@ declare const callTool: (request: McpCallToolRequest) => Promise<McpCallToolResu
 server.setRequestHandler(ListToolsRequestSchema, (request) => listTools(request))
 server.setRequestHandler(CallToolRequestSchema, (request) => callTool(request))
 export const mcp: ClaudeMcpModule = { Server, ListToolsRequestSchema, CallToolRequestSchema }
+
+// 失败表抄来的两组正文开头（B8，bridge/drivers/claude-failures.js；G6）：与 SDK 导出的逐句一样，SDK 升级改了就报。
+export type _usageLimitPrefixes = Expect<Same<typeof USAGE_LIMIT_ERROR_PREFIXES, typeof SdkUsageLimitPrefixes>>
+export type _orgPolicyPrefixes = Expect<Same<typeof ORG_POLICY_LIMIT_PREFIXES, typeof SdkOrgPolicyPrefixes>>

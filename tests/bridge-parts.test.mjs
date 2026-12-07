@@ -450,13 +450,24 @@ test('E4 的夹具：119 份加 index.json 在 tests/fixtures/claude/，一览�
   await assert.rejects(readdir(join(ROOT, 'poc/claude-bridge/fixtures/failures')), { code: 'ENOENT' }, '只留一份')
 })
 
-test('E4 的夹具：q-seat-tier、a-400-credit-low 的 6 份照 3.4 改成首块前分模型额度用尽，原来的 expect 留作 expectAtE4，index.json 同步；别的没动', async () => {
+test('E4 的夹具：q-seat-tier、a-400-credit-low 的 6 份照 3.4 改成首块前分模型额度用尽（B6），登录失效的 19 份 scope 照 3.4 改成 null（B8），原来的 expect 留作 expectAtE4，index.json 同步；别的没动', async () => {
   const dir = join(ROOT, 'tests/fixtures/claude')
   const index = JSON.parse(await readFile(join(dir, 'index.json'), 'utf8'))
+  const authLost = ['a-401-expired', 'a-401-invalid', 'a-401-revoked', 'a-403-revoked', 'a-403-org-not-allowed', 'a-403-verification', 'a-login-refresh-rejected']
   let changed = 0
+  let settled = 0
   for (const entry of index.fixtures) {
     const fixture = JSON.parse(await readFile(join(dir, entry.file), 'utf8'))
     assert.deepEqual([entry.row, entry.code, entry.scope], [fixture.expect.row, fixture.expect.code, fixture.expect.scope], entry.file)
+    if (authLost.includes(entry.fixture)) {
+      settled++
+      // 不是额度的失败没有范围（3.4、RuntimeFailure）：只有 scope 从 'account' 改成 null，别的一字不动。
+      assert.equal(fixture.expect.scope, null, entry.file)
+      assert.deepEqual({ ...fixture.expectAtE4, scope: null }, fixture.expect, entry.file)
+      assert.equal(fixture.expectAtE4.scope, 'account', entry.file)
+      assert.deepEqual(entry.expectAtE4, { row: fixture.expectAtE4.row, code: fixture.expectAtE4.code, scope: 'account' }, entry.file)
+      continue
+    }
     if (!['q-seat-tier', 'a-400-credit-low'].includes(entry.fixture)) {
       assert.equal(Object.hasOwn(fixture, 'expectAtE4') || Object.hasOwn(entry, 'expectAtE4'), false, entry.file)
       continue
@@ -472,4 +483,5 @@ test('E4 的夹具：q-seat-tier、a-400-credit-low 的 6 份照 3.4 改成首�
     assert.equal(fixture.expect.recognizeBy, fixture.expectAtE4.recognizeBy)
   }
   assert.equal(changed, 6)
+  assert.equal(settled, 19)
 })
