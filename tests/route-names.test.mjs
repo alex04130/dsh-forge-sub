@@ -4,7 +4,7 @@
 // 起插件入口时开着桥一律交假的 SDK 加载器（守门的规矩 2a），这里从不载入官方 SDK、不起任何 claude 进程。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, stat, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BridgeRegistry } from '../bridge/registry.js'
@@ -269,7 +269,7 @@ test('订阅桥开着、DSH 进程的环境里关了 SDK 的 MCP 清单预送（
   assert.ok(!off.warnings.some((/** @type {string} */ line) => line.includes('forge-claude')), JSON.stringify(off.warnings))
 })
 
-test('订阅桥关着（G34）：不载入桥的 SDK 加载器、不清扫 Claude 账号目录、不挂会话事件、不为 forge-claude 告警或发通知；开着时同一份状态下这几样都有', async (t) => {
+test('订阅桥关着（G34）：不载入桥的 SDK 加载器、不清扫 Claude 账号目录、不挂会话事件、不为 forge-claude 告警或发通知、不给唯一的 Claude 账号置顶（G5）；开着时同一份状态下这几样都有', async (t) => {
   const { apply } = await import('../plugin.js')
   for (const enabled of [false, true]) {
     const { dir, cleanups } = await sandboxFor(t, 'bridge-' + (enabled ? 'on' : 'off') + '-g34')
@@ -292,5 +292,13 @@ test('订阅桥关着（G34）：不载入桥的 SDK 加载器、不清扫 Claud
     assert.equal(handlers.has('session/disposed') && handlers.has('session/event'), enabled, label)
     assert.equal(described.warnings.some((/** @type {string} */ line) => line.includes('forge-claude')), enabled, label)
     assert.equal(emitted.some(([, route]) => route === 'forge-claude'), enabled, label)
+    // 置顶只经插件交给服务的开关：关着时账号登记里唯一的 Claude 账号不置顶、没有 only-account 的切号记录。
+    // 盘点放在最后：它读 Claude 用量也经这份测试用的 SDK 加载器（和桥无关），放在前面会混进上面「载没载」的计数。
+    await services.forgeSubscription.inventory()
+    const accounts = JSON.parse(await readFile(join(stateDir, 'accounts.json'), 'utf8'))
+    const claude = accounts.accounts.find((/** @type {any} */ account) => account.provider === 'claude')
+    assert.equal(claude?.pinned, enabled, label + '：唯一的 Claude 账号置没置顶')
+    const switches = Array.isArray(accounts.switches) ? accounts.switches : []
+    assert.equal(switches.some((/** @type {any} */ entry) => entry?.provider === 'claude' && entry?.reason === 'only-account'), enabled, label + '：only-account 的切号记录')
   }
 })

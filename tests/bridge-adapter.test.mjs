@@ -2,7 +2,8 @@
 // BridgeAdapter（claude-bridge 方案 B11；03 §2.1、§4.1–§4.5；MB §2.6、§5.2）对 ScriptedDriver 与内存号池跑：路由（主路径 rebuild → new-turn、
 // 带 purpose 或没有 sessionId 的走一次性路径）、选号失败的映射（含没有当前号）、首块之前额度用尽换号与首块之后不换、别的失败原样交、
 // 已取消的 signal 不选号不起进程、一次性的 compaction 与 session-title、一次性选项的互斥（经 ClaudeDriver 接假 SDK）、G13 的目录与
-// resolveModel、重试策略（含 TRANSPORT）、插件重载时在途的流以 TRANSPORT 结束（G38）、SDK 载不到（G24），以及 bridge 配置段的校验。
+// resolveModel、重试策略（含 TRANSPORT）、插件重载时在途的流以 TRANSPORT 结束（G38）、SDK 载不到（G24）、起原生与挂流之间的竞争
+// （取消后重发、取消落在挂流之前、session/disposed），以及 bridge 配置段的校验。
 // 不起进程、不连网、不载入真 SDK、不写盘；账号、令牌、路径都是编的。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -498,6 +499,120 @@ test('插件重载（G38）落在起原生的等待里（一次性 driver.oneSho
     assert.deepEqual(commits, [], path + '：重载之后不 commit')
   }
   assert.deepEqual(unhandled.map((reason) => String(/** @type {any} */ (reason)?.message ?? reason)), [])
+})
+
+// ── 起原生与挂流之间的竞争 ──
+
+/** 第一次 open 停在闸上（原生已经起好、拿到了第一条），放闸才交出；之后的 open 不等。 @param {ScriptStep[][]} turns */
+function gatedDriver(turns) {
+  const inner = new ScriptedDriver({ turns })
+  /** @type {() => void} */
+  let release = () => {}
+  const gate = new Promise((resolve) => { release = () => resolve(undefined) })
+  let opens = 0
+  const driver = /** @type {RuntimeDriver} */ ({
+    id: 'claude', traits: CLAUDE_TRAITS, ready: async () => {},
+    open: async (/** @type {OpenSpec} */ spec) => {
+      const first = opens++ === 0
+      const native = await inner.open(spec)
+      if (first) await gate
+      return native
+    },
+    oneShot: (/** @type {OneShotSpec} */ spec) => inner.oneShot(spec),
+  })
+  return { driver, inner, release }
+}
+
+/** @template T @param {Promise<T>} promise @returns {Promise<{ value: T | null, error: any }>} */
+const settle = (promise) => promise.then((value) => ({ value, error: null }), (error) => ({ value: null, error }))
+/** @template T @param {Promise<T>} promise @returns {Promise<T | '卡住'>} */
+const bounded = (promise) => Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve('卡住'), WAIT_MS))]).then((value) => /** @type {T | '卡住'} */ (value))
+/** @param {number} ms */
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+test('重建时停在 driver.open 里被取消、同一会话又来的请求先挂上了流：先起好的原生关掉、名额放回，账本仍是后来那个的', async (t) => {
+  const g = gatedDriver([[{ type: 'block-start', block: 'text' }, { type: 'text', delta: '半' }, { pause: 'silent' }]])
+  const r = rig(t, { driver: g.driver })
+  const controller = new AbortController()
+  const a = r.adapter.stream(mainRequest([user('u1', '你好')], { signal: controller.signal }))
+  const pendingA = settle(a.next())
+  await pause(20)
+  // 用户按停，又重发：B 起自己的原生、挂上流、在流式。
+  controller.abort()
+  const b = r.adapter.stream(mainRequest([user('u1', '你好')]))
+  assert.equal((await b.next()).value?.type, 'block-start')
+  const session = /** @type {any} */ (r.registry.get('s1', CLAUDE_ROUTE))
+  const ledgerB = session.ledger
+  assert.notEqual(ledgerB, null)
+  // A 的 open 这时才回来。
+  g.release()
+  const settled = await bounded(pendingA)
+  assert.notEqual(settled, '卡住')
+  assert.notEqual(/** @type {any} */ (settled).error, null, 'A 以错误结束')
+  await pause(100)
+  const [nativeA, nativeB] = g.inner.sessions
+  assert.ok(nativeA.closes >= 1, 'A 起好的原生关掉了')
+  assert.equal(nativeB.closes, 0, 'B 的原生不动')
+  assert.equal(session.ledger, ledgerB, '账本没被 A 覆盖')
+  assert.equal(r.registry.processes, 1, 'A 的名额放回了')
+  assert.equal(r.registry.liveNatives, 1)
+  await b.return?.()
+  assert.equal(r.registry.processes, 0)
+})
+
+test('接着用活原生（new-turn）时 signal 在选号之后、挂流之前中止：以 ABORTED 结束，什么都不推给原生；重发照常在同一个原生上开新回合', async (t) => {
+  /** @type {AbortController | null} */
+  let abortAfterAcquire = null
+  const r = rig(t, {
+    turns: [answer('好'), answer('再见')],
+    pool: (memory) => ({
+      ...memory,
+      acquire: async (/** @type {any} */ request) => {
+        const binding = await memory.acquire(request)
+        abortAfterAcquire?.abort()
+        return binding
+      },
+    }),
+  })
+  const history = [user('u1', '你好')]
+  const first = await drain(r.adapter.stream(mainRequest(history)))
+  assert.equal(first.error, null)
+  const nonce = /** @type {any} */ (first.chunks.at(-1)).replayState.response.nonce
+  const messages = [...history, asst('a1', { text: '好', nonce }), user('u2', '再说一句')]
+  const controller = new AbortController()
+  abortAfterAcquire = controller
+  const aborted = await drain(r.adapter.stream(mainRequest(messages, { signal: controller.signal })))
+  abortAfterAcquire = null
+  assert.equal(aborted.error?.code, 'ABORTED')
+  const [native] = r.sessions()
+  assert.equal(native.pushed.length, 0, '取消了就不推')
+  assert.equal(native.closes, 0)
+  assert.equal(r.registry.get('s1', CLAUDE_ROUTE)?.status, 'idle')
+  // 账本没前进：重发同一份，在同一个原生上开新回合。
+  const again = await drain(r.adapter.stream(mainRequest(messages)))
+  assert.equal(again.error, null)
+  assert.equal(textOf(again.chunks), '再见')
+  assert.equal(r.sessions().length, 1, '没有重建')
+  assert.deepEqual(native.pushed.map((items) => items.map((item) => item.text).join('|')), ['再说一句'])
+})
+
+test('重建时停在 driver.open 里、DSH 发来 session/disposed：起好的原生不挂到已删的表项上，当场关掉、名额放回，流以 STREAM_CLOSED 结束', async (t) => {
+  const g = gatedDriver([answer('不该交出')])
+  const r = rig(t, { driver: g.driver })
+  const stream = r.adapter.stream(mainRequest([user('u1', '你好')]))
+  const pending = settle(stream.next())
+  await pause(20)
+  r.registry.sessionDisposed('s1')
+  g.release()
+  const settled = await bounded(pending)
+  assert.notEqual(settled, '卡住')
+  assert.equal(/** @type {any} */ (settled).error?.code, 'STREAM_CLOSED')
+  await pause(100)
+  const [native] = g.inner.sessions
+  assert.ok(native.closes >= 1, '起好的原生关掉了')
+  assert.equal(r.registry.processes, 0, '名额放回了')
+  assert.equal(r.registry.get('s1', CLAUDE_ROUTE), undefined)
+  assert.deepEqual(r.registry.rows(), [])
 })
 
 // ── bridge 配置段 ──

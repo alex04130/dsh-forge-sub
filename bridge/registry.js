@@ -439,10 +439,19 @@ export class BridgeRegistry {
       if (native !== undefined) void native.close().catch(() => {})
       throw new BridgeStreamError('订阅桥已关闭', 'TRANSPORT')
     }
-    if (session.stream !== null) throw new Error('这个会话已经有流挂着（先 begin）')
+    // 下面每一种拒绝都不收新原生：当场关掉它（它可能已经拿到第一条在跑）、放掉名额，不留没人读的子进程和占着的名额。
+    /** @param {Error} error */
+    const refuse = (error) => {
+      if (native !== undefined) this.#discard(native, options)
+      slot?.release()
+      return error
+    }
+    // 起原生的等待里 DSH 发了 session/disposed：表项已删，挂上去就成了会话表、上限与 closeAll 都看不到的原生。
+    if (this.#sessions.get(keyOf(session.sessionId, session.route)) !== session) throw refuse(new BridgeStreamError('这个会话已在 DSH 里释放', 'STREAM_CLOSED'))
+    if (session.stream !== null) throw refuse(new Error('这个会话已经有流挂着（先 begin）'))
     if (native !== undefined) {
-      if (slot === undefined || slot.kind !== 'main' || !this.#reserved.has(slot)) throw new Error('新原生要带一个主请求占到的名额')
-      if (options.binding === undefined) throw new Error('新原生要带账号绑定')
+      if (slot === undefined || slot.kind !== 'main' || !this.#reserved.has(slot)) throw refuse(new Error('新原生要带一个主请求占到的名额'))
+      if (options.binding === undefined) throw refuse(new Error('新原生要带账号绑定'))
       if (session.pump !== null) void this.#close(session, 'replaced')
       this.#reserved.delete(slot)
       this.#adopt(session, native, options.binding, options)
@@ -480,6 +489,16 @@ export class BridgeRegistry {
       this.#forget(session)
       this.#wake()
     })
+  }
+
+  /** 不收的新原生：经一个不挂流的泵关掉（中断、关，各步限时，卡死强杀），和表里的原生一样收尾。 @param {NativeSession} native @param {AttachOptions} options */
+  #discard(native, options) {
+    const pump = new Pump(native, {
+      ...options.pump,
+      ...this.#options.cleanupStepMs === undefined ? {} : { cleanupStepMs: this.#options.cleanupStepMs },
+      ...this.#options.logger === undefined ? {} : { logger: this.#options.logger },
+    })
+    void pump.kill('refused')
   }
 
   /** @param {BridgeSession} session @param {Pump} pump @param {NonNullable<AttachOptions['stream']>} streamOptions @returns {BridgeStream} */

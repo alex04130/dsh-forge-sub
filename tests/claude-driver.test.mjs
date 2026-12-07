@@ -975,6 +975,30 @@ test('G22：E1(e) 的每种形状——登录（含 subscriptionType \'Claude AP
   assert.match(describeAccount(E1E.oidcProfile), /tokenSource （无）、apiProvider "firstParty"、subscriptionType （无）/)
 })
 
+test('G22：一次性调用（标题、压缩）与 C-resume 起的进程同样核——oidc profile 那种只有 apiProvider 的以 ACCOUNT_SIGN_IN_REQUIRED 拦下、关掉、一条 user 都不推，C-resume 也不改走退路', async (t) => {
+  // 一次性。
+  const shot = rig({ turns: [[...textSampling('不该到'), resultSuccess()]], account: E1E.oidcProfile })
+  await assert.rejects(shot.driver.oneShot({ account: specOf().account, model: 'claude-sonnet-5-5', system: '测试：系统提示', prompt: '起个标题' }), (error) => {
+    assert.equal(/** @type {any} */ (error).code, 'ACCOUNT_SIGN_IN_REQUIRED', '一次性')
+    return true
+  })
+  assert.equal(shot.sdk.queries.length, 1)
+  assert.equal(shot.sdk.queries[0].closes, 1, '一次性：拦下就关')
+  assert.deepEqual(shot.sdk.queries[0].pushed, [], '一次性：一条 user 都不推')
+  // C-resume（种子以工具结果结尾、起来就自己续跑的那一种）。
+  const root = await tempRoot(t)
+  const resume = rig({ turns: [[...textSampling('不该到'), resultSuccess()]], account: E1E.oidcProfile })
+  await assert.rejects(resume.driver.open(seededSpec(join(root, 'slot-g22'), { seed: SEED_TOOL, start: { resumeAtResults: true } })), (error) => {
+    assert.equal(/** @type {any} */ (error).code, 'ACCOUNT_SIGN_IN_REQUIRED', 'C-resume')
+    return true
+  })
+  assert.equal(resume.sdk.queries.length, 1, 'C-resume：拦下就不走退路')
+  const query = resume.sdk.queries[0]
+  assert.equal(query.options.env[RESUME_ENV], '1')
+  assert.equal(query.closes, 1, 'C-resume：拦下就关')
+  assert.deepEqual(query.pushed, [], 'C-resume：一条 user 都不推')
+})
+
 test('G22：只在起会话时核——等 initializationResult() 之后才推第一条 user；之后 push、answer 前都不调 accountInfo()', async (t) => {
   const { driver, sdk } = rig({
     turns: [
@@ -1472,6 +1496,12 @@ test('陈旧目录（可拨时钟）：主人进程已不在的别的实例的 f
   await make(dead('fresh-1'), new Date(base))
   await make(dead('deepfresh-1'), old, new Date(base))
   await make('-work-repo', old)
+  // 普通 Claude Code 项目目录，路径编码的名字比 forge-bridge- 前缀长；后一个去掉前缀那么长的一截恰好像一个主人已不在的实例号，
+  // 只靠前缀那一道挡住。都不删。
+  const lookalike = '-home-user-a-' + newInstanceId({ pid: DEAD_PID, staleMs: 1, nonce: 'repo' })
+  assert.equal('-home-user-a-'.length, PROJECT_DIR_PREFIX.length)
+  await make('-home-user-work-some-repo', old)
+  await make(lookalike, old)
   await mkdir(join(projects, dead('empty-1')))
   await utimes(join(projects, dead('empty-1')), old, old)
   await writeFile(join(projects, dead('file-1')), 'not a dir')
@@ -1492,7 +1522,7 @@ test('陈旧目录（可拨时钟）：主人进程已不在的别的实例的 f
   // 再拨到「新鲜的」也过了时限：它们才删；本实例的、别的项目目录、文件、链接始终在。
   const later = await sweepStale({ configDir, instanceId: INSTANCE, staleMs, now: base + staleMs + 1 })
   assert.deepEqual(later.removed.sort(), [dead('deepfresh-1'), dead('fresh-1')].sort())
-  assert.deepEqual(await names(), ['-work-repo', dead('file-1'), dead('link-1'), PROJECT_DIR_PREFIX + INSTANCE].sort())
+  assert.deepEqual(await names(), ['-home-user-work-some-repo', lookalike, '-work-repo', dead('file-1'), dead('link-1'), PROJECT_DIR_PREFIX + INSTANCE].sort())
   // 没有 projects/ 的账号目录：什么都不做。
   assert.deepEqual(await sweepStale({ configDir: join(root, 'no-such-slot'), instanceId: INSTANCE, staleMs, now: base }), { removed: [], errors: [] })
 })

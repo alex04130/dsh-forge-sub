@@ -353,18 +353,22 @@ class BridgeRun {
         slot.release()
         throw error
       }
-      session.ledger = plan.ledger
       const startKind = /** @type {{ startKind?: unknown }} */ (native).startKind
-      return registry.attach(session, {
+      // attach 拒绝时自己关掉新原生、放掉名额；账本只在新原生真挂上了流之后才换（取消了的，attach 当场关掉新原生）。
+      const stream = registry.attach(session, {
         native, slot, binding: { provider: adapter.provider, accountId, model },
         rebuild: { reason: plan.reason + (typeof startKind === 'string' ? '/' + startKind : '') },
         pump: { onQuota, ...(native.forceKill === undefined ? {} : { forceKill: native.forceKill }) },
         stream: this.#streamOptions(),
       })
+      if (session.stream === stream) session.ledger = plan.ledger
+      return stream
     }
     const native = /** @type {NativeSession} */ (session.native)
-    session.ledger = plan.ledger
     const stream = registry.attach(session, { stream: this.#streamOptions() })
+    // 挂流时 signal 已中止：交回的流不挂信箱，它的 next() 以 ABORTED 结束；这一步不交给原生，账本也不前进。
+    if (session.stream !== stream) return stream
+    session.ledger = plan.ledger
     try {
       if (plan.kind === 'continue') {
         // 结果后面的 system/user 先于结果投递（挂起中的插话，驱动用 priority 'next'）。
