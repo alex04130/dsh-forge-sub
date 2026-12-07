@@ -388,6 +388,36 @@ test('停滞：next() 等原生事件超过 stallMs 以 TIMEOUT 结束、关原�
   assertKilled(h.native, h.pump, 'failed')
 })
 
+test('不给 stallMs 时停滞计时用的是 STALL_MS（G20）：拨钟拨到 660000 ms 前一刻还在等，到点才以 TIMEOUT 结束', async (t) => {
+  const driver = new ScriptedDriver({ turns: [TEXT_THEN_SILENT] })
+  const native = /** @type {ScriptedSession} */ (await driver.open(SPEC))
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const pump = new Pump(native, { forceKill: () => native.kill(), logger: { warn: () => {} } })
+  t.after(async () => {
+    if (!native.killed) await native.close()
+    await pump.finished
+  })
+  const stream = bridgeStream(pump)
+  for (let i = 0; i < 2; i += 1) assert.equal((await stream.next()).done, false)
+  let settled = false
+  const waiting = stream.next().then(
+    (result) => { settled = true; return result },
+    (/** @type {unknown} */ error) => { settled = true; return error },
+  )
+  await settle()
+  t.mock.timers.tick(STALL_MS - 1)
+  await settle()
+  assert.equal(settled, false, '没到 STALL_MS 就不等了')
+  t.mock.timers.tick(1)
+  // 钟拨住了，不能用 within 限时：转几拍，没落定就判失败，不挂住整个测试。
+  for (let i = 0; i < 50 && !settled; i += 1) await settle()
+  assert.equal(settled, true, '到了 STALL_MS 还在等')
+  const error = await waiting
+  assert.ok(error instanceof BridgeStreamError, '到了 STALL_MS 没有以失败结束：' + JSON.stringify(error))
+  assert.equal(/** @type {Thrown} */ (error).code, 'TIMEOUT')
+  assertKilled(native, pump, 'failed')
+})
+
 test('半截流（G39）已出块：前面没有 usage 的 sampling-end（CLI 补发的、前面没有 message_delta 的 message_stop）以 STREAM_CLOSED 结束，中断并关掉原生', async (t) => {
   const h = await start(t, { turns: [[
     { type: 'block-start', block: 'text' }, { type: 'text', delta: '半截' }, { type: 'block-end' }, { type: 'sampling-end', callIds: [] },
