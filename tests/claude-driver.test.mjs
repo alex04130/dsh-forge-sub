@@ -114,6 +114,14 @@ async function readUntil(session, stop) {
 
 const turnEnd = (/** @type {NativeEvent} */ event) => event.type === 'turn-end' || event.type === 'dead'
 
+/** 限时等一个承诺：该当场答的没答，判失败而不是挂住。 @template T @param {Promise<T>} promise @param {string} what @returns {Promise<T>} */
+async function within(promise, what) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let timer
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('没有当场答：' + what)), WAIT_MS) })
+  return /** @type {T} */ (await Promise.race([promise, late]).finally(() => clearTimeout(timer)))
+}
+
 /** 等一个条件成立（有上限）。 @param {() => boolean} ok @param {string} what */
 async function until(ok, what) {
   for (let i = 0; i < 200; i += 1) {
@@ -441,8 +449,8 @@ test('进程内 MCP：timeout 是挂起回收时限 + 10 分钟；canUseTool 只
     assert.equal((await options.canUseTool(name, {}, { signal })).behavior, 'deny', name)
   }
   const server = /** @type {FakeMcpServer} */ (/** @type {unknown} */ (options.mcpServers.dsh.instance))
-  assert.deepEqual(await server.callTool({ name: 'write', arguments: {}, _meta: { 'claudecode/toolUseId': 'toolu_x' } }), { content: [{ type: 'text', text: '不认得的工具：write' }], isError: true })
-  const noId = await server.callTool({ name: 'read', arguments: {} })
+  assert.deepEqual(await within(server.callTool({ name: 'write', arguments: {}, _meta: { 'claudecode/toolUseId': 'toolu_x' } }), '不认得的工具'), { content: [{ type: 'text', text: '不认得的工具：write' }], isError: true })
+  const noId = await within(server.callTool({ name: 'read', arguments: {} }), '没带调用 id 的调用')
   assert.equal(noId.isError, true)
   // 没交出 tool-call 的调用 id，DSH 答不了（answer 拒绝）。
   await assert.rejects(session.answer('toolu_x', { text: 'x', isError: false }))
