@@ -1,0 +1,14 @@
+{
+  "seq": 14,
+  "systemBlocks": [
+    "x-anthropic-billing-header: cc_version=2.1.332.038; cc_entrypoint=sdk-ts; cch=1dd80; cc_prompt_id=c3e682ed-5aca-4dfb-ac2e-ad2f8e6766f7; cc_turn_origin=sdk; cc_prompt_index=0; cc_turn_index=1;",
+    "You are a Claude agent, built on Anthropic's Claude Agent SDK.",
+    "You are the forge bench model. Use the tools you are given."
+  ],
+  "firstUserBlocks": [
+    "<system-reminder>\nCodebase and user instructions are shown below. Be sure to adhere to these instructions. IMPORTANT: These instructions OVERRIDE any default behavior and you MUST follow them exactly as written.\n\nContents of <tmp>/e1-fixture/acct/CLAUDE.md (user's private global instructions for all …[1502 chars]… o-memory, persists across conversations):\n\n- [Fixture fact](e1_fact.md) — E1MARK_ACCT_MEMORY_INDEX_Q7\n</system-reminder>",
+    "<system-reminder>\nAs you answer the user's questions, you can use the following context:\n# userEmail\nThe user's email address is ***@example.invalid. Use it only to identify the user, such as for authorship, attribution, or filtering their own work. Never send it to an unrelated service, such as in  …[731 chars]… r's message. It describes the user's own account and workspace, so they don't need it reported back.\n</system-reminder>\n",
+    "What is the bench value for alpha? Use the lookup tool."
+  ],
+  "toolCount": 2
+}
