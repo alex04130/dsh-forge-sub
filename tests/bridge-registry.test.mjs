@@ -383,6 +383,21 @@ test('受保护：PTC 嵌套——停在 run_code 上，按 tool/ptc-dispatch-st
   assert.ok(await closed(sus.native), '嵌套调用结束之后可挤')
 })
 
+test('受保护：PTC 多层嵌套——委派类调用由程序里的嵌套 run_code 派出（parentCallId 是上一层的 subCallId），按 rootCallId 认到挂起的 run_code', async (t) => {
+  const { registry } = setup(t, { softCap: 1 })
+  const sus = await suspendedSession(registry, 's-a', 'run_code')
+  const runCode = 's-a-call'
+  const inner = runCode + ':ptc:1'
+  // DSH 的 PTC：subCallId 是「父调用 id:ptc:n」，parentCallId 是派它的那个 run_code（顶层或嵌套的），rootCallId 总是顶层那个。
+  registry.sessionEvent('s-a', { type: 'tool/ptc-dispatch-start', data: { rootCallId: runCode, parentCallId: runCode, subCallId: inner, name: 'run_code', arguments: {} } })
+  registry.sessionEvent('s-a', { type: 'tool/ptc-dispatch-start', data: { rootCallId: runCode, parentCallId: inner, subCallId: inner + ':ptc:1', name: 'wait_agent', arguments: {} } })
+  await openMain(registry, 's-b', [SILENT])
+  assert.ok(!(await closed(sus.native)), '嵌套 run_code 里有在途的 wait_agent，不挤')
+  registry.sessionEvent('s-a', { type: 'tool/ptc-dispatch', data: { rootCallId: runCode, parentCallId: inner, subCallId: inner + ':ptc:1', name: 'wait_agent', arguments: {}, isError: false, content: [] } })
+  await openMain(registry, 's-c', [SILENT])
+  assert.ok(await closed(sus.native), '委派类嵌套调用结束之后可挤')
+})
+
 test('受保护：停在 run_code 上而程序里没有委派类嵌套调用（或只有 read 这种）的，照样可挤', async (t) => {
   const { registry } = setup(t, { softCap: 1 })
   const sus = await suspendedSession(registry, 's-a', 'run_code')
@@ -407,6 +422,27 @@ test('一次性调用到硬上限时排队至多 2 分钟，到点挤掉它所�
   assert.equal(slot.kind, 'one-shot')
   assert.ok(await closed(served.native), '到点挤掉它所服务的会话')
   assert.equal(registry.processes, 16)
+  slot.release()
+})
+
+test('硬上限：一次性名额放掉时当场叫醒排着的主请求，它所服务的会话不再受保护', async (t) => {
+  const { registry, clock } = setup(t)
+  /** @type {Awaited<ReturnType<typeof streamingSession>>[]} */
+  const sessions = []
+  for (let i = 0; i < 14; i += 1) sessions.push(await streamingSession(registry, 's-' + i))
+  const served = await suspendedSession(registry, 's-served', 'read')
+  const oneShot = await within(registry.reserve({ kind: 'one-shot', sessionId: 's-served', purpose: 'session-title' }), '一次性名额')
+  assert.equal(registry.processes, 16)
+  const waiting = registry.reserve({ kind: 'main', sessionId: 's-new' })
+  clock.advance(1000)
+  assert.equal(await isSettled(waiting), false, '全受保护时排着')
+  assert.ok(!(await closed(served.native)), '一次性调用跑着，它所服务的会话不挤')
+  oneShot.release()
+  // 不拨时钟：放掉就该拿到，不等 30 s。
+  const slot = await within(waiting, '主名额')
+  assert.equal(slot.kind, 'main')
+  assert.ok(await closed(served.native), '保护解除，超软上限时挤掉它')
+  for (const s of sessions) assert.ok(!(await closed(s.native)), '流式中的不挤')
   slot.release()
 })
 
