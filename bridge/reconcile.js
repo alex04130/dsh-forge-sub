@@ -19,6 +19,7 @@
 //   T 不空 → 以 T 起头；T 空、S 以工具结果结尾 → C-resume；其它（以助手消息结尾，DSH 不会发这种请求）→ UNKNOWN，消息写明。
 // continue、new-turn 投递 R 里的 system/user 时，中途的 system（与 developer）转成一条 user 文字，开头加固定标记 [system]（inputItems）。
 import { advance, headDiff, headOf, matches, openLedger } from './ledger.js'
+import { isEmptyInput } from './transcript.js'
 
 /**
  * @typedef {import('./ledger.js').DshMessage} DshMessage
@@ -68,12 +69,12 @@ function nonEmptyTexts(message) {
 /** system 一类：中途的 system 与 developer（developer 照 system，见文件开头）。 @param {DshMessage} message */
 const isSystemLike = (message) => message.role === 'system' || message.role === 'developer'
 
-/** 拆请求时删掉的消息：空 user、没有非空文本的 system 或 developer（只带工具增减块的 developer 就是这种）。 @param {DshMessage} message */
-function dropped(message) {
-  if (isSystemLike(message)) return nonEmptyTexts(message).length === 0
-  if (message.role === 'user') return message.content.every((block) => block.type === 'text' && block.text === '')
-  return false
-}
+/**
+ * 拆请求时删掉的消息：推给原生时没有内容的 system、developer、user（transcript.js 的 isEmptyInput，与推的那一边同一个判法）——
+ * 空 user、只有推理块的 user、没有非空白文字的 system 或 developer（只带工具增减块的 developer 就是这种）。
+ * @param {DshMessage} message
+ */
+const dropped = (message) => isEmptyInput(message)
 
 /** @param {DshMessage} message */
 const isInput = (message) => isSystemLike(message) || message.role === 'user'

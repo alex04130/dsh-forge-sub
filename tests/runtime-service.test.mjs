@@ -307,6 +307,15 @@ test('桥关着：发现、登录都不置顶，额度事件不写读数、不�
   assert.deepEqual(fresh.changes, [])
   assert.deepEqual(switchesOf(fresh), [])
   assert.equal(fresh.state.accounts.get().accounts.filter((/** @type {any} */ account) => account.pinned).length, 0)
+
+  // 人取消置顶、停用、移除当前的 Claude 号：账号照改，但不为 claude 记 currentCleared（桥关着时这条路由整个不在）。
+  for (const action of ['unpin', 'disable', 'remove']) {
+    const off = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], bridge: false })
+    await off.api.accountAction(action, { provider: 'claude', accountId: A })
+    assert.equal(off.state.accounts.get().currentCleared, undefined, action)
+    assert.equal(off.state.accounts.get().accounts.some((/** @type {any} */ account) => account.pinned), false, action)
+    await off.close()
+  }
 })
 
 test('额度事件的去抖（登录账号）：每号 5 分钟至多刷新一次，rejected 当场刷新；可拨的时钟', async (t) => {

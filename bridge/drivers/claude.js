@@ -25,9 +25,10 @@
 //   失败一律交 failure（claude-failures.js 认出的码）再 dead、关掉 CLI：result 的 is_error（不看 subtype）配上紧挨着的 assistant.error；
 //   第一个 stop_reason 'refusal' 的 message_delta、model_refusal_fallback、model_refusal_no_fallback → CONTENT_REFUSED（之后到的 MCP 调用
 //   以错误答掉，不交给 DSH）；auth_status 报错 → ACCOUNT_SIGN_IN_REQUIRED；前面没有 stream_event 的整条 assistant（非流式回退）→
-//   STREAM_CLOSED（G39）；认不出的 stop_reason → UNKNOWN。只有文字的 max_tokens（第一个 stop_reason 'max_tokens' 的 message_delta，
-//   这次采样没有完整的调用）→ usage + turn-end max-tokens + dead，不等 CLI 自己续写。compact_boundary、conversation_reset、
-//   session_writes_lost → dead。
+//   STREAM_CLOSED（G39）；认不出的 stop_reason → UNKNOWN。只有文字的 max_tokens（第一个 stop_reason 'max_tokens' 或
+//   'model_context_window_exceeded' 的 message_delta，这次采样没有完整的调用）→ usage + turn-end max-tokens + dead，不等 CLI 自己续写；
+//   参数解不开的调用（截断的块照样有 content_block_stop）留到 message_delta：输出到了上限就丢掉，别的 stop_reason 下 dead。
+//   compact_boundary、conversation_reset、session_writes_lost → dead；MCP 的 tools/call 没带调用 id → dead。
 // G22：query() 之后、推第一条 user 之前等 initializationResult()（有时限），account 的形状不是这个账号自己的凭据就关掉、open 以
 //   ACCOUNT_SIGN_IN_REQUIRED 拒绝；只在起会话时核，push、answer 前不调 accountInfo()（它只回起会话时的缓存）。
 // 中断：交出 turn-end interrupted，之后这一回合的消息一概不转，直到这一回合的 result；挂着的调用以错误答掉。关掉：SDK 的 close()，事件读完就结束。
@@ -333,6 +334,10 @@ function rssOf(pid) {
 const messageOf = (error) => (error instanceof Error ? error.message : String(error))
 /** 断流的采样里丢掉的调用的答复。 */
 const DROPPED_CALL = '这次采样的流断了，调用没交给 DSH'
+/** 输出到了上限、参数被截断的调用的答复。 */
+const CUT_CALL = '这次采样的输出到了上限，这个调用被截断了，没交给 DSH'
+/** CLI 当 max_tokens 对待的 stop_reason（2.1.332 里 model_context_window_exceeded 与 max_tokens 走同一条路）。 */
+const OUTPUT_LIMIT_STOPS = new Set(['max_tokens', 'model_context_window_exceeded'])
 /** @param {unknown} value @returns {Record<string, unknown>} */
 const record = (value) => (typeof value === 'object' && value !== null ? /** @type {Record<string, unknown>} */ (value) : {})
 /** @param {unknown} value @returns {number | undefined} */
@@ -446,8 +451,10 @@ export class ClaudeSession {
   #sawDelta = false
   /** 这一回合最后一条带 error 的 assistant（判错时配上 result）。 @type {ClaudeMessage | null} */
   #errorAssistant = null
-  /** 断流的采样里丢掉的调用：CLI 早早派发过来的 tools/call 当场以错误答，不交给 DSH。 @type {Set<string>} */
-  #dropped = new Set()
+  /** 丢掉的调用（断流的采样里的、输出到上限被截断的）→ 答复：CLI 派发过来的 tools/call 当场以错误答，不交给 DSH。 @type {Map<string, string>} */
+  #dropped = new Map()
+  /** 这次采样里参数解不开的调用 id：等 message_delta 的 stop_reason 判——输出到了上限就是被截断的、丢掉，否则原生坏了。 @type {string[]} */
+  #cutCalls = []
   /** @type {SamplingUsage | null} */
   #usage = null
   /** 交出了 tool-call、还没 answer 的调用。 @type {Set<string>} */
@@ -526,7 +533,10 @@ export class ClaudeSession {
     return { behavior: 'deny', message: '这里只能用 DSH 交来的工具' }
   }
 
-  /** MCP 的 tools/call：等 DSH 的答复（已经答了就直接交）。 @param {{ toolUseId: string }} call */
+  /**
+   * MCP 的 tools/call：等 DSH 的答复（已经答了就直接交）。同一个 id 又来一次、前一个还在等：两个都等这一份答复，前一个不被顶掉。
+   * @param {{ toolUseId: string }} call
+   */
   onCall = async (call) => {
     const ready = this.#answers.get(call.toolUseId)
     if (ready !== undefined) {
@@ -534,8 +544,17 @@ export class ClaudeSession {
       return ready
     }
     if (this.#closed) return { text: '会话已经关了', isError: true }
-    if (this.#dropped.has(call.toolUseId)) return { text: DROPPED_CALL, isError: true }
-    return await new Promise((resolve) => { this.#waiters.set(call.toolUseId, resolve) })
+    const dropped = this.#dropped.get(call.toolUseId)
+    if (dropped !== undefined) return { text: dropped, isError: true }
+    return await new Promise((resolve) => {
+      const earlier = this.#waiters.get(call.toolUseId)
+      this.#waiters.set(call.toolUseId, earlier === undefined ? resolve : (result) => { earlier(result); resolve(result) })
+    })
+  }
+
+  /** MCP 的 tools/call 没带调用 id：DSH 那边可能已经拿到这个调用、会去跑它，原生却当它失败了；两边对不上，原生判 dead（DSH 照自己的历史重建）。 @param {string} reason */
+  onBadCall = (reason) => {
+    this.#die('原生的工具调用对不上：' + reason)
   }
 
   /** 读 SDK 的消息直到它结束。用显式的 next()，从不调 return()（那会当场关掉 CLI）；关只经 close()。 */
@@ -618,6 +637,7 @@ export class ClaudeSession {
         this.#blocks.clear()
         this.#samplingCalls = []
         this.#heldCalls = []
+        this.#cutCalls = []
         this.#stopReason = null
         this.#sampling = true
         this.#sawDelta = false
@@ -673,13 +693,19 @@ export class ClaudeSession {
         }
         // 拒答（G21）：在第一个 refusal 上 dead，这次采样留着的调用一个都不交。
         if (this.#stopReason === 'refusal') return this.#fail(refusalFailure("message_delta 的 stop_reason 'refusal'"))
+        const outputLimit = this.#stopReason !== null && OUTPUT_LIMIT_STOPS.has(this.#stopReason)
+        // 参数解不开的调用：输出到了上限就是被截断的，丢掉（CLI 自己也丢掉它，MB §3.1）；别的 stop_reason 下是原生坏了。
+        const cut = this.#cutCalls.splice(0)
+        if (cut.length > 0 && !outputLimit) return this.#die('原生交来的调用参数不是 JSON：' + cut.join('、'))
+        for (const id of cut) this.#drop(id, CUT_CALL)
         for (const call of this.#heldCalls.splice(0)) {
           this.#samplingCalls.push(call.id)
           this.#awaiting.add(call.id)
           this.#emit({ type: 'tool-call', id: call.id, name: call.name, args: call.args })
         }
-        // 只有文字的 max_tokens（MB §3.1）：交 usage 与 turn-end max-tokens 就关，不等 CLI 自己续写。有完整的调用照 tool-calls 收尾。
-        if (this.#stopReason === 'max_tokens' && this.#samplingCalls.length === 0) {
+        // 只有文字的 max_tokens（MB §3.1；model_context_window_exceeded 同样）：交 usage 与 turn-end max-tokens 就关，不等 CLI 自己续写。
+        // 有完整的调用照 tool-calls 收尾。
+        if (outputLimit && this.#samplingCalls.length === 0) {
           this.#closeBlocks()
           this.#emitUsage()
           this.#inTurn = false
@@ -694,12 +720,8 @@ export class ClaudeSession {
         this.#samplingCalls = []
         if (!this.#sawDelta) {
           // CLI 断流后自己补的收尾（G39）：不交 usage，这次采样留着的调用丢掉（已经派发过来的当场以错误答）；半截流由块写出判。
-          for (const call of this.#heldCalls.splice(0)) {
-            this.#dropped.add(call.id)
-            const waiter = this.#waiters.get(call.id)
-            this.#waiters.delete(call.id)
-            waiter?.({ text: DROPPED_CALL, isError: true })
-          }
+          for (const call of this.#heldCalls.splice(0)) this.#drop(call.id, DROPPED_CALL)
+          for (const id of this.#cutCalls.splice(0)) this.#drop(id, DROPPED_CALL)
           this.#usage = null
           this.#closeBlocks()
           return this.#emit({ type: 'sampling-end', callIds: [] })
@@ -723,9 +745,19 @@ export class ClaudeSession {
     try {
       args = state.json === '' ? {} : JSON.parse(state.json)
     } catch {
-      return this.#die('原生交来的调用参数不是 JSON：' + state.id)
+      // 被 max_tokens 截断的块照样有 content_block_stop、在 message_delta 之前：先留着，等 stop_reason 再判。
+      this.#cutCalls.push(state.id)
+      return
     }
     this.#heldCalls.push({ id: state.id, name: dsh, args })
+  }
+
+  /** 丢掉一个调用：记下给它的答复，已经派发过来在等的当场答掉。 @param {string} id @param {string} text */
+  #drop(id, text) {
+    this.#dropped.set(id, text)
+    const waiter = this.#waiters.get(id)
+    this.#waiters.delete(id)
+    waiter?.({ text, isError: true })
   }
 
   /** 还开着的文字、思考块（断流时 CLI 没补 content_block_stop 的）一律关上。 */
@@ -890,6 +922,7 @@ export class ClaudeSession {
     this.#blocks.clear()
     this.#samplingCalls = []
     this.#heldCalls = []
+    this.#cutCalls = []
     this.#sampling = false
     this.#errorAssistant = null
     this.#usage = null
@@ -1079,6 +1112,7 @@ export class ClaudeDriver {
     const mcpServer = createDshMcpServer(sdk.mcp, {
       tools: spec.tools.map((tool) => ({ ...tool, name: names.toNative(tool.name) })),
       onCall: session.onCall,
+      onBadCall: session.onBadCall,
       timeoutMs: this.#options.suspendMs + MCP_TIMEOUT_MARGIN_MS,
     })
     /** @type {string | undefined} */

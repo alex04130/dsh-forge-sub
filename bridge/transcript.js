@@ -48,6 +48,17 @@ export function isEmptyMessage(message) {
   return false
 }
 
+/**
+ * 这条 system / developer / user 推给原生时没有内容：system 一类没有去掉首尾空白之后还有字的文字块（同 systemTexts）；user 只有空文字块与推理块
+ * （content 为空也是）。对账（reconcile.js）照它删掉消息，所以对账当作输入的，toItems 都推得出东西。不抛错（不支持的块留给 toItems 报）。
+ * @param {DshMessage} message
+ */
+export function isEmptyInput(message) {
+  if (isSystemRole(message.role)) return !message.content.some((block) => block.type === 'text' && String(block.text ?? '').trim() !== '')
+  if (message.role === 'user') return message.content.every((block) => block.type === 'reasoning' || (block.type === 'text' && String(block.text ?? '') === ''))
+  return false
+}
+
 /** 图片与文件块：已卸载的图片写成占位文字，别的拒绝。 @param {Block} block @param {string} where */
 function placeholder(block, where) {
   if (block.type === 'image' && block.offloaded === true) {

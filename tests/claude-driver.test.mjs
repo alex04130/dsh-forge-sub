@@ -1193,6 +1193,90 @@ test('只有文字的 max_tokens：第一个 stop_reason \'max_tokens\' 的 mess
   await session.close()
 })
 
+// 照真的 Messages 接口的样子拼一次采样：被 max_tokens 截断的块照样有 content_block_stop，在 message_delta 之前。
+const cutStart = streamEvent({ type: 'message_start', message: { usage: { input_tokens: 3 } } })
+/** 一个调用块（json 可以是半截）。 @param {number} index @param {string} id @param {string} json */
+const callBlock = (index, id, json) => [
+  streamEvent({ type: 'content_block_start', index, content_block: { type: 'tool_use', id, name: NATIVE_TOOL_PREFIX + 'read', input: {} } }),
+  streamEvent({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: json } }),
+  streamEvent({ type: 'content_block_stop', index }),
+]
+/** 一个文字块。 @param {number} index @param {string} text */
+const textBlock = (index, text) => [
+  streamEvent({ type: 'content_block_start', index, content_block: { type: 'text', text: '' } }),
+  streamEvent({ type: 'content_block_delta', index, delta: { type: 'text_delta', text } }),
+  streamEvent({ type: 'content_block_stop', index }),
+]
+/** @param {string} stopReason */
+const deltaWith = (stopReason) => streamEvent({ type: 'message_delta', delta: { stop_reason: stopReason }, usage: { output_tokens: 9 } })
+
+test('max_tokens 截在调用参数里（被截的块照真接口先有 content_block_stop）：不当参数坏了判 dead；完整的照 tool-calls 交，被截的丢掉、CLI 派发来也当场以错误答；只有文字加被截的照 max-tokens 收尾', async () => {
+  const { driver, sdk } = rig({ turns: [[cutStart, ...callBlock(0, 'toolu_A', '{"path":"a"}'), ...callBlock(1, 'toolu_B', '{"path":"b'), deltaWith('max_tokens'), streamEvent({ type: 'message_stop' }), { pause: 'silent' }]] })
+  const session = await driver.open(specOf())
+  const got = await readUntil(session, (event) => event.type === 'sampling-end' || event.type === 'dead')
+  assert.deepEqual(got, [
+    { type: 'tool-call', id: 'toolu_A', name: 'read', args: { path: 'a' } },
+    { type: 'usage', inputTokens: 3, outputTokens: 9 },
+    { type: 'sampling-end', callIds: ['toolu_A'] },
+  ])
+  const server = /** @type {FakeMcpServer} */ (/** @type {unknown} */ (sdk.queries[0].options.mcpServers.dsh.instance))
+  assert.equal((await within(server.callTool({ name: 'read', arguments: {}, _meta: { 'claudecode/toolUseId': 'toolu_B' } }), '被截的调用')).isError, true)
+  await assert.rejects(session.answer('toolu_B', { text: 'x', isError: false }))
+  await session.close()
+  // 前面只有文字：usage、turn-end max-tokens、dead（不是「参数不是 JSON」）。
+  const textOnly = rig({ turns: [[cutStart, ...textBlock(0, '写到一半'), ...callBlock(1, 'toolu_C', '{"path":"c'), deltaWith('max_tokens'), streamEvent({ type: 'message_stop' })]] })
+  const textSession = await textOnly.driver.open(specOf())
+  const events = await readUntil(textSession, () => false)
+  assert.deepEqual(events.map((event) => event.type), ['block-start', 'text', 'block-end', 'usage', 'turn-end', 'dead'])
+  assert.deepEqual(events[4], { type: 'turn-end', reason: 'max-tokens' })
+  // 别的 stop_reason 下参数不是 JSON 照旧 dead，同一次采样里完整的调用也不交。
+  const broken = rig({ turns: [[cutStart, ...callBlock(0, 'toolu_D', '{"path":"d"}'), ...callBlock(1, 'toolu_E', '{"path":'), deltaWith('tool_use'), streamEvent({ type: 'message_stop' })]] })
+  const brokenSession = await broken.driver.open(specOf())
+  const brokenEvents = await readUntil(brokenSession, () => false)
+  assert.deepEqual(brokenEvents.map((event) => event.type), ['dead'])
+  assert.ok(brokenEvents[0].type === 'dead' && brokenEvents[0].reason.includes('toolu_E'))
+})
+
+test('stop_reason \'model_context_window_exceeded\'（CLI 同 max_tokens 一样对待）：只有文字的照 max-tokens 收尾，不是 UNKNOWN；有完整的调用照 tool-calls 交', async () => {
+  const { driver } = rig({ turns: [[...textSampling('写满了窗口', { stopReason: 'model_context_window_exceeded' })]] })
+  const session = await driver.open(specOf())
+  const events = await readUntil(session, () => false)
+  assert.equal(events.some((event) => event.type === 'failure'), false, JSON.stringify(events))
+  assert.deepEqual(events.slice(-2).map((event) => event.type), ['turn-end', 'dead'])
+  assert.deepEqual(events.at(-2), { type: 'turn-end', reason: 'max-tokens' })
+  const withCall = rig({ turns: [[cutStart, ...callBlock(0, 'toolu_W', '{"path":"w"}'), ...callBlock(1, 'toolu_X', '{"pa'), deltaWith('model_context_window_exceeded'), streamEvent({ type: 'message_stop' }), { pause: 'silent' }]] })
+  const callSession = await withCall.driver.open(specOf())
+  const got = await readUntil(callSession, (event) => event.type === 'sampling-end' || event.type === 'dead')
+  assert.deepEqual(got.at(-1), { type: 'sampling-end', callIds: ['toolu_W'] })
+  await callSession.close()
+})
+
+test('MCP 的 tools/call 没带调用 id：答错误，同时会话判 dead（DSH 照自己的历史重建），不留着一个 DSH 跑了、原生却当失败的调用', async (t) => {
+  const { driver, sdk } = rig({ turns: [[cutStart, ...callBlock(0, 'toolu_N', '{"path":"n"}'), deltaWith('tool_use'), streamEvent({ type: 'message_stop' }), { pause: 'silent' }]] })
+  const session = await openFor(t, driver, specOf())
+  const got = await readUntil(session, (event) => event.type === 'sampling-end')
+  assert.deepEqual(got[0], { type: 'tool-call', id: 'toolu_N', name: 'read', args: { path: 'n' } })
+  const server = /** @type {FakeMcpServer} */ (/** @type {unknown} */ (sdk.queries[0].options.mcpServers.dsh.instance))
+  assert.equal((await within(server.callTool({ name: 'read', arguments: { path: 'n' } }), '没带 id 的调用')).isError, true)
+  const rest = await readUntil(session, () => false)
+  assert.deepEqual(rest.map((event) => event.type), ['dead'])
+  await assert.rejects(session.answer('toolu_N', { text: 'x', isError: false }))
+})
+
+test('同一个调用 id 的 tools/call 来了两次（第一个还在等）：两个都拿到 DSH 的那一份答复，第一个不被顶掉、不一直挂着', async (t) => {
+  const { driver, sdk } = rig({ turns: [[cutStart, ...callBlock(0, 'toolu_R', '{"path":"r"}'), deltaWith('tool_use'), streamEvent({ type: 'message_stop' }), { pause: 'silent' }]] })
+  const session = await openFor(t, driver, specOf())
+  await readUntil(session, (event) => event.type === 'sampling-end')
+  const server = /** @type {FakeMcpServer} */ (/** @type {unknown} */ (sdk.queries[0].options.mcpServers.dsh.instance))
+  const params = { name: 'read', arguments: { path: 'r' }, _meta: { 'claudecode/toolUseId': 'toolu_R' } }
+  const first = server.callTool(params)
+  const second = server.callTool(params)
+  await session.answer('toolu_R', { text: 'r 的内容', isError: false })
+  const want = { content: [{ type: 'text', text: 'r 的内容' }], isError: false }
+  assert.deepEqual(await within(first, '第一个 tools/call'), want)
+  assert.deepEqual(await within(second, '第二个 tools/call'), want)
+})
+
 test('半截流（G39）：前面没有 message_delta 的 message_stop 也交 sampling-end（不交 usage）；没出过块就接着读重发；前面没有 stream_event 的整条 assistant 判 STREAM_CLOSED', async () => {
   const halfStart = streamEvent({ type: 'message_start', message: { usage: { input_tokens: 3 } } })
   const whole = { type: 'assistant', message: { id: 'msg_whole', role: 'assistant', model: 'claude-sonnet-5-5', content: [{ type: 'text', text: '非流式的回答' }], stop_reason: 'end_turn' }, parent_tool_use_id: null, uuid: 'w', session_id: 's' }

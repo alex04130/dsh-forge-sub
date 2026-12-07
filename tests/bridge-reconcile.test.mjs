@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { inputItems, reconcile, splitRequest, SYSTEM_MARK } from '../bridge/reconcile.js'
 import { contentHash, headOf, openLedger, withDelivered, withPlaceholder } from '../bridge/ledger.js'
+import { isEmptyInput, toItems } from '../bridge/transcript.js'
 
 /**
  * @typedef {import('../bridge/ledger.js').DshMessage} DshMessage
@@ -435,6 +436,24 @@ test('§2.3 拆法：头部是开头连续的 system；中途有文字的 system
   const split = splitRequest(req([s0, sys('s1', '第二节'), u1, sys('s2', '增量'), sys('se'), user('ue', null), a1]))
   assert.equal(split.system, '你是写代码的助手。\n\n第二节')
   assert.deepEqual(ids(split.body), ['u1', 's2', 'a1'])
+})
+
+test('§2.3 拆法：只有空白文字的 system、developer 与只有推理块的 user 同 transcript 一样算空（isEmptyInput）：删掉、不进输入；对账当作输入的，toItems 都推得出东西', () => {
+  const blank = sys('sw', '  ', '\n\t')
+  const developer = /** @type {DshMessage} */ ({ ...sys('dw', ' '), role: 'developer' })
+  const thinking = /** @type {DshMessage} */ ({ id: 'ur', role: 'user', content: [{ type: 'reasoning', text: '想一想' }], source: { kind: 'user' } })
+  for (const message of [blank, developer, thinking]) {
+    assert.equal(isEmptyInput(message), true, String(message.id))
+    assert.deepEqual(toItems(message), [], String(message.id))
+    const { ledger, state } = atA2()
+    // 空闲时只多了这一条：跟没有它的请求一样是 resend，不是推一段空输入的 new-turn。
+    check(reconcile(ledger, state, req([...H2, message])), { kind: 'rebuild', reason: 'resend' })
+  }
+  const { ledger, state } = atA2()
+  const plan = reconcile(ledger, state, req([...H2, blank, u2, developer]))
+  check(plan, { kind: 'new-turn', inputs: ['u2'] })
+  assert.ok(plan.kind === 'new-turn')
+  assert.deepEqual(plan.inputs.flatMap((message) => toItems(message)), [{ type: 'text', text: '再看第三个' }])
 })
 
 // —— MB §2.5：DSH 真实送来的请求（Claude 一列） ——

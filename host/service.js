@@ -204,10 +204,12 @@ export function createService(deps) {
   /**
    * 人要取消置顶、停用、移除（含面板上删 key，credentialsUnset）的是 claude 的当前号、或一个 key 池（keyPoolOf）的当前 key：在账号登记里记下「人取消过这个池的当前号」
    * （currentCleared，claude 记家名，key 池记「家/池」），G5 的 'only-account' 与加载时的 'only-key' 从此不再为这个池置顶。
-   * 记的是人的动作，桥开没开都记（这次动作本来就要写账号登记）；动的不是当前号、或别的家与池（Grok、ChatGPT 等）时什么也不写。
+   * key 池记的是人的动作，那条路由开没开都记；claude 只在桥开着时记（桥关着时这条路由整个不在，不为它写任何东西）。
+   * 动的不是当前号、或别的家与池（Grok、ChatGPT 等）时什么也不写。
    * @param {import('../store/state.js').AccountRecord} record
    */
   async function noteCurrentCleared(record) {
+    if (record.provider === CLAUDE && !bridgeOn()) return
     const pool = record.provider === CLAUDE ? null : keyPoolOf(record.provider)
     if (record.provider !== CLAUDE && pool === null) return
     const name = clearedName(record.provider, pool)

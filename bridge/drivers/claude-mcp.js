@@ -5,7 +5,7 @@
 //   - tools/list：每件工具带 annotations.readOnlyHint（让同一条消息里的调用一起到达）、_meta 的 alwaysLoad 与 maxResultSizeChars 500000
 //     （带了它，结果绕过 CLI 的 token 检查原样交给模型）。名字是 bridge/tools.js 规整过的原生名，CLI 再加上 mcp__dsh__ 前缀。
 //   - tools/call：CLI 在 _meta 的 'claudecode/toolUseId' 里带 API 的调用 id（EX E0），交给 onCall 等 DSH 的答复；工具不在表里、没带 id 的
-//     直接答错误，不交给 DSH。
+//     直接答错误，不交给 DSH。没带 id 的还告诉 onBadCall：流里的同一个调用可能已经交给 DSH，两边对不上，会话不能再用。
 //   - mcpServers.dsh 的 timeout 是挂起回收时限 + 10 分钟（E3：40 分钟时 35 分钟挂起续上），显式写、优先于继承的 MCP_TOOL_TIMEOUT。
 // 不起进程、不连网、不写日志。
 
@@ -53,7 +53,8 @@ const errorResult = (text) => ({ content: [{ type: 'text', text }], isError: tru
 /**
  * 建 mcpServers.dsh。
  * @param {ClaudeMcpModule} mcp 加载器交来的 Server 类与两个请求 schema
- * @param {{ tools: ToolSpec[], onCall: OnCall, timeoutMs: number }} options tools 的 name 是原生名；timeoutMs 是 MCP 的调用时限
+ * @param {{ tools: ToolSpec[], onCall: OnCall, onBadCall?: (reason: string) => void, timeoutMs: number }} options tools 的 name 是原生名；
+ *   timeoutMs 是 MCP 的调用时限；onBadCall：调用没带 id 时调（答错误之前）
  * @returns {ClaudeMcpServerConfig}
  */
 export function createDshMcpServer(mcp, options) {
@@ -65,7 +66,11 @@ export function createDshMcpServer(mcp, options) {
     const { name, arguments: args, _meta: meta } = request.params
     if (!known.has(name)) return errorResult('不认得的工具：' + name)
     const toolUseId = meta?.[TOOL_USE_ID_META]
-    if (typeof toolUseId !== 'string' || toolUseId === '') return errorResult('调用没有带 ' + TOOL_USE_ID_META)
+    if (typeof toolUseId !== 'string' || toolUseId === '') {
+      const reason = '调用没有带 ' + TOOL_USE_ID_META
+      options.onBadCall?.(reason)
+      return errorResult(reason)
+    }
     const result = await options.onCall({ name, args: args ?? {}, toolUseId })
     return /** @type {McpCallToolResult} */ ({ content: [{ type: 'text', text: result.text }], isError: result.isError })
   })
