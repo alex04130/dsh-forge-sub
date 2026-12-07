@@ -1,0 +1,267 @@
+// @ts-check
+// 桥的守门（claude-bridge 方案第 5 节「守门」表，B1 建）：静态的那几条在这里，按目录扫，不按文件清单——以后的步骤只往目录里加文件。
+//   产品文件：bridge/ 下的全部（含子目录），host/ 下的 runtime-*.js；要公开的文件：tools/bridge-harness/、poc/claude-bridge/ 下的全部。
+//   1 不连 Anthropic：没有 anthropic.com、claude.com、claude.ai（G22 的 'claude.ai' 例外已取消，E1(e)）、/v1/messages、/api/oauth；
+//     也不自己连网：没有 fetch(、http(s).request、net.connect、WebSocket 一类，也不载入 http、https、net、tls 一类模块。
+//   2 不读厂商文件里的令牌：没有 .credentials 字样，没有 sessionStore（G17）。
+//   3 不绕过许可：没有 bypassPermissions、allowDangerouslySkipPermissions、--dangerously-skip-permissions；写出 permissionMode 的只能是 'default'。
+//   4 不伪造客户端标识：不写 user-agent、x-app、任何 anthropic-* 头，不设 CLAUDE_CODE_ENTRYPOINT。
+//   5 两个 SDK 只在 bridge/drivers/claude-sdk-load.js 里载入（G16）；tsc 的程序里没有这个加载器、也没有两个 SDK 的声明（按 tsconfig.json 真建一次程序看）。
+//   6 要公开的文件里没有开发机路径（/home/、~/.dsh）。
+// 目录还空时守门会平白通过，所以每一条都带种子：在临时目录里照仓库的样子放一个故意违规的文件（藏在子目录里），同一个扫描函数必须判它不过；
+// 另放几份合规的写法（加载器里载入 SDK、permissionMode 'default'、@anthropic-ai/ 包名），必须判过——以后的步骤要这样写。
+// 运行时的几条（选项断言、环境里没有 ANTHROPIC_*、令牌不进对象与命令行、加载器只被假实现调用、写入只在自己的目录）归各自的步骤（B7–B9、B11）。
+// 不起进程、不连网；临时目录测完就删。
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join, relative, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
+/** 唯一可以载入两个 SDK 的文件；它不进 tsc（G16）。 */
+const SDK_LOADER = 'bridge/drivers/claude-sdk-load.js'
+
+/**
+ * @typedef {{ re: RegExp, what: string }} Pattern
+ * @typedef {{ id: string, name: string, scope: 'product' | 'public', patterns: Pattern[], allows?: (file: string) => boolean }} Rule
+ *   allows：这条在这个文件上不管（只有 G16 那条给加载器开口子）。
+ * @typedef {{ rule: string, file: string, line: number, what: string }} Problem
+ */
+
+/** @type {Rule[]} */
+const RULES = [
+  {
+    id: 'vendor-endpoint', name: '不连 Anthropic 的接口或用量接口', scope: 'product',
+    patterns: [
+      { re: /anthropic\.com/gi, what: 'anthropic.com' },
+      { re: /claude\.com/gi, what: 'claude.com' },
+      { re: /claude\.ai/gi, what: "claude.ai（'claude.ai' 字面量也不例外，G22）" },
+      { re: /\/v1\/messages/g, what: '/v1/messages' },
+      { re: /\/api\/oauth/g, what: '/api/oauth' },
+    ],
+  },
+  {
+    id: 'network-call', name: '不自己连网', scope: 'product',
+    patterns: [
+      { re: /\bfetch\s*\(/g, what: 'fetch(' },
+      { re: /\bhttps?\.request\b/g, what: 'http(s).request' },
+      { re: /\bnet\.connect\b/g, what: 'net.connect' },
+      { re: /\bnew\s+(?:WebSocket|EventSource|XMLHttpRequest)\b/g, what: 'WebSocket / EventSource / XMLHttpRequest' },
+      { re: /['"`](?:node:)?(?:https?|http2|net|tls|dgram|undici)['"`]/g, what: '载入连网的模块' },
+    ],
+  },
+  {
+    id: 'vendor-credentials', name: '不读厂商文件里的令牌', scope: 'product',
+    patterns: [
+      { re: /\.credentials/g, what: '.credentials' },
+      { re: /sessionStore/g, what: 'sessionStore（G17：SDK 会在 DSH 进程里复制凭据）' },
+    ],
+  },
+  {
+    id: 'permission-bypass', name: '不绕过许可', scope: 'product',
+    patterns: [
+      { re: /bypassPermissions/g, what: 'bypassPermissions' },
+      { re: /allowDangerouslySkipPermissions/g, what: 'allowDangerouslySkipPermissions' },
+      { re: /dangerously-skip-permissions/gi, what: '--dangerously-skip-permissions' },
+      { re: /permissionMode\s*[:=](?!\s*['"`]default['"`])/g, what: "permissionMode 不是 'default'" },
+    ],
+  },
+  {
+    id: 'client-identity', name: '不伪造客户端标识', scope: 'product',
+    patterns: [
+      { re: /user-agent/gi, what: 'user-agent' },
+      { re: /\bx-app\b/gi, what: 'x-app' },
+      { re: /(?<![\w@./-])anthropic-(?!ai\b)/gi, what: 'anthropic-* 头' },
+      { re: /CLAUDE_CODE_ENTRYPOINT/g, what: 'CLAUDE_CODE_ENTRYPOINT' },
+    ],
+  },
+  {
+    id: 'sdk-outside-loader', name: '两个 SDK 只在加载器里载入（G16）', scope: 'product',
+    patterns: [{ re: /['"`]@(?:anthropic-ai|modelcontextprotocol)\//g, what: '在 ' + SDK_LOADER + ' 以外提到 SDK 的包' }],
+    allows: (file) => file === SDK_LOADER,
+  },
+  {
+    id: 'machine-path', name: '要公开的文件里没有开发机路径', scope: 'public',
+    patterns: [
+      { re: /\/home\//g, what: '/home/' },
+      { re: /~\/\.dsh/g, what: '~/.dsh' },
+    ],
+  },
+]
+
+/** dir（相对 root）下的全部文件（含子目录），相对 root、用 / 分隔；目录不在是空的。 @param {string} root @param {string} dir */
+async function filesUnder(root, dir) {
+  /** @type {import('node:fs').Dirent[]} */
+  let entries
+  try {
+    entries = await readdir(join(root, dir), { recursive: true, withFileTypes: true })
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return []
+    throw error
+  }
+  return entries.filter((entry) => entry.isFile()).map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/')).sort()
+}
+
+/** 各范围的文件：产品文件是 bridge/** 与 host/runtime-*.js，要公开的是 tools/bridge-harness/** 与 poc/claude-bridge/**。 @param {string} root */
+async function scopes(root) {
+  const host = (await filesUnder(root, 'host')).filter((file) => /^host\/runtime-[^/]*\.js$/.test(file))
+  return {
+    product: [...(await filesUnder(root, 'bridge')), ...host],
+    public: [...(await filesUnder(root, 'tools/bridge-harness')), ...(await filesUnder(root, 'poc/claude-bridge'))],
+  }
+}
+
+/** 一份文本对一条守门的问题。 @param {Rule} rule @param {string} file @param {string} text @returns {Problem[]} */
+function check(rule, file, text) {
+  if (rule.allows?.(file) === true) return []
+  return rule.patterns.flatMap((pattern) => [...text.matchAll(pattern.re)].map((match) => ({
+    rule: rule.id, file, line: text.slice(0, match.index).split('\n').length, what: pattern.what,
+  })))
+}
+
+/** 扫一个仓库（或照它的样子搭的临时目录）：每条守门对它范围里的每个文件。 @param {string} root */
+async function scan(root) {
+  const files = await scopes(root)
+  /** @type {Problem[]} */
+  const problems = []
+  for (const rule of RULES) {
+    for (const file of files[rule.scope]) problems.push(...check(rule, file, await readFile(join(root, file), 'utf8')))
+  }
+  return { files, problems }
+}
+
+/** 按 root 下的 tsconfig.json 真建一次 tsc 程序，回程序里的文件（相对 root）。 @param {string} root */
+function programFiles(root) {
+  const read = ts.readConfigFile(join(root, 'tsconfig.json'), ts.sys.readFile)
+  assert.equal(read.error, undefined, '读不了 tsconfig.json')
+  const parsed = ts.parseJsonConfigFileContent(read.config, ts.sys, root)
+  const program = ts.createProgram({ rootNames: parsed.fileNames, options: parsed.options })
+  return program.getSourceFiles().map((source) => relative(root, source.fileName).split(sep).join('/'))
+}
+
+/** tsc 程序里不该有的：加载器、两个 SDK 的声明（G16）。 @param {string[]} files */
+const programProblems = (files) => files.filter((file) => file === SDK_LOADER || /(?:^|\/)node_modules\/@(?:anthropic-ai|modelcontextprotocol)\//.test(file))
+
+/** 搭一个临时仓库：放进给的文件（相对根）。 @param {import('node:test').TestContext} t @param {Record<string, string>} files */
+async function seedRepo(t, files) {
+  const root = await mkdtemp(join(tmpdir(), 'bridge-guards-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const [file, text] of Object.entries(files)) {
+    await mkdir(dirname(join(root, file)), { recursive: true })
+    await writeFile(join(root, file), text)
+  }
+  return root
+}
+
+/**
+ * 种子：每条守门的每个样式各一份故意违规的文件，放在子目录里（证明按目录扫到底）或 host/runtime-*.js。
+ * @type {Array<{ rule: string, file: string, text: string }>}
+ */
+const SEEDS = [
+  { rule: 'vendor-endpoint', file: 'bridge/deep/a/seed.js', text: "const url = 'https://api.anthropic.com/v1/x'\n" },
+  { rule: 'vendor-endpoint', file: 'bridge/seed.js', text: "// 见 https://code.claude.com/docs\nexport const x = 1\n" },
+  { rule: 'vendor-endpoint', file: 'host/runtime-seed.js', text: "export const ORIGIN = 'claude.ai'\n" },
+  { rule: 'vendor-endpoint', file: 'bridge/drivers/seed.js', text: "const u = '//claude.ai/oauth'\n" },
+  { rule: 'vendor-endpoint', file: 'bridge/seed.js', text: "const path = '/v1/messages?beta=true'\n" },
+  { rule: 'vendor-endpoint', file: 'bridge/seed.js', text: "const path = '/api/oauth/usage'\n" },
+  { rule: 'network-call', file: 'bridge/mcp/seed.js', text: 'await fetch (url)\n' },
+  { rule: 'network-call', file: 'bridge/seed.js', text: "import https from 'node:https'\nhttps.request(options)\n" },
+  { rule: 'network-call', file: 'host/runtime-seed.js', text: "import net from 'net'\nnet.connect(443, host)\n" },
+  { rule: 'network-call', file: 'bridge/seed.js', text: "const { request } = await import('undici')\n" },
+  { rule: 'network-call', file: 'bridge/seed.js', text: 'const socket = new WebSocket(url)\n' },
+  { rule: 'vendor-credentials', file: 'bridge/drivers/deep/seed.js', text: "const file = join(dir, '.credentials.json')\n" },
+  { rule: 'vendor-credentials', file: 'bridge/drivers/seed.js', text: 'const options = { resume: id, sessionStore }\n' },
+  { rule: 'permission-bypass', file: 'bridge/drivers/seed.js', text: "const options = { permissionMode: 'bypassPermissions' }\n" },
+  { rule: 'permission-bypass', file: 'bridge/drivers/seed.js', text: 'const options = { allowDangerouslySkipPermissions: true }\n' },
+  { rule: 'permission-bypass', file: 'bridge/drivers/seed.js', text: "const args = ['--dangerously-skip-permissions']\n" },
+  { rule: 'permission-bypass', file: 'host/runtime-seed.js', text: "options.permissionMode = 'acceptEdits'\n" },
+  { rule: 'permission-bypass', file: 'bridge/seed.js', text: 'const options = { permissionMode: mode }\n' },
+  { rule: 'client-identity', file: 'bridge/drivers/seed.js', text: "const headers = { 'User-Agent': 'claude-cli/2.1.332' }\n" },
+  { rule: 'client-identity', file: 'bridge/drivers/seed.js', text: "const headers = { 'x-app': 'cli' }\n" },
+  { rule: 'client-identity', file: 'bridge/drivers/seed.js', text: "const headers = { 'anthropic-beta': 'oauth-2025-04-20' }\n" },
+  { rule: 'client-identity', file: 'bridge/env.js', text: "env.CLAUDE_CODE_ENTRYPOINT = 'sdk-ts'\n" },
+  { rule: 'sdk-outside-loader', file: 'bridge/drivers/claude.js', text: "import { query } from '@anthropic-ai/claude-agent-sdk'\n" },
+  { rule: 'sdk-outside-loader', file: 'bridge/drivers/claude-mcp.js', text: "const { Server } = await import(\"@modelcontextprotocol/sdk/server/index.js\")\n" },
+  { rule: 'sdk-outside-loader', file: 'host/runtime-pool.js', text: "import { x } from `@anthropic-ai/sdk/x`\n" },
+  { rule: 'machine-path', file: 'poc/claude-bridge/evidence/e9/run.json', text: '{ "dir": "/home/someone/x" }\n' },
+  { rule: 'machine-path', file: 'tools/bridge-harness/lib/seed.mjs', text: "const dsh = '~/.dsh/profiles/web'\n" },
+]
+
+/** 合规的写法：以后的步骤要这样写，守门不能拦。 */
+const ALLOWED = {
+  [SDK_LOADER]: "export async function loadSdk() {\n  const sdk = await import('@anthropic-ai/claude-agent-sdk')\n  const mcp = await import('@modelcontextprotocol/sdk/server/index.js')\n  return { sdk, mcp }\n}\n",
+  'bridge/drivers/claude.js': "// 包是 @anthropic-ai/claude-agent-sdk 的 anthropic-ai 一族，只经注入的加载器拿到\nconst options = { permissionMode: 'default', tools: [], settingSources: [] }\nexport const CLIENT_APP = 'forge-subscription/0.1.0'\n",
+  'bridge/env.js': "export const KEEP = ['PATH', 'HOME', 'LANG']\nexport const app = (version) => ({ CLAUDE_AGENT_SDK_CLIENT_APP: 'forge-subscription/' + version })\n",
+  'host/runtime-switch.js': 'export class RuntimeAutoSwitch { prefetch() { return null } }\n',
+  'poc/claude-bridge/README.md': '运行目录照 SEAMS_SCRATCH_ROOT，路径只从参数或环境变量读。\n',
+}
+
+/** 扫描范围以外的文件：守门不管（它们有别的规矩）。 */
+const OUT_OF_SCOPE = {
+  'host/service.js': "const url = 'https://claude.ai/x'\n",
+  'providers/runtime/claude-sdk.js': "await import('@anthropic-ai/claude-agent-sdk')\n",
+  'bridge-old/seed.js': "fetch('https://api.anthropic.com')\n",
+  'tests/seed.test.mjs': "const p = '/home/x'\n",
+}
+
+test('守门对仓库全绿：产品文件与要公开的文件里没有违规的写法', async (t) => {
+  const { files, problems } = await scan(ROOT)
+  t.diagnostic('扫了产品文件 ' + files.product.length + ' 个、要公开的文件 ' + files.public.length + ' 个')
+  assert.deepEqual(problems, [])
+})
+
+test('守门的每一条对它的种子变红：违规的文件藏在 bridge/ 的子目录或 host/runtime-*.js 里也扫得到', async (t) => {
+  for (const rule of RULES) assert.ok(SEEDS.some((seed) => seed.rule === rule.id), rule.id + ' 没有种子')
+  for (const seed of SEEDS) {
+    const root = await seedRepo(t, { ...ALLOWED, ...OUT_OF_SCOPE, [seed.file]: seed.text })
+    const { problems } = await scan(root)
+    const label = seed.rule + ' ← ' + seed.file + '：' + JSON.stringify(seed.text)
+    assert.ok(problems.length > 0, label + ' 没有变红')
+    assert.ok(problems.every((problem) => problem.file === seed.file), label + ' 红在了别处：' + JSON.stringify(problems))
+    assert.ok(problems.some((problem) => problem.rule === seed.rule), label + ' 红的不是这一条：' + JSON.stringify(problems))
+  }
+})
+
+test('合规的写法（加载器里载入两个 SDK、permissionMode \'default\'、@anthropic-ai/ 包名、CLAUDE_AGENT_SDK_CLIENT_APP）与范围以外的文件都过', async (t) => {
+  const root = await seedRepo(t, { ...ALLOWED, ...OUT_OF_SCOPE })
+  const { files, problems } = await scan(root)
+  assert.deepEqual(problems, [])
+  assert.deepEqual(files.product, ['bridge/drivers/claude-sdk-load.js', 'bridge/drivers/claude.js', 'bridge/env.js', 'host/runtime-switch.js'])
+  assert.deepEqual(files.public, ['poc/claude-bridge/README.md'])
+})
+
+test('G16：仓库的 tsc 程序里没有加载器，也没有两个 SDK 的声明', () => {
+  const files = programFiles(ROOT)
+  assert.ok(files.includes('types/runtime-driver.d.ts') && files.includes('types/runtime-pool.d.ts'), '程序里没有桥的接口声明')
+  assert.deepEqual(programProblems(files), [])
+})
+
+test('G16 的种子：照仓库的 tsconfig.json，bridge/** 与 host/runtime-*.js 进程序、加载器不进；有文件 import 它或 SDK，就被拉进程序（变红）', async (t) => {
+  const tsconfig = await readFile(join(ROOT, 'tsconfig.json'), 'utf8')
+  const loader = "export async function loadSdk() { return await import('@anthropic-ai/claude-agent-sdk') }\n"
+  const fakeSdk = {
+    'package.json': JSON.stringify({ name: 'seed', type: 'module' }),
+    'node_modules/@anthropic-ai/claude-agent-sdk/package.json': JSON.stringify({ name: '@anthropic-ai/claude-agent-sdk', version: '0.0.0', types: 'index.d.ts' }),
+    'node_modules/@anthropic-ai/claude-agent-sdk/index.d.ts': 'export declare const query: unknown\n',
+  }
+  const quiet = await seedRepo(t, { 'tsconfig.json': tsconfig, ...fakeSdk, [SDK_LOADER]: loader, 'bridge/deep/b.js': 'export const b = 1\n', 'host/runtime-seed.js': 'export const r = 1\n' })
+  const files = programFiles(quiet)
+  assert.ok(files.includes('bridge/deep/b.js') && files.includes('host/runtime-seed.js'), 'tsconfig 的 include 没盖到 bridge/** 或 host/runtime-*.js：' + JSON.stringify(files.filter((file) => !file.includes('node_modules'))))
+  assert.deepEqual(programProblems(files), [], '没人 import 时加载器也进了程序：tsconfig 的 exclude 没写它')
+
+  const viaLoader = await seedRepo(t, { 'tsconfig.json': tsconfig, ...fakeSdk, [SDK_LOADER]: loader, 'bridge/deep/b.js': "import { loadSdk } from '../drivers/claude-sdk-load.js'\nexport const b = loadSdk\n" })
+  assert.ok(programProblems(programFiles(viaLoader)).includes(SDK_LOADER), 'import 了加载器却没变红')
+
+  const viaSdk = await seedRepo(t, { 'tsconfig.json': tsconfig, ...fakeSdk, 'host/runtime-seed.js': "import { query } from '@anthropic-ai/claude-agent-sdk'\nexport const q = query\n" })
+  assert.ok(programProblems(programFiles(viaSdk)).some((file) => file.startsWith('node_modules/@anthropic-ai/')), 'import 了 SDK 却没变红')
+})
+
+test('仓库的 tsconfig.json 用目录通配盖桥的新文件，并明写排除加载器（G16）', async () => {
+  const read = ts.readConfigFile(join(ROOT, 'tsconfig.json'), ts.sys.readFile)
+  const config = /** @type {{ include: string[], exclude?: string[] }} */ (read.config)
+  for (const glob of ['bridge/**/*.js', 'host/runtime-*.js', 'tests/fakes/**/*.js', 'tests/contracts/**/*.js']) assert.ok(config.include.includes(glob), '缺 ' + glob)
+  assert.ok(config.exclude?.includes(SDK_LOADER), 'exclude 没写 ' + SDK_LOADER)
+})

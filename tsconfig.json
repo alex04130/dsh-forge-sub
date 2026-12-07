@@ -1,9 +1,14 @@
 {
   // 只查新代码（14 §3.1 的检查，订阅模块暂不重构）：checkJs 为 false，开头写了 // @ts-check 的文件才查；
-  // include 只列 types/ 的声明与 Kimi 号池这一轮新写的文件。它们 import 的旧文件跟着进程序、照 JSDoc 给类型，本身不查。
+  // include 列 types/ 的声明、Kimi 号池这一轮新写的文件，与桥（forge-claude）的新地方。它们 import 的旧文件跟着进程序、照 JSDoc 给类型，本身不查。
   // 进程序的文件不能 import host/service.js 或 plugin.js：它们经 providers/runtime/claude-sdk.js 的 import('@anthropic-ai/claude-agent-sdk')
   // 把可选依赖的声明拉进来（这台机器上从上层目录的 node_modules 解析到），其中 @modelcontextprotocol/sdk 要 DOM 的 HeadersInit，
   // 在 lib 不含 dom 时报 TS2304。所以起整个服务的测试（tests/kimi-pool.test.mjs）不在 include 里，和旧测试一样不查类型。
+  // 桥（claude-bridge 方案 4.1、G16）：bridge/** 与 host/runtime-*.js 用目录通配盖住，以后的步骤只往目录里加文件、不改这里；
+  // 两个 SDK 只在 bridge/drivers/claude-sdk-load.js 里 import()，这个文件明写在 exclude 里，进程序的文件也一个都不 import 它
+  // （exclude 只管通配，被 import 的照样拉进来）。tests/bridge-guards.test.mjs 照这份配置真建一次程序，核加载器与两个 SDK 的声明都不在里面。
+  // 测试只列不起整个服务的：tests/bridge-*.test.mjs、tests/runtime-pool.test.mjs、tests/claude-driver.test.mjs（还没有的不报错）；
+  // 不用 tests/runtime-*.test.mjs：tests/runtime-providers.test.mjs 经 providers/runtime/ 会把 SDK 的声明拉进来。
   "compilerOptions": {
     "allowJs": true,
     "checkJs": false,
@@ -27,6 +32,12 @@
     "tests/key-pool.test.mjs",
     "tests/kimi-route.test.mjs",
     "tests/kimi-dsh-pi.test.mjs",
-    "tests/als-semantics.test.mjs"
-  ]
+    "tests/als-semantics.test.mjs",
+    "bridge/**/*.js",
+    "host/runtime-*.js",
+    "tests/bridge-*.test.mjs",
+    "tests/runtime-pool.test.mjs",
+    "tests/claude-driver.test.mjs"
+  ],
+  "exclude": ["bridge/drivers/claude-sdk-load.js"]
 }
