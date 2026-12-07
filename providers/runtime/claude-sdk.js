@@ -132,31 +132,8 @@ export function parseClaudeRateLimits(rateLimits) {
   return windows
 }
 
-/**
- * 会话流里的 rate_limit_event → 额度窗口（给之后的模型桥用：回合进行时免费拿到的读数）。
- * 实测：事件带 unifiedWindows，一次给出多个窗口；utilization 是 0–1 的小数，resetsAt 是 epoch 秒。
- * 没有 unifiedWindows 时只有事件本身描述的那一个窗口。
- * @param {any} info SDKRateLimitEvent.rate_limit_info
- * @returns {Array<{ kind: string, usedPercent: number | null, resetsAt: number | null, status: string | null }>}
- */
-export function parseClaudeRateLimitEvent(info) {
-  if (info === null || typeof info !== 'object') return []
-  const toWindow = (/** @type {string} */ kind, /** @type {any} */ entry) => {
-    const fraction = finite(entry?.utilization)
-    return {
-      kind,
-      usedPercent: fraction === null ? null : Math.max(0, Math.round(fraction * 1000) / 10),
-      resetsAt: finite(entry?.resetsAt),
-      status: typeof entry?.status === 'string' ? entry.status : null,
-    }
-  }
-  const unified = info.unifiedWindows
-  if (unified !== null && typeof unified === 'object') {
-    return Object.entries(unified).filter(([, entry]) => entry !== null && typeof entry === 'object').map(([kind, entry]) => toWindow(kind, entry))
-  }
-  if (typeof info.rateLimitType !== 'string') return []
-  return [toWindow(info.rateLimitType, info)]
-}
+// 会话流里的 rate_limit_event 的解析搬到了不载入 SDK 的 claude-pure.js（桥的号池在 tsc 的程序里要 import 它），这里照旧导出。
+export { parseClaudeRateLimitEvent } from './claude-pure.js'
 
 function inputQueue() {
   /** @type {any[]} */

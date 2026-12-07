@@ -27,6 +27,7 @@ import { homedir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { parseAgyModels, parseAgyUsage } from './agy-usage.js'
 import { readClaudeSlot } from './claude-sdk.js'
+import { claudeDefaultConfigDir } from './claude-pure.js'
 import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin } from './login.js'
 import { createGrokProvider } from '../grok/index.js'
 import { createChatgptProvider } from '../chatgpt/index.js'
@@ -170,7 +171,7 @@ export function createRuntimeProviders(options = {}) {
       kind: 'runtime',
       // 账号、模型目录、套餐额度都经官方 Agent SDK 读，不发起对话回合。
       capabilities: { quota: 'live', models: true, stream: false, steer: false, resume: false },
-      discoverSlots: async () => ((await exists(env.CLAUDE_CONFIG_DIR ?? join(home, '.claude'))) ? [DEFAULT_SLOT] : []),
+      discoverSlots: async () => ((await exists(claudeDefaultConfigDir(env, home))) ? [DEFAULT_SLOT] : []),
       loginCommand: (slot) => (slot === DEFAULT_SLOT
         ? { command: 'claude auth login', note: '在终端里执行；登录由 Claude Code 自己完成并保存。' }
         : { command: 'claude auth login', env: { CLAUDE_CONFIG_DIR: slot }, note: '在终端里带上这个环境变量执行；每个账号用各自的目录。' }),
