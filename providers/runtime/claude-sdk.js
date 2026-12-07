@@ -65,8 +65,9 @@ export function parseClaudeAccount(account, subscriptionType) {
 
 /**
  * 模型目录。'default' 一行只是指向当前缺省模型的指针，不算一个模型。
+ * efforts（supportedEffortLevels）与 adaptiveThinking（supportsAdaptiveThinking）只在目录给了时才带（B11：桥的 G13 目录取档位用）。
  * @param {any} models initializationResult().models
- * @returns {Array<{ id: string, label: string, resolved?: string }>}
+ * @returns {Array<{ id: string, label: string, resolved?: string, efforts?: string[], adaptiveThinking?: boolean }>}
  */
 export function parseClaudeModels(models) {
   if (!Array.isArray(models)) throw fail('QUOTA_UPSTREAM_ERROR', 'Claude 的模型列表不是预期的结构')
@@ -78,6 +79,10 @@ export function parseClaudeModels(models) {
       id,
       label: typeof model.displayName === 'string' && model.displayName !== '' ? model.displayName : id,
       ...(typeof model.resolvedModel === 'string' && model.resolvedModel !== '' ? { resolved: model.resolvedModel } : {}),
+      ...(Array.isArray(model.supportedEffortLevels)
+        ? { efforts: model.supportedEffortLevels.filter((/** @type {unknown} */ level) => typeof level === 'string' && level !== '') }
+        : {}),
+      ...(typeof model.supportsAdaptiveThinking === 'boolean' ? { adaptiveThinking: model.supportsAdaptiveThinking } : {}),
     })
   }
   return out

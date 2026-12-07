@@ -8,6 +8,9 @@
 // DSH 的模型服务（llm）在时，再登记原生接入的模型路由，随插件一起卸载：Grok 的 forge-grok，
 // ChatGPT 每个账号池一条（眼下只有常规登录的 forge-chatgpt-codex；SIWC 的 forge-chatgpt-siwc 以后再接），
 // Kimi 的 key 池一条 forge-kimi（请求由 DSH 自带的 pi 适配器发出，见 providers/kimi/dsh-pi.js；载不到时照样登记，不列模型、写明原因）。
+// 订阅桥（bridge.claude.enabled，缺省关）开着时再登记 forge-claude（bridge/adapter.js；claude-bridge 方案 B11、G24、G34、G38）：
+// 关着时这条路由在运行时什么都没有——不登记、不载 SDK、不起清扫、不置顶、不读写任何 Claude 账号目录。
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -23,6 +26,10 @@ import { loadDshPi } from './providers/kimi/dsh-pi.js'
 import { RETRY_POLICY } from './providers/retry-policy.js'
 import { poolOfRoute, poolInfo } from './core/ids.js'
 import { openState, resolveStateDir, retireCodexHomeAccounts, retireKimiLoginAccounts } from './store/state.js'
+import { BridgeAdapter, CLAUDE_PROVIDER, CLAUDE_ROUTE } from './bridge/adapter.js'
+import { BridgeRegistry } from './bridge/registry.js'
+import { ClaudeDriver, EFFORTS as CLAUDE_EFFORTS } from './bridge/drivers/claude.js'
+import { staleAfterMs, startStaleSweeper } from './bridge/drivers/claude-files.js'
 
 export const name = 'forge-subscription'
 
@@ -32,6 +39,12 @@ const CHATGPT_ROUTES = Object.freeze([/** @type {string} */ (poolInfo('chatgpt',
 const KIMI_POOL = /** @type {{ provider: string, pool: string }} */ (poolOfRoute(KIMI_ROUTE))
 export const inject = []
 export const Config = ConfigSchema
+
+/**
+ * 桥的 SDK 加载器（G24 的注入口）：只在 bridge.claude.enabled 开着、第一次要用时按需载入。路径不写成字面的 import：
+ * 那个文件不进 tsc 的程序（见它的文件头），测试也从不载入它（守门：起插件入口时开着桥就要交假的 loadClaudeSdk）。
+ */
+const CLAUDE_SDK_LOADER = new URL('./bridge/drivers/claude-sdk-load.js', import.meta.url)
 
 function packageVersion() {
   try {
@@ -44,12 +57,16 @@ function packageVersion() {
 /**
  * @param {any} ctx
  * @param {unknown} rawConfig
+ * @param {{ loadClaudeSdk?: () => Promise<import('./types/claude-sdk.js').ClaudeSdk> }} [testDeps]
+ *   只给测试：loadClaudeSdk 顶替桥与盘点载入官方 SDK 的那一份（DSH 只交前两个参数）。
  */
-export function apply(ctx, rawConfig) {
+export function apply(ctx, rawConfig, testDeps = {}) {
   const logger = ctx.logger('forge-subscription')
   // 宿主已经用 Config 校验过；这里再归一一次，保证拿到的是带缺省值的完整对象。
   const normalized = normalizeConfig(rawConfig)
   const config = 'value' in normalized ? normalized.value : { ...DEFAULTS, commands: { ...DEFAULTS.commands } }
+  /** 订阅桥开没开：加载时定下（改配置会重载插件）。 */
+  const bridgeOn = config.bridge.claude.enabled === true
 
   // forge-kimi 的内层：加载时就开始载入 DSH 安装里的 pi 包并自查（不联网，至多 5 秒），不等它。上游请求每次现取 globalThis.fetch。
   // loadDshPi 本身不抛；这里再接一层，免得它成为未处理的 rejection（同 ready）。
@@ -85,7 +102,12 @@ export function apply(ctx, rawConfig) {
     if (provider === GROK_PROVIDER) ctx.emit('llm/models-updated', GROK_ROUTE)
     if (provider === CHATGPT_PROVIDER) for (const route of chatgptRoutes) ctx.emit('llm/models-updated', route)
     if (provider === KIMI_POOL.provider && kimiRegistered) ctx.emit('llm/models-updated', KIMI_ROUTE)
+    if (provider === CLAUDE_PROVIDER && claudeRegistered) ctx.emit('llm/models-updated', CLAUDE_ROUTE)
   }
+  /** forge-claude 此刻登记着（只在桥开着时会是 true）。 */
+  let claudeRegistered = false
+  /** 桥此刻的会话表：forge-claude 登记着时才有（每次登记一份，收尾时 closeAll 之后就不再用）。 @type {BridgeRegistry | null} */
+  let registry = null
 
   /** 服务就绪前的调用一律等它；打开状态失败时每次调用都如实失败，不假装有数据。 */
   const stateDir = resolveStateDir({ stateDir: config.stateDir })
@@ -130,7 +152,10 @@ export function apply(ctx, rawConfig) {
       state,
       keyProviders: KEY_PROVIDERS,
       // 官方 runtime 的子进程在状态目录下的一个空目录里起，免得它把别的目录当成项目。
-      runtimeProviders: createRuntimeProviders({ commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), grok: grok.runtime, chatgpt: chatgpt.runtime }),
+      runtimeProviders: createRuntimeProviders({
+        commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), grok: grok.runtime, chatgpt: chatgpt.runtime,
+        ...(testDeps.loadClaudeSdk === undefined ? {} : { loadClaudeSdk: testDeps.loadClaudeSdk }),
+      }),
       credentials: () => ctx.get('credentials'),
       accountsDir,
       // 宿主的伪终端（只有 Claude 的长期 token 登录要用）；这个 profile 没有就不提供那种登录方式。
@@ -150,7 +175,10 @@ export function apply(ctx, rawConfig) {
       // 盘点里 kimi 一家的 routeStatus：面板在 Kimi 页写「forge-kimi 不可用：<原因>」（载入中不算出错）。
       kimiRoute: () => kimiRouteStatus(kimiState),
       // 本模块登记给 DSH 的路由（下面 inject(['llm']) 里那三处）：启停在它们上面照办，models() 每家的 enforcedOn 照这个写。
-      ownRoutes: Object.freeze([GROK_ROUTE, ...CHATGPT_ROUTES, KIMI_ROUTE]),
+      ownRoutes: Object.freeze([GROK_ROUTE, ...CHATGPT_ROUTES, KIMI_ROUTE, ...(bridgeOn ? [CLAUDE_ROUTE] : [])]),
+      // 桥：开没开（关着时服务不为 claude 置顶、不因额度事件写读数）与此刻表（面板的 servingSessions）。
+      bridgeClaudeEnabled: () => bridgeOn,
+      servingSessions: () => (registry === null ? [] : registry.rows()),
     })
   })
   // 打开失败不能变成未处理的 rejection（那会让整个进程退出）；失败原因留给每次调用时抛出。
@@ -200,7 +228,86 @@ export function apply(ctx, rawConfig) {
   })
 
   /** 只给面板路由用的方法（不进 ctx.forgeSubscription）：同样先等服务就绪。 */
-  const panel = Object.freeze({ switches: async () => (await ready).panel.switches() })
+  const panel = Object.freeze({
+    switches: async () => (await ready).panel.switches(),
+    servingSessions: async () => (await ready).panel.servingSessions(),
+  })
+
+  /** 桥开着时：驱动（SDK 只载一次，插件重载才重来）与建一份适配器、会话表的办法（在 inject(['llm']) 里用）。 */
+  const bridge = bridgeOn ? createBridge() : null
+  function createBridge() {
+    const instanceId = randomUUID()
+    const claudePool = async () => (await ready).runtimePools.claude
+    const loadSdk = testDeps.loadClaudeSdk ?? (async () => (await import(CLAUDE_SDK_LOADER.href)).loadClaudeSdk())
+    const driver = new ClaudeDriver({
+      loadSdk,
+      resolveToken: async (accountId) => (await claudePool()).resolveToken(accountId),
+      instanceId,
+      runtimeCwd: join(stateDir, 'runtime-cwd'),
+      suspendMs: config.bridge.claude.suspendMs,
+    })
+    // 陈旧会话目录的清扫（G17）：服务就绪之后才知道槽目录；插件收尾时停掉。
+    ctx.effect(() => {
+      let stopped = false
+      /** @type {{ stop: () => void } | null} */
+      let sweeper = null
+      ready.then((service) => {
+        if (stopped) return
+        sweeper = startStaleSweeper({
+          configDirs: () => service.bridge.configDirs(),
+          instanceId,
+          staleMs: staleAfterMs(config.bridge.claude.suspendMs, config.bridge.claude.idleMs),
+          onError: (_dir, error) => logger.warn('forge-subscription: forge-claude 清扫陈旧会话目录时出错', error),
+        })
+      }, () => {})
+      return () => { stopped = true; sweeper?.stop() }
+    }, 'forge-subscription: forge-claude sweep')
+    // DSH 的会话事件（E5：插件根收得到）：会话没了关它的原生；委派类嵌套调用与换路由交给会话表。
+    ctx.effect(() => ctx.on('session/disposed', (/** @type {any} */ session) => {
+      if (registry !== null && typeof session?.id === 'string') registry.sessionDisposed(session.id)
+    }), 'forge-subscription: forge-claude session/disposed')
+    ctx.effect(() => ctx.on('session/event', (/** @type {any} */ session, /** @type {any} */ event) => {
+      if (registry !== null && typeof session?.id === 'string' && event !== null && typeof event === 'object') registry.sessionEvent(session.id, event)
+    }), 'forge-subscription: forge-claude session/event')
+    /** G23：可选的 workingDirectory、agents（不声明依赖，用时现取）；读法见 BridgeAdapterOptions，眼下不交给驱动。 @param {string} sessionId */
+    const sessionDirectory = (sessionId) => {
+      const agents = ctx.get('agents')
+      const session = agents?.currentInitiator?.()?.session ?? agents?.get?.(sessionId)
+      const dir = session === undefined || session === null ? undefined : ctx.get('workingDirectory')?.get?.(session)
+      return typeof dir === 'string' ? dir : null
+    }
+    /** 一份会话表与适配器（每次 llm 服务就位登记一次）。 */
+    const open = () => {
+      const table = new BridgeRegistry({
+        softCap: config.bridge.claude.softCap,
+        hardCap: config.bridge.claude.hardCap,
+        idleMs: config.bridge.claude.idleMs,
+        suspendMs: config.bridge.claude.suspendMs,
+        delegatingTools: config.bridge.delegatingTools,
+        stallMs: config.bridge.stallMs,
+        cleanupStepMs: config.bridge.cleanupStepMs,
+        logger,
+      })
+      const adapter = new BridgeAdapter({
+        route: CLAUDE_ROUTE,
+        provider: CLAUDE_PROVIDER,
+        driver,
+        registry: table,
+        pool: claudePool,
+        autoSwitch: async () => (await ready).bridge.autoSwitch(),
+        catalog: async () => (await ready).bridge.catalog(),
+        efforts: CLAUDE_EFFORTS,
+        contextWindow: config.bridge.claude.contextWindow,
+        contextWindows: config.bridge.claude.contextWindows,
+        stallMs: config.bridge.stallMs,
+        cleanupStepMs: config.bridge.cleanupStepMs,
+        logger,
+        sessionDirectory,
+      })
+      return { table, adapter }
+    }
+    return { open }
+  }
 
   ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')
 
@@ -230,6 +337,29 @@ export function apply(ctx, rawConfig) {
       return () => { kimiRegistered = false; kimi.dispose() }
     }, 'forge-subscription: dispose kimi adapter')
     scoped.llm.registerAdapter([KIMI_ROUTE], kimi)
+    // 订阅桥一条（开着时）：同步登记，不等 SDK 载好；载不到时照样登记，不列模型，stream 与 resolveModel 抛 NO_ADAPTER 写明原因（G24）。
+    // 收尾（插件重载、llm 服务换代）：在途的流以 TRANSPORT 结束、之后旧对象不再交出任何东西（G38），再关全部原生。
+    if (bridge !== null) {
+      const { table, adapter } = bridge.open()
+      scoped.effect(() => {
+        registry = table
+        claudeRegistered = true
+        // 切号回调（当前号变了关旧号上闲着的原生）：服务就绪之后才有号池。
+        let closed = false
+        /** @type {(() => void) | null} */
+        let unwatch = null
+        ready.then((service) => { if (!closed) unwatch = table.watch(service.runtimePools.claude) }, () => {})
+        return () => {
+          closed = true
+          unwatch?.()
+          claudeRegistered = false
+          if (registry === table) registry = null
+          adapter.dispose()
+          void table.closeAll('reload')
+        }
+      }, 'forge-subscription: dispose claude bridge')
+      scoped.llm.registerAdapter([CLAUDE_ROUTE], adapter)
+    }
     if (!kimiLogged) {
       kimiLogged = true
       // 结果出来后记一行：不可用写原因，有告警写告警。

@@ -31,7 +31,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * @import { ClaudeSdk, ClaudeQuery, ClaudeQueryOptions, ClaudeMessage, ClaudeUserMessage, ClaudeAccountInfo, ClaudeInitResult,
+ * @import { ClaudeSdk, ClaudeQuery, ClaudeQueryOptions, ClaudeOneShotOptions, ClaudeMessage, ClaudeUserMessage, ClaudeAccountInfo, ClaudeInitResult,
  *   ClaudeSpawnedProcess, ClaudeSpawnOptions, McpServerInstance, McpCallToolRequest, McpCallToolResult, McpListToolsResult } from '../../types/claude-sdk.js'
  */
 
@@ -111,7 +111,10 @@ export class FakeMcpServer {
 
 /** 一次 query()。 @implements {ClaudeQuery} */
 export class ScriptedQuery {
-  /** 收到的选项（含环境：这是 SDK 那一边的东西）。 @type {ClaudeQueryOptions} */
+  /**
+   * 收到的选项（含环境：这是 SDK 那一边的东西）。一次性路径（B11）交来的是 ClaudeOneShotOptions（没有 mcpServers、resume）：读它的测试自己按那个形状读。
+   * @type {ClaudeQueryOptions}
+   */
   options
   /** 推进来的消息。 @type {ClaudeUserMessage[]} */
   pushed = []
@@ -130,6 +133,7 @@ export class ScriptedQuery {
 
   /** @type {ScriptedClaudeSdkOptions} */
   #script
+  /** @type {FakeMcpServer | null} */
   #server
   #abort = new AbortController()
   /** @type {ClaudeMessage[]} */
@@ -152,13 +156,15 @@ export class ScriptedQuery {
   /** @type {Array<() => void>} */
   #sleepers = []
 
-  /** @param {{ prompt: AsyncIterable<ClaudeUserMessage>, options: ClaudeQueryOptions }} params @param {ScriptedClaudeSdkOptions} script */
+  /** @param {{ prompt: AsyncIterable<ClaudeUserMessage>, options: ClaudeQueryOptions | ClaudeOneShotOptions }} params @param {ScriptedClaudeSdkOptions} script */
   constructor(params, script) {
-    this.options = params.options
+    this.options = /** @type {ClaudeQueryOptions} */ (params.options)
     this.#script = script
-    this.sessionId = params.options.resume ?? randomUUID()
-    this.#server = /** @type {FakeMcpServer} */ (/** @type {unknown} */ (params.options.mcpServers.dsh.instance))
-    void this.#server.connect(/** @type {never} */ ({}))
+    this.sessionId = ('resume' in params.options ? params.options.resume : undefined) ?? randomUUID()
+    // 一次性路径（B11）不给 mcpServers：没有 MCP 服务器，剧本里也不该有 calls 一步。
+    const options = params.options
+    this.#server = 'mcpServers' in options ? /** @type {FakeMcpServer} */ (/** @type {unknown} */ (options.mcpServers.dsh.instance)) : null
+    void this.#server?.connect(/** @type {never} */ ({}))
     const spawn = params.options.spawnClaudeCodeProcess
     if (typeof spawn === 'function') {
       const args = ['--output-format', 'stream-json', '--input-format', 'stream-json', '--verbose', '--model', params.options.model]
@@ -171,7 +177,7 @@ export class ScriptedQuery {
     void this.#readInput(params.prompt)
     if (script.transcript === true) this.#writeTranscript()
     // C-resume：CLI 起来就照种子续跑，不等 user。
-    if (params.options.resume !== undefined && params.options.env.CLAUDE_CODE_RESUME_INTERRUPTED_TURN === '1') {
+    if ('resume' in params.options && params.options.resume !== undefined && params.options.env.CLAUDE_CODE_RESUME_INTERRUPTED_TURN === '1') {
       this.calls.push('resume-turn')
       this.#startTurn()
     }
@@ -241,7 +247,8 @@ export class ScriptedQuery {
     const live = () => !this.#ended && this.#turnToken === token
     if (this.#script.init !== false && !this.#initSent) {
       this.#initSent = true
-      const { tools } = await this.#server.listTools()
+      // 一次性调用没有 MCP 服务器：init 里没有 DSH 的工具。
+      const { tools } = this.#server === null ? { tools: [] } : await this.#server.listTools()
       this.#emit({ type: 'system', subtype: 'init', model: this.options.model, permissionMode: this.options.permissionMode, tools: tools.map((tool) => 'mcp__dsh__' + tool.name), mcp_servers: [{ name: 'dsh', status: 'connected' }], uuid: fakeUuid(), session_id: this.sessionId })
     }
     for (const step of steps) {
@@ -287,7 +294,9 @@ export class ScriptedQuery {
     this.permissions.push({ toolName: call.name, behavior: decision.behavior })
     if (decision.behavior !== 'allow') return { content: [{ type: 'text', text: decision.message }], isError: true }
     const name = call.name.startsWith('mcp__dsh__') ? call.name.slice('mcp__dsh__'.length) : call.name
-    const result = await this.#server.callTool({ name, arguments: decision.updatedInput, _meta: { 'claudecode/toolUseId': call.id } })
+    const server = this.#server
+    if (server === null) throw new Error('一次性调用没有 MCP 服务器，剧本里不该有 calls')
+    const result = await server.callTool({ name, arguments: decision.updatedInput, _meta: { 'claudecode/toolUseId': call.id } })
     this.mcpCalls.push({ id: call.id, name, result })
     return result
   }

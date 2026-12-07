@@ -46,6 +46,7 @@ const LEGACY_PROVIDER_IDS = Object.freeze({
   'forge-chatgpt-siwc': 'chatgpt',
   // 本插件自己的 Kimi key 池路由（见 POOLS.kimi）。
   'forge-kimi': 'kimi',
+  'forge-claude': 'claude',
   'deepseek-account': 'deepseek',
   'deepseek-api': 'deepseek',
   'deepseek-official': 'deepseek',
@@ -163,6 +164,7 @@ export const ROUTE_SERIES = Object.freeze({
   'forge-chatgpt-codex': 'chatgpt',
   'forge-chatgpt-siwc': 'chatgpt',
   'forge-kimi': 'kimi',
+  'forge-claude': 'claude',
 })
 
 /**

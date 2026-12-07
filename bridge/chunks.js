@@ -27,8 +27,9 @@
  *   | { type: 'tool-call-delta', index: number, id: string, name: string, argumentsDelta: string }
  *   | { type: 'block-end', index: number, block: ContentBlock }
  *   | { type: 'usage', usage: TokenUsage }
- *   | { type: 'finish', reason: FinishReason }} StreamChunk
- * @typedef {{ code: string, message: string, retryAfterMs?: number }} ChunkFailure
+ *   | { type: 'finish', reason: FinishReason, replayState?: { response: Record<string, unknown> } }} StreamChunk
+ * @typedef {{ code: string, message: string, retryAfterMs?: number, scope?: 'account' | 'model' | null }} ChunkFailure
+ *   scope：原生 failure 的 scope 原样带上（适配器交给号池时用：额度用尽挡住的是整号还是这个模型）
  * @typedef {{ chunks: StreamChunk[], end: null | 'finish' | ChunkFailure }} WriteResult
  *   end：null 是还没到头；'finish' 是 chunks 以 finish 收尾；失败时 chunks 是空的。
  */
@@ -126,7 +127,7 @@ export class ChunkWriter {
         if (event.reason === 'interrupted') return failed('STREAM_CLOSED', '原生的回合被中断了')
         return this.#finish(chunks, { kind: event.reason })
       case 'failure':
-        return { chunks: [], end: { code: event.code, message: event.message, ...(event.retryAfterMs === undefined ? {} : { retryAfterMs: event.retryAfterMs }) } }
+        return { chunks: [], end: { code: event.code, message: event.message, ...(event.scope == null ? {} : { scope: event.scope }), ...(event.retryAfterMs === undefined ? {} : { retryAfterMs: event.retryAfterMs }) } }
       case 'dead':
         return failed('STREAM_CLOSED', '原生会话没了：' + event.reason)
       case 'heartbeat':

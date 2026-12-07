@@ -48,6 +48,19 @@ export type OpenSpec = {
 }
 
 /**
+ * 一次性调用（MB §2.6：带 purpose 或没有 sessionId 的请求）：没有工具、没有种子，历史已由 bridge/transcript.js 的 oneShot 写成一段文字。
+ * maxTokens 是 DSH 给的输出上限（给了才有）。
+ */
+export type OneShotSpec = {
+  account: OpenAccount
+  model: string
+  effort?: string
+  system: string
+  prompt: string
+  maxTokens?: number
+}
+
+/**
  * 原生交来的事件。失败已是 DSH 失败码（各家驱动自己的失败表，例如 bridge/drivers/claude-failures.js）；scope 说额度失败挡住的是整号还是这个模型，
  * 别的失败是 null。message 给 DSH 看，可以带上游原文；交给号池前由 bridge/failures.js 换成不带原文的 RuntimeFailure。
  * quota 的 info 是原生的额度事件原样（Claude 是 SDKRateLimitEvent.rate_limit_info），转换在号池里（RuntimePool.reportRateLimit）。
@@ -90,4 +103,8 @@ export interface RuntimeDriver {
   readonly id: 'claude' | 'agy'
   readonly traits: DriverTraits
   open: (spec: OpenSpec) => Promise<NativeSession>
+  /** 一次性调用的临时原生会话：推一条 user 开始唯一的一回合；回合收尾后调用方关掉它。 */
+  oneShot: (spec: OneShotSpec) => Promise<NativeSession>
+  /** 原生的运行时能不能用（Claude：SDK 载入并自查过）；不能用以带原因的错误拒绝（G24：路由照样登记、不列模型）。 */
+  ready: () => Promise<void>
 }

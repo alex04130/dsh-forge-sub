@@ -40,6 +40,11 @@
 //   这一次改走「种入到结果为止、再推续跑话」：新 uuid 再写一份同样的种子、不设那个变量、推一条 user「Continue from where you left off.」。
 //   关掉（不论谁关、为什么关）：等 CLI 子进程退出（有时限）后删这个会话的 <uuid>.jsonl 与 <uuid>/；全新会话的 uuid 取 system/init 的
 //   session_id。别的一概不删。
+// 一次性路径（B11；MB §2.6、方案 3.3 末行）：oneShot 起一个临时的 query()，选项照 MB §2.6——persistSession:false、tools []、不给 mcpServers、
+//   maxTurns 1、固定 title、verbatimPrompts；不给会话存储（与 persistSession:false 同时给，SDK 起进程前就抛），选项只能是 ONE_SHOT_OPTION_KEYS
+//   里的键（assertOneShotOptions 逐项核）；systemPrompt 与一段文字的 prompt 由调用方照 bridge/transcript.js 的 oneShot 写好；DSH 给了 maxTokens
+//   就设 CLAUDE_CODE_MAX_OUTPUT_TOKENS。凭据核验（G22）与事件照常；调用方读到回合收尾就关掉它。
+// ready()：载入并自查 SDK（成败都记住）；载不到、自查不过以 NO_ADAPTER 拒绝（G24：路由照样登记，不列模型）。
 import { spawn as nodeSpawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -53,10 +58,10 @@ import { seedFileText, seedRows } from './claude-rows.js'
 
 export { PROJECT_DIR_PREFIX }
 
-/** @import { RuntimeDriver, NativeSession, NativeEvent, OpenSpec, OpenAccount, Item, DriverTraits } from '../../types/runtime-driver.js' */
+/** @import { RuntimeDriver, NativeSession, NativeEvent, OpenSpec, OneShotSpec, OpenAccount, Item, DriverTraits } from '../../types/runtime-driver.js' */
 /** @import { ClaudeFailure } from './claude-failures.js' */
 /**
- * @import { ClaudeSdk, ClaudeSdkLoader, ClaudeQuery, ClaudeQueryFn, ClaudeQueryOptions, ClaudeMessage, ClaudeUserMessage, ClaudeEffort,
+ * @import { ClaudeSdk, ClaudeSdkLoader, ClaudeQuery, ClaudeQueryFn, ClaudeQueryOptions, ClaudeOneShotOptions, ClaudeMessage, ClaudeUserMessage, ClaudeEffort,
  *   ClaudeCanUseTool, ClaudeMcpServerConfig, ClaudeSpawnOptions, ClaudeSpawnedProcess } from '../../types/claude-sdk.js'
  */
 
@@ -106,6 +111,16 @@ export const OPTION_KEYS = Object.freeze([
   'cwd', 'env', 'model', 'effort', 'thinking', 'systemPrompt', 'tools', 'settingSources', 'skills', 'strictMcpConfig', 'permissionMode',
   'includePartialMessages', 'title', 'settings', 'canUseTool', 'mcpServers', 'spawnClaudeCodeProcess', 'resume',
 ])
+
+/**
+ * 一次性路径交给 query() 的选项只能有这些键（MB §2.6）：主路径的那些去掉 mcpServers、resume，加 persistSession、maxTurns、verbatimPrompts。
+ * 会话存储不在里面：它和 persistSession:false 互斥（同时给，SDK 起进程前同步抛错），多出任何键 assertOneShotOptions 都不起进程。
+ */
+export const ONE_SHOT_OPTION_KEYS = Object.freeze([
+  ...OPTION_KEYS.filter((key) => key !== 'mcpServers' && key !== 'resume'), 'persistSession', 'maxTurns', 'verbatimPrompts',
+])
+/** 一次性调用带了 maxTokens 时设的变量（MB §2.6：实测生效）。 */
+export const MAX_OUTPUT_ENV = 'CLAUDE_CODE_MAX_OUTPUT_TOKENS'
 
 const ID_SAFE = /^[A-Za-z0-9-]+$/
 
@@ -209,6 +224,83 @@ export function assertProductOptions(options) {
 }
 
 /**
+ * 一次性路径的 query() 选项（MB §2.6）：没有工具、没有 MCP、不落转写、只一回合、prompt 原样（verbatimPrompts）。其余与主路径一样
+ * （许可、设置来源、思考、systemPrompt、关自动压缩一类）。
+ * @param {{
+ *   spec: OneShotSpec, env: Record<string, string>, cwd: string,
+ *   canUseTool: ClaudeCanUseTool, spawnClaudeCodeProcess: (options: ClaudeSpawnOptions) => ClaudeSpawnedProcess,
+ * }} input
+ * @returns {ClaudeOneShotOptions}
+ */
+export function claudeOneShotOptions(input) {
+  const { spec } = input
+  /** @type {ClaudeOneShotOptions} */
+  const options = {
+    cwd: input.cwd,
+    env: input.env,
+    model: spec.model,
+    thinking: { type: 'adaptive', display: 'summarized' },
+    systemPrompt: { type: 'custom', prompt: spec.system, snapshot: false },
+    tools: [],
+    settingSources: [],
+    skills: [],
+    strictMcpConfig: true,
+    permissionMode: 'default',
+    includePartialMessages: true,
+    title: SESSION_TITLE,
+    settings: { autoCompactEnabled: false, autoMemoryEnabled: false, switchModelsOnFlag: false, autoContinueAtUsageLimit: false },
+    canUseTool: input.canUseTool,
+    spawnClaudeCodeProcess: input.spawnClaudeCodeProcess,
+    persistSession: false,
+    maxTurns: 1,
+    verbatimPrompts: true,
+  }
+  if (spec.effort !== undefined) {
+    const effort = /** @type {ClaudeEffort} */ (spec.effort)
+    if (!EFFORTS.includes(effort)) throw new BridgeError('Claude 不收这个档位：' + String(spec.effort), DSH_CODES.UNSUPPORTED_OPTION)
+    options.effort = effort
+  }
+  return options
+}
+
+/**
+ * 一次性路径起 query() 之前的运行时守门：只有 ONE_SHOT_OPTION_KEYS 里的键（会话存储、mcpServers、resume 一类都不许有），persistSession 是 false、
+ * maxTurns 是 1、verbatimPrompts 是 true、tools 是 []，环境与主路径同样核（没有 ANTHROPIC_*、固定的变量都在、不该设的没设、不是 C-resume），
+ * CLAUDE_CODE_MAX_OUTPUT_TOKENS 要么没有、要么是正整数。不对就抛（不起进程）。
+ * @param {ClaudeOneShotOptions} options
+ */
+export function assertOneShotOptions(options) {
+  /** @type {string[]} */
+  const problems = []
+  const check = (/** @type {boolean} */ ok, /** @type {string} */ what) => { if (!ok) problems.push(what) }
+  const extra = Object.keys(options).filter((key) => !ONE_SHOT_OPTION_KEYS.includes(key))
+  check(extra.length === 0, '多出的选项 ' + extra.join('、'))
+  check(options.persistSession === false, 'persistSession 不是 false')
+  check(options.maxTurns === 1, 'maxTurns 不是 1')
+  check(options.verbatimPrompts === true, 'verbatimPrompts 不是 true')
+  check(Object.is(options.permissionMode, 'default'), "permissionMode 不是 'default'")
+  check(same(options.tools, []), 'tools 不是 []')
+  check(same(options.settingSources, []), 'settingSources 不是 []')
+  check(same(options.skills, []), 'skills 不是 []')
+  check(options.strictMcpConfig === true, 'strictMcpConfig 不是 true')
+  check(options.title === SESSION_TITLE, 'title 不是固定的')
+  check(options.systemPrompt?.type === 'custom' && options.systemPrompt.snapshot === false && typeof options.systemPrompt.prompt === 'string', 'systemPrompt 不对')
+  check(same(options.settings, { autoCompactEnabled: false, autoMemoryEnabled: false, switchModelsOnFlag: false, autoContinueAtUsageLimit: false }), 'settings 不对')
+  check(typeof options.canUseTool === 'function', '没有 canUseTool')
+  check(typeof options.spawnClaudeCodeProcess === 'function', '没有 spawnClaudeCodeProcess')
+  check(options.effort === undefined || EFFORTS.includes(options.effort), 'effort 不是 SDK 收的档位')
+  const env = options.env ?? {}
+  const anthropic = Object.keys(env).filter((name) => /^ANTHROPIC_/i.test(name))
+  check(anthropic.length === 0, '子进程环境里有 ' + anthropic.join('、'))
+  for (const [name, value] of Object.entries(FIXED_ENV)) check(env[name] === value, '子进程环境的 ' + name + ' 不是 ' + value)
+  for (const name of [...UNSET_ENV, RESUME_ENV]) check(!(name in env), '子进程环境里不该有 ' + name)
+  check(typeof env.CLAUDE_CONFIG_DIR === 'string' && env.CLAUDE_CONFIG_DIR !== '', '子进程环境没有 CLAUDE_CONFIG_DIR')
+  check(env.CLAUDE_AGENT_SDK_CLIENT_APP === CLIENT_APP, 'CLAUDE_AGENT_SDK_CLIENT_APP 不是 ' + CLIENT_APP)
+  check(!(MAX_OUTPUT_ENV in env) || /^[1-9][0-9]*$/.test(String(env[MAX_OUTPUT_ENV])), MAX_OUTPUT_ENV + ' 不是正整数')
+  if (problems.length > 0) throw new BridgeError('Claude 一次性调用的选项不合规，不起进程：' + problems.join('；'), DSH_CODES.UNKNOWN)
+}
+
+/**
  * 子进程此刻的常驻内存（字节）：读 /proc/<pid>/status 的 VmRSS；读不到是 null。
  * @param {number | undefined} pid
  */
@@ -298,8 +390,8 @@ class InputQueue {
  * 这个原生会话在账号目录里的东西：关掉时删 sessionId 的 <uuid>.jsonl 与 <uuid>/。种入的会话一开始就知道 uuid；全新会话的取 system/init 的
  * session_id（还不知道时是 null）。
  * @typedef {{ configDir: string, instanceId: string, sessionId: string | null }} SessionFiles
- * 会话怎样起的：全新、种入后推 prompt、C-resume、C-resume 没核过清单之后走的退路（G33；给此刻表记重建原因用）。
- * @typedef {'fresh' | 'seeded' | 'c-resume' | 'c-resume-fallback'} StartKind
+ * 会话怎样起的：全新、种入后推 prompt、C-resume、C-resume 没核过清单之后走的退路（G33；给此刻表记重建原因用）、一次性调用。
+ * @typedef {'fresh' | 'seeded' | 'c-resume' | 'c-resume-fallback' | 'one-shot'} StartKind
  */
 
 /**
@@ -377,7 +469,7 @@ export class ClaudeSession {
    * options 只交给 SDK，会话不留（里面的环境带着令牌）。
    * 核不过、等不到初始化结果、会话起来就没了：抛 BridgeError（调用方关掉会话），一条 user 都不推。C-resume 没核过清单：交回 'not-parked'
    * （调用方关掉、改走退路）。
-   * @param {ClaudeQueryFn} query @param {ClaudeQueryOptions} options @param {Item[] | null} prompt
+   * @param {ClaudeQueryFn} query @param {ClaudeQueryOptions | ClaudeOneShotOptions} options @param {Item[] | null} prompt
    * @param {{ auth: OpenAccount['auth'], initTimeoutMs: number }} check
    * @returns {Promise<'started' | 'not-parked'>}
    */
@@ -910,6 +1002,39 @@ export class ClaudeDriver {
       return /** @type {ClaudeSession} */ (await this.#launch(sdk, spec, [{ type: 'text', text: RESUME_PROMPT }], 'c-resume-fallback'))
     }
     return /** @type {ClaudeSession} */ (await this.#launch(sdk, spec, spec.start.prompt))
+  }
+
+  /** 载入并自查 SDK（成败都记住，插件重载才重来）：载不到、自查不过以 NO_ADAPTER 拒绝（G24）。 */
+  ready = async () => {
+    await (this.#sdk ??= loadChecked(this.#loadSdk))
+  }
+
+  /**
+   * 一次性调用（MB §2.6）：起一个临时的 query()，推一条 user（spec.prompt），交回原生会话；回合收尾后由调用方关掉。选项见 claudeOneShotOptions。
+   * @param {OneShotSpec} spec
+   */
+  oneShot = async (spec) => {
+    const sdk = await (this.#sdk ??= loadChecked(this.#loadSdk))
+    const { account } = spec
+    const { instanceId, runtimeCwd } = this.#options
+    const session = new ClaudeSession(toolNameTable([]), this.#options.spawn, { configDir: account.configDir, instanceId, sessionId: null }, 'one-shot')
+    /** @type {string | undefined} */
+    let token
+    if (account.auth === 'token') {
+      token = await this.#options.resolveToken(account.accountId)
+      if (typeof token !== 'string' || token === '') throw new BridgeError('取不到这个账号的长期 token', DSH_CODES.MISSING_CREDENTIAL)
+    }
+    try {
+      const env = claudeEnv({ parentEnv: this.#options.parentEnv, configDir: account.configDir, instanceId, token })
+      if (spec.maxTokens !== undefined && Number.isSafeInteger(spec.maxTokens) && spec.maxTokens > 0) env[MAX_OUTPUT_ENV] = String(spec.maxTokens)
+      const options = claudeOneShotOptions({ spec, env, cwd: runtimeCwd, canUseTool: session.canUseTool, spawnClaudeCodeProcess: session.spawnClaudeCodeProcess })
+      assertOneShotOptions(options)
+      await session.start(sdk.query, options, [{ type: 'text', text: spec.prompt }], { auth: account.auth, initTimeoutMs: this.#options.initTimeoutMs })
+    } catch (error) {
+      await session.close()
+      throw redacted(error, token)
+    }
+    return session
   }
 
   /**

@@ -2,7 +2,8 @@
 // DSH 消息 → 中立的种子与一次性调用的文字（MB §2.3「请求的拆法」「rebuild 的做法」「continue 和 new-turn 怎么投递」、§2.6、§3.1「种入」；
 // claude-bridge 方案 4.1）。中立：不按家分支，各家驱动再把 SeedItem 写成自己的原生格式（Claude 的是 bridge/drivers/claude-rows.js）。
 //   - 不带内容的两类消息删掉：内容为空的 user（「继续」按钮发 content: []），没有任何非空文字的 system。指纹与种子里都不出现。
-//   - 中途的 system（有非空文字的）转成 user 角色的一条文字，开头加固定标记 [system]（这个转写写进 describe）。developer 照 system。
+//   - 中途的 system（有非空文字的）转成 user 角色的一条文字，开头加固定标记 [system]（这个转写写进 describe）。developer 照 system：有非空文字的
+//     同样转写，只带工具增减块的删掉（与 bridge/reconcile.js 的拆法一致，常驻路径与一次性路径一样；B11 定）。
 //   - 推理块一律不种（DSH 的推理没有原生签名）；工具增减块不转（每次请求都带完整工具表，表变了就重建）。
 //   - 图片：这条路由只收文字（目录的 inputModalities 是 ['text']）。已卸载的图片写成占位文字，别的图片与文件块以 UNSUPPORTED_CONTENT 拒绝，
 //     不悄悄丢内容；认不出的块同样拒绝。

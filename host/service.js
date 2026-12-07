@@ -26,6 +26,7 @@ import { createQuotaFreshness, ageOf } from '../core/freshness.js'
 import { EXCLUSION, FAILURE, ROTATION, accountsOfPool, createSelector, currentOfPool, routeAccounts, windowKey } from '../core/selection.js'
 import { quotaChanged } from '../providers/chatgpt/quota.js'
 import { groupAgyModels } from '../providers/runtime/agy-usage.js'
+import { claudeDefaultConfigDir } from '../providers/runtime/claude-pure.js'
 import { DEFAULT_SLOT } from '../providers/runtime/index.js'
 import { pinAccount, pinOnFirstLogin, readingKey, upsertDiscovered } from '../store/state.js'
 import { createLoginManager } from './login.js'
@@ -112,6 +113,8 @@ export function createService(deps) {
   let agyGroups = []
   /** 模型目录缓存：provider（有账号池的是「provider/池」）→ { at, models } 或 { at, error }。 @type {Map<string, { at: number, models?: Array<{ id: string, label: string }>, error?: string }>} */
   const catalogs = new Map()
+  /** claude 每个账号最近读到的目录（accountId → 目录；B11：桥的 G13 目录取启用账号的并集）。只在内存里。 @type {Map<string, Array<{ id: string, label: string }>>} */
+  const claudeCatalogs = new Map()
   /**
    * 响应头额度最近一次确认盘上读数的时刻（readingKey → 毫秒）：值没有明显变化、写盘被节流时也记，新鲜度从这一刻算。
    * 只在内存里（重启后从盘上的读数时间算起，最多差一个写盘间隔）；账号拿掉时一起拿掉。
@@ -492,7 +495,10 @@ export function createService(deps) {
         result = await runtime.quota(record.source.slot, { timeoutMs: native ? deps.config.requestTimeoutMs : deps.config.cliTimeoutMs, ...secrets })
         if (target.provider === 'agy' && Array.isArray(result.groups)) agyGroups = result.groups
         // 有的官方 runtime 一次读取就顺带给出模型目录（Claude）：直接记进目录缓存，省一次子进程。
-        if (Array.isArray(/** @type {any} */ (result).models)) catalogs.set(target.provider, { at: now(), models: /** @type {any} */ (result).models })
+        if (Array.isArray(/** @type {any} */ (result).models)) {
+          catalogs.set(target.provider, { at: now(), models: /** @type {any} */ (result).models })
+          if (target.provider === CLAUDE) claudeCatalogs.set(record.accountId, /** @type {any} */ (result).models)
+        }
         // 官方 runtime 顺带报出的账号信息（邮箱、套餐）记进登记表，只补这两项，不动用户改过的别名。
         const info = /** @type {any} */ (result).account
         if (info !== undefined && (info.email !== undefined || info.plan !== undefined) && (info.email !== record.email || info.plan !== record.plan)) {
@@ -761,6 +767,7 @@ export function createService(deps) {
       const extras = secret ? { accessor: accessorFor(account), accountKey: account.accountId } : {}
       const models = await runtime.models(account.source.slot, { timeoutMs: secret ? deps.config.requestTimeoutMs : deps.config.cliTimeoutMs, ...extras })
       catalogs.set(key, { at: now(), models })
+      if (provider === CLAUDE) claudeCatalogs.set(account.accountId, models)
       return { models }
     } catch (/** @type {any} */ error) {
       const message = '读取模型目录失败：' + String(error?.message ?? error)
@@ -1865,5 +1872,35 @@ export function createService(deps) {
   /** 只给面板路由用的方法（不在 API_METHODS 里，不进 ctx.forgeSubscription）。 */
   const panel = Object.freeze({ switches, servingSessions })
 
-  return { api, panel, native, keyPools, runtimePools, close: () => { logins.close(); return state.flush() } }
+  /**
+   * 桥（forge-claude）要的另几样（B11，只在进程内，插件入口只在 bridge.claude.enabled 时用）：
+   *   autoSwitch：claude 的自动切换开关（额度失败的映射看它，同号池用的那一个）；
+   *   catalog：启用的 claude 账号各自最近读到的目录的并集（G13）；一个都还没读到就照 models() 的读法现读一次；读不到就抛（桥不列模型）；
+   *   configDirs：号池里各个槽目录（缺省槽照 claudeDefaultConfigDir 解析）——陈旧会话目录的清扫只看这些目录下本模块的前缀。
+   */
+  const bridge = Object.freeze({
+    autoSwitch: claudeAutoSwitch,
+    catalog: async () => {
+      /** @type {Array<{ id: string, label: string }>} */
+      const merged = []
+      for (const account of allAccounts()) {
+        if (account.provider !== CLAUDE || !account.enabled) continue
+        merged.push(...(claudeCatalogs.get(account.accountId) ?? []))
+      }
+      if (merged.length > 0) return merged
+      const result = await runtimeCatalog(CLAUDE)
+      if ('models' in result && Array.isArray(result.models)) return result.models
+      throw new ServiceError(ERROR_CODES.QUOTA_UNAVAILABLE, 'error' in result && typeof result.error === 'string' ? result.error : '读不到 Claude 的模型目录')
+    },
+    configDirs: () => {
+      const dirs = new Set()
+      for (const account of allAccounts()) {
+        if (account.provider !== CLAUDE || account.source.kind !== 'runtime-slot') continue
+        dirs.add(account.source.slot === DEFAULT_SLOT ? claudeDefaultConfigDir(deps.env ?? process.env, deps.home) : account.source.slot)
+      }
+      return [...dirs]
+    },
+  })
+
+  return { api, panel, native, keyPools, runtimePools, bridge, close: () => { logins.close(); return state.flush() } }
 }

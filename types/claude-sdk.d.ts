@@ -118,7 +118,17 @@ export type ClaudeQueryOptions = {
   resume?: string
 }
 
-export type ClaudeQueryFn = (params: { prompt: AsyncIterable<ClaudeUserMessage>, options: ClaudeQueryOptions }) => ClaudeQuery
+/**
+ * 一次性路径交给 query() 的选项（MB §2.6）：主路径的那些去掉 mcpServers、resume，加 persistSession false、maxTurns 1、verbatimPrompts true。
+ * 会话存储不在里面（与 persistSession:false 同时给，SDK 起进程前同步抛错）。
+ */
+export type ClaudeOneShotOptions = Omit<ClaudeQueryOptions, 'mcpServers' | 'resume'> & {
+  persistSession: false
+  maxTurns: 1
+  verbatimPrompts: true
+}
+
+export type ClaudeQueryFn = (params: { prompt: AsyncIterable<ClaudeUserMessage>, options: ClaudeQueryOptions | ClaudeOneShotOptions }) => ClaudeQuery
 
 /** 加载器交给驱动的东西：query、MCP 的 Server 与 schema、自查过的 CLI 版本（G25）。 */
 export type ClaudeSdk = { query: ClaudeQueryFn, mcp: ClaudeMcpModule, claudeCodeVersion: string }

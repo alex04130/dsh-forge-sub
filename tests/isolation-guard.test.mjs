@@ -152,8 +152,37 @@ const CASES = [
     },
     red: false,
   },
+  {
+    name: '订阅桥（B11）：apply 的选项写了 bridge，第三个参数带台子的 NO_CLAUDE_SDK 或本文件写的函数：过',
+    files: {
+      'tests/a.test.mjs': testFile(["import { isolateRuntimes, NO_CLAUDE_SDK } from './kimi-harness.mjs'"], [
+        "const { apply } = await import('../plugin.js')", ...ISOLATED,
+        'apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: { claude: { enabled: true } } }, { loadClaudeSdk: NO_CLAUDE_SDK })',
+        'apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: { claude: { enabled: true } } }, { loadClaudeSdk: async () => ({}) })',
+      ]),
+    },
+    red: false,
+  },
 
   // ── 绕过的写法：都要判不过 ──
+  {
+    name: '订阅桥（B11）：apply 的选项写了 bridge，没给第三个参数',
+    files: { 'tests/a.test.mjs': legitPlus(['apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: { claude: { enabled: true } } })']) },
+    red: true,
+    expect: /写了 bridge，第三个参数却没带 loadClaudeSdk/,
+  },
+  {
+    name: '订阅桥（B11）：apply 的选项写了 bridge，第三个参数的 loadClaudeSdk 是 undefined',
+    files: { 'tests/a.test.mjs': legitPlus(['apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: {} }, { loadClaudeSdk: undefined })']) },
+    red: true,
+    expect: /apply 第三个参数的 loadClaudeSdk/,
+  },
+  {
+    name: '订阅桥（B11）：apply 的选项读不出来（展开），就要第三个参数带假的加载器',
+    files: { 'tests/a.test.mjs': legitPlus(['const go = (options) => apply(ctx, { commands: isolated.commands, ...options })', 'go({ bridge: {} })']) },
+    red: true,
+    expect: /认不出 apply 的选项里有没有 bridge/,
+  },
   { name: '新文件：双引号 import("../plugin.js")，不隔离，apply 不带 commands', files: { 'tests/evasion.test.mjs': NEW_FILE_EVASION }, red: true, expect: /没有调 tests\/kimi-harness\.mjs 的 isolateRuntimes/ },
   { name: '模板字符串 import(`../plugin.js`)', files: { 'tests/a.test.mjs': testFile([], ['const { apply } = await import(`../plugin.js`)', CTX, 'apply(ctx, { stateDir: "/x" })']) }, red: true, expect: /apply 没带 commands/ },
   { name: '静态 import，双引号', files: { 'tests/a.test.mjs': testFile(['import { apply } from "../plugin.js"'], [CTX, 'apply(ctx, { stateDir: "/x" })']) }, red: true, expect: /isolateRuntimes/ },

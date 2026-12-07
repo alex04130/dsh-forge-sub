@@ -21,6 +21,9 @@
 //      - 据以判定的对象被改写也认不出：任何文件里写 x.agy / x.claude / x.commands / x.spawn / x.loadSdk / x.loadClaudeSdk
 //        （赋值、delete、++、解构赋值、Object.assign 之类带这些键）都不过；据以判定的那几个名字被重新赋值、或用算不出的键写
 //        （c[k] = …、Object.assign(c, 读不出的对象)）也不过。Object、Reflect 只能当 Object.x(…) 直接用。
+//   2a. 插件入口的 apply 选项里写了 bridge（订阅桥的配置段，开着时会载入官方 Agent SDK），或选项读不出来：第三个参数（只给测试的
+//      testDeps）要带 loadClaudeSdk，值同上要是本文件写的函数或 NO_CLAUDE_SDK。插件入口载入桥的加载器不是字面的 import，守门跟不到它，
+//      所以按选项判（B11）。
 //   3. tests/ 下载入本仓库以外的包只认 EXTERNAL_OK 里的（官方 Agent SDK 会起它自带的 Claude Code）；经本模块别的文件字面载入
 //      @anthropic-ai/ 下的包（poc/ 那样）也不过——providers/runtime/claude-sdk.js 除外，它的载入器由上面的规矩看着。
 //   4. 认得出的写法：import / export … from / import() / require / createRequire 出来的 require，单引号、双引号、模板字符串，
@@ -57,6 +60,9 @@ export const GUARDED = Object.freeze([
   { module: 'providers/runtime/login.js', name: 'agyLogin', arg: 0, needs: { spawn: 'fake' } },
   { module: 'providers/runtime/login.js', name: 'claudeAuthLogin', arg: 0, needs: { spawn: 'fake' } },
 ])
+/** 插件入口的 apply 选项里写了这个键（或选项读不出来），就要在 BRIDGE_DEPS_ARG 那个参数里带 loadClaudeSdk（规矩 2a）。 */
+export const BRIDGE_KEY = 'bridge'
+const BRIDGE_DEPS_ARG = 2
 /** 值要过的几条（判不过时接在原因后面）。 */
 export const VALUE_RULES = Object.freeze({
   isolated: '起插件入口要交 tests/kimi-harness.mjs 的 isolateRuntimes(…) 回的 commands（先换掉 HOME 与 CLAUDE_CONFIG_DIR）',
@@ -1325,6 +1331,16 @@ export function judge(tree) {
             if (!options.keys.includes(need)) { flag(use.line, (options.unreadable ? '认不出 ' + name + ' 的选项里有没有 ' + need : name + ' 没带 ' + need) + '：' + call.text); continue }
             const reason = options.checks[need]?.[kind] ?? null
             if (reason !== null) flag(use.line, name + ' 的 ' + need + '：' + reason + '（' + VALUE_RULES[kind] + '）：' + call.text)
+          }
+          // 规矩 2a：开得了桥的 apply 要交假的 SDK 加载器
+          if (module === PLUGIN_ENTRY && name === 'apply' && (options.unreadable || options.keys.includes(BRIDGE_KEY))) {
+            const deps = call.options[BRIDGE_DEPS_ARG] ?? { keys: [], unreadable: false, checks: {} }
+            const why = options.unreadable ? '认不出 apply 的选项里有没有 ' + BRIDGE_KEY : 'apply 的选项里写了 ' + BRIDGE_KEY
+            if (!deps.keys.includes('loadClaudeSdk')) flag(use.line, why + '，第三个参数却' + (deps.unreadable ? '认不出有没有' : '没带') + ' loadClaudeSdk（开着桥会载入官方 Agent SDK）：' + call.text)
+            else {
+              const reason = deps.checks.loadClaudeSdk?.fake ?? null
+              if (reason !== null) flag(use.line, 'apply 第三个参数的 loadClaudeSdk：' + reason + '（' + VALUE_RULES.fake + '）：' + call.text)
+            }
           }
         }
         const shape = site.shape

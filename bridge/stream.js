@@ -26,8 +26,23 @@ import { CLEANUP_STEP_MS, bounded } from './pump.js'
 /** 等原生事件最多这么久（G20：stallMs 缺省 11 分钟）。 */
 export const STALL_MS = 660_000
 
-/** 桥抛给 DSH 的失败：码与 failure 是不可改的自有属性（同 providers/responses/errors.js）。 */
-export class BridgeStreamError extends ResponsesWireError {}
+/**
+ * 桥抛给 DSH 的失败：码与 failure 是不可改的自有属性（同 providers/responses/errors.js）。原生的失败另带 scope（不可枚举，DSH 不看）：
+ * 适配器交给号池时据它分整号、分模型（G7）；别的失败是 null。
+ */
+export class BridgeStreamError extends ResponsesWireError {
+  /**
+   * @param {string} message @param {string} code
+   * @param {{ providerRetryAfterMs?: number, cause?: unknown, scope?: 'account' | 'model' | null }} [options]
+   */
+  constructor(message, code, options = {}) {
+    const { scope, ...rest } = options
+    super(message, code, rest)
+    /** @type {'account' | 'model' | null} */
+    this.scope = scope ?? null
+    Object.defineProperty(this, 'scope', { value: scope ?? null, enumerable: false, writable: false, configurable: false })
+  }
+}
 
 /**
  * @typedef {'done' | 'return' | 'returned-after-finish' | 'throw' | 'abort' | 'preempted' | 'stalled' | 'failed'} FinishWhy
@@ -58,8 +73,10 @@ const messageOf = (error) => (error instanceof Error ? error.message : String(er
 const abortedError = (reason) => new BridgeStreamError('请求已取消', 'ABORTED', reason === undefined ? {} : { cause: reason })
 
 /** @param {ChunkFailure | MailboxEnd} failure */
-const failureError = (failure) => new BridgeStreamError(failure.message, failure.code,
-  'retryAfterMs' in failure && failure.retryAfterMs !== undefined ? { providerRetryAfterMs: failure.retryAfterMs } : {})
+const failureError = (failure) => new BridgeStreamError(failure.message, failure.code, {
+  ...'retryAfterMs' in failure && failure.retryAfterMs !== undefined ? { providerRetryAfterMs: failure.retryAfterMs } : {},
+  ...'scope' in failure && failure.scope !== undefined ? { scope: failure.scope } : {},
+})
 
 /** 进来时 signal 已经中止：什么都不碰，第一次 next() 抛 ABORTED。 @param {AbortSignal} signal @returns {BridgeStream} */
 function abortedStream(signal) {

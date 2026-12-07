@@ -12,7 +12,7 @@ import type {
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import type {
-  ClaudeAccountInfo, ClaudeCanUseTool, ClaudeInitResult, ClaudeMcpModule, ClaudeMcpServerConfig, ClaudeMessage, ClaudeQuery, ClaudeQueryOptions,
+  ClaudeAccountInfo, ClaudeCanUseTool, ClaudeInitResult, ClaudeMcpModule, ClaudeMcpServerConfig, ClaudeMessage, ClaudeOneShotOptions, ClaudeQuery, ClaudeQueryOptions,
   ClaudeSpawnOptions, ClaudeUserMessage, McpCallToolRequest, McpCallToolResult, McpListToolsRequest, McpListToolsResult, McpServerInstance,
 } from './claude-sdk.js'
 import { ORG_POLICY_LIMIT_PREFIXES, USAGE_LIMIT_ERROR_PREFIXES } from '../bridge/drivers/claude-failures.js'
@@ -26,6 +26,8 @@ type Same<A, B> = Assignable<A, B> extends true ? Assignable<B, A> : false
 // 驱动交出去的
 type OptionsWithoutInstance = Omit<ClaudeQueryOptions, 'mcpServers'> & { mcpServers: Record<string, McpSdkServerConfig & { instance: never }> }
 export type _options = Expect<Assignable<OptionsWithoutInstance, Options>>
+// 一次性路径的选项（B11，MB §2.6）：persistSession、maxTurns、verbatimPrompts 都是 SDK 的 Options 里的键。
+export type _oneShotOptions = Expect<Assignable<ClaudeOneShotOptions, Options>>
 export type _mcpConfig = Expect<Assignable<Omit<ClaudeMcpServerConfig, 'instance'>, McpSdkServerConfig>>
 export type _userMessage = Expect<Assignable<ClaudeUserMessage, SDKUserMessage>>
 export type _canUseTool = Expect<Assignable<ClaudeCanUseTool, NonNullable<Options['canUseTool']>>>

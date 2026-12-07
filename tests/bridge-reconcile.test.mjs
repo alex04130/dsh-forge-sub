@@ -323,6 +323,16 @@ table('§2.3', [
     expect: { kind: 'new-turn', inputs: ['u2'] },
   },
   {
+    name: '拆法：带非空文字的 developer 照 system，是一条输入（与 transcript.js 一致，B11）',
+    live: atA2, messages: [...H2, { id: 'd2', role: 'developer', content: [{ type: 'tool-addition', toolName: 'x' }, { type: 'text', text: '工具变了' }] }, u2],
+    expect: { kind: 'new-turn', inputs: ['d2', 'u2'] },
+  },
+  {
+    name: 'rebuild：带文字的 developer 在末尾算尾巴 T（照 system）',
+    live: fresh, messages: [...H1, t1, t2, { id: 'd3', role: 'developer', content: [{ type: 'text', text: '工具变了' }] }],
+    expect: { kind: 'rebuild', start: 'prompt', seed: ['u1', 'a1', 't1', 't2'], tail: ['d3'] },
+  },
+  {
     name: 'rebuild：T 不为空 → 以 T 起头，S 是其余（以工具结果结尾也一样）',
     live: fresh, messages: [...H1, t1, t2, sys('s1', '时间'), user('u9', '接着')],
     expect: { kind: 'rebuild', start: 'prompt', seed: ['u1', 'a1', 't1', 't2'], tail: ['s1', 'u9'] },

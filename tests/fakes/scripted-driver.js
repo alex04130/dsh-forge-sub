@@ -11,7 +11,7 @@
 //   - 被丢弃后继续发送（leakAfterDiscard）：interrupt、close 之后照样把这一回合剩下的事件交出来（不停顿、不等调用），交完才结束。
 // 每个会话记下收到的 spec、push、answer 与 interrupt、close 的次数，给测试断言。
 
-/** @import { RuntimeDriver, NativeSession, NativeEvent, OpenSpec, Item, DriverTraits } from '../../types/runtime-driver.js' */
+/** @import { RuntimeDriver, NativeSession, NativeEvent, OpenSpec, OneShotSpec, Item, DriverTraits } from '../../types/runtime-driver.js' */
 
 /**
  * @typedef {NativeEvent | { pause: 'silent' }} ScriptStep
@@ -23,8 +23,10 @@
  *   leakAfterDiscard?: boolean,
  *   rss?: number,
  *   openError?: Error,
+ *   readyError?: Error,
  * }} ScriptedDriverOptions
- *   traits 不给就照 id（claude 或 agy）的取值；rss：会话开着时 rss() 交的数；openError：给了就让 open 以它拒绝。
+ *   traits 不给就照 id（claude 或 agy）的取值；rss：会话开着时 rss() 交的数；openError：给了就让 open、oneShot 以它拒绝；
+ *   readyError：给了就让 ready、open、oneShot 都以它拒绝（运行时载不到的样子）。oneShot 的会话照同一份剧本演，spec 是 OneShotSpec。
  */
 
 /** claude 的取值（MB §3.0）。 @type {DriverTraits} */
@@ -62,7 +64,7 @@ export class ScriptedSession {
   /** @type {{ hang: boolean, leak: boolean, rss: number }} */
   #mode
 
-  /** open 收到的。 @type {OpenSpec} */
+  /** open（或 oneShot）收到的。 @type {OpenSpec | OneShotSpec} */
   spec
   /** @type {Item[][]} */
   pushed = []
@@ -75,7 +77,7 @@ export class ScriptedSession {
   /** 测试调过 kill()。 */
   killed = false
 
-  /** @param {OpenSpec} spec @param {ScriptStep[][]} turns @param {{ hang: boolean, leak: boolean, rss: number }} mode */
+  /** @param {OpenSpec | OneShotSpec} spec @param {ScriptStep[][]} turns @param {{ hang: boolean, leak: boolean, rss: number }} mode */
   constructor(spec, turns, mode) {
     this.spec = spec
     this.#turns = turns.map((turn) => [...turn])
@@ -238,8 +240,29 @@ export class ScriptedDriver {
     this.#options = options
   }
 
+  /** ready 调过几次。 */
+  readies = 0
+  /** oneShot 起过的会话，先后照调用（也在 sessions 里）。 @type {ScriptedSession[]} */
+  oneShots = []
+
+  ready = async () => {
+    this.readies += 1
+    if (this.#options.readyError !== undefined) throw this.#options.readyError
+  }
+
+  /** @param {OneShotSpec} spec */
+  oneShot = async (spec) => {
+    const session = await this.#start(spec)
+    this.oneShots.push(session)
+    return session
+  }
+
   /** @param {OpenSpec} spec */
-  open = async (spec) => {
+  open = (spec) => this.#start(spec)
+
+  /** @param {OpenSpec | OneShotSpec} spec */
+  #start = async (spec) => {
+    if (this.#options.readyError !== undefined) throw this.#options.readyError
     if (this.#options.openError !== undefined) throw this.#options.openError
     const session = new ScriptedSession(spec, this.#options.turns, {
       hang: this.#options.hang === true,

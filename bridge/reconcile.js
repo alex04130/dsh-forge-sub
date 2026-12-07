@@ -4,8 +4,11 @@
 //
 // 请求的拆法：
 //   头部 = 开头连续的 role 'system' 消息、工具表、模型、档位、本步选到的账号；
-//   M = 头部之后的全部消息，删掉三类：内容为空的 user（「继续」按钮发 content: []）；没有任何非空文本块的 system（摘要之后中途的空 system）；
-//       developer（工具的增减：它的效果在头部的工具表里，工具表变了按规则 2 重建）。删掉的指纹和种子里都不出现。
+//   M = 头部之后的全部消息，删掉两类：内容为空的 user（「继续」按钮发 content: []）；没有任何非空文本块的 system 或 developer（摘要之后
+//       中途的空 system；只带工具增减块的 developer——它的效果在头部的工具表里，工具表变了按规则 2 重建）。删掉的指纹和种子里都不出现。
+//   developer 照 system（B11 定的一条规矩，与 bridge/transcript.js 一致，常驻路径与一次性路径都一样）：DSH 的 developer 是会话中途的增量
+//   （今天只有工具增减，DSH 自己的适配器把其中的文字当一次 system 更新发出去），所以有非空文字的 developer 和中途的 system 一样，是一条输入，
+//   转成 [system] 开头的 user 文字；只有工具增减块的删掉。
 // 规则：
 //   1. 状态 none 或 dead → rebuild；
 //   2. 头部任何一项和活会话不同 → rebuild；
@@ -14,7 +17,7 @@
 //      idle 且 R 是一条或多条 system/user → new-turn；其余（R 为空即 DSH 重发同一请求、R 里有助手消息、结果缺或多、streaming）→ rebuild。
 // rebuild：streaming、suspended 的先中断再关，idle 的关掉；M 末尾连续的 system/user 是尾巴 T，其余是种子 S；
 //   T 不空 → 以 T 起头；T 空、S 以工具结果结尾 → C-resume；其它（以助手消息结尾，DSH 不会发这种请求）→ UNKNOWN，消息写明。
-// continue、new-turn 投递 R 里的 system/user 时，中途的 system 转成一条 user 文字，开头加固定标记 [system]（inputItems）。
+// continue、new-turn 投递 R 里的 system/user 时，中途的 system（与 developer）转成一条 user 文字，开头加固定标记 [system]（inputItems）。
 import { advance, headDiff, headOf, matches, openLedger } from './ledger.js'
 
 /**
@@ -62,16 +65,18 @@ function nonEmptyTexts(message) {
   return message.content.filter((block) => block.type === 'text' && block.text !== '').map((block) => String(block.text))
 }
 
-/** 拆请求时删掉的消息：空 user、没有非空文本的 system、developer。 @param {DshMessage} message */
+/** system 一类：中途的 system 与 developer（developer 照 system，见文件开头）。 @param {DshMessage} message */
+const isSystemLike = (message) => message.role === 'system' || message.role === 'developer'
+
+/** 拆请求时删掉的消息：空 user、没有非空文本的 system 或 developer（只带工具增减块的 developer 就是这种）。 @param {DshMessage} message */
 function dropped(message) {
-  if (message.role === 'developer') return true
-  if (message.role === 'system') return nonEmptyTexts(message).length === 0
+  if (isSystemLike(message)) return nonEmptyTexts(message).length === 0
   if (message.role === 'user') return message.content.every((block) => block.type === 'text' && block.text === '')
   return false
 }
 
 /** @param {DshMessage} message */
-const isInput = (message) => message.role === 'system' || message.role === 'user'
+const isInput = (message) => isSystemLike(message) || message.role === 'user'
 
 /**
  * 拆请求：头部（ledger.js 的 Head）、头部 system 的文字、M。
@@ -89,13 +94,13 @@ export function splitRequest(request) {
 }
 
 /**
- * continue、new-turn 时推给原生的一条输入：user 的非空文字块；system 转成一条 user 文字，开头加 [system]。
+ * continue、new-turn 时推给原生的一条输入：user 的非空文字块；system 与 developer 转成一条 user 文字，开头加 [system]。
  * @param {DshMessage} message @returns {Item[]}
  */
 export function inputItems(message) {
-  if (message.role === 'system') return [{ type: 'text', text: SYSTEM_MARK + '\n' + nonEmptyTexts(message).join(SYSTEM_JOIN) }]
+  if (isSystemLike(message)) return [{ type: 'text', text: SYSTEM_MARK + '\n' + nonEmptyTexts(message).join(SYSTEM_JOIN) }]
   if (message.role === 'user') return nonEmptyTexts(message).map((text) => ({ type: /** @type {const} */ ('text'), text }))
-  throw new TypeError('只有 system、user 消息能作为输入推给原生：' + message.role)
+  throw new TypeError('只有 system、developer、user 消息能作为输入推给原生：' + message.role)
 }
 
 /** @param {readonly string[]} pending @param {readonly DshMessage[]} results */
