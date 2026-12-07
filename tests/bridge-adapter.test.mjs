@@ -596,6 +596,111 @@ test('接着用活原生（new-turn）时 signal 在选号之后、挂流之前�
   assert.deepEqual(native.pushed.map((items) => items.map((item) => item.text).join('|')), ['再说一句'])
 })
 
+/** 停在一个调用上的一段剧本（这一步以 tool-calls 收尾，会话 suspended）。 @param {string} callId @returns {ScriptStep[]} */
+const callTurn = (callId) => [
+  { type: 'tool-call', id: callId, name: 'read', args: { path: callId } },
+  { type: 'usage', inputTokens: 5, outputTokens: 1 }, { type: 'sampling-end', callIds: [callId] },
+]
+
+for (const variant of /** @type {const} */ (['idle', 'suspended'])) {
+  test('重建时停在 driver.open 里被取消、重发先答完了（' + variant + '）：已取消的那次起好的原生不顶掉后来那个的活原生，关掉它、名额放回，账本仍是后来那个的', async (t) => {
+    const g = gatedDriver([variant === 'idle' ? answer('好') : callTurn('call-1')])
+    const r = rig(t, { driver: g.driver })
+    const controller = new AbortController()
+    const a = r.adapter.stream(mainRequest([user('u1', '你好')], { signal: controller.signal }))
+    const pendingA = settle(a.next())
+    await pause(20)
+    // 用户按停，又重发：B 起自己的原生，答完（或停在调用上）。
+    controller.abort()
+    const b = await drain(r.adapter.stream(mainRequest([user('u1', '你好')])))
+    assert.equal(b.error, null)
+    const session = /** @type {any} */ (r.registry.get('s1', CLAUDE_ROUTE))
+    assert.equal(session.status, variant)
+    const ledgerB = session.ledger
+    assert.notEqual(ledgerB, null)
+    // A 的 open 这时才回来。
+    g.release()
+    const settled = await bounded(pendingA)
+    assert.notEqual(settled, '卡住')
+    assert.equal(/** @type {any} */ (settled).error?.code, 'ABORTED')
+    await pause(100)
+    const [nativeA, nativeB] = g.inner.sessions
+    assert.ok(nativeA.closes >= 1, 'A 起好的原生关掉了')
+    assert.equal(nativeB.closes, 0, 'B 的 ' + variant + ' 原生不该被一个已取消的请求关掉')
+    assert.equal(session.status, variant)
+    assert.equal(session.ledger, ledgerB, '账本没被动')
+    assert.equal(r.registry.liveNatives, 1)
+    assert.equal(r.registry.processes, 1, 'A 的名额放回了')
+  })
+}
+
+test('重建时停在 driver.open 里按停：next() 当场以 ABORTED 结束，不等 open 回来；open 拿到了 signal，回来的原生关掉、名额与选号放回', async (t) => {
+  const g = gatedDriver([answer('不该交出')])
+  /** @type {OpenSpec[]} */
+  const specs = []
+  const driver = /** @type {RuntimeDriver} */ ({ ...g.driver, open: (/** @type {OpenSpec} */ spec) => { specs.push(spec); return g.driver.open(spec) } })
+  /** @type {string[]} */
+  const released = []
+  const r = rig(t, { driver, pool: (memory) => ({ ...memory, release: async (/** @type {string} */ id) => { released.push(id); return memory.release(id) } }) })
+  const controller = new AbortController()
+  const stream = r.adapter.stream(mainRequest([user('u1', '你好')], { signal: controller.signal }))
+  const pending = settle(stream.next())
+  await pause(20)
+  controller.abort()
+  const settled = await bounded(pending)
+  assert.notEqual(settled, '卡住', '按停之后 next() 要当场落定')
+  assert.equal(/** @type {any} */ (settled).error?.code, 'ABORTED')
+  assert.equal(specs[0].signal, controller.signal, 'open 拿到了 signal')
+  // open 这时才回来：起好的原生关掉，名额、选号放回，什么都没推。
+  g.release()
+  await pause(100)
+  const [native] = g.inner.sessions
+  assert.ok(native.closes >= 1)
+  assert.equal(r.registry.processes, 0)
+  assert.equal(released.length, 1, '选号放回了一次')
+  assert.equal(r.registry.get('s1', CLAUDE_ROUTE)?.ledger ?? null, null)
+})
+
+test('一次性调用停在 driver.oneShot 里按停：next() 当场以 ABORTED 结束；oneShot 拿到了 signal，回来的临时进程关掉、名额放回', async (t) => {
+  const inner = new ScriptedDriver({ turns: [answer('不该交出')] })
+  /** @type {() => void} */
+  let open = () => {}
+  const gate = new Promise((resolve) => { open = () => resolve(undefined) })
+  /** @type {OneShotSpec[]} */
+  const specs = []
+  const driver = /** @type {RuntimeDriver} */ ({
+    id: 'claude', traits: CLAUDE_TRAITS, ready: async () => {},
+    open: (/** @type {OpenSpec} */ spec) => inner.open(spec),
+    oneShot: async (/** @type {OneShotSpec} */ spec) => { specs.push(spec); const native = await inner.oneShot(spec); await gate; return native },
+  })
+  const r = rig(t, { driver })
+  const controller = new AbortController()
+  const stream = r.adapter.stream({ ...mainRequest([user('u1', '起个标题')]), purpose: 'session-title', signal: controller.signal })
+  const pending = settle(stream.next())
+  await pause(20)
+  controller.abort()
+  const settled = await bounded(pending)
+  assert.notEqual(settled, '卡住', '按停之后 next() 要当场落定')
+  assert.equal(/** @type {any} */ (settled).error?.code, 'ABORTED')
+  assert.equal(specs[0].signal, controller.signal, 'oneShot 拿到了 signal')
+  open()
+  await pause(100)
+  const [native] = inner.sessions
+  assert.ok(native.closes >= 1)
+  assert.equal(r.registry.processes, 0)
+})
+
+test('resolveModel：目录读得慢时按停当场以 ABORTED 结束，不等目录', async (t) => {
+  const r = rig(t, { catalog: () => new Promise(() => {}) })
+  const controller = new AbortController()
+  const pending = settle(r.adapter.resolveModel(CLAUDE_ROUTE, MODEL, controller.signal))
+  await pause(20)
+  controller.abort()
+  const settled = await bounded(pending)
+  assert.notEqual(settled, '卡住')
+  assert.equal(/** @type {any} */ (settled).error?.code, 'ABORTED')
+})
+
 test('重建时停在 driver.open 里、DSH 发来 session/disposed：起好的原生不挂到已删的表项上，当场关掉、名额放回，流以 STREAM_CLOSED 结束', async (t) => {
   const g = gatedDriver([answer('不该交出')])
   const r = rig(t, { driver: g.driver })

@@ -118,6 +118,8 @@ export function createService(deps) {
   const catalogs = new Map()
   /** claude 每个账号最近读到的目录（accountId → 目录；B11：桥的 G13 目录取启用账号的并集）。只在内存里。 @type {Map<string, Array<{ id: string, label: string }>>} */
   const claudeCatalogs = new Map()
+  /** 桥的目录现读（bridge.catalog）在途的那一次：同时来的合成一次。 @type {Promise<{ models?: any[], error?: string }> | null} */
+  let claudeCatalogRead = null
   /**
    * 响应头额度最近一次确认盘上读数的时刻（readingKey → 毫秒）：值没有明显变化、写盘被节流时也记，新鲜度从这一刻算。
    * 只在内存里（重启后从盘上的读数时间算起，最多差一个写盘间隔）；账号拿掉时一起拿掉。
@@ -450,6 +452,12 @@ export function createService(deps) {
   }
   /** @param {any} reading */
   const overageOf = (reading) => (reading?.overage !== null && typeof reading?.overage === 'object' ? { overage: reading.overage } : {})
+  /**
+   * 读数里记的「桥的请求说登录失效」（claude，见 claudeAuthLost）：{ at, message }。读额度成功不算它好了（usage 接口答得上不等于发消息那条路
+   * 走得通，例如组织不允许、要验证、账号被暂停），读额度路径整份写读数时原样带过去；只有重新登录、或桥在这个号上出了内容才去掉。
+   * @param {any} reading
+   */
+  const bridgeAuthLostOf = (reading) => (typeof reading?.bridgeAuthLost?.at === 'number' ? { bridgeAuthLost: reading.bridgeAuthLost } : {})
 
   /**
    * 一个账号此刻的读数：盘上那一份；推理响应头在那之后又确认过它（值没有明显变化，写盘被节流）时，读数时间是最近那次确认的时刻。
@@ -521,7 +529,7 @@ export function createService(deps) {
       const at = now()
       await state.readings.update((file) => ({
         ...file,
-        readings: { ...file.readings, [key]: { fetchedAt: at, windows: result.windows, ...(result.balances === undefined ? {} : { balances: result.balances }), lastError: null, ...overageOf(file.readings[key]) } },
+        readings: { ...file.readings, [key]: { fetchedAt: at, windows: result.windows, ...(result.balances === undefined ? {} : { balances: result.balances }), lastError: null, ...overageOf(file.readings[key]), ...bridgeAuthLostOf(file.readings[key]) } },
       }))
     } catch (/** @type {any} */ error) {
       const at = now()
@@ -815,7 +823,9 @@ export function createService(deps) {
   /**
    * 从官方 runtime 的输出推导「哪个模型吃哪个池」，用户自己配的同名条目优先。
    *   agy：额度按模型组分池，组的说明里列了组内模型。
-   *   claude：按模型分项的周额度带模型族的显示名（如 Fable），对上目录里名字含这个族名的模型。
+   *   claude：按模型分项的周额度带模型族的显示名（如 Fable），对上目录里名字含这个族名的模型。一个模型都对不上的分项窗口（别的产品面
+   *     的周额度如 Cowork、没有标签的分项周额度、unknown 一类如超额的月度花费）登记成不约束任何模型：它们挡的不是 Claude Code 的模型，
+   *     打满了也不该让 forge-claude 拒绝全部模型。约束所有模型的只有不分项的 5 小时与周额度。
    */
   function derivedLimits() {
     /** @type {Record<string, { models: string[] }>} */
@@ -837,8 +847,9 @@ export function createService(deps) {
           const ids = claudeModels
             .filter((model) => model.id.toLowerCase().includes(scope) || String(/** @type {any} */ (model).resolved ?? '').toLowerCase().includes(scope))
             .map((model) => model.id)
-          // 一个都对不上时不登记：没被点名的窗口按「约束所有模型」处理，宁可保守。
-          if (ids.length > 0) limits[windowKey({ kind: window.kind, scope })] = { models: ids }
+          const key = windowKey({ kind: window.kind, scope })
+          if (ids.length > 0) limits[key] = { models: ids }
+          else if (limits[key] === undefined) limits[key] = { models: [] }
         }
       }
     }
@@ -1103,6 +1114,7 @@ export function createService(deps) {
         registered = true
         // 重新登录过了：之前因为登录失效记下的冷却不再成立（额度、限流的冷却照旧）。
         selector.clearCooldown({ provider, accountId, reasons: [FAILURE.AUTH, FAILURE.INVALID_CREDENTIAL, FAILURE.MISSING_CREDENTIAL] })
+        await clearBridgeAuthLost(provider, accountId)
         // 向官方工具再确认一次：读这个账号。它说没登录，这次登录就不算成。别的读取失败不算登录失败（比如长期 token 读不了额度）。
         try {
           await fetchOne({ provider, accountId })
@@ -1376,10 +1388,12 @@ export function createService(deps) {
   }
 
   /**
-   * 最近一次读取说登录失效（同 core/inventory 的 needsLogin）：lastError 是 QUOTA_AUTH_REQUIRED，且晚于读数时间。
+   * 最近一次读取说登录失效（同 core/inventory 的 needsLogin）：lastError 是 QUOTA_AUTH_REQUIRED，且晚于读数时间；或桥的请求说登录失效、
+   * 还没好（bridgeAuthLostOf）。
    * @param {any} stored
    */
   const needsLoginOf = (stored) => {
+    if (typeof stored?.bridgeAuthLost?.at === 'number') return true
     const lastError = stored?.lastError
     return lastError?.code === ERROR_CODES.QUOTA_AUTH_REQUIRED && typeof lastError.at === 'number'
       && (typeof stored?.fetchedAt !== 'number' || lastError.at > stored.fetchedAt)
@@ -1671,6 +1685,33 @@ export function createService(deps) {
     refreshClaude(accountId).catch(() => {})
   }
 
+  /**
+   * 桥的请求说这个号登录失效（号池的 reportAuthLost）：照旧记进 lastError（面板红字），另记 bridgeAuthLost，读额度成功也不抹掉它。
+   * @param {string} accountId @param {string} message 不含任何令牌
+   */
+  async function claudeAuthLost(accountId, message) {
+    if (findRecord(CLAUDE, accountId) === undefined) return
+    const key = readingKey(CLAUDE, accountId)
+    const at = now()
+    const text = String(message).slice(0, 500)
+    await state.readings.update((file) => {
+      const previous = file.readings[key] ?? { fetchedAt: null, windows: [] }
+      return { ...file, readings: { ...file.readings, [key]: { ...previous, lastError: { code: ERROR_CODES.QUOTA_AUTH_REQUIRED, message: text, at }, bridgeAuthLost: { at, message: text } } } }
+    })
+  }
+
+  /** 这个号好了（重新登录过、或桥在它上面出了内容）：去掉 bridgeAuthLost；没有就不写盘。 @param {string} provider @param {string} accountId */
+  async function clearBridgeAuthLost(provider, accountId) {
+    const key = readingKey(provider, accountId)
+    if (state.readings.get().readings[key]?.bridgeAuthLost === undefined) return
+    await state.readings.update((file) => {
+      const previous = file.readings[key]
+      if (previous?.bridgeAuthLost === undefined) return file
+      const { bridgeAuthLost: _gone, ...rest } = previous
+      return { ...file, readings: { ...file.readings, [key]: rest } }
+    })
+  }
+
   /** 自动切换开关：里面那一层（选号时当前号因额度不能用要不要落到下一个号）与外面那一层（改不改当前号）用同一个，不会一开一关。 */
   const claudeAutoSwitch = () => state.autoSwitch(CLAUDE)
   const claudeAllowlist = () => state.settings.get().allowlist
@@ -1703,7 +1744,8 @@ export function createService(deps) {
         isModelEnabled: (model) => isModelEnabled(CLAUDE, model),
         env: deps.env ?? process.env,
         ...(typeof deps.home === 'string' ? { home: deps.home } : {}),
-        reportAuthLost: (accountId, message) => reportAuthLost(CLAUDE, accountId, message),
+        reportAuthLost: claudeAuthLost,
+        served: (accountId) => clearBridgeAuthLost(CLAUDE, accountId),
         refreshQuota: refreshClaude,
         rateLimit: claudeRateLimit,
         warn: (message, error) => warn(message, error),
@@ -1912,7 +1954,9 @@ export function createService(deps) {
   /**
    * 桥（forge-claude）要的另几样（B11，只在进程内，插件入口只在 bridge.claude.enabled 时用）：
    *   autoSwitch：claude 的自动切换开关（额度失败的映射看它，同号池用的那一个）；
-   *   catalog：启用的 claude 账号各自最近读到的目录的并集（G13）；一个都还没读到就照 models() 的读法现读一次；读不到就抛（桥不列模型）；
+   *   catalog：启用的 claude 账号各自最近读到的目录的并集（G13）；一个都还没读到就照 models() 的读法现读一次；读不到就抛（桥不列模型）。
+   *     DSH 每一步都经 resolveModel 调它：同时来的现读合成一次；现读失败之后在目录缓存的时限（catalogTtlMs）内不再现读、照那次的原因抛
+   *     （其间哪个账号读额度带回了目录，上面的并集就有了，照常用）；
    *   configDirs：号池里各个槽目录（缺省槽照 claudeDefaultConfigDir 解析）——陈旧会话目录的清扫只看这些目录下本模块的前缀。
    */
   const bridge = Object.freeze({
@@ -1925,9 +1969,13 @@ export function createService(deps) {
         merged.push(...(claudeCatalogs.get(account.accountId) ?? []))
       }
       if (merged.length > 0) return merged
-      const result = await runtimeCatalog(CLAUDE)
-      if ('models' in result && Array.isArray(result.models)) return result.models
-      throw new ServiceError(ERROR_CODES.QUOTA_UNAVAILABLE, 'error' in result && typeof result.error === 'string' ? result.error : '读不到 Claude 的模型目录')
+      const failed = catalogs.get(CLAUDE)
+      /** @type {{ models?: any[], error?: string }} */
+      const result = failed !== undefined && failed.models === undefined && typeof failed.error === 'string' && now() - failed.at <= deps.config.catalogTtlMs
+        ? { error: failed.error }
+        : await (claudeCatalogRead ??= runtimeCatalog(CLAUDE).finally(() => { claudeCatalogRead = null }))
+      if (Array.isArray(result.models)) return result.models
+      throw new ServiceError(ERROR_CODES.QUOTA_UNAVAILABLE, typeof result.error === 'string' ? result.error : '读不到 Claude 的模型目录')
     },
     configDirs: () => {
       const dirs = new Set()

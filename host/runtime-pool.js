@@ -81,13 +81,15 @@ export function claudeEventWindows(info) {
  *   env: Record<string, string | undefined>,
  *   home?: string,
  *   reportAuthLost: (accountId: string, message: string) => Promise<void>,
+ *   served?: (accountId: string) => Promise<unknown>,
  *   refreshQuota?: (accountId: string) => Promise<unknown>,
  *   rateLimit?: (accountId: string, report: RateLimitReport) => Promise<unknown>,
  *   warn?: (message: string, error: unknown) => void,
  * }} SlotRuntimePoolDeps
  *   autoSwitch：这家的自动切换开关（store/state 的 autoSwitch(provider)，没设过是关）；accounts：账号登记那一份（内存里的，含切号记录）；
  *   candidates：这一家的选号候选（服务层按读数拼好的，见 host/service.js 的 candidatesFor）；credentialService：DSH 的凭据服务（每次现取）；
- *   env、home：缺省槽的目录照 claudeDefaultConfigDir 解析（同盘点）；reportAuthLost：面板红字；
+ *   env、home：缺省槽的目录照 claudeDefaultConfigDir 解析（同盘点）；reportAuthLost：面板红字；served：这个号上出了内容（commit），
+ *   服务层据此去掉桥记的登录失效（不等它）；
  *   refreshQuota：整号额度用尽后当场刷新这个号的读数（不等它）；rateLimit：额度事件的入口（去抖、落盘在服务层）；warn：回调、刷新出错时记一笔。
  */
 
@@ -319,8 +321,11 @@ export class SlotRuntimePool {
 
   /** @param {string} bindingId */
   commit = async (bindingId) => {
-    this.#binding(bindingId).committed = true
+    const binding = this.#binding(bindingId)
+    binding.committed = true
     this.#deps.selector.commit(bindingId)
+    // 出了内容：发消息那条路在这个号上走得通（桥记的登录失效不再成立）。
+    this.#deps.served?.(binding.accountId)?.catch((error) => this.#deps.warn?.('forge-subscription: 去掉 claude 账号的登录失效标记时出错', error))
   }
 
   /** 放掉一个绑定；已经放掉的什么也不做。 @param {string} bindingId */

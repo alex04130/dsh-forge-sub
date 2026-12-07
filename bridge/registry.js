@@ -452,6 +452,8 @@ export class BridgeRegistry {
     if (native !== undefined) {
       if (slot === undefined || slot.kind !== 'main' || !this.#reserved.has(slot)) throw refuse(new Error('新原生要带一个主请求占到的名额'))
       if (options.binding === undefined) throw refuse(new Error('新原生要带账号绑定'))
+      // 起原生的等待里请求已取消：不顶掉这个会话此刻的原生（可能是后来那次重发答完留下的 idle、suspended），新原生当场关掉。
+      if (options.stream?.signal?.aborted) throw refuse(new BridgeStreamError('请求已取消', 'ABORTED', { cause: options.stream.signal.reason }))
       if (session.pump !== null) void this.#close(session, 'replaced')
       this.#reserved.delete(slot)
       this.#adopt(session, native, options.binding, options)
@@ -460,11 +462,8 @@ export class BridgeRegistry {
     }
     const pump = /** @type {Pump} */ (session.pump)
     const streamOptions = options.stream ?? {}
-    if (streamOptions.signal?.aborted) {
-      // bridgeStream 不挂信箱、不碰原生；新原生没人接，当场关掉。
-      if (native !== undefined) void this.#close(session, 'aborted')
-      return bridgeStream(pump, { signal: streamOptions.signal })
-    }
+    // 接着用活原生而已取消：bridgeStream 不挂信箱、不碰原生（新原生已在上面拒掉）。
+    if (streamOptions.signal?.aborted) return bridgeStream(pump, { signal: streamOptions.signal })
     return this.#stream(session, pump, streamOptions)
   }
 

@@ -132,7 +132,9 @@ function isUnconfirmedExhaustion(window, ageMs, now) {
  *   balances?: any,
  *   lastError?: { code?: string, message?: string, at?: number } | null,
  *   unavailable?: string | null,
+ *   bridgeAuthLost?: { at?: number, message?: string } | null,
  * }} RawReading  unavailable：这家或这个账号根本查不了时的原因 code（REASONS 的 key）或说明文字。
+ *   bridgeAuthLost：模型桥的请求说登录失效、还没好（重新登录或桥在这个号上出了内容才去掉）；读额度成功不抹掉它。
  *
  * @typedef {{
  *   accountId: string,
@@ -209,9 +211,10 @@ export function normalizeAccount(provider, account, context) {
   // 有旧读数、但现在已经没法再查（凭据没了、登录目录没了）：旧读数照常显示，原因必须带出来。
   if (error === null && hasData && text(reading?.unavailable) !== null) error = reasonOf(/** @type {string} */ (text(reading?.unavailable)))
 
-  // 官方工具明确说「没登录 / 登录失效」，且这是最近一次读取的结果。
-  const needsLogin = text(reading?.lastError?.code) === 'QUOTA_AUTH_REQUIRED'
-    && lastErrorAt !== null && (finite(reading?.fetchedAt) === null || lastErrorAt > Number(reading?.fetchedAt))
+  // 官方工具明确说「没登录 / 登录失效」，且这是最近一次读取的结果；或模型桥的请求这样说了、还没好。
+  const needsLogin = (text(reading?.lastError?.code) === 'QUOTA_AUTH_REQUIRED'
+    && lastErrorAt !== null && (finite(reading?.fetchedAt) === null || lastErrorAt > Number(reading?.fetchedAt)))
+    || finite(reading?.bridgeAuthLost?.at) !== null
 
   const active = (context.cooldowns ?? []).filter((entry) => entry.provider === provider && entry.accountId === account.accountId && entry.untilMs > now)
   const accountLevel = active.filter((entry) => entry.scope === 'account').reduce((max, entry) => Math.max(max, entry.untilMs), 0)

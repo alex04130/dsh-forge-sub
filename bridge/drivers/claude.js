@@ -412,7 +412,7 @@ class InputQueue {
 /**
  * 一次采样里一个内容块的状态。
  * @typedef {{ kind: 'text' | 'reasoning' } | { kind: 'tool', id: string, name: string, json: string } | { kind: 'skip' }} BlockState
- * @typedef {{ inputTokens: number, outputTokens: number, cacheReadTokens?: number, cacheWriteTokens?: number }} SamplingUsage
+ * @typedef {{ inputTokens?: number, outputTokens?: number, cacheReadTokens?: number, cacheWriteTokens?: number }} SamplingUsage
  */
 
 /** @implements {NativeSession} */
@@ -485,10 +485,12 @@ export class ClaudeSession {
    * 核不过、等不到初始化结果、会话起来就没了：抛 BridgeError（调用方关掉会话），一条 user 都不推。C-resume 没核过清单：交回 'not-parked'
    * （调用方关掉、改走退路）。
    * @param {ClaudeQueryFn} query @param {ClaudeQueryOptions | ClaudeOneShotOptions} options @param {Item[] | null} prompt
-   * @param {{ auth: OpenAccount['auth'], initTimeoutMs: number }} check
+   * @param {{ auth: OpenAccount['auth'], initTimeoutMs: number, signal?: AbortSignal | undefined }} check
    * @returns {Promise<'started' | 'not-parked'>}
    */
   async start(query, options, prompt, check) {
+    // DSH 已按停：不起 CLI（起来就是一次上游请求）。
+    if (check.signal?.aborted) throw abortedError(check.signal)
     // C-resume：CLI 一起来就自己开这一回合。
     if (prompt === null) this.#inTurn = true
     const started = query({ prompt: this.#input.iterable, options })
@@ -498,6 +500,8 @@ export class ClaudeSession {
     const refused = checkAccountSource(check.auth, init.account)
     if (refused !== null) throw new BridgeError(refused.message, refused.code)
     if (this.#closed) throw new BridgeError('Claude 原生会话起来就没了', DSH_CODES.TRANSPORT)
+    // 等初始化的路上按停了：一条都不推（推了就是一次带着整段上下文的上游请求），调用方关掉会话。
+    if (check.signal?.aborted) throw abortedError(check.signal)
     if (prompt === null) return init.sdk_mcp_manifests_parked?.[MCP_SERVER_NAME] === 'parked' ? 'started' : 'not-parked'
     this.#pushMessage(prompt)
     return 'started'
@@ -620,9 +624,10 @@ export class ClaudeSession {
         const usage = record(record(event.message).usage)
         const cacheRead = count(usage.cache_read_input_tokens)
         const cacheWrite = count(usage.cache_creation_input_tokens)
+        const input = count(usage.input_tokens)
+        // 输出数只取 message_delta 的（message_start 里的是占位）；没报的数不写，查不到不当 0。
         this.#usage = {
-          inputTokens: count(usage.input_tokens) ?? 0,
-          outputTokens: count(usage.output_tokens) ?? 0,
+          ...(input === undefined ? {} : { inputTokens: input }),
           ...(cacheRead === undefined ? {} : { cacheReadTokens: cacheRead }),
           ...(cacheWrite === undefined ? {} : { cacheWriteTokens: cacheWrite }),
         }
@@ -662,7 +667,10 @@ export class ClaudeSession {
         const delta = record(event.delta)
         if (typeof delta.stop_reason === 'string') this.#stopReason = delta.stop_reason
         const output = count(record(event.usage).output_tokens)
-        if (output !== undefined && this.#usage !== null) this.#usage.outputTokens = output
+        if (this.#usage !== null) {
+          if (output === undefined) delete this.#usage.outputTokens
+          else this.#usage.outputTokens = output
+        }
         // 拒答（G21）：在第一个 refusal 上 dead，这次采样留着的调用一个都不交。
         if (this.#stopReason === 'refusal') return this.#fail(refusalFailure("message_delta 的 stop_reason 'refusal'"))
         for (const call of this.#heldCalls.splice(0)) {
@@ -966,6 +974,9 @@ async function loadChecked(load) {
   return checkClaudeSdk(sdk)
 }
 
+/** DSH 按停了。 @param {AbortSignal} signal */
+const abortedError = (signal) => new BridgeError('请求已取消', 'ABORTED', { cause: signal.reason })
+
 /** 把令牌从错误的说明里遮掉。 @param {unknown} error @param {string | undefined} token */
 function redacted(error, token) {
   if (token === undefined || token === '') return error
@@ -1044,7 +1055,7 @@ export class ClaudeDriver {
       if (spec.maxTokens !== undefined && Number.isSafeInteger(spec.maxTokens) && spec.maxTokens > 0) env[MAX_OUTPUT_ENV] = String(spec.maxTokens)
       const options = claudeOneShotOptions({ spec, env, cwd: runtimeCwd, canUseTool: session.canUseTool, spawnClaudeCodeProcess: session.spawnClaudeCodeProcess })
       assertOneShotOptions(options)
-      await session.start(sdk.query, options, [{ type: 'text', text: spec.prompt }], { auth: account.auth, initTimeoutMs: this.#options.initTimeoutMs })
+      await session.start(sdk.query, options, [{ type: 'text', text: spec.prompt }], { auth: account.auth, initTimeoutMs: this.#options.initTimeoutMs, signal: spec.signal })
     } catch (error) {
       await session.close()
       throw redacted(error, token)
@@ -1089,7 +1100,7 @@ export class ClaudeDriver {
         resume: sessionId ?? undefined,
       })
       assertProductOptions(options)
-      const started = await session.start(sdk.query, options, prompt, { auth: account.auth, initTimeoutMs: this.#options.initTimeoutMs })
+      const started = await session.start(sdk.query, options, prompt, { auth: account.auth, initTimeoutMs: this.#options.initTimeoutMs, signal: spec.signal })
       if (started === 'not-parked') {
         await session.close()
         return null

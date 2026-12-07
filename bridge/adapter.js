@@ -5,6 +5,8 @@
 //
 // 一次 stream()（3.2 每一步）：
 //   1. 进来先查 signal.aborted（已中止：不选号、不起进程，抛 ABORTED）；适配器已收尾（插件重载）抛 TRANSPORT；运行时载不到（G24）抛 NO_ADAPTER。
+//      选号、起原生（driver.open/oneShot 可能要等到初始化时限）的等待里按停：当场抛 ABORTED；signal 也交给驱动（推第一条之前查），
+//      随后才起好的原生由会话表拒收、关掉，选号与名额放回。
 //   2. 选号 pool.acquire({ model, purpose? })：不交 sessionId。选不出号的映射见 selectionFailure（没有当前号 → MISSING_CREDENTIAL，G8 那一套）。
 //   3. 带 purpose 或没有 sessionId 的走一次性路径（MB §2.6）：照 transcript.js 的 oneShot 把历史写成一段文字，driver.oneShot 起临时进程，
 //      会话表给一次性名额（registry.reserve one-shot），临时进程关掉之后才放名额。
@@ -86,6 +88,8 @@ export const MAX_ATTEMPTS = 16
 
 /** @type {IteratorResult<StreamChunk, undefined>} */
 const DONE = Object.freeze({ done: true, value: undefined })
+/** #untilAborted 里取消信号先到的记号。 */
+const ABORTED_FIRST = Symbol('aborted')
 
 /** @param {unknown} error */
 const messageOf = (error) => (error instanceof Error ? error.message : String(error))
@@ -101,6 +105,22 @@ const asDshError = (error, step) => {
   if (error instanceof Error && typeof (/** @type {{ failure?: unknown }} */ (error).failure) === 'object' && typeof (/** @type {{ code?: unknown }} */ (error).code) === 'string') return error
   const code = codeOf(error)
   return new BridgeError('forge-claude：' + step + '时出错（' + messageOf(error) + '）', PASSED_CODES.has(code) ? code : DSH_CODES.UNKNOWN, { cause: error })
+}
+/**
+ * 等一个承诺，和取消信号赛跑：信号先到就以 ABORTED 拒绝（那个承诺照常走完，它的失败接住不交）。
+ * @template T @param {Promise<T>} promise @param {AbortSignal | undefined} signal @returns {Promise<T>}
+ */
+function raceSignal(promise, signal) {
+  if (signal === undefined) return promise
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      promise.catch(() => {})
+      reject(new BridgeError('请求已取消', 'ABORTED', { cause: signal.reason }))
+    }
+    if (signal.aborted) return onAbort()
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort))
+  })
 }
 /** 还要等多少秒（给人看，向上取整）。 @param {number} ms */
 const seconds = (ms) => Math.ceil(ms / 1000)
@@ -208,7 +228,8 @@ class BridgeRun {
     if (this.#reloaded) return this.#endReloaded()
     if (this.#done) return DONE
     try {
-      if (this.#inner === null) await this.#begin()
+      // 选号、起原生的等待和取消信号赛跑：按停当场以 ABORTED 结束（还在起的那一次随后由 #collectLate 收掉）。
+      if (this.#inner === null) await this.#untilAborted(this.#begin())
       // 每一轮要么交出一块、要么结束、要么（出内容之前额度用尽、号池答 switch）换一个号重建；重建次数有上界。
       for (;;) {
         // 重载可能落在 #begin、换号重建的等待里（launch、driver.open/oneShot 还没回来）：那时起的流一块也不读（读了会对已放掉的绑定 commit），
@@ -221,7 +242,7 @@ class BridgeRun {
           result = await this.#raceReload(inner.next())
         } catch (error) {
           if (this.#reloaded) return this.#endReloaded()
-          await this.#onFailure(error)
+          await this.#untilAborted(this.#onFailure(error))
           continue
         }
         if (result === 'reloaded' || this.#reloaded) return this.#endReloaded()
@@ -233,7 +254,7 @@ class BridgeRun {
         if (chunk.type === 'finish' && !this.#emitted) {
           // 回合收尾而一块内容都没有：空回答（可重试），关掉原生。
           await inner.return()
-          await this.#onFailure(new BridgeError('forge-claude 的原生回合收尾了，但一块内容都没有交出', DSH_CODES.EMPTY_RESPONSE))
+          await this.#untilAborted(this.#onFailure(new BridgeError('forge-claude 的原生回合收尾了，但一块内容都没有交出', DSH_CODES.EMPTY_RESPONSE)))
           continue
         }
         return { done: false, value: this.#observe(chunk) }
@@ -348,6 +369,7 @@ class BridgeRun {
         native = await adapter.driver.open({
           account, model, ...(effort === undefined ? {} : { effort }), system: plan.system, tools: toolSpecs(request.tools), seed: toSeed(plan.seed),
           start: plan.start === 'prompt' ? { prompt } : { resumeAtResults: true },
+          ...(this.#signal === undefined ? {} : { signal: this.#signal }),
         })
       } catch (error) {
         slot.release()
@@ -413,6 +435,7 @@ class BridgeRun {
       native = await adapter.driver.oneShot({
         account: { accountId, configDir: launch.configDir, auth: launch.auth }, model: String(request.model),
         ...(effort === undefined ? {} : { effort }), system: text.system, prompt: text.prompt, ...(maxTokens === undefined ? {} : { maxTokens }),
+        ...(this.#signal === undefined ? {} : { signal: this.#signal }),
       })
     } catch (error) {
       slot.release()
@@ -539,6 +562,38 @@ class BridgeRun {
     if (this.#done) return
     this.#done = true
     this.#adapter.runs.delete(this)
+    await this.#release()
+    await this.#closeAttempt()
+  }
+
+  /**
+   * 起尝试的那一段（选号、起原生；换号重建）和取消信号赛跑（DSH 按停只看 signal，而 driver.open 可能要等到初始化时限）。信号先到就当场抛
+   * ABORTED；还在起的那一次照常走完（驱动在推第一条之前查 signal、会话表不收已取消的新原生），之后由 #collectLate 收掉，它的失败接住不交。
+   * @param {Promise<void>} promise
+   */
+  async #untilAborted(promise) {
+    const signal = this.#signal
+    if (signal === undefined) return promise
+    /** @type {() => void} */
+    let onAbort = () => {}
+    const aborted = new Promise((resolve) => {
+      onAbort = () => resolve(ABORTED_FIRST)
+      if (signal.aborted) onAbort()
+      else signal.addEventListener('abort', onAbort, { once: true })
+    })
+    try {
+      if ((await Promise.race([promise, aborted])) !== ABORTED_FIRST) return
+    } finally {
+      signal.removeEventListener('abort', onAbort)
+    }
+    void promise.then(() => this.#collectLate(), () => this.#collectLate()).catch((error) => this.#adapter.warn('收掉按停之后才起好的尝试时出错', error))
+    throw new BridgeError('请求已取消', 'ABORTED', { cause: signal.reason })
+  }
+
+  /** 按停之后才起好的尝试：流收掉，放选号（按停那一刻还没选到的这时才放），一次性路径关临时进程、放名额。 */
+  async #collectLate() {
+    const inner = this.#inner
+    if (inner !== null) await inner.return().catch(() => DONE)
     await this.#release()
     await this.#closeAttempt()
   }
@@ -757,17 +812,20 @@ export class BridgeAdapter {
   }
 
   /**
-   * 一个模型的信息：窗口（缺省 200000，可按模型覆盖）、inputModalities、档位；不声明 defaultMaxTokens（E5-2）。
-   * @param {string} provider @param {string} model @param {AbortSignal} [_signal]
+   * 一个模型的信息：窗口（缺省 200000，可按模型覆盖）、inputModalities、档位；不声明 defaultMaxTokens（E5-2）。DSH 每一步都调它：等目录时
+   * 按停当场以 ABORTED 结束（目录的现读由服务层合并、读不到时在缓存时限内不再现读）。
+   * @param {string} provider @param {string} model @param {AbortSignal} [signal]
    */
-  async resolveModel(provider, model, _signal) {
+  async resolveModel(provider, model, signal) {
     if (this.disposed) throw new BridgeError(this.route + ' 路由已经卸载', 'NO_ADAPTER')
+    const stop = signal instanceof AbortSignal ? signal : undefined
     await this.usable()
     /** @type {CatalogModel | undefined} */
     let entry
     try {
-      entry = (await this.#catalog()).find((item) => item.id === model)
+      entry = (await raceSignal(this.#catalog(), stop)).find((item) => item.id === model)
     } catch (error) {
+      if (stop?.aborted) throw asDshError(error, '读模型目录')
       this.warn('读模型目录时出错', error)
     }
     const windows = this.#options.contextWindows ?? {}

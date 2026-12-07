@@ -574,6 +574,107 @@ test('bridge.catalog（G13）：启用的 claude 账号各自最近读到的目�
   await assert.rejects(failing.service.bridge.catalog(), /读不到（编的）/)
 })
 
+test('bridge.catalog：现读失败之后在目录缓存的时限内不再现读（resolveModel 每一步都调它）；同时来的几次只读一次；过了时限再读', async (t) => {
+  const entry = (/** @type {string} */ id) => ({ id, label: id, resolved: 'claude-' + id + '-5-5' })
+  let calls = 0
+  let fail = true
+  /** @type {() => void} */
+  let finish = () => {}
+  const h = await harness(t, {
+    accounts: [record(0, { pinned: true })],
+    models: async () => {
+      calls += 1
+      await new Promise((resolve) => { finish = () => resolve(undefined) })
+      if (fail) throw new Error('读不到（编的）')
+      return [entry('fable')]
+    },
+  })
+  const first = h.service.bridge.catalog()
+  const second = h.service.bridge.catalog()
+  await drain()
+  finish()
+  await assert.rejects(first, /读不到（编的）/)
+  await assert.rejects(second, /读不到（编的）/)
+  assert.equal(calls, 1, '同时来的只读一次')
+  await assert.rejects(h.service.bridge.catalog(), /读不到（编的）/)
+  assert.equal(calls, 1, '时限内不再现读')
+  h.clock.now += normalizeConfig({}).value.catalogTtlMs + 1
+  fail = false
+  const again = h.service.bridge.catalog()
+  await drain()
+  finish()
+  assert.deepEqual(await again, [entry('fable')])
+  assert.equal(calls, 2)
+})
+
+test('对不上任何模型的分项窗口（别的产品面 Cowork、没有标签的分项周额度、unknown 一类）打满时不挡 forge-claude；不分项的周额度打满照旧挡', async (t) => {
+  const resetsAt = new Date(START + 120 * MINUTE).toISOString()
+  const entry = (/** @type {string} */ id) => ({ id, label: id, resolved: 'claude-' + id + '-4-6' })
+  const catalogs = { [record(0).source.slot]: [entry('sonnet'), entry('opus'), entry('fable')] }
+  let windows = [
+    { kind: '5h', usedPercent: 10, resetsAt }, { kind: 'weekly', usedPercent: 20, resetsAt },
+    { kind: 'weekly', scope: 'cowork', usedPercent: 100, resetsAt }, { kind: 'weekly', scope: 'weekly_scoped', usedPercent: 100, resetsAt },
+    { kind: 'unknown', scope: 'monthly_spend', usedPercent: 100, resetsAt },
+  ]
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch: false, catalogs, quotaWindows: () => windows })
+  await report(h, A, event('allowed', 0.1))
+  assert.equal(readingOf(h, A).windows.length, 5)
+  const binding = await h.pool.acquire({ model: MODEL })
+  assert.equal(binding.accountId, A)
+  await h.pool.release(binding.bindingId)
+  windows = [windows[0], { kind: 'weekly', usedPercent: 100, resetsAt }, ...windows.slice(2)]
+  h.clock.now += 6 * MINUTE
+  await report(h, A, event('allowed', 0.1))
+  assert.equal(readingOf(h, A).fetchedAt, h.clock.now)
+  await assert.rejects(h.pool.acquire({ model: MODEL }), { code: 'POOL_EXHAUSTED' })
+})
+
+test('桥标出的登录失效不因一次读额度成功就抹掉：盘点照旧要重新登录、整号用尽时不换到它；这个号上桥出过内容、或重新登录过才算好了', async (t) => {
+  const C = ids[2]
+  const quota = { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: /** @type {const} */ ('account'), retryAfterMs: 30 * MINUTE }
+  const needsLogin = async (/** @type {any} */ h, /** @type {string} */ id) => claudeOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === id).needsLogin
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1), record(2)], autoSwitch: true })
+  await h.pool.reportAuthLost(B, '假的：组织不允许')
+  h.clock.now += MINUTE
+  await report(h, B, event('allowed', 0.1))
+  assert.equal(readingOf(h, B).fetchedAt, h.clock.now, '读额度成功了')
+  assert.equal(await needsLogin(h, B), true, '盘点照旧要重新登录')
+  const before = await h.pool.acquire({ model: MODEL })
+  const outcome = await h.pool.failBeforeOutput(before.bindingId, quota)
+  await h.pool.release(before.bindingId)
+  assert.deepEqual(outcome, { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: C }, '不换到登录失效的号')
+  await h.close()
+
+  // 人把它设为当前、桥在它上面出了内容：好了。
+  const g = await harness(t, { accounts: [record(0), record(1, { pinned: true }), record(2)], autoSwitch: true })
+  await g.pool.reportAuthLost(B, '假的：组织不允许')
+  g.clock.now += MINUTE
+  await report(g, B, event('allowed', 0.1))
+  assert.equal(await needsLogin(g, B), true)
+  const served = await g.pool.acquire({ model: MODEL })
+  assert.equal(served.accountId, B)
+  await g.pool.commit(served.bindingId)
+  await g.pool.release(served.bindingId)
+  await drain()
+  assert.equal(await needsLogin(g, B), false, '出过内容就好了')
+  await g.close()
+
+  // 重新登录过：好了（登录账号的身份照槽目录记，同发现时的写法）。
+  const identity = 'slot:' + record(1).source.slot
+  const slotted = { ...record(1), identity, accountId: accountIdFor('claude', identity) }
+  const k = await harness(t, { accounts: [record(0, { pinned: true }), slotted, record(2)], autoSwitch: true })
+  await k.pool.reportAuthLost(slotted.accountId, '假的：组织不允许')
+  k.clock.now += MINUTE
+  await report(k, slotted.accountId, event('allowed', 0.1))
+  assert.equal(await needsLogin(k, slotted.accountId), true)
+  const started = await k.api.accountAction('relogin', { provider: 'claude', accountId: slotted.accountId })
+  for (let round = 0; round < 200 && !k.login.started(); round += 1) await new Promise((resolve) => setTimeout(resolve, 5))
+  k.login.finish({ ok: true })
+  assert.equal((await loginEnded(k.api, started.login.id)).state, 'authorized')
+  assert.equal(await needsLogin(k, slotted.accountId), false, '重新登录过就好了')
+  assert.equal(k.state.accounts.get().accounts.filter((/** @type {any} */ account) => account.provider === 'claude').length, 3, '重新登录的是原来那个号')
+})
+
 test('panel.servingSessions()：只交注入的读取函数给的本进程桥的行（kind bridge），带 scope this-process；不给就是空表', async (t) => {
   const row = { sessionId: 's-1', route: 'forge-claude', provider: 'claude', pool: null, model: MODEL, accountId: A, kind: 'bridge', state: 'streaming', since: START }
   const rows = [row, { ...row, sessionId: 's-2', kind: 'request' }, null, { ...row, sessionId: 's-3', state: 'idle', lastRebuild: { reason: 'account-changed', at: START } }]

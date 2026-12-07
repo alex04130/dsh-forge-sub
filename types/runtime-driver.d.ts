@@ -45,6 +45,8 @@ export type OpenSpec = {
   seed: SeedItem[]
   /** prompt：种子之后推这一段开始一个回合；resumeAtResults：种子停在工具结果上，从那里续跑（C-resume）。 */
   start: { prompt: Item[] } | { resumeAtResults: true }
+  /** DSH 这一步的取消信号（给了才有）：已中止就不起；初始化结果回来时已中止就关掉、以 ABORTED 拒绝，一条都不推。 */
+  signal?: AbortSignal
 }
 
 /**
@@ -58,12 +60,15 @@ export type OneShotSpec = {
   system: string
   prompt: string
   maxTokens?: number
+  /** 同 OpenSpec.signal。 */
+  signal?: AbortSignal
 }
 
 /**
  * 原生交来的事件。失败已是 DSH 失败码（各家驱动自己的失败表，例如 bridge/drivers/claude-failures.js）；scope 说额度失败挡住的是整号还是这个模型，
  * 别的失败是 null。message 给 DSH 看，可以带上游原文；交给号池前由 bridge/failures.js 换成不带原文的 RuntimeFailure。
  * quota 的 info 是原生的额度事件原样（Claude 是 SDKRateLimitEvent.rate_limit_info），转换在号池里（RuntimePool.reportRateLimit）。
+ * usage 是这次采样交过用量（半截流的判据）；原生没报的数不写（查不到不当 0），输入、输出缺一样 DSH 就拿不到这一步的 usage。
  */
 export type NativeEvent =
   | { type: 'block-start', block: 'text' | 'reasoning' }
@@ -71,7 +76,7 @@ export type NativeEvent =
   | { type: 'reasoning', delta: string }
   | { type: 'tool-call', id: string, name: string, args: unknown }
   | { type: 'block-end' }
-  | { type: 'usage', inputTokens: number, outputTokens: number, cacheReadTokens?: number, cacheWriteTokens?: number }
+  | { type: 'usage', inputTokens?: number, outputTokens?: number, cacheReadTokens?: number, cacheWriteTokens?: number }
   | { type: 'sampling-end', callIds: string[] }
   | { type: 'turn-end', reason: 'stop' | 'max-tokens' | 'interrupted' }
   | { type: 'quota', info: unknown }

@@ -1043,6 +1043,63 @@ test('G22：initializationResult() 一直不落定时有时限：open 以 TIMEOU
   assert.deepEqual(sdk.queries[0].pushed, [])
 })
 
+test('按停（spec.signal）：起 query() 之前已中止就不起；初始化结果回来时已中止就以 ABORTED 拒绝、关掉 CLI、一条 user 都不推（open 与 oneShot 一样）', async () => {
+  const fake = createScriptedClaudeSdk({ turns: [[...textSampling('不该推'), resultSuccess()]] })
+  const sdk = await fake.loadSdk()
+  /** 等初始化结果的那一刻中止它（用户在 CLI 起来的路上按停）。 @type {AbortController | null} */
+  let abortOnInit = null
+  const wrapped = {
+    ...sdk,
+    query: (/** @type {any} */ params) => {
+      const query = /** @type {any} */ (sdk.query(params))
+      const init = query.initializationResult
+      query.initializationResult = () => { abortOnInit?.abort(); return init() }
+      return query
+    },
+  }
+  const driver = new ClaudeDriver({ loadSdk: async () => wrapped, resolveToken: async () => TOKEN, instanceId: INSTANCE, runtimeCwd: CWD, parentEnv: HOSTILE_PARENT, spawn: fakeSpawn().spawn })
+  await assert.rejects(driver.open({ ...specOf(), signal: AbortSignal.abort() }), { code: 'ABORTED' })
+  await assert.rejects(driver.oneShot({ account: specOf().account, model: 'claude-sonnet-5-5', system: 's', prompt: 'p', signal: AbortSignal.abort() }), { code: 'ABORTED' })
+  assert.equal(fake.queries.length, 0, '已中止的不起 query()')
+  const opening = new AbortController()
+  abortOnInit = opening
+  await assert.rejects(driver.open({ ...specOf(), signal: opening.signal }), { code: 'ABORTED' })
+  const oneShotting = new AbortController()
+  abortOnInit = oneShotting
+  await assert.rejects(driver.oneShot({ account: specOf().account, model: 'claude-sonnet-5-5', system: 's', prompt: 'p', signal: oneShotting.signal }), { code: 'ABORTED' })
+  assert.equal(fake.queries.length, 2)
+  for (const query of fake.queries) {
+    assert.deepEqual(query.pushed, [], '一条 user 都不推')
+    assert.equal(query.closes, 1)
+  }
+})
+
+test('用量读不到就不报（查不到不显示成 0）：message_start 没有 usage、message_delta 没有 output_tokens 时 DSH 拿不到 usage 块、照常收尾；都有时输出数取 message_delta 的', async (t) => {
+  /** @param {FakeStep} step @param {string} type */
+  const isEvent = (step, type) => 'type' in step && step.type === 'stream_event' && /** @type {any} */ (step).event.type === type
+  const base = textSampling('你好呀')
+  const startNoUsage = base.map((step) => (isEvent(step, 'message_start')
+    ? streamEvent({ type: 'message_start', message: { id: 'msg_nu', type: 'message', role: 'assistant', model: 'claude-sonnet-5-5', content: [] } }) : step))
+  const deltaNoUsage = base.map((step) => (isEvent(step, 'message_delta') ? streamEvent({ type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null } }) : step))
+  /** @type {Array<[string, FakeStep[], unknown]>} */
+  const cases = [
+    ['message_start 没有 usage', startNoUsage, undefined],
+    ['message_delta 没有 output_tokens', deltaNoUsage, undefined],
+    ['都有', base, { inputTokens: 100, outputTokens: 7, cacheReadTokens: 0, cacheWriteTokens: 0 }],
+  ]
+  for (const [what, turn, expected] of cases) {
+    const { driver } = rig({ turns: [[...turn, resultSuccess()]] })
+    const session = await openFor(t, driver, specOf())
+    const events = await readUntil(session, turnEnd)
+    const writer = new ChunkWriter()
+    const results = events.map((event) => writer.write(event))
+    const chunks = results.flatMap((result) => result.chunks)
+    assert.deepEqual(results.map((result) => result.end).filter((end) => end !== null), ['finish'], what + '：照常收尾，不当半截流')
+    assert.deepEqual(/** @type {any} */ (chunks.find((chunk) => chunk.type === 'usage'))?.usage, expected, what)
+    assert.equal(chunks.at(-1)?.type, 'finish')
+  }
+})
+
 // ── 拒答、max_tokens、半截流 ──
 
 test('拒答：第一个 stop_reason \'refusal\' 的 message_delta 上 CONTENT_REFUSED、dead；这次采样里完整的调用不交给 DSH，挂着的与之后才到的 MCP 调用都以错误答掉', async (t) => {

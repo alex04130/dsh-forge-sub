@@ -6,6 +6,7 @@
 //   - 块编号在一个 DSH 流里从 0 起连续；文字、推理块把增量攒起来，block-end 交出整块；一个原生 tool-call 写成 block-start、一条
 //     tool-call-delta（参数是 JSON 字符串）、block-end 三件。
 //   - usage 不随到随交：只记最后一次（一个流跨两次采样时只报最后一次），到收尾时紧挨在 finish 前面交出；finish 是最后一块。
+//     原生没报输入或输出数的那一次不交 usage 块（查不到不显示成 0）。
 //   - 采样结束（sampling-end）：带调用的以 finish tool-calls 收尾；不带调用的不收尾，接着读下一次采样（回合结束由 turn-end 说）。
 //   - 半截流（G39）：原生在一次采样里没交 usage 就交了 sampling-end（Claude 是 CLI 断流后自己补发的、前面没有 message_delta 的
 //     message_stop，驱动照常把它写成 sampling-end）。这个 DSH 流已出过块：以 STREAM_CLOSED 结束（stream.js 随后中断并关掉原生，dead）；
@@ -105,7 +106,8 @@ export class ChunkWriter {
         break
       }
       case 'usage':
-        this.#usage = {
+        // 输入、输出缺一样就是这次读不到：不报（DSH 当查不到，不当 0），也不拿前一次采样的顶替。
+        this.#usage = event.inputTokens === undefined || event.outputTokens === undefined ? undefined : {
           inputTokens: event.inputTokens,
           outputTokens: event.outputTokens,
           ...(event.cacheReadTokens === undefined ? {} : { cacheReadTokens: event.cacheReadTokens }),
