@@ -79,6 +79,11 @@ export interface NativeSession {
   close: () => Promise<void>
   /** 原生进程此刻的常驻内存（字节）；不知道或已关是 null。 */
   rss: () => number | null
+  /**
+   * 收尾超时之后强杀原生子进程（SIGKILL），给泵的 forceKill（bridge/pump.js）。子进程的句柄在各家会话自己手里（Claude 的经
+   * spawnClaudeCodeProcess 起、留在 ClaudeSession 上）；不起子进程的假实现可以不给。
+   */
+  forceKill?: () => void
 }
 
 export interface RuntimeDriver {

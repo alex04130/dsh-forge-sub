@@ -1,0 +1,458 @@
+// @ts-check
+// 假的 Agent SDK（claude-bridge 方案 4.1：tests/fakes/scripted-claude-sdk.js，B7 建、B8 补失败序列）：一个假 query() 按剧本出 SDK 消息，
+// 外加假的 MCP Server 类与两个请求 schema，经 loadSdk 交给 ClaudeDriver（types/claude-sdk.d.ts 的 ClaudeSdk）。不起进程、不连网、不载入真 SDK。
+//
+// 剧本：turns 是一串回合，每个 query 从头照它演。推进来的第一条 user 开始第一个回合（先出 system/init），之后回合之间每推一条开始下一个；
+// 回合中推进来的记作插话（priority 照记）。回合里的一步是：
+//   - 一条 SDK 消息（照 CLI 交出的原样写，例如 E0–E4 证据里的 sdk-messages.jsonl、fixtures 的 messages）；可以带 t（相对 query() 的毫秒），
+//     timing 为 'recorded' 时照 t 等到那一刻再出，否则不等；
+//   - { calls: [{ id, name, input }] }：像 CLI 派发工具一样，先问 canUseTool，放行的经 MCP Server 的 tools/call（_meta 带
+//     'claudecode/toolUseId'）等答复，全部答完再出一条回显 tool_result 的 user，然后往下演；拒绝的直接回显错误；
+//   - { pause: 'silent' }：从这里起什么都不出，直到 interrupt 或 close。
+// 回合演完不自己收尾：剧本里写 result。interrupt：这一回合剩下的丢掉，出一条 result（error_during_execution、terminal_reason
+// 'aborted_streaming'——中断时 CLI 交出的 result 的样子证据里没记，这是假定；驱动不看它的字段）。close：消息结束、读输入停下、
+// spawn 时交出的 signal 中止（SDK 关 stdin、宽限之后强杀的样子）。
+// 起会话时，选项里有 spawnClaudeCodeProcess 就照 SDK 的样子调它一次（command、args、cwd、env、signal）：args 只由选项里的模型、档位
+// 一类推出，从不带环境，令牌只经 env 交出去（E5 V4）。
+// 每个 query 记下收到的选项、推进来的消息、canUseTool 的判定、MCP 调用、interrupt 与 close 的次数、initializationResult 与 accountInfo
+// 的调用次序（calls），给测试断言。
+
+/**
+ * @import { ClaudeSdk, ClaudeQuery, ClaudeQueryOptions, ClaudeMessage, ClaudeUserMessage, ClaudeAccountInfo, ClaudeInitResult,
+ *   ClaudeSpawnedProcess, ClaudeSpawnOptions, McpServerInstance, McpCallToolRequest, McpCallToolResult, McpListToolsResult } from '../../types/claude-sdk.js'
+ */
+
+/**
+ * @typedef {{ id: string, name: string, input: Record<string, unknown> }} FakeCall
+ * @typedef {(ClaudeMessage & { t?: number }) | { calls: FakeCall[] } | { pause: 'silent' }} FakeStep
+ * @typedef {{
+ *   turns: FakeStep[][],
+ *   account?: ClaudeAccountInfo,
+ *   parked?: Record<string, string>,
+ *   claudeCodeVersion?: string,
+ *   timing?: 'immediate' | 'recorded',
+ *   init?: boolean,
+ *   queryError?: Error,
+ *   lateInterrupt?: boolean,
+ * }} ScriptedClaudeSdkOptions
+ *   account：initializationResult().account 与 accountInfo() 交的（缺省一个编的登录账号）；parked：sdk_mcp_manifests_parked（缺省 dsh 'parked'）；
+ *   init：回合一开始先出 system/init（缺省 true）；queryError：给了就让 query() 当场抛它；lateInterrupt：interrupt 只记下、这一回合照剧本演完
+ *   （中断到达之前 CLI 已经交出、还在路上的那些消息），给「中断之后一概不转」的测试用。
+ */
+
+/** 假 CLI 的路径（只进 spawn 的参数，从不执行）。 */
+export const FAKE_CLI = '/nonexistent/claude-cli'
+/** 假 MCP 的两个请求 schema：驱动不看里面，只原样交给 setRequestHandler。 */
+export const FAKE_LIST_TOOLS = Object.freeze({ method: 'tools/list' })
+export const FAKE_CALL_TOOL = Object.freeze({ method: 'tools/call' })
+/** 缺省的账号（编的）。 @type {ClaudeAccountInfo} */
+export const FAKE_ACCOUNT = Object.freeze({ email: 'fixture@example.invalid', subscriptionType: 'max', tokenSource: 'none', apiKeySource: 'none', apiProvider: 'firstParty' })
+
+/** @param {unknown} step @returns {step is { pause: 'silent' }} */
+const isPause = (step) => typeof step === 'object' && step !== null && 'pause' in step
+/** @param {unknown} step @returns {step is { calls: FakeCall[] }} */
+const isCalls = (step) => typeof step === 'object' && step !== null && 'calls' in step
+
+let uuidCounter = 0
+const fakeUuid = () => 'fake-' + String((uuidCounter += 1)).padStart(8, '0')
+
+/** 低层 MCP Server 的假的：记下挂上的处理函数，测试与假 query 经 request 调。 @implements {McpServerInstance} */
+export class FakeMcpServer {
+  /** @type {Map<object, (request: any, extra: any) => Promise<unknown>>} */
+  handlers = new Map()
+  connected = false
+  closed = false
+  /** @param {{ name: string, version: string }} info @param {{ capabilities: { tools: Record<string, never> } }} options */
+  constructor(info, options) {
+    this.info = info
+    this.options = options
+  }
+
+  /** @param {object} schema @param {(request: any, extra: any) => Promise<any>} handler */
+  setRequestHandler(schema, handler) {
+    this.handlers.set(schema, handler)
+  }
+
+  /** @param {never} _transport */
+  connect = async (_transport) => { this.connected = true }
+  close = async () => { this.closed = true }
+
+  /** tools/list。 @returns {Promise<McpListToolsResult>} */
+  async listTools() {
+    const handler = this.handlers.get(FAKE_LIST_TOOLS)
+    if (handler === undefined) throw new Error('没有挂 tools/list')
+    return /** @type {McpListToolsResult} */ (await handler({ method: 'tools/list' }, {}))
+  }
+
+  /** tools/call。 @param {McpCallToolRequest['params']} params @returns {Promise<McpCallToolResult>} */
+  async callTool(params) {
+    const handler = this.handlers.get(FAKE_CALL_TOOL)
+    if (handler === undefined) throw new Error('没有挂 tools/call')
+    return /** @type {McpCallToolResult} */ (await handler({ method: 'tools/call', params }, {}))
+  }
+}
+
+/** 一次 query()。 @implements {ClaudeQuery} */
+export class ScriptedQuery {
+  /** 收到的选项（含环境：这是 SDK 那一边的东西）。 @type {ClaudeQueryOptions} */
+  options
+  /** 推进来的消息。 @type {ClaudeUserMessage[]} */
+  pushed = []
+  /** canUseTool 的判定。 @type {Array<{ toolName: string, behavior: string }>} */
+  permissions = []
+  /** MCP 调用与答复。 @type {Array<{ id: string, name: string, result: McpCallToolResult }>} */
+  mcpCalls = []
+  /** spawnClaudeCodeProcess 收到的参数（env 只记键名，值不留）。 @type {Array<{ command: string, args: string[], cwd?: string, envKeys: string[] }>} */
+  spawns = []
+  /** initializationResult、accountInfo、push、interrupt、close 的先后。 @type {string[]} */
+  calls = []
+  interrupts = 0
+  closes = 0
+
+  /** @type {ScriptedClaudeSdkOptions} */
+  #script
+  #server
+  #abort = new AbortController()
+  /** @type {ClaudeMessage[]} */
+  #buffer = []
+  /** @type {Array<(result: IteratorResult<ClaudeMessage, undefined>) => void>} */
+  #readers = []
+  #ended = false
+  #nextTurn = 0
+  #inTurn = false
+  /** 每开始、中断一个回合加一：演到一半的回合看到它变了就停。 */
+  #turnToken = 0
+  #initSent = false
+  /** lateInterrupt：中断了、这一回合还在演。 */
+  #interrupted = false
+  /** 中断之后推进来、等着开始的回合数。 */
+  #queuedTurns = 0
+  #started = Date.now()
+  /** @type {Set<ReturnType<typeof setTimeout>>} */
+  #timers = new Set()
+  /** @type {Array<() => void>} */
+  #sleepers = []
+
+  /** @param {{ prompt: AsyncIterable<ClaudeUserMessage>, options: ClaudeQueryOptions }} params @param {ScriptedClaudeSdkOptions} script */
+  constructor(params, script) {
+    this.options = params.options
+    this.#script = script
+    this.#server = /** @type {FakeMcpServer} */ (/** @type {unknown} */ (params.options.mcpServers.dsh.instance))
+    void this.#server.connect(/** @type {never} */ ({}))
+    const spawn = params.options.spawnClaudeCodeProcess
+    if (typeof spawn === 'function') {
+      const args = ['--output-format', 'stream-json', '--input-format', 'stream-json', '--verbose', '--model', params.options.model]
+      if (params.options.effort !== undefined) args.push('--effort', params.options.effort)
+      /** @type {ClaudeSpawnOptions} */
+      const spawnOptions = { command: FAKE_CLI, args, cwd: params.options.cwd, env: params.options.env, signal: this.#abort.signal }
+      spawn(spawnOptions)
+      this.spawns.push({ command: FAKE_CLI, args, cwd: params.options.cwd, envKeys: Object.keys(params.options.env).sort() })
+    }
+    void this.#readInput(params.prompt)
+  }
+
+  /** @param {AsyncIterable<ClaudeUserMessage>} prompt */
+  async #readInput(prompt) {
+    const iterator = prompt[Symbol.asyncIterator]()
+    for (let result = await iterator.next(); result.done !== true && !this.#ended; result = await iterator.next()) {
+      this.pushed.push(result.value)
+      this.calls.push('push')
+      // 中断之后推进来的是新的一回合（CLI 先处理中断）：lateInterrupt 时上一回合还在演，等它的 result 出了再开始。
+      if (this.#interrupted) this.#queuedTurns += 1
+      else if (!this.#inTurn) this.#startTurn()
+    }
+  }
+
+  /** @param {ClaudeMessage} message */
+  #emit(message) {
+    if (this.#ended) return
+    const reader = this.#readers.shift()
+    if (reader !== undefined) reader({ value: message, done: false })
+    else this.#buffer.push(message)
+  }
+
+  #end() {
+    if (this.#ended) return
+    this.#ended = true
+    for (const reader of this.#readers.splice(0)) reader({ value: undefined, done: true })
+    for (const timer of this.#timers) clearTimeout(timer)
+    this.#timers.clear()
+    for (const wake of this.#sleepers.splice(0)) wake()
+  }
+
+  #startTurn() {
+    const turn = this.#script.turns[this.#nextTurn]
+    if (turn === undefined) return
+    this.#nextTurn += 1
+    this.#inTurn = true
+    this.#turnToken += 1
+    void this.#play([...turn], this.#turnToken)
+  }
+
+  /** 等到相对 query() 的 t 毫秒（只在 timing 'recorded' 时）。 @param {number | undefined} t */
+  async #waitUntil(t) {
+    if (this.#script.timing !== 'recorded' || t === undefined) return
+    const delay = t - (Date.now() - this.#started)
+    if (delay <= 0) return
+    await new Promise((/** @type {(value?: unknown) => void} */ resolve) => {
+      const timer = setTimeout(() => { this.#timers.delete(timer); resolve() }, delay)
+      this.#timers.add(timer)
+      this.#sleepers.push(() => { clearTimeout(timer); resolve() })
+    })
+  }
+
+  /** @param {FakeStep[]} steps @param {number} token */
+  async #play(steps, token) {
+    const live = () => !this.#ended && this.#turnToken === token
+    if (this.#script.init !== false && !this.#initSent) {
+      this.#initSent = true
+      const { tools } = await this.#server.listTools()
+      this.#emit({ type: 'system', subtype: 'init', model: this.options.model, permissionMode: this.options.permissionMode, tools: tools.map((tool) => 'mcp__dsh__' + tool.name), mcp_servers: [{ name: 'dsh', status: 'connected' }], uuid: fakeUuid(), session_id: 'fake-session' })
+    }
+    for (const step of steps) {
+      if (!live()) return
+      if (isPause(step)) return
+      if (isCalls(step)) {
+        const results = await Promise.all(step.calls.map((call) => this.#dispatch(call)))
+        if (!live()) return
+        this.#emit({
+          type: 'user', parent_tool_use_id: null, uuid: fakeUuid(), session_id: 'fake-session',
+          message: { role: 'user', content: step.calls.map((call, i) => ({ type: 'tool_result', tool_use_id: call.id, content: results[i].content, is_error: results[i].isError })) },
+        })
+        continue
+      }
+      await this.#waitUntil(step.t)
+      if (!live()) return
+      const { t: _t, ...message } = step
+      this.#emit(message)
+      if (message.type === 'result') this.#turnDone()
+    }
+  }
+
+  /** 一回合收尾了：中断之后排着的回合接着开始。 */
+  #turnDone() {
+    this.#inTurn = false
+    this.#interrupted = false
+    if (this.#queuedTurns > 0) {
+      this.#queuedTurns -= 1
+      this.#startTurn()
+    }
+  }
+
+  /** 像 CLI 派发一个工具：先问 canUseTool，放行的经 MCP 的 tools/call 等答复。 @param {FakeCall} call @returns {Promise<McpCallToolResult>} */
+  async #dispatch(call) {
+    const decision = await this.options.canUseTool(call.name, call.input, { signal: this.#abort.signal })
+    this.permissions.push({ toolName: call.name, behavior: decision.behavior })
+    if (decision.behavior !== 'allow') return { content: [{ type: 'text', text: decision.message }], isError: true }
+    const name = call.name.startsWith('mcp__dsh__') ? call.name.slice('mcp__dsh__'.length) : call.name
+    const result = await this.#server.callTool({ name, arguments: decision.updatedInput, _meta: { 'claudecode/toolUseId': call.id } })
+    this.mcpCalls.push({ id: call.id, name, result })
+    return result
+  }
+
+  [Symbol.asyncIterator]() {
+    return this.#iterator
+  }
+
+  #iterator = {
+    /** @returns {Promise<IteratorResult<ClaudeMessage, undefined>>} */
+    next: () => {
+      const message = this.#buffer.shift()
+      if (message !== undefined) return Promise.resolve({ value: message, done: false })
+      if (this.#ended) return Promise.resolve({ value: undefined, done: true })
+      return new Promise((resolve) => { this.#readers.push(resolve) })
+    },
+    /** 跳出 for await：SDK 当场关掉 CLI（EX E0-7）。 @returns {Promise<IteratorResult<ClaudeMessage, undefined>>} */
+    return: async () => {
+      this.close()
+      return { value: undefined, done: true }
+    },
+  }
+
+  interrupt = async () => {
+    this.interrupts += 1
+    this.calls.push('interrupt')
+    if (!this.#inTurn || this.#ended) return undefined
+    if (this.#script.lateInterrupt === true) {
+      this.#interrupted = true
+      return undefined
+    }
+    this.#turnToken += 1
+    this.#inTurn = false
+    this.#emit({ type: 'result', subtype: 'error_during_execution', is_error: true, terminal_reason: 'aborted_streaming', uuid: fakeUuid(), session_id: 'fake-session' })
+    return undefined
+  }
+
+  close = () => {
+    this.closes += 1
+    this.calls.push('close')
+    this.#abort.abort()
+    this.#end()
+  }
+
+  /** @returns {Promise<ClaudeInitResult>} */
+  initializationResult = async () => {
+    this.calls.push('initializationResult')
+    return { account: { ...(this.#script.account ?? FAKE_ACCOUNT) }, sdk_mcp_manifests_parked: { ...(this.#script.parked ?? { dsh: 'parked' }) }, claude_code_version: this.#script.claudeCodeVersion ?? '2.1.332' }
+  }
+
+  /** @returns {Promise<ClaudeAccountInfo>} */
+  accountInfo = async () => {
+    this.calls.push('accountInfo')
+    return { ...(this.#script.account ?? FAKE_ACCOUNT) }
+  }
+}
+
+/**
+ * 一份假 SDK：loadSdk 交给 ClaudeDriver；queries 是 query() 起过的会话，先后照调用。
+ * @param {ScriptedClaudeSdkOptions} script
+ */
+export function createScriptedClaudeSdk(script) {
+  /** @type {ScriptedQuery[]} */
+  const queries = []
+  let loads = 0
+  /** @type {ClaudeSdk} */
+  const sdk = {
+    query: (params) => {
+      if (script.queryError !== undefined) throw script.queryError
+      const query = new ScriptedQuery(params, script)
+      queries.push(query)
+      return query
+    },
+    mcp: { Server: FakeMcpServer, ListToolsRequestSchema: FAKE_LIST_TOOLS, CallToolRequestSchema: FAKE_CALL_TOOL },
+    claudeCodeVersion: script.claudeCodeVersion ?? '2.1.332',
+  }
+  return {
+    queries,
+    get loads() {
+      return loads
+    },
+    loadSdk: async () => {
+      loads += 1
+      return sdk
+    },
+  }
+}
+
+// ── 写剧本用的 SDK 消息（照 E0–E4 证据里 CLI 交出的形状） ──
+
+/** @param {Record<string, unknown>} event @returns {ClaudeMessage} */
+export const streamEvent = (event) => ({ type: 'stream_event', event, parent_tool_use_id: null, uuid: fakeUuid(), session_id: 'fake-session' })
+
+/**
+ * 一次只出文字的采样：message_start … end_turn 的 message_stop。
+ * @param {string} text @param {{ id?: string, inputTokens?: number, outputTokens?: number, stopReason?: string }} [options]
+ * @returns {ClaudeMessage[]}
+ */
+export function textSampling(text, options = {}) {
+  const id = options.id ?? 'msg_fake_' + fakeUuid()
+  return [
+    streamEvent({ type: 'message_start', message: { id, type: 'message', role: 'assistant', model: 'claude-sonnet-5-5', content: [], usage: { input_tokens: options.inputTokens ?? 100, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } }),
+    streamEvent({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }),
+    streamEvent({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(0, 2) } }),
+    streamEvent({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: text.slice(2) } }),
+    { type: 'assistant', message: { id, type: 'message', role: 'assistant', model: 'claude-sonnet-5-5', content: [{ type: 'text', text }], stop_reason: null }, parent_tool_use_id: null, uuid: fakeUuid(), session_id: 'fake-session' },
+    streamEvent({ type: 'content_block_stop', index: 0 }),
+    streamEvent({ type: 'message_delta', delta: { stop_reason: options.stopReason ?? 'end_turn', stop_sequence: null }, usage: { output_tokens: options.outputTokens ?? 7 } }),
+    streamEvent({ type: 'message_stop' }),
+  ]
+}
+
+/**
+ * 一次交出调用的采样，后面跟 CLI 派发这些调用（calls 一步）。name 是 CLI 里的名字（mcp__dsh__…）。
+ * @param {FakeCall[]} calls @param {{ id?: string, thinking?: string, inputTokens?: number, outputTokens?: number }} [options]
+ * @returns {FakeStep[]}
+ */
+export function toolSampling(calls, options = {}) {
+  const id = options.id ?? 'msg_fake_' + fakeUuid()
+  /** @type {ClaudeMessage[]} */
+  const blocks = []
+  let index = 0
+  if (options.thinking !== undefined) {
+    blocks.push(
+      streamEvent({ type: 'content_block_start', index, content_block: { type: 'thinking', thinking: '' } }),
+      streamEvent({ type: 'content_block_delta', index, delta: { type: 'thinking_delta', thinking: options.thinking } }),
+      streamEvent({ type: 'content_block_delta', index, delta: { type: 'signature_delta', signature: 'sig' } }),
+      streamEvent({ type: 'content_block_stop', index }),
+    )
+    index += 1
+  }
+  for (const call of calls) {
+    const json = JSON.stringify(call.input)
+    blocks.push(
+      streamEvent({ type: 'content_block_start', index, content_block: { type: 'tool_use', id: call.id, name: call.name, input: {} } }),
+      streamEvent({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: json.slice(0, 3) } }),
+      streamEvent({ type: 'content_block_delta', index, delta: { type: 'input_json_delta', partial_json: json.slice(3) } }),
+      streamEvent({ type: 'content_block_stop', index }),
+    )
+    index += 1
+  }
+  return [
+    streamEvent({ type: 'message_start', message: { id, type: 'message', role: 'assistant', model: 'claude-sonnet-5-5', content: [], usage: { input_tokens: options.inputTokens ?? 100, output_tokens: 1, cache_read_input_tokens: 40, cache_creation_input_tokens: 5 } } }),
+    ...blocks,
+    streamEvent({ type: 'message_delta', delta: { stop_reason: 'tool_use', stop_sequence: null }, usage: { output_tokens: options.outputTokens ?? 20 } }),
+    streamEvent({ type: 'message_stop' }),
+    { calls },
+  ]
+}
+
+/** 回合成功收尾的 result（usage 按回合累计，驱动不用它）。 @returns {ClaudeMessage} */
+export const resultSuccess = () => ({
+  type: 'result', subtype: 'success', is_error: false, stop_reason: 'end_turn', terminal_reason: 'completed', result: '',
+  usage: { input_tokens: 99999, output_tokens: 99999 }, uuid: fakeUuid(), session_id: 'fake-session',
+})
+
+/** 额度读数（原样交给号池）。 @param {Record<string, unknown>} info @returns {ClaudeMessage} */
+export const rateLimitEvent = (info) => ({ type: 'rate_limit_event', rate_limit_info: info, uuid: fakeUuid(), session_id: 'fake-session' })
+
+// ── 假的 CLI 子进程（ClaudeDriver 的 spawn 换成它，不起真进程） ──
+
+/**
+ * 假 spawn：记下每次的参数（env 整份留在这里，是测试手里的，不在驱动持有的对象上），交回一个假的子进程；kill 记下信号并当场「退出」。
+ * pid 用本进程的，rss 读得到数。
+ */
+export function fakeSpawn() {
+  /** @type {Array<{ command: string, args: string[], env: Record<string, string | undefined>, cwd?: string | undefined, stdio: unknown }>} */
+  const calls = []
+  /** @type {Array<{ signals: string[] }>} */
+  const children = []
+  /** @type {import('../../bridge/drivers/claude.js').ClaudeSpawn} */
+  const spawn = (command, args, options) => {
+    calls.push({ command, args: [...args], env: { ...options.env }, cwd: options.cwd, stdio: options.stdio })
+    /** @type {string[]} */
+    const signals = []
+    /** @type {Array<(code: number | null, signal: string | null) => void>} */
+    const exitListeners = []
+    const child = {
+      pid: process.pid,
+      stdin: null,
+      stdout: null,
+      killed: false,
+      exitCode: /** @type {number | null} */ (null),
+      signalCode: /** @type {string | null} */ (null),
+      /** @param {string} signal */
+      kill(signal) {
+        signals.push(signal)
+        this.killed = true
+        this.signalCode = signal
+        for (const listener of exitListeners.splice(0)) listener(null, signal)
+        return true
+      },
+      /** @param {string} event @param {(code: number | null, signal: string | null) => void} listener */
+      on(event, listener) {
+        if (event === 'exit') exitListeners.push(listener)
+        return this
+      },
+      /** @param {string} event @param {(code: number | null, signal: string | null) => void} listener */
+      once(event, listener) {
+        return this.on(event, listener)
+      },
+      off() {
+        return this
+      },
+    }
+    children.push({ signals })
+    return /** @type {ClaudeSpawnedProcess} */ (/** @type {unknown} */ (child))
+  }
+  return { spawn, calls, children }
+}

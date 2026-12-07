@@ -1,0 +1,19 @@
+{
+  // G16 的漂移核对（claude-bridge 方案 4.1）：只在装了两个 SDK 的副本里跑 `tsc -p tsconfig.sdk.json`（npm ci 从锁文件装上可选依赖）。
+  // lib 带 dom：@modelcontextprotocol/sdk 的 shared/transport.d.ts 要 HeadersInit。只收三样：手写的类型、核对它的 types/claude-sdk.check.ts、
+  // 唯一 import 两个 SDK 的加载器（它的返回值照手写的 ClaudeSdk 查）。tsconfig.json 的程序里这三样一个都没有（加载器在 exclude 里，
+  // check 文件不是 .d.ts），tests/bridge-guards.test.mjs 核。
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "strict": true,
+    "noEmit": true,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "esnext",
+    "lib": ["es2024", "esnext.disposable", "dom"],
+    "exactOptionalPropertyTypes": true,
+    "types": ["node"]
+  },
+  "files": ["types/claude-sdk.d.ts", "types/claude-sdk.check.ts", "bridge/drivers/claude-sdk-load.js"]
+}
