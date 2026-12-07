@@ -8,7 +8,7 @@
 # 沙箱里只有 /usr、/etc、/proc、/dev 与本仓库；真实用户目录一样也不挂进来；没有网络。
 #
 # 运行目录：环境变量 SUB_SANDBOX_SCRATCH（缺省 ${TMPDIR:-/tmp}/forge-sub-sandbox）下按进程号建；
-# 跑完留下 log/（trap.log 假厂商命令被调的记录、spawn.log 起过的子进程、net.log 连网尝试），其余删掉。
+# 跑完留下 log/（trap.log 假厂商命令被调的记录、spawn.log 起过的子进程、net.log 每一次域名解析与连接，含回环），其余删掉。
 # 退出码：命令自己的退出码；命令成功但有假厂商命令被调过时是 3。
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -31,10 +31,13 @@ bwrap --unshare-net --die-with-parent \
   --bind "$REPO" /work --bind "$H" /sandhome --bind "$T" /stmp --bind "$G" /glog --ro-bind "$HERE" /tools --ro-bind "$TR" /traps \
   --chdir /work --setenv HOME /sandhome --setenv TMPDIR /stmp --setenv PATH /traps:/usr/local/bin:/usr/bin:/bin \
   --setenv GUARD_LOG /glog/spawn.log --setenv NODE_OPTIONS "--import=/tools/guard.mjs --import=/tools/net.mjs" \
+  --setenv NO_UPDATE_NOTIFIER 1 --setenv npm_config_update_notifier false \
   "$@" || code=$?
 rm -rf "$H" "$T" "$TR"
 traps=$(wc -l < "$G/trap.log")
-echo "sandbox-test: 退出码 $code；假厂商命令被调 $traps 次；起子进程 $(wc -l < "$G/spawn.log") 次；连网尝试 $(wc -l < "$G/net.log") 次；记录在 $G"
+# 回环以外的目标（沙箱里没有网，连不出去；列出来是为了看见谁在试）
+outside=$(grep -o '"v":"[^"]*"' "$G/net.log" | sed 's/^"v":"//; s/"$//' | grep -vE '^(pipe:|localhost(:|$)|127\.|::1|\[::1\]|0\.0\.0\.0|::(:|$))' | sort -u | tr '\n' ' ' || true)
+echo "sandbox-test: 退出码 $code；假厂商命令被调 $traps 次；起子进程 $(wc -l < "$G/spawn.log") 次；回环以外的连网目标：${outside:-无}；记录在 $G"
 if [ "$traps" -ne 0 ]; then
   echo "sandbox-test: 有代码起了厂商命令（见 $G/trap.log）：在真机器上它用到的会是真实的登录" >&2
   [ "$code" -ne 0 ] || code=3

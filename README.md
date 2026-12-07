@@ -37,7 +37,7 @@ npm test        # 先 tsc --noEmit，再 node --expose-gc --test --test-timeout=
 
 这条规矩由 `tests/isolation-guard.test.mjs` 守着，认不出的写法一律算不过：`apply` 的 `commands` 要用 `isolateRuntimes(…)` 回的那一份；不经插件入口、直接调 `createRuntimeProviders` 的，`commands` 里 `agy`、`claude` 要指到不存在的路径或 `process.execPath`，并带 `loadClaudeSdk`（`NO_CLAUDE_SDK` 或本文件写的假函数）；`readClaudeSlot` 带 `loadSdk`，`agyLogin`、`claudeAuthLogin` 带 `spawn`。
 
-在装了官方 CLI 并登录过的机器上，用 `npm run test:sandbox` 跑：它在断网的 bwrap 沙箱里跑同一条 `npm test`，用户目录换成假的，`agy`、`claude`、`codex` 等换成只记账的假命令，跑完报出假命令被调了几次（不是 0 就算失败）、起过哪些子进程、试过哪些连网。运行目录由环境变量 `SUB_SANDBOX_SCRATCH` 定。
+在装了官方 CLI 并登录过的机器上，用 `npm run test:sandbox` 跑：它在断网的 bwrap 沙箱里跑同一条 `npm test`，用户目录换成假的，`agy`、`claude`、`codex` 等换成只记账的假命令，跑完报出假命令被调了几次（不是 0 就算失败）、起了几次子进程、有没有代码试着连回环以外的地址。运行目录由环境变量 `SUB_SANDBOX_SCRATCH` 定。
 
 ## 供应商
 
