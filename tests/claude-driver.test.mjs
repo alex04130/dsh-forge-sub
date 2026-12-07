@@ -1031,6 +1031,43 @@ test('拒答：model_refusal_fallback（换了模型重试）置 dead、不交�
   }
 })
 
+test('G21：auth_status 带 error 当登录失效（ACCOUNT_SIGN_IN_REQUIRED、号池记登录失效、dead）；不带 error 的照常往下；compact_boundary、conversation_reset、session_writes_lost 各自 dead，之后的不交出', async () => {
+  const start = streamEvent({ type: 'message_start', message: { usage: { input_tokens: 1 } } })
+  /** 起一个回合：start 之后是 step，再一次不该交出的采样。 @param {ClaudeMessage} step */
+  const after = async (step) => {
+    const { driver } = rig({ turns: [[start, step, ...textSampling('不该到'), resultSuccess()]] })
+    const session = await driver.open(specOf())
+    try {
+      return await readUntil(session, () => false)
+    } finally {
+      await session.close()
+    }
+  }
+  const lost = await after({ type: 'auth_status', isAuthenticating: false, output: [], error: 'refresh rejected', uuid: 'u', session_id: 's' })
+  assert.deepEqual(lost.map((event) => event.type === 'failure' ? event.code : event.type), ['ACCOUNT_SIGN_IN_REQUIRED', 'dead'])
+  const failure = lost[0]
+  assert.ok(failure.type === 'failure' && failure.message.includes('refresh rejected'), '带上 auth_status 的原文')
+  assert.equal(failure.type === 'failure' && poolAction(toRuntimeFailure(failure)), 'auth-lost')
+  assert.ok(!JSON.stringify(lost).includes('不该到'))
+  // 正在登录、没有 error 的 auth_status 不是失败：回合照常收尾。
+  const { driver } = rig({ turns: [[{ type: 'auth_status', isAuthenticating: true, output: ['…'], uuid: 'u', session_id: 's' }, ...textSampling('照常'), resultSuccess()]] })
+  const session = await driver.open(specOf())
+  const authenticating = await readUntil(session, turnEnd)
+  await session.close()
+  assert.equal(authenticating.some((event) => event.type === 'failure' || event.type === 'dead'), false)
+  assert.deepEqual(authenticating.at(-1), { type: 'turn-end', reason: 'stop' })
+  for (const step of [
+    { type: 'system', subtype: 'compact_boundary', compact_metadata: { trigger: 'auto', pre_tokens: 100 }, uuid: 'u', session_id: 's' },
+    { type: 'conversation_reset', new_conversation_id: 'c', uuid: 'u', session_id: 's' },
+    { type: 'system', subtype: 'session_writes_lost', error_code: 'ENOSPC', lost: ['transcript'], uuid: 'u', session_id: 's' },
+  ]) {
+    const events = await after(step)
+    const name = 'subtype' in step ? step.subtype : step.type
+    assert.deepEqual(events.map((event) => event.type), ['dead'], name)
+    assert.ok(!JSON.stringify(events).includes('不该到'), name)
+  }
+})
+
 test('只有文字的 max_tokens：第一个 stop_reason \'max_tokens\' 的 message_delta 上交 usage、turn-end max-tokens、dead，不等 CLI 自己续写', async () => {
   const { events } = await replay(loadFixture('m-max-tokens.token.sonnet-5-5.json'))
   assert.deepEqual(events.map((event) => event.type), ['block-start', 'text', 'block-end', 'usage', 'turn-end', 'dead'])
