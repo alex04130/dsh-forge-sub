@@ -201,7 +201,8 @@ export class MemoryRuntimePool {
     const binding = this.#binding(bindingId)
     if (binding.committed) throw new Error('已经产出内容之后不允许换号重发（binding ' + bindingId + '）')
     const code = normalizeFailureCode(f.code)
-    if (code !== FAILURE.QUOTA_EXCEEDED) return { action: /** @type {const} */ ('throw'), code }
+    // 不是额度的交回原码（同真号池；3.4 表「交给 DSH」一栏）。
+    if (code !== FAILURE.QUOTA_EXCEEDED) return { action: /** @type {const} */ ('throw'), code: typeof f.code === 'string' && f.code !== '' ? f.code : 'UNKNOWN' }
     const failed = binding.accountId
     const scope = this.#coolQuota(binding, f)
     const next = this.#autoSwitch() ? this.#ordered().find((entry) => !binding.tried.has(entry.accountId) && this.#blocking(entry.accountId, binding.model) === null) : undefined

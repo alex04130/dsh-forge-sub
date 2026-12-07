@@ -109,7 +109,8 @@ export function run(name, make) {
       const binding = await h.pool.acquire({ model: MODEL })
       const outcome = await h.pool.failBeforeOutput(binding.bindingId, failure(code, null, 30 * MINUTE))
       assert.equal(outcome.action, 'throw', code)
-      assert.equal(typeof outcome.code, 'string', code)
+      // 交回原码（3.4 表「交给 DSH」一栏），不交归一后的：ACCOUNT_SIGN_IN_REQUIRED 不变成 AUTH，STREAM_CLOSED 不变成 TRANSPORT。
+      assert.equal(outcome.code, code, code)
       await h.pool.release(binding.bindingId)
       assert.equal(await h.pool.current(), h.ids[0], code)
       assert.equal((await h.pool.acquire({ model: MODEL })).accountId, h.ids[0], code + '：下一次还落在当前号上')

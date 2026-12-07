@@ -871,9 +871,10 @@ test('路由：插件里停用的模型、allowlist 不放行任何启用账号�
   assert.deepEqual(await ids(), ['grok-4.6', 'grok-lang', 'grok-plain'])
   await h.api.accountAction('pin', { accountId: a.accountId })
   await h.api.accountAction('unpin', { accountId: a.accountId })
-  // 改名不影响目录，不通知。改 allowlist 的两次另外通知有 key 池的 kimi（forge-kimi 也按 allowlist 列模型），Grok 的通知照旧 8 次。
+  // 改名不影响目录，不通知。改 allowlist 的两次另外通知有 key 池的 kimi（forge-kimi 也按 allowlist 列模型）与桥的 claude（forge-claude 同样），
+  // Grok 的通知照旧 8 次。
   await h.api.accountAction('rename', { accountId: a.accountId, label: '主号' })
-  assert.deepEqual(h.changed, ['grok', 'grok', 'grok', 'kimi', 'grok', 'kimi', 'grok', 'grok', 'grok', 'grok'])
+  assert.deepEqual(h.changed, ['grok', 'grok', 'grok', 'kimi', 'claude', 'grok', 'kimi', 'claude', 'grok', 'grok', 'grok', 'grok'])
 })
 
 test('账号：旧版（经官方 CLI）登记的 Grok 账号——重新登录换成原生账号并拿掉旧的；移除时不留凭据、不留旧目录', async (t) => {

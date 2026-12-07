@@ -57,7 +57,7 @@ export function resolveStateDir(options = {}) {
  * }} AccountRecord
  * @typedef {{ at: number, by: 'panel' | 'leader' | 'login' | 'auto', provider: string, pool: string | null, from: string | null, to: string, reason?: string }} SwitchEntry
  *   一次「设为当前」：谁（面板、leader、登录后自动、本模块自己）、何时、哪一家哪个池、从哪个账号换到哪个账号（from 为 null 是之前没有当前号）。
- *   reason：为什么换（可选）。by 'auto' 只由本模块自己写：'quota-exhausted'（额度用尽，全局切号）、'only-key'（加载时池里只有一把 key）。
+ *   reason：为什么换（可选）。by 'auto' 只由本模块自己写：'quota-exhausted'（额度用尽，全局切号）、'only-key'（加载时池里只有一把 key）、'only-account'（桥开着时 claude 只有一个启用账号）。
  * @typedef {{ version: 1, accounts: AccountRecord[], removed: string[], switches?: SwitchEntry[] }} AccountsFile
  *   removed：被用户移除的「provider:accountId」，发现逻辑不会把它们加回来。
  *   switches：切号记录，最近的在后，最多 MAX_SWITCHES 条；旧文件没有这个字段，当作空表。

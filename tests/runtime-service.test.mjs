@@ -1,0 +1,457 @@
+// 服务层接桥（claude-bridge 方案 B3）：host/service.js 的 runtimePools.claude、notifyAccounts 上的当前号变化回调、额度事件的落盘与去抖、
+// setPolicy 通知 claude、panel.servingSessions()、唯一账号置顶（G5），与在用超额（第 7 节第 2 条的缺省）。
+// 直接起服务（不经插件入口）：真实的状态文件（临时目录）+ 假的 claude runtime（不起进程：发现、读额度、登录都是这里写的函数）、
+// 假的凭据服务、可拨的时钟。不连网；令牌、引用名都是编的；槽目录都在 /nonexistent/ 下。
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { API_METHODS, CLAUDE_REFRESH_DEBOUNCE_MS, ONLY_ACCOUNT_REASON, createService } from '../host/service.js'
+import { normalizeConfig } from '../host/config.js'
+import { accountIdFor } from '../core/ids.js'
+import { openState, readingKey } from '../store/state.js'
+
+const START = Date.UTC(2026, 11, 7, 12)
+const MINUTE = 60_000
+const MODEL = 'claude-sonnet-4-6'
+const ids = ['a', 'b', 'c'].map((name) => accountIdFor('claude', 'fake-identity-' + name))
+const [A, B] = ids
+const TOKEN_REF = 'FAKE_CLAUDE_TOKEN_REF_B3'
+/** epoch 秒（事件里的 resetsAt）。 @param {number} ms */
+const seconds = (ms) => Math.floor(ms / 1000)
+
+/**
+ * 一个 claude 账号记录。token：长期 token 账号（凭据引用名是编的）。
+ * @param {number} index @param {{ pinned?: boolean, enabled?: boolean, token?: boolean }} [options]
+ */
+function record(index, options = {}) {
+  return {
+    provider: 'claude', accountId: ids[index], identity: 'fake-identity-' + ['a', 'b', 'c'][index], label: 'Claude ' + (index + 1),
+    enabled: options.enabled !== false, pinned: options.pinned === true, multiplier: 1,
+    source: options.token === true
+      ? { kind: 'runtime-slot', slot: '/nonexistent/claude-slots/' + index, auth: 'token', tokenRef: TOKEN_REF }
+      : { kind: 'runtime-slot', slot: '/nonexistent/claude-slots/' + index, auth: 'oauth' },
+    createdAt: index + 1,
+  }
+}
+
+/** 一个受测试控制的登录驱动（同 tests/service.test.mjs 的 fakeLogin）：测试决定何时结束。 */
+function fakeLogin() {
+  let finish = (/** @type {unknown} */ _result) => {}
+  let started = false
+  const login = {
+    methods: [{ id: 'oauth', label: '登录' }],
+    start: async () => {
+      started = true
+      return { done: new Promise((resolve) => { finish = resolve }), submit: () => {}, cancel: () => finish({ ok: false, state: 'cancelled', message: '已取消' }) }
+    },
+  }
+  return { login, finish: (/** @type {unknown} */ result) => finish(result), started: () => started }
+}
+
+/** 让排队的微任务、立即任务走完（有界：固定几轮）。 */
+async function drain() {
+  for (let round = 0; round < 5; round += 1) await new Promise((resolve) => setImmediate(resolve))
+}
+
+/**
+ * 起一个服务。accounts：起服务之前写进账号登记的记录；switches：已有的切号记录；bridge：桥开没开（可在测试里改 h.flag.on）。
+ * @param {import('node:test').TestContext} t
+ * @param {{ accounts?: any[], switches?: any[], bridge?: boolean, autoSwitch?: boolean, slots?: string[], serving?: () => any[], quotaWindows?: () => any[] }} [options]
+ */
+async function harness(t, options = {}) {
+  const dir = await mkdtemp(join(tmpdir(), 'fsub-b3-'))
+  const clock = { now: START }
+  const state = await openState({ stateDir: dir, now: () => clock.now })
+  let closed = false
+  t.after(async () => {
+    await drain()
+    if (!closed) await service.close()
+    await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 })
+  })
+  if (options.accounts !== undefined || options.switches !== undefined) {
+    await state.accounts.update((file) => ({ ...file, accounts: options.accounts ?? [], ...(options.switches === undefined ? {} : { switches: options.switches }) }))
+  }
+  if (options.autoSwitch !== undefined) {
+    const enabled = options.autoSwitch
+    await state.settings.update((file) => ({ ...file, autoSwitch: { ...file.autoSwitch, claude: enabled } }))
+  }
+  const flag = { on: options.bridge !== false }
+  /** 读额度路径被调了几次（槽目录）。 @type {string[]} */
+  const quotaCalls = []
+  /** onAccountsChanged 收到的供应商。 @type {string[]} */
+  const notified = []
+  const secrets = { [TOKEN_REF]: 'sk-ant-oat01-FAKE-b3-0000000000' }
+  const login = fakeLogin()
+  const quotaWindows = options.quotaWindows ?? (() => [{ kind: '5h', usedPercent: 10, resetsAt: new Date(clock.now + 60 * MINUTE).toISOString() }])
+  const service = createService({
+    state,
+    now: () => clock.now,
+    keyProviders: {},
+    runtimeProviders: {
+      claude: {
+        id: 'claude', kind: 'runtime', capabilities: { quota: 'live' },
+        discoverSlots: async () => options.slots ?? [],
+        loginCommand: () => ({ command: 'claude auth login', note: 'n' }),
+        login: login.login,
+        quota: async (/** @type {string} */ slot) => { quotaCalls.push(slot); return { windows: quotaWindows() } },
+      },
+    },
+    credentials: () => ({
+      resolve: async (/** @type {string} */ ref) => (secrets[ref] === undefined ? undefined : { value: secrets[ref] }),
+      set: async (/** @type {string} */ ref, /** @type {string} */ value) => { secrets[ref] = value },
+      unset: async (/** @type {string} */ ref) => { delete secrets[ref] },
+    }),
+    accountsDir: join(dir, 'accounts'),
+    llm: () => undefined,
+    fetch: async () => { throw new TypeError('这个测试不连网') },
+    config: normalizeConfig({}).value,
+    onAccountsChanged: (provider) => notified.push(provider),
+    bridgeClaudeEnabled: () => flag.on,
+    ...(options.serving === undefined ? {} : { servingSessions: options.serving }),
+    env: { CLAUDE_CONFIG_DIR: '/nonexistent/claude-default-dir' },
+    home: '/nonexistent/home',
+  })
+  const pool = service.runtimePools.claude
+  /** 当前号的每一次变化。 @type {any[]} */
+  const changes = []
+  pool.onCurrentChanged((change) => changes.push(change))
+  const close = async () => { closed = true; await service.close() }
+  return { dir, clock, state, service, api: service.api, pool, flag, quotaCalls, notified, changes, login, close }
+}
+
+/** 等一次登录结束（有界：至多 200 轮，每轮 5 毫秒）。 @param {any} api @param {string} id */
+async function loginEnded(api, id) {
+  for (let round = 0; round < 200; round += 1) {
+    const { login } = await api.loginStatus({ id })
+    if (['authorized', 'failed', 'cancelled', 'expired'].includes(login.state)) return login
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+  throw new Error('登录在 1 秒内没有结束')
+}
+
+/** 交一个额度事件，再等它引起的刷新写完读数（读额度路径同一个号同时只跑一次：还没写完时下一次刷新并进这一次）。 @param {any} h @param {string} accountId @param {unknown} info */
+async function report(h, accountId, info) {
+  await h.pool.reportRateLimit(accountId, info)
+  await drain()
+  await h.state.flush()
+  await drain()
+}
+
+const switchesOf = (/** @type {any} */ h) => h.state.accounts.get().switches ?? []
+const readingOf = (/** @type {any} */ h, /** @type {string} */ accountId) => h.state.readings.get().readings[readingKey('claude', accountId)]
+const claudeOf = (/** @type {any} */ inventory) => inventory.providers.find((/** @type {any} */ provider) => provider.id === 'claude')
+
+/** 额度事件（SDKRateLimitEvent.rate_limit_info 的样子）：单窗口写法。 @param {string} status @param {number} utilization @param {{ overage?: boolean, type?: string }} [extra] */
+const event = (status, utilization, extra = {}) => ({
+  status, rateLimitType: extra.type ?? 'five_hour', utilization, resetsAt: seconds(START + 120 * MINUTE),
+  ...(extra.overage === undefined ? {} : { isUsingOverage: extra.overage }),
+})
+
+test('runtimePools.claude 随服务返回：两层的号池（选号、失败、额度事件、当前号变化）；不进 api，panel 多了 servingSessions', async (t) => {
+  const h = await harness(t, { accounts: [record(0, { pinned: true })] })
+  for (const name of ['accounts', 'current', 'usableModels', 'acquire', 'launch', 'resolveToken', 'failBeforeOutput', 'failAfterOutput', 'commit', 'release', 'reportAuthLost', 'reportRateLimit', 'onCurrentChanged', 'accountsChanged']) {
+    assert.equal(typeof /** @type {any} */ (h.pool)[name], 'function', name)
+  }
+  assert.equal(await h.pool.current(), A)
+  assert.deepEqual(await h.pool.accounts(), [{ accountId: A, label: 'Claude 1', enabled: true, current: true, auth: 'login' }])
+  assert.deepEqual(Object.keys(h.api).sort(), [...API_METHODS].sort())
+  assert.ok(!API_METHODS.includes('servingSessions'))
+  assert.deepEqual(Object.keys(h.service.panel).sort(), ['servingSessions', 'switches'])
+})
+
+test('onCurrentChanged：面板设为当前、Leader 设为当前各回调恰好一次，by 取那条切号记录的来源', async (t) => {
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1), record(2)] })
+  await h.api.accountAction('pin', { provider: 'claude', accountId: B })
+  assert.deepEqual(h.changes, [{ provider: 'claude', from: A, to: B, by: 'panel' }])
+  await h.api.setCurrent({ provider: 'claude', accountId: ids[2] })
+  assert.deepEqual(h.changes.slice(1), [{ provider: 'claude', from: B, to: ids[2], by: 'leader' }])
+  // 设成已经是当前的那个：没有变化，不回调。
+  await h.api.setCurrent({ provider: 'claude', accountId: ids[2] })
+  assert.equal(h.changes.length, 2)
+})
+
+test('onCurrentChanged：取消置顶、停用、移除当前号各回调恰好一次，to 与 by 都是 null（不写切号记录，不猜来源）', async (t) => {
+  for (const action of ['unpin', 'disable', 'remove']) {
+    const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], switches: [{ at: START - MINUTE, by: 'panel', provider: 'claude', pool: null, from: null, to: A }] })
+    await h.api.accountAction(action, { provider: 'claude', accountId: A })
+    assert.deepEqual(h.changes, [{ provider: 'claude', from: A, to: null, by: null }], action)
+    // 动的不是当前号：没有变化。
+    await h.api.accountAction(action === 'remove' ? 'disable' : action, { provider: 'claude', accountId: B })
+    assert.equal(h.changes.length, 1, action)
+    await h.close()
+  }
+})
+
+test('onCurrentChanged：自动切号（整号额度用尽、开关开）回调恰好一次，by 是 auto；外层的通知与 notifyAccounts 的通知去重', async (t) => {
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch: true })
+  const binding = await h.pool.acquire({ model: MODEL })
+  assert.equal(binding.accountId, A)
+  const outcome = await h.pool.failBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: 'account', retryAfterMs: 30 * MINUTE })
+  assert.deepEqual(outcome, { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: B })
+  await h.pool.release(binding.bindingId)
+  assert.deepEqual(h.changes, [{ provider: 'claude', from: A, to: B, by: 'auto' }])
+  assert.equal(switchesOf(h).at(-1).reason, 'quota-exhausted')
+  assert.ok(h.notified.includes('claude'))
+})
+
+test('G5：桥开着，发现后唯一账号置顶（by auto，原因 only-account）回调恰好一次；再发现、人取消置顶之后都不再置顶', async (t) => {
+  const h = await harness(t, { accounts: [record(0)] })
+  await h.api.inventory()
+  assert.deepEqual(h.changes, [{ provider: 'claude', from: null, to: A, by: 'auto' }])
+  assert.deepEqual(switchesOf(h).map((/** @type {any} */ entry) => [entry.by, entry.reason, entry.from, entry.to, entry.pool]), [['auto', ONLY_ACCOUNT_REASON, null, A, null]])
+  assert.equal(await h.pool.current(), A)
+  await h.api.inventory()
+  assert.equal(h.changes.length, 1)
+  // 人有意取消置顶：已有切号记录，下一次发现不置顶回去。
+  await h.api.accountAction('unpin', { provider: 'claude', accountId: A })
+  await h.api.inventory()
+  assert.deepEqual(h.changes.slice(1), [{ provider: 'claude', from: A, to: null, by: null }])
+  assert.equal(switchesOf(h).length, 1)
+})
+
+test('G5：两个启用账号、已有切号记录（pool 为 null 的也算）、已有当前号时都不置顶', async (t) => {
+  for (const [label, options] of /** @type {Array<[string, any]>} */ ([
+    ['两个启用账号', { accounts: [record(0), record(1)] }],
+    ['已有切号记录', { accounts: [record(0)], switches: [{ at: START - MINUTE, by: 'panel', provider: 'claude', pool: null, from: null, to: B }] }],
+    ['停用的那个不算：只剩一个启用的就置顶', { accounts: [record(0), record(1, { enabled: false })], expect: true }],
+  ])) {
+    const h = await harness(t, options)
+    await h.api.inventory()
+    assert.equal(h.changes.length, options.expect === true ? 1 : 0, label)
+    assert.equal(await h.pool.current(), options.expect === true ? A : null, label)
+    await h.close()
+  }
+})
+
+test('G5：桥开着，Claude 登录成功后唯一账号置顶，回调恰好一次（from null，by auto）', async (t) => {
+  const h = await harness(t)
+  const started = await h.api.loginStart({ provider: 'claude' })
+  for (let round = 0; round < 200 && !h.login.started(); round += 1) await new Promise((resolve) => setTimeout(resolve, 5))
+  h.login.finish({ ok: true })
+  const done = await loginEnded(h.api, started.login.id)
+  assert.equal(done.state, 'authorized')
+  const fresh = h.state.accounts.get().accounts.find((/** @type {any} */ account) => account.provider === 'claude')
+  assert.deepEqual(h.changes, [{ provider: 'claude', from: null, to: fresh.accountId, by: 'auto' }])
+  assert.deepEqual(switchesOf(h).map((/** @type {any} */ entry) => [entry.by, entry.reason]), [['auto', ONLY_ACCOUNT_REASON]])
+})
+
+test('桥关着：发现、登录都不置顶，额度事件不写读数、不刷新；什么都不为 claude 写', async (t) => {
+  // 只有一个登录账号：桥开着就会置顶的情形。
+  const h = await harness(t, { accounts: [record(0)], bridge: false })
+  await h.api.inventory()
+  await drain()
+  const calls = h.quotaCalls.length
+  const readingsBefore = JSON.stringify(h.state.readings.get())
+  await h.pool.reportRateLimit(A, event('rejected', 1, { overage: true }))
+  await drain()
+  assert.deepEqual(h.changes, [])
+  assert.deepEqual(switchesOf(h), [])
+  assert.equal(h.state.accounts.get().accounts[0].pinned, false)
+  assert.equal(h.quotaCalls.length, calls)
+  assert.equal(JSON.stringify(h.state.readings.get()), readingsBefore)
+  // 同一个服务，桥打开之后下一次发现就置顶（每次现读开关）。
+  h.flag.on = true
+  await h.api.inventory()
+  assert.deepEqual(h.changes, [{ provider: 'claude', from: null, to: A, by: 'auto' }])
+
+  // 长期 token 账号的事件：不写读数。
+  const token = await harness(t, { accounts: [record(1, { token: true }), record(2)], bridge: false })
+  await token.pool.reportRateLimit(B, event('allowed', 0.5, { overage: false }))
+  await drain()
+  assert.equal(readingOf(token, B), undefined)
+  token.flag.on = true
+  await token.pool.reportRateLimit(B, event('allowed', 0.5))
+  assert.equal(readingOf(token, B).windows[0].usedPercent, 50)
+
+  // 还没有账号，登录成功后只有这一个：不置顶。
+  const fresh = await harness(t, { bridge: false })
+  const started = await fresh.api.loginStart({ provider: 'claude' })
+  for (let round = 0; round < 200 && !fresh.login.started(); round += 1) await new Promise((resolve) => setTimeout(resolve, 5))
+  fresh.login.finish({ ok: true })
+  assert.equal((await loginEnded(fresh.api, started.login.id)).state, 'authorized')
+  assert.deepEqual(fresh.changes, [])
+  assert.deepEqual(switchesOf(fresh), [])
+  assert.equal(fresh.state.accounts.get().accounts.filter((/** @type {any} */ account) => account.pinned).length, 0)
+})
+
+test('额度事件的去抖（登录账号）：每号 5 分钟至多刷新一次，rejected 当场刷新；可拨的时钟', async (t) => {
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)] })
+  const slot = record(0).source.slot
+  await report(h, A, event('allowed', 0.2))
+  assert.deepEqual(h.quotaCalls, [slot])
+  h.clock.now += MINUTE
+  await report(h, A, event('allowed', 0.3))
+  h.clock.now = START + CLAUDE_REFRESH_DEBOUNCE_MS - 1
+  await report(h, A, event('allowed_warning', 0.8))
+  assert.equal(h.quotaCalls.length, 1, '5 分钟之内不再刷新')
+  // 别的号各自去抖。
+  await report(h, B, event('allowed', 0.1))
+  assert.equal(h.quotaCalls.length, 2)
+  h.clock.now = START + CLAUDE_REFRESH_DEBOUNCE_MS
+  await report(h, A, event('allowed', 0.4))
+  assert.equal(h.quotaCalls.length, 3, '满 5 分钟再刷新')
+  h.clock.now += 1000
+  await report(h, A, event('rejected', 1))
+  assert.equal(h.quotaCalls.length, 4, 'rejected 当场刷新')
+  h.clock.now += MINUTE
+  await report(h, A, event('allowed', 0.1))
+  assert.equal(h.quotaCalls.length, 4, 'rejected 刷新之后照样去抖')
+  await drain()
+  // 登录账号的事件不拼读数：读数只来自读额度路径，fetchedAt 是那次读的时刻。
+  assert.deepEqual(readingOf(h, A).windows.map((/** @type {any} */ window) => [window.kind, window.usedPercent]), [['5h', 10]])
+})
+
+test('额度事件（长期 token 账号）：窗口转换后整份写进读数，fetchedAt 是此刻；不走读额度路径（usage 读不到它）', async (t) => {
+  const h = await harness(t, { accounts: [record(0, { pinned: true, token: true })] })
+  h.clock.now = START + 3 * MINUTE
+  await h.pool.reportRateLimit(A, {
+    status: 'allowed',
+    unifiedWindows: {
+      five_hour: { utilization: 0.42, resetsAt: seconds(START + 90 * MINUTE), status: 'allowed' },
+      seven_day_opus: { utilization: 0.9, resetsAt: seconds(START + 3 * 24 * 60 * MINUTE), status: 'allowed_warning' },
+      overage: { utilization: 0, status: 'allowed' },
+    },
+  })
+  const stored = readingOf(h, A)
+  assert.equal(stored.fetchedAt, START + 3 * MINUTE)
+  assert.equal(stored.lastError, null)
+  assert.deepEqual(stored.windows, [
+    { kind: '5h', usedPercent: 42, resetsAt: new Date(seconds(START + 90 * MINUTE) * 1000).toISOString(), status: 'allowed' },
+    { kind: 'weekly', scope: 'opus', usedPercent: 90, resetsAt: new Date(seconds(START + 3 * 24 * 60 * MINUTE) * 1000).toISOString(), status: 'allowed_warning' },
+  ])
+  assert.deepEqual(h.quotaCalls, [])
+  // 盘点里照常显示（resetsAt 是 ISO：Date.parse 读得出，不是 NaN）。
+  const shown = claudeOf(await h.api.inventory()).accounts[0]
+  assert.equal(shown.state, 'available')
+  assert.deepEqual(shown.windows.map((/** @type {any} */ window) => [window.kind, window.scope ?? null, window.usedPercent]), [['5h', null, 42], ['weekly', 'opus', 90]])
+  // 整号额度用尽之后也不为它走读额度路径。
+  const binding = await h.pool.acquire({ model: MODEL })
+  await h.pool.failBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: 'account' })
+  await h.pool.release(binding.bindingId)
+  await drain()
+  assert.deepEqual(h.quotaCalls, [])
+})
+
+test('整号额度用尽后号池请服务层刷新（登录账号）：走读额度路径，号池不等它', async (t) => {
+  const h = await harness(t, { accounts: [record(0, { pinned: true })] })
+  const binding = await h.pool.acquire({ model: MODEL })
+  await h.pool.failAfterOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: 'account' })
+  await h.pool.release(binding.bindingId)
+  await drain()
+  assert.deepEqual(h.quotaCalls, [record(0).source.slot])
+  // 这次刷新也算进去抖：紧接着的事件不再刷新。
+  await h.pool.reportRateLimit(A, event('allowed', 0.2))
+  assert.equal(h.quotaCalls.length, 1)
+})
+
+test('在用超额（token 账号）：rejected 加 isUsingOverage 时窗口照实写、盘点带 usingOverage，选号不排除它、不换号，开关开、关都一样', async (t) => {
+  for (const autoSwitch of [true, false]) {
+    const h = await harness(t, { accounts: [record(0, { pinned: true, token: true }), record(1)], autoSwitch })
+    await h.pool.reportRateLimit(A, event('rejected', 1, { overage: true }))
+    assert.deepEqual(readingOf(h, A).windows.map((/** @type {any} */ window) => [window.kind, window.usedPercent, window.status]), [['5h', 100, 'rejected']])
+    assert.deepEqual(readingOf(h, A).overage, { using: true, at: START })
+    const shown = claudeOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === A)
+    assert.equal(shown.state, 'blocked', '套餐窗口照实显示用尽')
+    assert.equal(shown.usingOverage, true)
+    assert.equal(claudeOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === B).usingOverage, undefined)
+    const binding = await h.pool.acquire({ model: MODEL })
+    assert.equal(binding.accountId, A, '开关' + (autoSwitch ? '开' : '关') + '：还落在在用超额的当前号上')
+    await h.pool.release(binding.bindingId)
+    assert.equal(await h.pool.current(), A)
+    assert.deepEqual(h.changes, [])
+    await h.close()
+  }
+})
+
+test('不在用超额的 rejected（token 账号）照 B2：开着落到下一个号，关着 POOL_EXHAUSTED；超额停了（isUsingOverage false）也一样', async (t) => {
+  for (const [label, events] of /** @type {Array<[string, any[]]>} */ ([
+    ['没说超额', [event('rejected', 1)]],
+    ['超额停了', [event('rejected', 1, { overage: true }), event('rejected', 1, { overage: false })]],
+  ])) {
+    for (const autoSwitch of [true, false]) {
+      const h = await harness(t, { accounts: [record(0, { pinned: true, token: true }), record(1)], autoSwitch })
+      for (const info of events) await h.pool.reportRateLimit(A, info)
+      assert.equal(claudeOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === A).usingOverage, undefined, label)
+      if (autoSwitch) {
+        const binding = await h.pool.acquire({ model: MODEL })
+        assert.equal(binding.accountId, B, label)
+        await h.pool.release(binding.bindingId)
+      } else {
+        await assert.rejects(h.pool.acquire({ model: MODEL }), { code: 'POOL_EXHAUSTED' }, label)
+      }
+      // 读数不是失败：当前号不动（G6）。
+      assert.equal(await h.pool.current(), A, label)
+      await h.close()
+    }
+  }
+})
+
+test('在用超额（登录账号）：rejected 当场刷新，读额度路径整份写读数时 overage 原样带过去，选号不排除它', async (t) => {
+  const exhausted = () => [{ kind: '5h', usedPercent: 100, resetsAt: new Date(START + 120 * MINUTE).toISOString() }]
+  for (const autoSwitch of [true, false]) {
+    const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch, quotaWindows: exhausted })
+    await h.pool.reportRateLimit(A, event('rejected', 1, { overage: true }))
+    await drain()
+    assert.equal(h.quotaCalls.length, 1)
+    assert.deepEqual(readingOf(h, A).windows, exhausted())
+    assert.deepEqual(readingOf(h, A).overage, { using: true, at: START })
+    assert.equal(claudeOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === A).usingOverage, true)
+    const binding = await h.pool.acquire({ model: MODEL })
+    assert.equal(binding.accountId, A, '开关' + (autoSwitch ? '开' : '关'))
+    await h.pool.release(binding.bindingId)
+    await h.close()
+  }
+})
+
+test('自动切换开关只有一个来源：里面那一层（落到下一个号）与外面那一层（改当前号）跟着同一个设置走，出内容前后、开关两种都对', async (t) => {
+  for (const autoSwitch of [true, false]) {
+    const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch })
+    const before = await h.pool.acquire({ model: MODEL })
+    const outcome = await h.pool.failBeforeOutput(before.bindingId, { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: 'account', retryAfterMs: 30 * MINUTE })
+    await h.pool.release(before.bindingId)
+    assert.equal(outcome.action, autoSwitch ? 'switch' : 'throw', '出内容前')
+    assert.equal(await h.pool.current(), autoSwitch ? B : A, '出内容前')
+    await h.close()
+
+    const g = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch })
+    const after = await g.pool.acquire({ model: MODEL })
+    await g.pool.commit(after.bindingId)
+    await g.pool.failAfterOutput(after.bindingId, { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: 'account', retryAfterMs: 30 * MINUTE })
+    await g.pool.release(after.bindingId)
+    assert.equal(await g.pool.current(), autoSwitch ? B : A, '出内容后')
+    await g.close()
+  }
+  // 面板改开关，号池跟着变（每次现读）。
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch: false })
+  await h.api.setAutoSwitch({ provider: 'claude', enabled: true })
+  const binding = await h.pool.acquire({ model: MODEL })
+  assert.equal((await h.pool.failBeforeOutput(binding.bindingId, { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: 'account' })).action, 'switch')
+  await h.pool.release(binding.bindingId)
+  assert.equal(await h.pool.current(), B)
+})
+
+test('setPolicy 改 allowlist 时通知 claude（只改 limits 不通知）；号池随即按新的 allowlist 列模型', async (t) => {
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)] })
+  await h.api.setPolicy({ limits: {} })
+  assert.ok(!h.notified.includes('claude'))
+  assert.deepEqual(await h.pool.usableModels([MODEL]), [MODEL])
+  await h.api.setPolicy({ allowlist: { [MODEL]: [B] } })
+  assert.deepEqual(h.notified.filter((provider) => provider === 'claude'), ['claude'])
+  assert.deepEqual(await h.pool.usableModels([MODEL]), [])
+  assert.deepEqual(h.changes, [])
+})
+
+test('panel.servingSessions()：只交注入的读取函数给的本进程桥的行（kind bridge），带 scope this-process；不给就是空表', async (t) => {
+  const row = { sessionId: 's-1', route: 'forge-claude', provider: 'claude', pool: null, model: MODEL, accountId: A, kind: 'bridge', state: 'streaming', since: START }
+  const rows = [row, { ...row, sessionId: 's-2', kind: 'request' }, null, { ...row, sessionId: 's-3', state: 'idle', lastRebuild: { reason: 'account-changed', at: START } }]
+  const h = await harness(t, { serving: () => rows })
+  const result = h.service.panel.servingSessions()
+  assert.deepEqual(result, { scope: 'this-process', sessions: [row, rows[3]] })
+  // 交出去的是副本：改它不动此刻表。
+  result.sessions[0].state = 'idle'
+  assert.equal(row.state, 'streaming')
+  const bare = await harness(t)
+  assert.deepEqual(bare.service.panel.servingSessions(), { scope: 'this-process', sessions: [] })
+})

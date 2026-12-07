@@ -31,6 +31,8 @@ import { pinAccount, pinOnFirstLogin, readingKey, upsertDiscovered } from '../st
 import { createLoginManager } from './login.js'
 import { CredentialKeyPool } from './key-pool.js'
 import { AutoSwitch } from './auto-switch.js'
+import { SlotRuntimePool } from './runtime-pool.js'
+import { RuntimeAutoSwitch } from './runtime-switch.js'
 import { randomBytes } from 'node:crypto'
 import { mkdir, rm } from 'node:fs/promises'
 import { basename, join, resolve, sep } from 'node:path'
@@ -52,6 +54,12 @@ const EXTERNAL_BINDING = 'external'
 export const HEADER_QUOTA_WRITE_MS = 60_000
 /** 面板里填的 API key：一段不带空白与控制字符的文字。 */
 const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
+/** 桥（forge-claude）的那一家。 */
+const CLAUDE = 'claude'
+/** 唯一账号置顶（claude-bridge 方案 G5）记在切号记录里的原因。 */
+export const ONLY_ACCOUNT_REASON = 'only-account'
+/** 额度事件触发的读数刷新：每个登录账号至多这么久一次（status 'rejected' 当场刷新；方案 3.5、G10）。 */
+export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
 
 /**
  * @param {{
@@ -72,6 +80,10 @@ const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
  *   kimiStatus?: () => string | null,
  *   kimiRoute?: () => unknown,
  *   ownRoutes?: readonly string[],
+ *   bridgeClaudeEnabled?: () => boolean,
+ *   servingSessions?: () => ReadonlyArray<import('../types/runtime-pool.js').ServingRow>,
+ *   env?: Record<string, string | undefined>,
+ *   home?: string,
  * }} deps  accountsDir：面板登录时为每个新账号建目录的地方（各家官方工具把自己的登录状态存在里面）。
  *           spawnTerminal：宿主提供的伪终端（只有 Claude 的长期 token 登录要用）；没有就不提供那种登录方式。
  *           onAccountsChanged：某家的账号（登录、移除、启停、置顶）或模型设置（启停、allowlist）变了之后调用
@@ -82,10 +94,16 @@ const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
  *           kimiRoute：forge-kimi 能不能用（{ route, state: loading | available | unavailable, reason? }），进盘点里 kimi 一家的 routeStatus（契约 §1）。
  *           ownRoutes：插件入口登记给 DSH 的本模块路由（forge-grok、forge-chatgpt-codex、forge-kimi），启停在它们上面照办；models() 每家的
  *           enforcedOn 就是其中归到这一家的。不给是没有（启停只是登记）。
+ *           bridgeClaudeEnabled：桥（forge-claude）开没开（配置的 bridge.claude.enabled，B11 接上；不给是关）。关着时服务不为 claude 置顶，
+ *           也不因额度事件写读数、刷新读数。
+ *           servingSessions：桥的此刻表（本进程的 BridgeRegistry 给的 ServingRow，B11 接上）；panel.servingSessions() 只交它给的行。不给是空表。
+ *           env、home：claude 缺省槽的目录照 claudeDefaultConfigDir 解析（同盘点）；不给是本进程的环境与家目录。
  */
 export function createService(deps) {
   const now = typeof deps.now === 'function' ? deps.now : Date.now
   const { state } = deps
+  /** 桥（forge-claude）开没开：每次现读。读它出错算关。 */
+  const bridgeOn = () => { try { return deps.bridgeClaudeEnabled?.() === true } catch { return false } }
   const warn = (...args) => { try { deps.logger?.warn(...args) } catch { /* 日志失败不影响业务 */ } }
 
   /** 本轮发现里确实存在的账号（凭据解析得到 / 槽目录存在）。 @type {Set<string>} */
@@ -134,6 +152,29 @@ export function createService(deps) {
   }
   pinOnlyKeys().catch((error) => warn('forge-subscription: 加载时给唯一的一把 key 置顶，写盘失败', error))
 
+  /**
+   * 桥的那一家（claude，不分池）的唯一账号置顶（claude-bridge 方案 G5）：桥开着、这一家没有当前号、只有一个启用账号、又从没有过切号记录
+   * （pool 为 null 的也算），就给它置顶，记一条 { by: 'auto', reason: 'only-account' }。发现写完之后与 Claude 登录成功之后各做一次；
+   * 人有意取消置顶后不会被置顶回去（那时已有切号记录）。桥关着、没事可做时什么也不写。
+   * 比较与改内存在 update 里同步做完；写盘失败只记一笔（内存里已经置顶了，下一次写会带上）。
+   * @returns {Promise<boolean>} 置顶了没有（置顶了，调用方随后 notifyAccounts）
+   */
+  async function pinOnlyClaudeAccount() {
+    if (!bridgeOn()) return false
+    let pinned = false
+    const write = state.accounts.update((file) => {
+      if (currentOfPool(file.accounts, CLAUDE, null) !== null) return file
+      const enabled = accountsOfPool(file.accounts, CLAUDE, null).filter((account) => account.enabled !== false)
+      if (enabled.length !== 1) return file
+      if ((Array.isArray(file.switches) ? file.switches : []).some((entry) => entry?.provider === CLAUDE)) return file
+      const next = pinAccount(file, { provider: CLAUDE, accountId: enabled[0].accountId }, { by: 'auto', at: now(), reason: ONLY_ACCOUNT_REASON })
+      pinned = next !== file
+      return next
+    })
+    await write.catch((error) => warn('forge-subscription: 给唯一的 Claude 账号置顶，写盘失败', error))
+    return pinned
+  }
+
   const logins = createLoginManager({ now, logger: deps.logger })
   const accountsDir = resolve(deps.accountsDir)
   /** key 型供应商还有没有空着的凭据引用名可以用来加一把新 key（发现时算好）。 @type {Map<string, string | null>} */
@@ -168,7 +209,11 @@ export function createService(deps) {
    */
   const isLegacyRecord = (record) => record.source.kind === 'runtime-slot' && secretStorage(record.provider) && !isSecretRecord(record)
   /** @param {string} provider */
-  const notifyAccounts = (provider) => { try { deps.onAccountsChanged?.(provider) } catch (error) { warn('forge-subscription: 通知账号变化失败', error) } }
+  const notifyAccounts = (provider) => {
+    try { deps.onAccountsChanged?.(provider) } catch (error) { warn('forge-subscription: 通知账号变化失败', error) }
+    // 桥的号池比对当前号，变了才回调 onCurrentChanged（方案 3.4）；重复通知由它去重。号池在服务建好之后才有通知可发。
+    if (provider === CLAUDE) runtimePools.claude.accountsChanged()
+  }
   /** 每个 secret 引用名的「代」：重新登录写进新凭据、账号被移除、登录没成撤掉凭据时加一。旧一代的读写口从此不能写。 @type {Map<string, number>} */
   const generations = new Map()
   /** @param {string} ref */
@@ -336,6 +381,7 @@ export function createService(deps) {
           if (account.source.kind === 'runtime-slot' && (account.source.slot !== DEFAULT_SLOT || isSecretRecord(account))) seen.add(readingKey(account.provider, account.accountId))
         }
         present = seen
+        if (await pinOnlyClaudeAccount()) notifyAccounts(CLAUDE)
       } finally {
         discovering = null
       }
@@ -347,6 +393,14 @@ export function createService(deps) {
 
   /** 盘上的读数。 @param {string} provider @param {string} accountId */
   const readingOf = (provider, accountId) => state.readings.get().readings[readingKey(provider, accountId)] ?? null
+  /**
+   * 读数里记的「在不在用超额」（claude 的额度事件 isUsingOverage，见 claudeRateLimit）：{ using, at }。只有额度事件写它；
+   * 读额度路径整份写读数时原样带过去（overageOf），直到下一个说了 isUsingOverage 的事件改它。
+   * @param {any} reading
+   */
+  const usingOverage = (reading) => reading?.overage?.using === true
+  /** @param {any} reading */
+  const overageOf = (reading) => (reading?.overage !== null && typeof reading?.overage === 'object' ? { overage: reading.overage } : {})
 
   /**
    * 一个账号此刻的读数：盘上那一份；推理响应头在那之后又确认过它（值没有明显变化，写盘被节流）时，读数时间是最近那次确认的时刻。
@@ -415,7 +469,7 @@ export function createService(deps) {
       const at = now()
       await state.readings.update((file) => ({
         ...file,
-        readings: { ...file.readings, [key]: { fetchedAt: at, windows: result.windows, ...(result.balances === undefined ? {} : { balances: result.balances }), lastError: null } },
+        readings: { ...file.readings, [key]: { fetchedAt: at, windows: result.windows, ...(result.balances === undefined ? {} : { balances: result.balances }), lastError: null, ...overageOf(file.readings[key]) } },
       }))
     } catch (/** @type {any} */ error) {
       const at = now()
@@ -600,7 +654,15 @@ export function createService(deps) {
 
   /** 只归一、不发现、不触发刷新（给写操作之后回显用）。 */
   function snapshot() {
-    return buildInventory({ now: now(), sources: buildSources(), cooldowns: selector.cooldowns() })
+    const built = buildInventory({ now: now(), sources: buildSources(), cooldowns: selector.cooldowns() })
+    // 在用超额的号（claude）在盘点里带 usingOverage: true：窗口照实显示（套餐额度可能已用尽），面板另写「在用超额」。
+    return {
+      ...built,
+      providers: built.providers.map((provider) => (provider.id !== CLAUDE ? provider : {
+        ...provider,
+        accounts: provider.accounts.map((account) => (usingOverage(readingOf(CLAUDE, account.accountId)) ? { ...account, usingOverage: true } : account)),
+      })),
+    }
   }
 
   // ── 模型目录 ───────────────────────────────────────────────────────────
@@ -994,6 +1056,8 @@ export function createService(deps) {
           }
         }
         if (legacy && existing !== undefined) await retireLegacy(existing)
+        // 这一家只有这一个启用账号、又从没有切号记录：给它置顶（G5；只在桥开着时）。下面的通知让桥看到新的当前号。
+        if (provider === CLAUDE) await pinOnlyClaudeAccount()
         notifyAccounts(provider)
         return { accountId, inventory: snapshot() }
       },
@@ -1239,6 +1303,8 @@ export function createService(deps) {
     if (body?.allowlist !== undefined) {
       for (const provider of Object.keys(deps.runtimeProviders)) if (secretStorage(provider)) notifyAccounts(provider)
       for (const provider of Object.keys(keyPools)) notifyAccounts(provider)
+      // 桥的路由（forge-claude）能列哪些模型也看 allowlist。
+      if (!secretStorage(CLAUDE)) notifyAccounts(CLAUDE)
     }
     return { ok: true, limits: effectiveLimits(), allowlist: state.settings.get().allowlist }
   }
@@ -1261,12 +1327,15 @@ export function createService(deps) {
     return allAccounts().filter((account) => account.provider === provider).map((account) => {
       const stored = currentReading(account.provider, account.accountId)
       const age = ageOf(stored?.fetchedAt, at)
+      // 在用超额（claude 的额度事件说 isUsingOverage，方案第 7 节第 2 条的缺省）：套餐窗口用尽了，号照常在服务，用尽不算排除它的证据。
+      // 超额也用完时是明确的额度错误，照旧经失败冷却与全局切号处理。
+      const overage = usingOverage(stored)
       const windows = (stored?.windows ?? []).map(normalizeWindow).map((window) => ({
         kind: window.kind,
         scope: window.scope ?? null,
         usedPercent: window.usedPercent,
         resetsAtMs: window.resetsAt === null ? null : Date.parse(window.resetsAt),
-        exhausted: isExhaustedEvidence(window, age, at),
+        exhausted: !overage && isExhaustedEvidence(window, age, at),
       }))
       const pool = poolOf(account)
       const lastError = stored?.lastError
@@ -1474,6 +1543,115 @@ export function createService(deps) {
     })]
   })))
 
+  // ── 桥（forge-claude）的号池 ────────────────────────────────────────────────
+
+  /** claude 的号是不是长期 token 账号（usage 方法读不到它，额度事件是它唯一的读数来源）。 @param {import('../store/state.js').AccountRecord} record */
+  const isTokenAccount = (record) => record.source.kind === 'runtime-slot' && typeof record.source.tokenRef === 'string' && record.source.tokenRef !== ''
+  /** 每个 claude 登录账号最近一次为额度事件、整号用尽刷新读数的时刻（只在内存里）。 @type {Map<string, number>} */
+  const claudeRefreshedAt = new Map()
+
+  /**
+   * 经已有的读额度路径刷新一个 claude 登录账号的读数（号池不等它）。桥关着、账号不在、长期 token 账号（usage 方法读不到，读了只会留一条
+   * 「刷新失败」）、这家查不了时不做。失败已由 fetchOne 记进读数的 lastError。
+   * @param {string} accountId
+   */
+  function refreshClaude(accountId) {
+    const record = findRecord(CLAUDE, accountId)
+    if (!bridgeOn() || record === undefined || isTokenAccount(record) || !canFetch(CLAUDE, accountId)) return Promise.resolve()
+    claudeRefreshedAt.set(accountId, now())
+    return freshness.forceFresh([{ provider: CLAUDE, accountId }])
+  }
+
+  /**
+   * 额度事件的落盘与去抖（方案 3.5、G10；号池的 reportRateLimit 转换好交来）。桥关着时什么也不做。
+   *   - 说了 isUsingOverage 的事件：记进读数的 overage（变了才写），面板据此显示「在用超额」，选号不拿用尽的窗口排除这个号（candidatesFor）。
+   *   - 长期 token 账号：事件是唯一来源，带来的窗口（已是读数的形状）整份写进读数，fetchedAt 是此刻。
+   *   - 登录账号：事件只当信号，不拼读数；去抖后经已有的读额度路径刷新（每号至多 CLAUDE_REFRESH_DEBOUNCE_MS 一次，rejected 当场），不等它。
+   * @param {string} accountId @param {import('./runtime-pool.js').RateLimitReport} report
+   */
+  async function claudeRateLimit(accountId, report) {
+    const record = findRecord(CLAUDE, accountId)
+    if (!bridgeOn() || record === undefined) return
+    const key = readingKey(CLAUDE, accountId)
+    const at = now()
+    const token = isTokenAccount(record)
+    const windows = token && Array.isArray(report?.windows) && report.windows.length > 0 ? report.windows : null
+    const overage = typeof report?.usingOverage === 'boolean' ? report.usingOverage : null
+    const overageChanged = overage !== null && readingOf(CLAUDE, accountId)?.overage?.using !== overage
+    if (windows !== null || overageChanged) {
+      await state.readings.update((file) => {
+        const previous = file.readings[key] ?? { fetchedAt: null, windows: [] }
+        return {
+          ...file,
+          readings: {
+            ...file.readings,
+            [key]: {
+              ...previous,
+              ...(windows === null ? {} : { fetchedAt: at, windows, lastError: null }),
+              ...(overage === null ? {} : { overage: { using: overage, at } }),
+            },
+          },
+        }
+      })
+    }
+    if (token) return
+    const last = claudeRefreshedAt.get(accountId)
+    if (report?.rejected !== true && last !== undefined && at - last < CLAUDE_REFRESH_DEBOUNCE_MS) return
+    // 刷新失败已记进读数的 lastError（面板显示「刷新失败」），这里不再报。
+    refreshClaude(accountId).catch(() => {})
+  }
+
+  /** 自动切换开关：里面那一层（选号时当前号因额度不能用要不要落到下一个号）与外面那一层（改不改当前号）用同一个，不会一开一关。 */
+  const claudeAutoSwitch = () => state.autoSwitch(CLAUDE)
+  const claudeAllowlist = () => state.settings.get().allowlist
+  const claudeCandidates = () => candidatesFor(CLAUDE)
+  /**
+   * 桥（forge-claude）的号池，只在进程内（不进 ctx.forgeSubscription，不进任何路由）。SlotRuntimePool 选号、记失败、转换额度事件，
+   * 外面包 RuntimeAutoSwitch 做全局切号（整号明确用尽、这家开着自动切换时改当前号）。B11 把它交给桥。
+   * @type {Readonly<{ claude: RuntimeAutoSwitch }>}
+   */
+  const runtimePools = Object.freeze({
+    claude: new RuntimeAutoSwitch({
+      inner: new SlotRuntimePool({
+        provider: CLAUDE,
+        selector,
+        autoSwitch: claudeAutoSwitch,
+        accounts: () => state.accounts.get(),
+        candidates: claudeCandidates,
+        credentialService: () => deps.credentials(),
+        allowlist: claudeAllowlist,
+        limits: effectiveLimits,
+        isModelEnabled: (model) => isModelEnabled(CLAUDE, model),
+        env: deps.env ?? process.env,
+        ...(typeof deps.home === 'string' ? { home: deps.home } : {}),
+        reportAuthLost: (accountId, message) => reportAuthLost(CLAUDE, accountId, message),
+        refreshQuota: refreshClaude,
+        rateLimit: claudeRateLimit,
+        warn: (message, error) => warn(message, error),
+      }),
+      provider: CLAUDE,
+      enabled: claudeAutoSwitch,
+      accounts: state.accounts,
+      candidates: claudeCandidates,
+      cooldowns: () => selector.cooldowns(),
+      allowlist: claudeAllowlist,
+      limits: effectiveLimits,
+      now,
+      onSwitched: notifyAccounts,
+      onWriteError: (error) => warn('forge-subscription: 自动切换 Claude 的当前号写盘失败', error),
+    }),
+  })
+
+  /**
+   * 桥的此刻表（G29）：只交注入的读取函数给的本进程桥的行（kind 'bridge'），带 scope 'this-process'。只经面板路由，不进 API_METHODS。
+   * 这一轮偏离 02:137：02 的 servingSessions 还要 kind 'request' 的行与别的进程的，这一轮都没有。
+   */
+  function servingSessions() {
+    const rows = typeof deps.servingSessions === 'function' ? deps.servingSessions() : []
+    const sessions = (Array.isArray(rows) ? rows : []).filter((row) => row !== null && typeof row === 'object' && row.kind === 'bridge').map((row) => ({ ...row }))
+    return { scope: 'this-process', sessions }
+  }
+
   // ── leader 的切号接口 ──────────────────────────────────────────────────────
 
   /**
@@ -1647,7 +1825,7 @@ export function createService(deps) {
   })
 
   /** 只给面板路由用的方法（不在 API_METHODS 里，不进 ctx.forgeSubscription）。 */
-  const panel = Object.freeze({ switches })
+  const panel = Object.freeze({ switches, servingSessions })
 
-  return { api, panel, native, keyPools, close: () => { logins.close(); return state.flush() } }
+  return { api, panel, native, keyPools, runtimePools, close: () => { logins.close(); return state.flush() } }
 }
