@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { KIMI_REFS, MINUTE, START, fakeKey, isolateRuntimes, kimiId, kimiRecord, kimiService, runtimeAccountsOf } from './kimi-harness.mjs'
-import { POOLS, canonicalProviderId, keyPoolOf, poolOf, poolOfRoute } from '../core/ids.js'
+import { POOLS, accountIdFor, canonicalProviderId, keyPoolOf, poolOf, poolOfRoute } from '../core/ids.js'
+import { MAX_SWITCHES } from '../store/state.js'
 
 /** @param {any} inventory @param {string} id */
 const byId = (inventory, id) => inventory.providers.find((/** @type {any} */ provider) => provider.id === id)
@@ -120,6 +121,76 @@ test('加载时：唯一的一把 key、没有当前、池里没有切号记录 
   assert.equal(h.state.accounts.get().accounts[0].pinned, false)
   assert.equal((await h.api.currentAccount({ provider: 'kimi', pool: 'key' })).current, null)
   assert.equal(switchesOf(h.state.accounts.get()).length, 1)
+  assert.deepEqual(h.state.accounts.get().currentCleared, ['kimi/key'])
+})
+
+/** 别家（grok）的切号记录写满日志，足够把 kimi 的那条挤掉。 @param {any} h */
+const crowdOut = (h) => h.state.accounts.update((/** @type {any} */ file) => ({
+  ...file,
+  switches: [...(file.switches ?? []), ...Array.from({ length: MAX_SWITCHES }, (_, index) => ({ at: START + index, by: 'panel', provider: 'grok', pool: null, from: null, to: 'fake-grok-' + (index % 2) }))].slice(-MAX_SWITCHES),
+}))
+/** @param {any} h */
+const pinnedOf = (h) => h.state.accounts.get().accounts.filter((/** @type {any} */ account) => account.provider === 'kimi').map((/** @type {any} */ account) => account.pinned)
+
+test('加载时：人取消置顶、停用、移除当前 key 之后再加载不置顶任何 key，池的切号记录被别家的记录挤出日志、或当前 key 本来就没有切号记录时也一样', async (t) => {
+  const a = kimiRecord('KIMI_CODING_API_KEY')
+  const b = kimiRecord('KIMI_CODING_API_KEY_2', { createdAt: 2 })
+  const secrets = { KIMI_CODING_API_KEY: fakeKey('a'), KIMI_CODING_API_KEY_2: fakeKey('b') }
+  // 加载时置顶过，人取消置顶，之后别家写满日志：池里的那条 only-key 记录没了，再加载也不置顶回去。
+  const h = await kimiService(t, { secrets: { KIMI_CODING_API_KEY: secrets.KIMI_CODING_API_KEY }, files: { accounts: { version: 1, accounts: [a], removed: [] } } })
+  assert.deepEqual(pinnedOf(h), [true])
+  await h.api.accountAction('unpin', { provider: 'kimi', accountId: a.accountId })
+  await crowdOut(h)
+  assert.ok(!switchesOf(h.state.accounts.get()).some((/** @type {any} */ entry) => entry.provider === 'kimi'))
+  await h.reload()
+  assert.deepEqual(pinnedOf(h), [false], '挤出日志之后')
+  assert.equal((await h.api.currentAccount({ provider: 'kimi', pool: 'key' })).current, null)
+  assert.ok(!switchesOf(h.state.accounts.get()).some((/** @type {any} */ entry) => entry.provider === 'kimi'))
+  // 当前 key 没有切号记录（有切号记录之前就置顶的），人取消置顶、停用、移除它，再加载都不置顶（停用、移除时剩下的那一把也不）。
+  for (const action of ['unpin', 'disable', 'remove']) {
+    const accounts = action === 'unpin' ? [{ ...a, pinned: true }] : [{ ...a, pinned: true }, b]
+    const other = await kimiService(t, { secrets, files: { accounts: { version: 1, accounts, removed: [] } } })
+    await other.api.accountAction(action, { provider: 'kimi', accountId: a.accountId })
+    await other.reload()
+    assert.deepEqual(pinnedOf(other), action === 'disable' ? [false, false] : [false], action)
+    assert.equal((await other.api.currentAccount({ provider: 'kimi', pool: 'key' })).current, null, action)
+    assert.deepEqual(switchesOf(other.state.accounts.get()), [], action)
+    assert.deepEqual(other.state.accounts.get().currentCleared, ['kimi/key'], action)
+  }
+})
+
+test('「人取消过当前 key」的记号：记在池上（kimi/key）；之后人再设当前 key 记号也留着（同 claude）；动的不是当前 key、Grok 的 key、ChatGPT 的号都不记；别的池的记号不挡', async (t) => {
+  const a = kimiRecord('KIMI_CODING_API_KEY')
+  const b = kimiRecord('KIMI_CODING_API_KEY_2', { createdAt: 2 })
+  const grok = { provider: 'grok', accountId: accountIdFor('grok', 'ref:XAI_API_KEY'), identity: 'ref:XAI_API_KEY', label: 'XAI_API_KEY', enabled: true, pinned: true, multiplier: 1, source: { kind: 'credential-ref', ref: 'XAI_API_KEY' }, createdAt: 1 }
+  const chatgpt = { provider: 'chatgpt', accountId: 'fakechatgpt1', identity: 'fake-identity', label: 'fake', enabled: true, pinned: true, multiplier: 1, source: { kind: 'runtime-slot', slot: 'fake-slot', pool: 'codex' }, createdAt: 1 }
+  const h = await kimiService(t, { files: { accounts: { version: 1, accounts: [{ ...a, pinned: true }, b, grok, chatgpt], removed: [] } } })
+  // 不是当前 key 的那一把：取消置顶、停用都不记。
+  await h.api.accountAction('unpin', { provider: 'kimi', accountId: b.accountId })
+  await h.api.accountAction('disable', { provider: 'kimi', accountId: b.accountId })
+  await h.api.accountAction('enable', { provider: 'kimi', accountId: b.accountId })
+  // Grok 的 key、ChatGPT 的号是它们那一家（池）的当前号，取消置顶、停用也不记。
+  for (const record of [grok, chatgpt]) {
+    await h.api.accountAction('unpin', { provider: record.provider, accountId: record.accountId })
+    await h.api.accountAction('disable', { provider: record.provider, accountId: record.accountId })
+  }
+  assert.equal(h.state.accounts.get().currentCleared, undefined)
+  assert.equal(h.state.accounts.get().accounts.find((/** @type {any} */ account) => account.provider === 'grok').pinned, false)
+  // 取消当前 key：记 kimi/key；再取消一次不重复记。
+  await h.api.accountAction('unpin', { provider: 'kimi', accountId: a.accountId })
+  assert.deepEqual(h.state.accounts.get().currentCleared, ['kimi/key'])
+  // 人之后再设当前 key：照常设，记号留着；之后再取消当前 key、别家写满日志，再加载也不置顶。
+  await h.api.setCurrent({ provider: 'kimi', pool: 'key', accountId: b.accountId, by: 'panel' })
+  assert.deepEqual(h.state.accounts.get().currentCleared, ['kimi/key'])
+  await h.api.accountAction('disable', { provider: 'kimi', accountId: b.accountId })
+  assert.deepEqual(h.state.accounts.get().currentCleared, ['kimi/key'])
+  await crowdOut(h)
+  await h.reload()
+  assert.deepEqual(pinnedOf(h), [false, false])
+  // 别的池的记号（claude 的）不挡 kimi 的 only-key 置顶。
+  const fresh = await kimiService(t, { files: { accounts: { version: 1, accounts: [a], removed: [], currentCleared: ['claude'] } } })
+  assert.deepEqual(pinnedOf(fresh), [true])
+  assert.deepEqual(switchesOf(fresh.state.accounts.get()), [{ by: 'auto', provider: 'kimi', pool: 'key', from: null, to: a.accountId, reason: 'only-key' }])
 })
 
 test('加载时不置顶的几种：两把启用的 key；已经有当前；池里有过切号记录（含有池之前记下的 pool 为 null 的）；没有 key；只有停用的 key', async (t) => {

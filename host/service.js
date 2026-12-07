@@ -130,9 +130,23 @@ export function createService(deps) {
   })
 
   /**
+   * 账号登记的 currentCleared 里一个池的名字：不分池的那一家（claude）就是家名，key 池是「家/池」（如 kimi/key）。
+   * @param {string} provider @param {string | null} pool
+   */
+  const clearedName = (provider, pool) => (pool === null ? provider : provider + '/' + pool)
+  /**
+   * 人有没有取消过这个池的当前号（见 noteCurrentCleared）。不认得这个字段的旧文件当作没有。
+   * @param {import('../store/state.js').AccountsFile} file @param {string} provider @param {string | null} pool
+   */
+  const currentClearedIn = (file, provider, pool) => Array.isArray(file.currentCleared) && file.currentCleared.includes(clearedName(provider, pool))
+
+  /**
    * key 池（core/ids 的 keyPoolOf，眼下只有 Kimi 的）加载时做一步：池里没有当前 key、只有一把启用的 key、这个池又从没有过切号记录，
-   * 就给它置顶，记一条 { by: 'auto', reason: 'only-key' }。只限「从没有过切号记录」：取消置顶不记切号记录，这一步自己留下记录之后
-   * 就不会再做，人有意取消置顶，下次加载不会被置顶回去。这一家在有池之前记下的切号记录（pool 为 null）也算：那时整家一组，说的是同一批账号。
+   * 就给它置顶，记一条 { by: 'auto', reason: 'only-key' }。只限「从没有过切号记录」：这一步自己留下记录之后就不会再做。
+   * 这一家在有池之前记下的切号记录（pool 为 null）也算：那时整家一组，说的是同一批账号。
+   * 人有意取消过这个池的当前 key（取消置顶、停用、移除当前 key）就不再做：切号记录所有家共用、只留最近 MAX_SWITCHES 条，这三种动作
+   * 又不写记录，光看日志，这个池的那条被别家挤掉、或当前 key 本来就没有记录时会被置顶回去；所以另记在账号登记的 currentCleared 里
+   * （见 noteCurrentCleared，与 claude 的 'only-account' 共用）。之后人再设当前 key，这个记号也留着（同 claude）。
    * 没事可做时什么也不写。
    */
   function pinOnlyKeys() {
@@ -142,6 +156,7 @@ export function createService(deps) {
       for (const info of PROVIDERS) {
         const pool = keyPoolOf(info.id)
         if (pool === null || currentOfPool(next.accounts, info.id, pool) !== null) continue
+        if (currentClearedIn(next, info.id, pool)) continue
         const enabled = accountsOfPool(next.accounts, info.id, pool).filter((account) => account.enabled !== false)
         if (enabled.length !== 1) continue
         if ((Array.isArray(next.switches) ? next.switches : []).some((entry) => entry?.provider === info.id && (entry?.pool === pool || entry?.pool === null))) continue
@@ -166,7 +181,7 @@ export function createService(deps) {
     let pinned = false
     const write = state.accounts.update((file) => {
       if (currentOfPool(file.accounts, CLAUDE, null) !== null) return file
-      if (Array.isArray(file.currentCleared) && file.currentCleared.includes(CLAUDE)) return file
+      if (currentClearedIn(file, CLAUDE, null)) return file
       const enabled = accountsOfPool(file.accounts, CLAUDE, null).filter((account) => account.enabled !== false)
       if (enabled.length !== 1) return file
       if ((Array.isArray(file.switches) ? file.switches : []).some((entry) => entry?.provider === CLAUDE)) return file
@@ -179,16 +194,19 @@ export function createService(deps) {
   }
 
   /**
-   * 人要取消置顶、停用、移除的是 claude 的当前号：在账号登记里记下「人取消过 claude 的当前号」（currentCleared），G5 从此不再为它置顶。
-   * 记的是人的动作，桥开没开都记（这次动作本来就要写账号登记）；动的不是当前号、或别家时什么也不写。
+   * 人要取消置顶、停用、移除的是 claude 的当前号、或一个 key 池（keyPoolOf）的当前 key：在账号登记里记下「人取消过这个池的当前号」
+   * （currentCleared，claude 记家名，key 池记「家/池」），G5 的 'only-account' 与加载时的 'only-key' 从此不再为这个池置顶。
+   * 记的是人的动作，桥开没开都记（这次动作本来就要写账号登记）；动的不是当前号、或别的家与池（Grok、ChatGPT 等）时什么也不写。
    * @param {import('../store/state.js').AccountRecord} record
    */
   async function noteCurrentCleared(record) {
-    if (record.provider !== CLAUDE) return
+    const pool = record.provider === CLAUDE ? null : keyPoolOf(record.provider)
+    if (record.provider !== CLAUDE && pool === null) return
+    const name = clearedName(record.provider, pool)
     await state.accounts.update((file) => {
-      if (currentOfPool(file.accounts, CLAUDE, null)?.accountId !== record.accountId) return file
+      if (currentOfPool(file.accounts, record.provider, pool)?.accountId !== record.accountId) return file
       const cleared = Array.isArray(file.currentCleared) ? file.currentCleared : []
-      return cleared.includes(CLAUDE) ? file : { ...file, currentCleared: [...cleared, CLAUDE] }
+      return cleared.includes(name) ? file : { ...file, currentCleared: [...cleared, name] }
     })
   }
 

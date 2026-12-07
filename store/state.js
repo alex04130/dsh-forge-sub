@@ -60,7 +60,7 @@ export function resolveStateDir(options = {}) {
  *   reason：为什么换（可选）。by 'auto' 只由本模块自己写：'quota-exhausted'（额度用尽，全局切号）、'only-key'（加载时池里只有一把 key）、'only-account'（桥开着时 claude 只有一个启用账号）。
  * @typedef {{ version: 1, accounts: AccountRecord[], removed: string[], switches?: SwitchEntry[], currentCleared?: string[] }} AccountsFile
  *   removed：被用户移除的「provider:accountId」，发现逻辑不会把它们加回来。
- *   currentCleared：人取消过当前号（取消置顶、停用、移除了当前号）的家；眼下只记 claude，有它就不再做 'only-account' 置顶（host/service.js）。
+ *   currentCleared：人取消过当前号（取消置顶、停用、移除了当前号）的池：claude 记家名 'claude'，有它就不再做 'only-account' 置顶；key 池记「家/池」（如 'kimi/key'），有它加载时就不再做 'only-key' 置顶（host/service.js）。
  *   switches：切号记录，最近的在后，最多 MAX_SWITCHES 条；旧文件没有这个字段，当作空表。
  * @typedef {{ fetchedAt: number | null, windows: any[], balances?: any, lastError?: { code: string, message: string, at: number } | null, unavailable?: string | null }} ReadingRecord
  * @typedef {{ version: 1, readings: Record<string, ReadingRecord> }} ReadingsFile
