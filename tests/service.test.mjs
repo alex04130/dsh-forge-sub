@@ -521,7 +521,7 @@ test('路由：表里的地址与方法；JSON 往返；错误收敛成 { ok:fal
     'POST /accounts/pin', 'POST /accounts/unpin', 'POST /accounts/rename', 'POST /accounts/disable', 'POST /accounts/enable', 'POST /accounts/relogin', 'POST /accounts/remove',
     'POST /providers/auto-switch', 'POST /cooldown/clear', 'POST /models/policy', 'GET /models', 'POST /models/enable', 'POST /models/disable',
     'POST /login/start', 'POST /login/status', 'POST /login/submit', 'POST /login/cancel', 'POST /credentials/set', 'POST /credentials/unset',
-    'POST /pools/current', 'POST /pools/set-current', 'POST /pools/sessions', 'GET /switches',
+    'POST /pools/current', 'POST /pools/set-current', 'POST /pools/sessions', 'GET /switches', 'GET /bridge/sessions',
   ])
   const logger = { warn: () => {} }
   const call = async (path, method, body, headers = { 'content-type': 'application/json' }) => {
@@ -548,6 +548,9 @@ test('路由：表里的地址与方法；JSON 往返；错误收敛成 { ok:fal
   // 切号记录：GET 回 { switches }，没有记录是空表，不缓存。
   const switches = await call('/switches', 'GET')
   assert.deepEqual([switches.status, switches.body, switches.cache], [200, { switches: [] }, 'no-store'])
+  // 桥的此刻表：桥关着、没有会话是空表，带 scope。
+  const sessions = await call('/bridge/sessions', 'GET')
+  assert.deepEqual([sessions.status, sessions.body, sessions.cache], [200, { scope: 'this-process', sessions: [] }, 'no-store'])
 })
 
 test('key 型解析：各家响应的归一与「结构不对就报错」', () => {

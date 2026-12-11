@@ -29,7 +29,9 @@
   "pools": [ Pool ],              // 这一家的账号池；没有池的供应商是 []（目前 chatgpt 与 kimi 有）
   "autoSwitch": false,            // 这一家的「主动换号」（自动切换）开关；总是布尔值，没设过是 false。见下面「主动换号」
   "routeStatus": { "route": "forge-kimi", "state": "unavailable", "reason": "载不到 DSH 的 pi 包（…）" },
-                                  // 只有 kimi 带：插件自己的路由此刻能不能用。state：loading（载入中，不是出错）| available | unavailable（带 reason，宿主的原话）。
+                                  // 只有 kimi（route "forge-kimi"）与 claude（route "forge-claude"）带：插件自己的路由此刻能不能用。state：loading（载入中，不是出错）| available | unavailable（带 reason，宿主的原话）。
+                                  // claude 只在订阅桥开着（配置 bridge.claude.enabled，缺省 false）时带：桥关着 forge-claude 不登记，这一家没有这个字段。
+                                  // claude 的 loading 是官方 Agent SDK 还在载入；unavailable 的 reason 是 SDK 载不到、自查不过的原因（同一句也进 describe() 的告警，见第 1 节末）。
                                   // 面板只在 unavailable 时在这一家详情页的账号卡上面写一句红字「<route> 不可用：<reason>」；宿主读不到时不带这个字段，面板不下结论
   "login": {
     "methods": [ { "id": "oauth", "label": "登录", "kind": "oauth" }, { "id": "token", "label": "长期 token", "kind": "token" } ],
@@ -43,8 +45,11 @@
 | 供应商 | 打开时 | 关着时 |
 |---|---|---|
 | kimi | key 池的全局切号：请求遇到**明确的额度用尽**时，把池的 `current` 换成下一把可用的 key（所有会话一起），记一条 `by: "auto"`、`reason: "quota-exhausted"` 的切号记录；出内容之前用尽的，这一次请求换到那一把重发。限速、上游忙、key 被拒、服务端与连接出错都不换 | 额度用尽只给那把 key 记冷却，当前 key 不变，这一次请求照实失败 |
+| claude（只在订阅桥开着时有作用，见 `routeStatus`） | forge-claude 的全局切号：每个请求都从这一家的当前号（`pinned` 的那一个）起步。当前号**整号额度明确用尽**（5 小时、周额度、超额用完）时，把当前号换成下一个号（所有会话的下一步一起落到新号上），记一条 `by: "auto"`、`reason: "quota-exhausted"`、`pool: null` 的切号记录；出内容之前用尽的，这一次请求在新号上重建重发；出内容之后用尽的不重发。**只挡一个模型**的额度用尽（按模型分项的周额度一类）不动当前号，出内容之前的这一次落到下一个号重发。当前号只因额度不能用（额度冷却，或新鲜读数里不分项的 5 小时窗口用尽）时，请求落到排序里的下一个号。限流、上游忙、登录失效、服务端与连接出错都不换号、不记冷却，这一次请求也不换别的号重发 | 只用当前号：额度用尽记冷却，当前号不变，这一次请求照实失败。没有当前号（没设、或设的那个停用了）时两种情形一样：forge-claude 的请求都失败，不替人挑一个号 |
 | grok、chatgpt | 选号引擎（只对插件原生登录的号，API key 账号不走插件的路由；只对 `rotation: "auto"` 的池与没有池的一家）：一次请求在出内容之前遇到**明确的额度用尽**时，换同一个池里（没有池就是这一家）的另一个账号重发这一次；`current` 不变。限速、上游忙、登录失效、服务端与连接出错都不换，这一次请求照实失败（登录失效照旧记冷却、标出来） | 额度用尽只记冷却，这一次请求照实失败 |
 | 别家 | 插件自己的路由都不看它（只影响 `ctx.forgeSubscription` 的 `acquire`） | 同左 |
+
+claude 的开关同样经 `POST /providers/auto-switch`（`{ provider: "claude", enabled }`，第 2 节），没有另外的路由；盘点里 claude 一家的 `autoSwitch` 就是它。
 
 grok、chatgpt 开关两种情形下都还有一条老规矩：在冷却的号（额度用尽、登录失效）被之后的请求跳过，落到池里别的号上（`current` 不动）；照 dsh-forge 的设计 `docs/design/02-subscription.md` §4.1、§4.2 重做选号时再改。限速、服务端与连接出错不记冷却，DSH 对同一步的重试不因它落到别的号上。
 
@@ -93,7 +98,7 @@ grok、chatgpt 开关两种情形下都还有一条老规矩：在冷却的号�
 | 供应商 | `id` → `kind` |
 |---|---|
 | chatgpt | `codex-browser` → `oauth`（「OAuth 登录」，排在前面、是主按钮：插件原生的浏览器授权，浏览器最后停在打不开的 `http://localhost:1455/auth/callback?…`，把地址贴回，见第 3 节「贴回回调地址」）、`codex-device` → `device`（「设备码登录」：插件原生，链接 + 码，插件自己轮询）。两种都 `pool: "codex"`，凭据只进 DSH 凭据库。经官方 `codex app-server` 的 `browser`、`device` 已经没有了（插件不再运行 `codex`） |
-| claude | `oauth` → `oauth`（链接 + 贴回代码）、`token` → `token`（长期 token，额度读不到） |
+| claude | `oauth` → `oauth`（链接 + 贴回代码）、`token` → `token`（长期 token：读额度的接口读不到；订阅桥开着时，forge-claude 请求带回的额度事件给它窗口，见 Account 的 `fetchedAt`） |
 | agy | `oauth` → `oauth`（Google 链接 + 贴回授权码） |
 | grok | `device` → `device`（插件原生的设备码登录：链接 + 码，插件自己轮询；凭据只进 DSH 凭据库） |
 | opencode / kimi / deepseek / grok | `api-key` → `api-key` |
@@ -143,9 +148,12 @@ Kimi 与 DeepSeek 只用 API key：加账号的入口只有 `api-key`。
   "quotaError": null,                  // 读不到时的原因（原文）
   "quotaErrorCode": null,
   "ageMs": 2100,                       // 读数年龄；没有读数时 null
-  "actions": ["refresh", "pin", "disable", "rename", "relogin", "remove"]   // 这个账号此刻能做的动作；面板只渲染这里列出的
+  "actions": ["refresh", "pin", "disable", "rename", "relogin", "remove"],  // 这个账号此刻能做的动作；面板只渲染这里列出的
+  "usingOverage": true                 // 只有 claude 的账号可能带，而且只在为 true 时出现（不带就是没在用超额，不写 false）
 }
 ```
+
+窗口可以多带一个 `fetchedAt`：`{ "kind": "weekly", "scope": null, "usedPercent": 40, …, "fetchedAt": 1764081791000 }`（毫秒 epoch）。眼下只有 claude 的长期 token 账号会有：它的窗口只来自 forge-claude 请求带回的额度事件，一次事件只说它那几个窗口；没提到的、以前事件留下的窗口照旧列着，带上它自己读到的时刻（过了 `resetsAt` 的去掉）。窗口带 `fetchedAt` 时，这一条的读数年龄按它算，不按账号的 `ageMs`；不带的窗口年龄就是 `ageMs`。
 
 `actions` 里可能出现的值：`refresh`、`pin` / `unpin`、`enable` / `disable`、`rename`、`relogin`（走 `/login/start`，带 `accountId`）、`set-key`（走 `/credentials/set`，带 `accountId`，换掉这把 key）、`clear-cooldown`（走 `/cooldown/clear`）、`remove`。`rotation: "none"` 的池与 kimi 的 key 池里，停用的账号没有 `pin`（这两种池只用当前号，停用的号设为当前也不算当前号）。
 
@@ -156,7 +164,14 @@ Kimi 与 DeepSeek 只用 API key：加账号的入口只有 `api-key`。
 
 chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数算——`wham/usage` 读到的，或推理响应头 `x-codex-*` 确认过的（值没有明显变化时宿主不写盘，但确认的时刻照样算）。宿主后台读 `wham/usage` 最多每 5 分钟一次（读数过了 5 分钟、有人读盘点时才读），`/refresh` 立刻读。
 
+**claude 的 `usingOverage`、`blocked` 与窗口。** `usingOverage: true`：Claude 的额度事件说这个号此刻在用超额（套餐窗口用尽之后接着按超额计费），而且还算数——没过事件说的那个用尽窗口的重置时刻（没给重置时刻的，只在读数证据的时限之内算）。这时窗口照实显示（可能就是 0% 剩余），面板另写「在用超额」，不当成这个号不能用：forge-claude 选号时，在用超额的号的窗口用尽不算排除它的证据。超额也用完时是明确的额度错误，照「主动换号」那张表处理。
+盘点里账号的 `state` 与 `windows` 照读数算，任何窗口读到用尽都可能让它是 `blocked`；**forge-claude 选号不照 `blocked`**（主人 2026-12-11：「除了周额度，5小时排除就排除吧」）：请求之前只有新鲜读数里**不分项的 5 小时窗口**用尽才排除这个号；不分项的周额度、按模型分项的周额度、别的产品面、月度与认不出的窗口读到用尽都照常试，由明确的额度错误与它记下的冷却管着。所以 claude 的号显示 `blocked`、窗口是周额度用尽时，forge-claude 照样会用它；面板写 claude 的 `blocked` 时不要写成「不会再用这个号」。
+
 「查不到」的表达：窗口的 `usedPercent` / `remainingPercent` 为 `null` 表示这条读不到，面板画空条、不写百分比；`quotaSource: "unavailable"` 时 `windows` 可能为空，`quotaError` 给原因。**读不到不等于剩余 0%。**
+
+### 告警 `GET /describe` 的 `warnings`
+
+`GET /describe` 回插件的说明（`name`、`version`、各家 `capabilities`、`autoSwitch` 等），其中 `warnings` 是给人看的几句（字符串数组，原文）。forge-claude 在订阅桥开着时可能加两句：SDK 载不到、自查不过时「forge-claude 不可用：<原因>」（与 claude 一家 `routeStatus` 的 `reason` 同一个原因）；DSH 进程的环境里关了 SDK 的工具清单预送时，一句以「forge-claude：DSH 进程的环境里设了 …」开头、说明后果与去掉那个变量的话。读它出错时是一句「forge-claude 的状态读不到（…）」。桥关着时没有这几句。forge-kimi 的同类告警以「forge-kimi」开头。
 
 ## 2. 刷新与账号动作
 
@@ -168,7 +183,7 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 | `POST /cooldown/clear` | `{ accountId, provider? }` | `{ ok, cleared, inventory }` |
 | `POST /providers/auto-switch` | `{ provider, enabled }` | `{ ok, provider, autoSwitch, inventory }` |
 
-`providers/auto-switch` 打开或关上这一家的「主动换号」（第 1 节 Provider 的 `autoSwitch`）；`enabled` 不是布尔值回 400 `BAD_REQUEST`，不认识的供应商回 404 `UNKNOWN_PROVIDER`。面板点开关时立刻显示要改成的样子、转为忙，宿主回答后换上带回的盘点；失败就退回原来的样子，把 `message` 写在开关下面。
+`providers/auto-switch` 打开或关上这一家的「主动换号」（第 1 节 Provider 的 `autoSwitch`；claude 的也是这一条）；`enabled` 不是布尔值回 400 `BAD_REQUEST`，不认识的供应商回 404 `UNKNOWN_PROVIDER`。面板点开关时立刻显示要改成的样子、转为忙，宿主回答后换上带回的盘点；失败就退回原来的样子，把 `message` 写在开关下面。
 
 `remove` 对面板加的账号会连同它的登录目录一起删掉；缺省账号（`origin: "default"`）只是从面板里隐藏，不动官方工具的登录。
 
@@ -250,7 +265,7 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 
 ## 4. 账号池与 leader 接口
 
-进程内服务（`ctx.forgeSubscription`）有同名的三个方法 `currentAccount`、`setCurrent`、`sessionsByAccount`，参数与回答和下面的路由相同；leader 程序用进程内的，面板用路由。没有「额度用尽时自动换下一个」的方法：kimi 的 key 池在「主动换号」打开时自己换当前 key（第 1 节），不经这里。切号记录只有面板的路由 `GET /switches`（下面），进程内服务里没有对应的方法。
+进程内服务（`ctx.forgeSubscription`）有同名的三个方法 `currentAccount`、`setCurrent`、`sessionsByAccount`，参数与回答和下面的路由相同；leader 程序用进程内的，面板用路由。没有「额度用尽时自动换下一个」的方法：kimi 的 key 池与 claude 在「主动换号」打开时自己换当前号（第 1 节），不经这里。切号记录 `GET /switches` 与此刻表 `GET /bridge/sessions`（下面）只有面板的路由，进程内服务里没有对应的方法。
 
 | 路由 | 请求体 | 返回 |
 |---|---|---|
@@ -261,7 +276,7 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 - 没有池的供应商 `pool` 省略或为 null（整家一组）；**有池的供应商（chatgpt、kimi）必须给 `pool`**（kimi 是 `"key"`），省略或 null 回 400 `BAD_REQUEST`——每个池各有自己的当前号，不说是哪个池就不知道要查、要设的是哪一个。给了不认识的池也回 400 `BAD_REQUEST`。
 - `set-current`：账号必须就在这个池里（不然 400「这个账号不在这个池里」）；`by` 是 `"leader"` 或 `"panel"`（进程内缺省 `leader`，经路由缺省 `panel`），记进切号记录；`from` 是之前的当前账号（没有是 null）。对整个池立即生效：在跑的会话下一步就用新号。与 `/accounts/pin` 是同一个动作，这里另外核对池。
 - `sessions`：哪个会话最近在哪个账号上产出过内容，最近的在前，最多 500 条；是「最近一次」，不是「此刻正在跑」。给了 `pool` 就必须给 `provider`。
-- 切号记录存在状态文件 `accounts.json` 的 `switches` 里（`{ at, by, provider, pool, from, to, reason? }`，`at` 是毫秒），只留最近 200 条；这几个路由不回显它，读它用 `GET /switches`。`by` 是 `panel`、`leader`、`login`（新登录、新 key 进空池时自动设为当前）或 `auto`（只由本模块自己写：kimi key 池额度用尽时自动换，`reason: "quota-exhausted"`；加载时给唯一的一把 key 设为当前，`reason: "only-key"`）。`reason` 只在 `by: "auto"` 时有。
+- 切号记录存在状态文件 `accounts.json` 的 `switches` 里（`{ at, by, provider, pool, from, to, reason? }`，`at` 是毫秒），只留最近 200 条；这几个路由不回显它，读它用 `GET /switches`。`by` 是 `panel`、`leader`、`login`（新登录、新 key 进空池时自动设为当前）或 `auto`（只由本模块自己写：kimi key 池额度用尽时自动换，`reason: "quota-exhausted"`；加载时给唯一的一把 key 设为当前，`reason: "only-key"`；claude 见下面）。`reason` 只在 `by: "auto"` 时有。
 - 选号接口（只在进程内）：`ctx.forgeSubscription` 的 `failBeforeOutput`、`failAfterOutput`、`commit`、`release` 只认它自己的 `acquire` 给出去的绑定；插件模型路由的绑定（含不换号的池）外面碰不到，给别的 id 回 `NOT_FOUND`（`release` 对已经放掉的绑定什么也不做）。`reportFailure` 的 `provider` 写路由名（`forge-grok`、`forge-chatgpt-codex`）也按它所属的那一家记——以前写路由名记下的冷却对不上任何账号，现在会真的冷却那个号，这是有意的；不换号的池里的号记不下。
 
 ### 切号记录 `GET /switches`
@@ -276,13 +291,48 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
   "pool": "key",                                          // 池；没有池的供应商、以及这一家有池之前记的旧记录是 null
   "from": { "accountId": "5d0e7a91c2f4", "label": "KIMI_CODING_API_KEY" },   // 之前的当前号；之前没有当前号是 null
   "to": { "accountId": "b83f16e0a7d2", "label": "Kimi 2" },
-  "reason": "quota-exhausted"                             // 只在 by 为 auto 时有：quota-exhausted | only-key
+  "reason": "quota-exhausted"                             // 只在 by 为 auto 时有：quota-exhausted | only-key | only-account
 }
 ```
+
+- **claude 的两种 `auto` 记录**（只在订阅桥开着时写，`pool` 是 `null`）：`quota-exhausted`——「主动换号」开着、当前号整号额度明确用尽，当前号换到下一个号（第 1 节那张表）；`only-account`——这一家没有当前号、只有一个启用的账号、又从没有过 claude 的切号记录、人也没有取消过 claude 的当前号时，宿主给这个唯一的号设为当前（发现账号之后、Claude 登录成功之后各看一次）。人取消当前号（取消置顶、停用、移除当前号）之后不再这样设回去。
 
 - `label` 是账号**现在**的名字（照账号记录，可能就是以前发现时起的引用名）；账号已经移除了是 `null`，宿主不拿引用名或别的什么去补。回答里没有 key。
 - 盘上形状不对、画不出来的条目（不是对象、没有 `provider` 或 `to`）不交出；别的字段读不出来的照样交出、那一项写 `null`。
 - 面板只在 kimi 页画「最近切号」（有账号、有这一家的记录时）：最近 10 条，新的在上；每条写本地时刻（月-日 时:分）、「从 → 到」（照 `label`；`from` 为 null 写「无」，`label` 为 null 写「已移除」）、原因。原因只有四种字样：「额度用尽」（`auto` + `quota-exhausted`）、「手动」（`panel` 或 `leader` 指定）、「新 key」（`login`）、「唯一的 key」（`auto` + `only-key`）；认不出来的原因、读不出来的时刻写「查不到」。打开页面时读一次，之后盘点每换一次（写操作之后、每分钟的重读）再读一次；还没读到写「读取中…」，读不到写宿主的原话并给「重试」（之前读到的照旧列着）。
+
+### 此刻表 `GET /bridge/sessions`
+
+只读，给面板的「此刻在跑」（哪个账号此刻在跑哪个 forge-claude 会话）。没有请求体，回答：
+
+```jsonc
+{
+  "scope": "this-process",          // 总是这个值：只含回答这个请求的 DSH 进程；别的 DSH 进程（同一个状态目录）里的会话不在里面
+  "sessions": [ ServingRow ]        // 宿主不排序；没有会话是 []
+}
+```
+
+```jsonc
+{
+  "sessionId": "9a1c…",             // DSH 的会话 id
+  "route": "forge-claude",
+  "provider": "claude",
+  "pool": null,                     // claude 不分池
+  "model": "claude-sonnet-5-5",
+  "accountId": "9cbfbaef0bb9",      // 这个会话此刻挂在哪个账号上
+  "kind": "bridge",                 // 总是 bridge（订阅桥的会话）
+  "state": "streaming",             // streaming（正在出内容）| suspended（等 DSH 执行工具调用）| idle（这一步答完，原生还留着等下一步）
+  "since": 1764081791000,           // 毫秒 epoch：这个会话在这个账号上起原生的时刻
+  "lastRebuild": { "reason": "head:accountId/seeded", "at": 1764081791000 }
+                                    // 最近一次（重）起原生的原因与时刻（毫秒）：reason 是桥的短代码「<为什么重建>/<怎么起的>」，前半如 no-session、head:accountId（换了号）、
+                                    // head:model、prefix、resend，后半是 fresh | seeded | c-resume；不保证只有这几种，面板认不出就原样写。没有记过就不带
+}
+```
+
+- 行只有桥在这个账号上交出过内容、原生还活着的会话；原生关了（回收、切号关掉闲着的、会话删了）行就没了。这不是「最近在哪个账号上」——那个是 `POST /pools/sessions`。
+- 订阅桥关着（`bridge.claude.enabled` 为 false，缺省）、或桥开着还没有会话：`{ "scope": "this-process", "sessions": [] }`，状态 200，不是错误。
+- 和 `GET /switches` 一样只有这条路由（仅 owner，挂在 `/api/subscription/` 下），`ctx.forgeSubscription` 里没有对应的方法；不缓存（`cache-control: no-store`）。
+- 面板显示时写明只含这个 DSH 进程；空表写「这个 DSH 进程里此刻没有」，不写成「不在跑」。
 
 ## 5. 素材 `GET /assets/<文件名>`
 
