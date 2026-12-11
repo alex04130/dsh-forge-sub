@@ -195,6 +195,8 @@ class BridgeRun {
   #committed = false
   /** 已经交出过内容块。 */
   #emitted = false
+  /** 已经把 finish 交给 DSH（之后的重载不再抛 TRANSPORT：DSH 会把它当第二个收尾，丢掉答完的回答）。 */
+  #finishGiven = false
   #done = false
   #reloaded = false
   /** 重载那一刻：停在 next() 上的那一次当场落定。 @type {(() => void) | null} */
@@ -490,6 +492,7 @@ class BridgeRun {
       return chunk
     }
     if (chunk.type !== 'finish') return chunk
+    this.#finishGiven = true
     const session = this.#session
     if (session !== null && session.ledger !== null) {
       session.ledger = withPlaceholder(session.ledger, { nonce: this.#nonce, callIds: this.#callIds, text: this.#texts.join('') })
@@ -624,14 +627,14 @@ class BridgeRun {
     void this.#end()
   }
 
-  /** 重载之后：第一次 next() 抛 TRANSPORT，之后一律 done。 @returns {Promise<IteratorResult<StreamChunk, undefined>>} */
+  /** 重载之后：第一次 next() 抛 TRANSPORT，之后一律 done；已经交出 finish 的，一律 done。 @returns {Promise<IteratorResult<StreamChunk, undefined>>} */
   async #endReloaded() {
     await this.#end()
     // 重载那一刻还没起好的尝试（#begin、换号重建还在等）随后才挂上：收掉它的流，一次性路径关临时进程、放名额（#end 那时没有可关的）。
     const inner = this.#inner
     if (inner !== null) await inner.return().catch(() => DONE)
     await this.#closeAttempt()
-    if (this.#reloadReported) return DONE
+    if (this.#reloadReported || this.#finishGiven) return DONE
     this.#reloadReported = true
     throw this.#adapter.reloadError()
   }

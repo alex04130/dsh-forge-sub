@@ -20,7 +20,7 @@
 // 只有它会在明确的额度用尽、这家开着自动切换时自己换池的当前 key（host/auto-switch.js）。
 import { PROVIDERS, accountIdFor, canonicalProviderId, keyPoolOf, loginKindOf, poolIdsOf, poolInfo, poolOf, poolRotation, providerInfo } from '../core/ids.js'
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
-import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS } from '../core/inventory.js'
+import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS, windowAgeOf } from '../core/inventory.js'
 import { buildModels, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
 import { EVIDENCE_MAX_AGE_MS, createQuotaFreshness, ageOf } from '../core/freshness.js'
 import { EXCLUSION, FAILURE, ROTATION, accountsOfPool, createSelector, currentOfPool, routeAccounts, windowKey } from '../core/selection.js'
@@ -1421,7 +1421,7 @@ export function createService(deps) {
         scope: window.scope ?? null,
         usedPercent: window.usedPercent,
         resetsAtMs: window.resetsAt === null ? null : Date.parse(window.resetsAt),
-        exhausted: !overage && isExhaustedEvidence(window, age, at),
+        exhausted: !overage && isExhaustedEvidence(window, windowAgeOf(window, age, at), at),
       }))
       const pool = poolOf(account)
       const blocked = needsLoginOf(stored) && poolRotation(provider, pool) === ROTATION.none ? EXCLUSION.needsLogin : null
@@ -1646,9 +1646,29 @@ export function createService(deps) {
   }
 
   /**
+   * token 账号的额度事件窗口并进已有的读数（claudeRateLimit）：事件提到的窗口（同一 windowKey）换成事件的；没提到的留着，带上它自己的时刻
+   * （已经带着的照旧，没带的取它所在那份读数的 fetchedAt），过了重置时刻的去掉（没有重置时刻的留着，靠时刻变老）。
+   * @param {{ fetchedAt?: number | null, windows?: any[] }} previous @param {import('./runtime-pool.js').EventWindow[]} windows @param {number} at
+   */
+  function mergeEventWindows(previous, windows, at) {
+    const named = new Set(windows.map((window) => windowKey(window)))
+    const kept = (Array.isArray(previous.windows) ? previous.windows : []).filter((window) => {
+      if (window === null || typeof window !== 'object' || named.has(windowKey(window))) return false
+      const resets = typeof window.resetsAt === 'string' ? Date.parse(window.resetsAt) : Number.NaN
+      return Number.isNaN(resets) || resets > at
+    }).map((window) => {
+      const own = typeof window.fetchedAt === 'number' && Number.isFinite(window.fetchedAt) ? window.fetchedAt : previous.fetchedAt
+      return typeof own === 'number' && Number.isFinite(own) ? { ...window, fetchedAt: own } : window
+    })
+    return [...windows, ...kept]
+  }
+
+  /**
    * 额度事件的落盘与去抖（方案 3.5、G10；号池的 reportRateLimit 转换好交来）。桥关着时什么也不做。
    *   - 说了 isUsingOverage 的事件：记进读数的 overage（变了才写），面板据此显示「在用超额」，选号不拿用尽的窗口排除这个号（candidatesFor）。
-   *   - 长期 token 账号：事件是唯一来源，带来的窗口（已是读数的形状）整份写进读数，fetchedAt 是此刻。
+   *   - 长期 token 账号：事件是唯一来源，带来的窗口（已是读数的形状）按窗口（windowKey）合并进读数，fetchedAt 是此刻：事件提到的窗口换成新的；
+   *     没提到的留着（一个事件只带它那一次的几个窗口，E4），带上它自己的时刻（窗口的 fetchedAt，照旧变老、过了证据时限就不算用尽的证据），
+   *     过了它的重置时刻才去掉。
    *   - 登录账号：事件只当信号，不拼读数；去抖后经已有的读额度路径刷新（每号至多 CLAUDE_REFRESH_DEBOUNCE_MS 一次，rejected 当场），不等它。
    * @param {string} accountId @param {import('./runtime-pool.js').RateLimitReport} report
    */
@@ -1673,7 +1693,7 @@ export function createService(deps) {
             ...file.readings,
             [key]: {
               ...previous,
-              ...(windows === null ? {} : { fetchedAt: at, windows, lastError: null }),
+              ...(windows === null ? {} : { fetchedAt: at, windows: mergeEventWindows(previous, windows, at), lastError: null }),
               ...(overage === null ? {} : { overage: { using: overage, at, ...(until === null ? {} : { until }) } }),
             },
           },

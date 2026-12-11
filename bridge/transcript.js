@@ -8,7 +8,7 @@
 //   - 图片：这条路由只收文字（目录的 inputModalities 是 ['text']）。已卸载的图片写成占位文字，别的图片与文件块以 UNSUPPORTED_CONTENT 拒绝，
 //     不悄悄丢内容；认不出的块同样拒绝。
 //   - 一次性调用（purpose 不为空或没有 sessionId，MB §2.6）：system = options.system 加开头连续的 system 消息；历史按固定格式写成一段文字：
-//     每条标角色，工具调用写 id、名字和参数，工具结果写 id、是否出错和内容。
+//     每条标角色，工具调用写 id、名字和参数，工具结果写 id、是否出错和内容；顶格的只有标记行，正文每行缩进两格。
 // 本文件不发网络、不读配置、不写日志。
 import { BridgeError, DSH_CODES } from './failures.js'
 
@@ -165,11 +165,25 @@ export function toSeed(messages) {
 /** @param {unknown} args */
 const argsText = (args) => (typeof args === 'string' ? args : JSON.stringify(args))
 
+/** 一次性 prompt 里正文每一行前加的缩进。 */
+const BODY_INDENT = '  '
+
+/** 正文：每个非空行前加 BODY_INDENT（\r\n、\r 都当换行，写成 \n）。 @param {string} text */
+const indentBody = (text) => text.split(/\r\n|\r|\n/).map((line) => (line === '' ? line : BODY_INDENT + line)).join('\n')
+
+/** 标记行：第一行顶格；标记行里带进来的文字（调用的名字、参数、id）有换行时，换行之后的照正文缩进。 @param {string} line */
+const markerLine = (line) => {
+  const [first, ...rest] = line.split(/\r\n|\r|\n/)
+  return rest.length === 0 ? first : first + '\n' + indentBody(rest.join('\n'))
+}
+
 /**
  * 一次性调用（MB §2.6）：system 与一段文字的 prompt。system = options.system 加开头连续的 system 消息（非空文字，空行隔开）；
  * 其余消息按固定格式写成文字，消息之间空一行：
  *   [user] / [assistant] / [system] 一行，下面是文字；助手的调用各一行「[tool call <id>] <名字> <参数 JSON>」；
  *   工具结果「[tool result <id>]」或「[tool result <id>] (error)」一行，下面是内容。
+ * 顶格的只有这些标记行：正文（消息的文字、工具结果的内容）每个非空行前加两个空格，所以工具结果、网页或 user 文字里写的「[user]」一行
+ * 读不成另一条消息。
  * @param {{ system?: string, messages: readonly DshMessage[] }} request
  * @returns {{ system: string, prompt: string }}
  */
@@ -187,20 +201,19 @@ export function oneShot(request) {
   for (const message of messages.slice(start)) {
     if (isEmptyMessage(message)) continue
     if (isSystemRole(message.role) || message.role === 'user') {
-      // toItems 已给 system 加了 [system] 一行；user 在这里加 [user]，所以 user 自己写的「[system]」不会被当成 system。
-      const text = toItems(message).map((part) => part.text).join('\n')
-      parts.push(message.role === 'user' ? '[user]\n' + text : text)
+      // user 自己写的「[system]」「[user]」在缩进的正文里，不会被当成标记。
+      parts.push(message.role === 'user' ? '[user]\n' + indentBody(toItems(message).map((part) => part.text).join('\n')) : SYSTEM_MARK + '\n' + indentBody(systemTexts(message).join('\n\n')))
       continue
     }
     for (const item of toSeed([message])) {
-      if (item.kind === 'assistant') parts.push('[assistant]\n' + item.text)
+      if (item.kind === 'assistant') parts.push('[assistant]\n' + indentBody(item.text))
       else if (item.kind === 'tool-call') {
-        const line = '[tool call ' + item.callId + '] ' + item.name + ' ' + argsText(item.args)
+        const line = markerLine('[tool call ' + item.callId + '] ' + item.name + ' ' + argsText(item.args))
         const last = parts.length - 1
         // 同一条助手消息的调用接在它的文字下面；没有文字的助手消息自己起一段。
         if (last >= 0 && lastFrom === message) parts[last] += '\n' + line
         else parts.push('[assistant]\n' + line)
-      } else if (item.kind === 'tool-result') parts.push('[tool result ' + item.callId + ']' + (item.isError ? ' (error)' : '') + '\n' + item.text)
+      } else if (item.kind === 'tool-result') parts.push(markerLine('[tool result ' + item.callId + ']' + (item.isError ? ' (error)' : '')) + '\n' + indentBody(item.text))
       lastFrom = message
     }
   }

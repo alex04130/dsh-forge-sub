@@ -66,11 +66,13 @@ export function toIso(value) {
 
 /**
  * 单个窗口归一：kind 走规范表；usedPercent / resetsAt 没有就是 null。
+ * fetchedAt：窗口自己带的时刻（claude token 账号合并额度事件时留下的、这次事件没提到的窗口）原样带着，没有就不带（用整份读数的 fetchedAt）。
  * @param {any} window
  */
 export function normalizeWindow(window) {
   const { kind, scope } = canonicalWindow(window?.kind, window?.scope)
   const usedPercent = finite(window?.usedPercent)
+  const fetchedAt = finite(window?.fetchedAt)
   return {
     kind,
     usedPercent: usedPercent === null ? null : Math.max(0, usedPercent),
@@ -79,7 +81,16 @@ export function normalizeWindow(window) {
     resetsAt: toIso(window?.resetsAt),
     status: text(window?.status),
     ...(scope === undefined ? {} : { scope }),
+    ...(fetchedAt === null ? {} : { fetchedAt }),
   }
+}
+
+/**
+ * 一个窗口的读数年龄：窗口自己带了时刻就按它（normalizeWindow 的 fetchedAt），不然是整份读数的年龄。
+ * @param {{ fetchedAt?: number }} window @param {number | null} readingAgeMs @param {number} now
+ */
+export function windowAgeOf(window, readingAgeMs, now) {
+  return typeof window.fetchedAt === 'number' ? ageOf(window.fetchedAt, now) : readingAgeMs
 }
 
 /**
@@ -186,9 +197,9 @@ export function normalizeAccount(provider, account, context) {
     const why = text(reading?.unavailable) ?? text(reading?.lastError?.message) ?? context.fallbackReason
       ?? (ageMs === null ? 'no-reading' : 'empty-reading')
     error = reasonOf(why)
-  } else if (windows.some((window) => isExhaustedEvidence(window, ageMs, now))) {
+  } else if (windows.some((window) => isExhaustedEvidence(window, windowAgeOf(window, ageMs, now), now))) {
     state = 'blocked'
-  } else if (windows.some((window) => isUnconfirmedExhaustion(window, ageMs, now))) {
+  } else if (windows.some((window) => isUnconfirmedExhaustion(window, windowAgeOf(window, ageMs, now), now))) {
     error = reasonOf('stale-exhausted')
   } else if (windows.some((window) => window.usedPercent !== null)) {
     state = 'available'

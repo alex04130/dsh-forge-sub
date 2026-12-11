@@ -376,6 +376,44 @@ test('额度事件（长期 token 账号）：窗口转换后整份写进读数�
   assert.deepEqual(h.quotaCalls, [])
 })
 
+test('额度事件（长期 token 账号）：按窗口合并，事件没提到的窗口留着、带它自己的时刻（照旧变老），过了重置时刻才去掉', async (t) => {
+  const h = await harness(t, { accounts: [record(0, { pinned: true, token: true })] })
+  const fableReset = new Date(seconds(START + 3 * 24 * 60 * MINUTE) * 1000).toISOString()
+  // E4 的 Fable 周额度用尽的样子：5 小时 30%、Fable 周 100% rejected。
+  await h.pool.reportRateLimit(A, {
+    status: 'rejected', rateLimitType: 'seven_day_overage_included', resetsAt: seconds(START + 3 * 24 * 60 * MINUTE), isUsingOverage: false,
+    unifiedWindows: {
+      five_hour: { utilization: 0.3, resetsAt: seconds(START + 90 * MINUTE), status: 'allowed' },
+      seven_day_overage_included: { utilization: 1, resetsAt: seconds(START + 3 * 24 * 60 * MINUTE), status: 'rejected' },
+    },
+  })
+  // 两分钟后一个 Sonnet 回合：只提 five_hour 与 seven_day。
+  h.clock.now = START + 2 * MINUTE
+  await h.pool.reportRateLimit(A, {
+    status: 'allowed', rateLimitType: 'five_hour', resetsAt: seconds(START + 90 * MINUTE),
+    unifiedWindows: {
+      five_hour: { utilization: 0.32, resetsAt: seconds(START + 90 * MINUTE), status: 'allowed' },
+      seven_day: { utilization: 0.5, resetsAt: seconds(START + 2 * 24 * 60 * MINUTE), status: 'allowed' },
+    },
+  })
+  const rows = () => readingOf(h, A).windows.map((/** @type {any} */ window) => [window.kind, window.scope ?? null, window.usedPercent, window.status, window.fetchedAt ?? null])
+  assert.equal(readingOf(h, A).fetchedAt, START + 2 * MINUTE)
+  assert.deepEqual(rows(), [['5h', null, 32, 'allowed', null], ['weekly', null, 50, 'allowed', null], ['weekly', 'fable', 100, 'rejected', START]])
+  const shown = async () => claudeOf(await h.api.inventory()).accounts[0]
+  const now2 = await shown()
+  assert.equal(now2.windows.find((/** @type {any} */ window) => window.scope === 'fable')?.usedPercent, 100, '面板照旧显示 Fable 用尽')
+  assert.equal(now2.state, 'blocked', '两分钟前的证据还算数')
+  // 再过半小时：留着的 Fable 窗口按它自己的时刻算已经太旧，不再当用尽的证据（显示成用尽但没确认），别的窗口是新的。
+  h.clock.now = START + 40 * MINUTE
+  await h.pool.reportRateLimit(A, { status: 'allowed', unifiedWindows: { five_hour: { utilization: 0.4, resetsAt: seconds(START + 90 * MINUTE), status: 'allowed' } } })
+  assert.deepEqual(rows(), [['5h', null, 40, 'allowed', null], ['weekly', null, 50, 'allowed', START + 2 * MINUTE], ['weekly', 'fable', 100, 'rejected', START]])
+  assert.notEqual((await shown()).state, 'blocked')
+  // 过了 Fable 窗口（与一周窗口）的重置时刻：下一个事件写入时去掉它们。
+  h.clock.now = Date.parse(fableReset) + MINUTE
+  await h.pool.reportRateLimit(A, { status: 'allowed', unifiedWindows: { five_hour: { utilization: 0.01, resetsAt: seconds(h.clock.now + 300 * MINUTE), status: 'allowed' } } })
+  assert.deepEqual(rows().map((row) => row.slice(0, 2)), [['5h', null]])
+})
+
 test('整号额度用尽后号池请服务层刷新（登录账号）：走读额度路径，号池不等它', async (t) => {
   const h = await harness(t, { accounts: [record(0, { pinned: true })] })
   const binding = await h.pool.acquire({ model: MODEL })

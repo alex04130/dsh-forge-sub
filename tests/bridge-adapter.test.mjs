@@ -328,7 +328,7 @@ test('一次性 compaction：整段历史写成一段文字交给 driver.oneShot
   const session = /** @type {ScriptedSession} */ (r.scripted?.oneShots[0])
   const spec = /** @type {OneShotSpec} */ (session.spec)
   assert.equal(spec.system, '你是助手。')
-  assert.equal(spec.prompt, '[user]\n读一下 a\n\n[assistant]\n好\n[tool call c1] read {"path":"c1"}\n\n[tool result c1]\n文件内容\n\n[user]\n总结一下')
+  assert.equal(spec.prompt, '[user]\n  读一下 a\n\n[assistant]\n  好\n[tool call c1] read {"path":"c1"}\n\n[tool result c1]\n  文件内容\n\n[user]\n  总结一下')
   assert.equal(spec.maxTokens, 2000)
   assert.equal(spec.effort, 'high')
   assert.equal(spec.account.accountId, ACCOUNT_A)
@@ -345,7 +345,7 @@ test('一次性 session-title：只有一句 user 时 prompt 就是那一句，�
   assert.equal(textOf(chunks), '排序函数')
   const spec = /** @type {OneShotSpec} */ (r.scripted?.oneShots[0].spec)
   assert.equal(spec.system, '起一个短标题。')
-  assert.equal(spec.prompt, '[user]\n帮我写个排序')
+  assert.equal(spec.prompt, '[user]\n  帮我写个排序')
   assert.equal('maxTokens' in spec, false)
   assert.equal('effort' in spec, false)
 })
@@ -460,6 +460,23 @@ test('插件重载（G38）：停在 next() 上的在途流当场以 TRANSPORT �
   assert.equal(error?.code, 'TRANSPORT')
   assert.deepEqual(await r.adapter.listModels(CLAUDE_ROUTE), [])
   assert.equal(r.sessions().length, 2)
+})
+
+test('插件重载（G38）落在交出 finish 之后、DSH 取 done 之前：之后的 next() 是 done，不再抛 TRANSPORT（DSH 会拿它再记一个错误的收尾，丢掉答完的回答）', async (t) => {
+  const r = rig(t)
+  const stream = r.adapter.stream(mainRequest([user('u1', '你好')]))
+  /** @type {string[]} */
+  const types = []
+  for (;;) {
+    const { value } = await stream.next()
+    types.push(String(value?.type))
+    if (value?.type === 'finish') break
+  }
+  assert.deepEqual(types, ['block-start', 'text-delta', 'block-end', 'usage', 'finish'])
+  r.adapter.dispose()
+  await r.registry.closeAll('reload')
+  assert.deepEqual(await stream.next(), { done: true, value: undefined })
+  assert.deepEqual(await stream.next(), { done: true, value: undefined })
 })
 
 test('插件重载（G38）落在起原生的等待里（一次性 driver.oneShot、主路径 driver.open 还没回来）：停着的 next() 以 TRANSPORT 结束，随后起好的原生关掉，不对已放掉的绑定 commit，没有未处理的 rejection', async (t) => {

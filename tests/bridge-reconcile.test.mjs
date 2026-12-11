@@ -438,6 +438,21 @@ test('§2.3 拆法：头部是开头连续的 system；中途有文字的 system
   assert.deepEqual(ids(split.body), ['u1', 's2', 'a1'])
 })
 
+test('§2.3 头部按交给原生的 system 文字算：只差在分块、交出去的不一样时头部不一样（要重建）；交出去的一样时头部一样', () => {
+  const head = (/** @type {DshMessage[]} */ system) => splitRequest(req([...system, u1])).head.system
+  const split = [sys('s', 'Rule A.', 'Rule B.')]
+  const joined = [sys('s', 'Rule A.Rule B.')]
+  assert.equal(splitRequest(req([...split, u1])).system, 'Rule A.\n\nRule B.')
+  assert.equal(splitRequest(req([...joined, u1])).system, 'Rule A.Rule B.')
+  assert.notEqual(head(split), head(joined))
+  // 带着前一种头部的账本，来了后一种：头部不同，重建。
+  const ledger = openLedger(splitRequest(req([...split, u1])).head, [u1])
+  assert.equal(reconcile(ledger, IDLE, req([...split, u1, user('u9', '接着')])).kind, 'new-turn', '同一个头部：照常 new-turn')
+  assert.equal(reconcile(ledger, IDLE, req([...joined, u1, user('u9', '接着')])).kind, 'rebuild')
+  // 两条 system 各一块与一条 system 两块，交出去都是「Rule A.」空行「Rule B.」：头部一样。
+  assert.equal(head([sys('s1', 'Rule A.'), sys('s2', 'Rule B.')]), head(split))
+})
+
 test('§2.3 拆法：只有空白文字的 system、developer 与只有推理块的 user 同 transcript 一样算空（isEmptyInput）：删掉、不进输入；对账当作输入的，toItems 都推得出东西', () => {
   const blank = sys('sw', '  ', '\n\t')
   const developer = /** @type {DshMessage} */ ({ ...sys('dw', ' '), role: 'developer' })

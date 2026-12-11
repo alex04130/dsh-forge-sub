@@ -133,15 +133,28 @@ export function matches(entry, message) {
   return hash === entry.hash || (entry.delivered !== undefined && hash === entry.delivered)
 }
 
+/** 同一条 system 消息里几个文字块之间、几条头部 system 之间的分隔（交给原生的 system 提示词就这样拼）。 */
+export const SYSTEM_JOIN = '\n\n'
+
+/** 一条消息的非空文字块（不含推理）。 @param {DshMessage} message */
+export function nonEmptyTexts(message) {
+  return message.content.filter((block) => block.type === 'text' && block.text !== '').map((block) => String(block.text))
+}
+
+/** 头部 system 交给原生的样子：每条的非空文字块以空行相隔，各条（空的不算）再以空行相隔。 @param {readonly DshMessage[]} system */
+export function systemTextOf(system) {
+  return system.map((message) => nonEmptyTexts(message).join(SYSTEM_JOIN)).filter((text) => text !== '').join(SYSTEM_JOIN)
+}
+
 /**
- * 头部：开头连续的 system 消息的文字（每条的文字块拼起来，空的不算）、工具表、模型、档位、账号。
+ * 头部：开头连续的 system 消息交给原生的文字（systemTextOf：只差在文字怎么分块、而交出去的一样时头部一样，交出去的不一样时头部不一样）、
+ * 工具表、模型、档位、账号。
  * @param {{ system: readonly DshMessage[], tools?: readonly unknown[] | undefined, model: string, effort?: string | undefined, accountId: string }} input
  * @returns {Head}
  */
 export function headOf(input) {
-  const system = input.system.map(textOf).filter((text) => text !== '')
   return Object.freeze({
-    system: digest(['system', system]),
+    system: digest(['system', systemTextOf(input.system)]),
     tools: digest(['tools', input.tools ?? []]),
     model: input.model,
     effort: input.effort ?? null,

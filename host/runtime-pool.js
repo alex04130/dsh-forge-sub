@@ -61,9 +61,25 @@ export function claudeEventWindows(info) {
 }
 
 /**
+ * 在用超额要到什么时候（RateLimitReport 的 overageUntil）：unifiedWindows 里 rejected 的套餐窗口（overage 不算）与事件本身的 resetsAt 里最晚的，ISO；都没有是 null。
+ * @param {unknown} info
+ * @returns {string | null}
+ */
+function overageUntilOf(info) {
+  const raw = /** @type {{ resetsAt?: unknown }} */ (info)
+  const top = typeof raw.resetsAt === 'number' && Number.isFinite(raw.resetsAt) && raw.resetsAt > 0 ? raw.resetsAt : null
+  const rejected = parseClaudeRateLimitEvent(info)
+    .filter((window) => !NOT_A_WINDOW.has(window.kind) && window.status === 'rejected' && typeof window.resetsAt === 'number' && window.resetsAt > 0)
+    .map((window) => /** @type {number} */ (window.resetsAt))
+  const latest = [...(top === null ? [] : [top]), ...rejected]
+  return latest.length === 0 ? null : new Date(Math.max(...latest) * 1000).toISOString()
+}
+
+/**
  * 交给服务层的一条额度事件：登录账号只当信号（服务层去抖后经已有的读额度路径刷新）；长期 token 账号读不到 usage，事件是唯一来源，带上转换好的窗口
  * （没有能用的窗口时不带，免得把盘上的读数整份换成空的）。rejected：事件说 rejected（服务层当场刷新；它不是失败，G6）。
- * overageUntil：事件说在用超额时，用尽的那个套餐窗口的重置时刻（ISO；事件的 resetsAt，没有是 null）：过了它就回到套餐额度，「在用超额」不再算数。
+ * overageUntil：事件说在用超额时，用尽的套餐窗口里最晚的重置时刻（ISO；unifiedWindows 里 rejected 的各窗口与事件本身的 resetsAt 取最晚的，
+ * 都没有是 null）：事件的 resetsAt 只属于它代表的那一个窗口，5 小时与一周都用尽时要到一周那个窗口重置才回到套餐额度，「在用超额」才不再算数。
  * @typedef {{ auth: 'login' | 'token', rejected: boolean, usingOverage: boolean | null, overageUntil?: string | null, windows?: EventWindow[] }} RateLimitReport
  */
 
@@ -382,12 +398,11 @@ export class SlotRuntimePool {
       const auth = this.#authOf(record)
       const raw = /** @type {{ status?: unknown, isUsingOverage?: unknown, resetsAt?: unknown }} */ (info)
       const windows = auth === 'token' ? claudeEventWindows(info) : []
-      const resetsAt = typeof raw.resetsAt === 'number' && Number.isFinite(raw.resetsAt) && raw.resetsAt > 0 ? new Date(raw.resetsAt * 1000).toISOString() : null
       await sink(accountId, {
         auth,
         rejected: raw.status === 'rejected',
         usingOverage: typeof raw.isUsingOverage === 'boolean' ? raw.isUsingOverage : null,
-        ...(raw.isUsingOverage === true ? { overageUntil: resetsAt } : {}),
+        ...(raw.isUsingOverage === true ? { overageUntil: overageUntilOf(info) } : {}),
         ...(windows.length > 0 ? { windows } : {}),
       })
     } catch (error) {

@@ -570,6 +570,27 @@ test('3.5：登录账号的事件只当信号（不带窗口，服务层去抖�
   assert.equal(h.readings.size, 0)
 })
 
+test('3.5：在用超额时 overageUntil 取 unifiedWindows 里所有 rejected 窗口最晚的重置时刻（事件只代表其中一个窗口），没有 rejected 的窗口时才用事件的 resetsAt', async () => {
+  const h = build({ accounts: 1, current: 0, autoSwitch: false })
+  const fiveHour = seconds(NOW + 60 * MINUTE)
+  const weekly = seconds(NOW + 3 * 24 * 60 * MINUTE)
+  // 5 小时与一周都用尽，事件代表的是 five_hour：在用超额要到一周那个窗口重置才结束。
+  await h.pool.reportRateLimit(h.ids[0], {
+    status: 'rejected', rateLimitType: 'five_hour', resetsAt: fiveHour, isUsingOverage: true,
+    unifiedWindows: {
+      five_hour: { utilization: 1, resetsAt: fiveHour, status: 'rejected' },
+      seven_day: { utilization: 1, resetsAt: weekly, status: 'rejected' },
+      overage: { utilization: 0.1, resetsAt: weekly + 99999, status: 'allowed' },
+    },
+  })
+  // 只有 five_hour 用尽：一周那个窗口没用尽，不拿它的时刻。
+  await h.pool.reportRateLimit(h.ids[0], {
+    status: 'rejected', rateLimitType: 'five_hour', resetsAt: fiveHour, isUsingOverage: true,
+    unifiedWindows: { five_hour: { utilization: 1, resetsAt: fiveHour, status: 'rejected' }, seven_day: { utilization: 0.5, resetsAt: weekly, status: 'allowed' } },
+  })
+  assert.deepEqual(h.reports.map(([, report]) => report.overageUntil), [new Date(weekly * 1000).toISOString(), new Date(fiveHour * 1000).toISOString()])
+})
+
 test('G6：单独一条 rejected 事件不当失败：不冷却、不换号、不动当前号，开关开、关各一遍；服务层出错也不抛', async () => {
   for (const on of SWITCHES) {
     const h = build({ accounts: 2, current: 0, autoSwitch: on })

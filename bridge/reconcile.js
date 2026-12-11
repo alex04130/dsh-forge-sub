@@ -18,7 +18,7 @@
 // rebuild：streaming、suspended 的先中断再关，idle 的关掉；M 末尾连续的 system/user 是尾巴 T，其余是种子 S；
 //   T 不空 → 以 T 起头；T 空、S 以工具结果结尾 → C-resume；其它（以助手消息结尾，DSH 不会发这种请求）→ UNKNOWN，消息写明。
 // continue、new-turn 投递 R 里的 system/user 时，中途的 system（与 developer）转成一条 user 文字，开头加固定标记 [system]（inputItems）。
-import { advance, headDiff, headOf, matches, openLedger } from './ledger.js'
+import { SYSTEM_JOIN, advance, headDiff, headOf, matches, nonEmptyTexts, openLedger, systemTextOf } from './ledger.js'
 import { isEmptyInput } from './transcript.js'
 
 /**
@@ -58,14 +58,6 @@ import { isEmptyInput } from './transcript.js'
 /** 中途的 system 转成 user 文字时开头的固定标记（写进 describe）。 */
 export const SYSTEM_MARK = '[system]'
 
-/** 同一条 system 消息里几个文字块之间、几条头部 system 之间的分隔。 */
-const SYSTEM_JOIN = '\n\n'
-
-/** @param {DshMessage} message */
-function nonEmptyTexts(message) {
-  return message.content.filter((block) => block.type === 'text' && block.text !== '').map((block) => String(block.text))
-}
-
 /** system 一类：中途的 system 与 developer（developer 照 system，见文件开头）。 @param {DshMessage} message */
 const isSystemLike = (message) => message.role === 'system' || message.role === 'developer'
 
@@ -89,7 +81,7 @@ export function splitRequest(request) {
   const system = request.messages.slice(0, n)
   return {
     head: headOf({ system, tools: request.tools, model: request.model, effort: request.effort, accountId: request.accountId }),
-    system: system.map((message) => nonEmptyTexts(message).join(SYSTEM_JOIN)).filter((text) => text !== '').join(SYSTEM_JOIN),
+    system: systemTextOf(system),
     body: request.messages.slice(n).filter((message) => !dropped(message)),
   }
 }
