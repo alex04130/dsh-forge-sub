@@ -1,0 +1,171 @@
+// 整机台子（claude-bridge 方案 4.6、H1a）的纯函数：tools/bridge-harness/lib/pure.mjs。不起进程、不碰文件、不连网。
+// 台子各行靠这些函数判「对得上」：去布局与搜查管证据干不干净，dshItems / wireItems / compareTools 管 DSH 交给桥的请求与假上游收到的请求怎样比。
+// 线上请求体照 2.1.332 上真看到的形状写（5.x：role:'system' 消息、一块 CLI 的提醒；4.x：第一条 user 与工具结果里的提醒、结果末尾的 \n、
+// 套在提醒里的插话包装话）。
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  MID_TURN_WRAP, NATIVE_PREFIX, REMINDER_PREFIX, compareTools, dshItems, firstDifference, forbiddenIn, gaps, makeScrubber, systemBlocks, unwrapMidTurn, wireItems,
+} from '../tools/bridge-harness/lib/pure.mjs'
+
+const toNative = (/** @type {string} */ name) => name.replace(/[^A-Za-z0-9_-]/g, '_')
+const wrapped = (/** @type {string} */ text) => `${MID_TURN_WRAP}${text}\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn. Address the message above as you continue this turn.`
+const dshReminder = `${REMINDER_PREFIX}\nThe following information describes your current session:\n\nCurrent working directory: "/w".\n</system-reminder>`
+
+// ── 去布局与搜查 ──
+
+test('去布局：给的对照长的先换，再兜底换主目录、/run/user/<uid>、/tmp/、邮箱，键也换', () => {
+  const scrub = makeScrubber([['/srv/scratch/run-1', '<run>'], ['/srv/scratch/run-1/module', '<copy>'], ['sk-ant-oat01-fixture-abc', '<token>']])
+  const out = scrub({
+    a: '/srv/scratch/run-1/module/plugin.js', b: '/srv/scratch/run-1/x', c: 'Bearer sk-ant-oat01-fixture-abc', d: '/home/someone/x', e: '/run/user/1001/s',
+    f: 'see /tmp/abc', g: 'mail h1@example.invalid', ['/home/someone/k']: 1, n: 5, arr: ['/home/x/y'],
+  })
+  assert.deepEqual(out, {
+    a: '<copy>/plugin.js', b: '<run>/x', c: 'Bearer <token>', d: '<home>/x', e: '/run/user/<uid>/s', f: 'see <tmp>/abc', g: 'mail ***@example.invalid', ['<home>/k']: 1, n: 5, arr: ['<home>/y'],
+  })
+})
+
+test('去布局：太短的对照（≤3 个字）不换，免得把常见字串换掉', () => {
+  assert.equal(makeScrubber([['abc', '<x>']])('abcdef'), 'abcdef')
+})
+
+test('搜查：主目录、DSH 目录、/tmp 路径、没打码的邮箱、地址里的 token、给的原文都报出来', () => {
+  assert.deepEqual(forbiddenIn('/home/u/x'), ['主目录路径'])
+  assert.deepEqual(forbiddenIn('~/.dsh/profiles'), ['DSH 目录'])
+  assert.deepEqual(forbiddenIn('/tmp/x'), ['/tmp 路径'])
+  assert.deepEqual(forbiddenIn('a@b.example'), ['邮箱'])
+  assert.deepEqual(forbiddenIn('http://127.0.0.1:1/?token=abc123'), ['地址里的 token 参数'])
+  assert.deepEqual(forbiddenIn('xx sk-fixture-1 yy', [['夹具令牌', 'sk-fixture-1']]), ['夹具令牌'])
+})
+
+test('搜查：去布局之后的输出是干净的（<tmp>/、打了码的邮箱、打了码的 token 不报）', () => {
+  const scrub = makeScrubber([])
+  const text = JSON.stringify(scrub({ a: '/home/u/x', b: '/tmp/y', c: 'h1@example.invalid' })) + ' ?token=<redacted> ?token=…'
+  assert.deepEqual(forbiddenIn(text), [])
+})
+
+test('搜查：纯字母数字的原文（用户名一类）按整词找，别的词里含着它不算', () => {
+  assert.deepEqual(forbiddenIn('alexander', [['用户名', 'alex']]), [])
+  assert.deepEqual(forbiddenIn('by alex.', [['用户名', 'alex']]), ['用户名'])
+})
+
+// ── DSH 那一边 ──
+
+test('DSH 的消息摊开：user 的每个非空文字块、中途 system 写成 [system]、助手文字合一项再跟调用（加前缀、规整名字）、结果一项', () => {
+  const items = dshItems([
+    { role: 'user', content: [{ type: 'text', text: 'hi' }, { type: 'text', text: '' }, { type: 'text', text: dshReminder }] },
+    { role: 'assistant', content: [{ type: 'reasoning', text: 'think' }, { type: 'text', text: 'a' }, { type: 'text', text: 'b' }, { type: 'tool-call', id: 'c1', name: 'fs.read', arguments: '{"x":1}' }] },
+    { role: 'tool', toolCallId: 'c1', isError: true, content: [{ type: 'text', text: 'r1' }, { type: 'text', text: 'r2' }] },
+    { role: 'system', content: [{ type: 'text', text: ' note ' }] },
+  ], toNative)
+  assert.deepEqual(items, [
+    { k: 'user-text', text: 'hi' },
+    { k: 'user-text', text: dshReminder },
+    { k: 'assistant-text', text: 'a\nb' },
+    { k: 'call', id: 'c1', name: NATIVE_PREFIX + 'fs_read', input: { x: 1 } },
+    { k: 'result', id: 'c1', text: 'r1\nr2', isError: true },
+    { k: 'user-text', text: '[system]\nnote' },
+  ])
+})
+
+// ── 线上那一边 ──
+
+test('5.x 形状：CLI 的 role:system 消息与对不上 DSH 原文的提醒块算 CLI 加的，DSH 自己以 <system-reminder> 开头的上下文照常算一项', () => {
+  const body = { messages: [
+    { role: 'user', content: [{ type: 'text', text: `${REMINDER_PREFIX}\nAs you answer the user's questions…</system-reminder>` }, { type: 'text', text: 'hi' }, { type: 'text', text: dshReminder }] },
+    { role: 'system', content: [{ type: 'text', text: '# Environment' }] },
+  ] }
+  const out = wireItems(body, ['hi', dshReminder])
+  assert.deepEqual(out.items, [{ k: 'user-text', text: 'hi' }, { k: 'user-text', text: dshReminder }])
+  assert.equal(out.cliAdded.systemMessages, 1)
+  assert.equal(out.cliAdded.reminderBlocks, 1)
+  // 不给 DSH 的原文时，DSH 的提醒也被当成 CLI 加的（台子各行都给，这条说明为什么要给）
+  assert.deepEqual(wireItems(body).items, [{ k: 'user-text', text: 'hi' }])
+})
+
+test('4.x 形状：工具结果里的提醒块去掉，结果文字末尾的 \\n 只在这个结果有提醒时去掉一个', () => {
+  const body = { messages: [
+    { role: 'assistant', content: [{ type: 'thinking', thinking: 'x' }, { type: 'text', text: 'go' }, { type: 'tool_use', id: 't1', name: 'mcp__dsh__read', input: { a: 1 } }, { type: 'tool_use', id: 't2', name: 'mcp__dsh__read', input: {} }] },
+    { role: 'user', content: [
+      { type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'one\n' }, { type: 'text', text: `${REMINDER_PREFIX}\n<total_tokens>1</total_tokens>\n</system-reminder>` }] },
+      { type: 'tool_result', tool_use_id: 't2', is_error: true, content: 'two\n' },
+    ] },
+  ] }
+  const out = wireItems(body)
+  assert.deepEqual(out.items, [
+    { k: 'assistant-text', text: 'go' },
+    { k: 'call', id: 't1', name: 'mcp__dsh__read', input: { a: 1 } },
+    { k: 'call', id: 't2', name: 'mcp__dsh__read', input: {} },
+    { k: 'result', id: 't1', text: 'one', isError: false },
+    { k: 'result', id: 't2', text: 'two\n', isError: true },
+  ])
+  assert.deepEqual({ ...out.cliAdded }, { systemMessages: 0, reminderBlocks: 0, resultReminders: 1, resultTrailingNewlines: 1, thinkingBlocks: 1, midTurnWrapped: 0, midTurnInResult: 0 })
+})
+
+test('插话的包装话：5.x 的文字块与 4.x 工具结果里套着提醒的那块都还原成原文，排在这条消息的结果之后', () => {
+  const five = wireItems({ messages: [{ role: 'user', content: [{ type: 'text', text: wrapped('blue') }, { type: 'tool_result', tool_use_id: 't1', content: 'ok' }] }] })
+  assert.deepEqual(five.items, [{ k: 'result', id: 't1', text: 'ok', isError: false }, { k: 'user-text', text: 'blue' }])
+  assert.equal(five.cliAdded.midTurnWrapped, 1)
+  assert.equal(five.cliAdded.midTurnInResult, 0)
+  const four = wireItems({ messages: [{ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: [
+    { type: 'text', text: 'ok\n' }, { type: 'text', text: `${REMINDER_PREFIX}\n${wrapped('blue')}\n</system-reminder>\n` },
+  ] }] }] })
+  assert.deepEqual(four.items, [{ k: 'result', id: 't1', text: 'ok', isError: false }, { k: 'user-text', text: 'blue' }])
+  assert.equal(four.cliAdded.midTurnInResult, 1)
+  assert.equal(four.cliAdded.resultTrailingNewlines, 1)
+})
+
+test('插话的包装话：不是包装话的回 null；没有结尾那段时取开头之后的全部', () => {
+  assert.equal(unwrapMidTurn('hello'), null)
+  assert.equal(unwrapMidTurn(`${REMINDER_PREFIX}\nhello`), null)
+  assert.equal(unwrapMidTurn(MID_TURN_WRAP + 'x y'), 'x y')
+  assert.equal(unwrapMidTurn(wrapped('x')), 'x')
+})
+
+test('逐项比：全对上是 null；第一处不同给出位置与两边', () => {
+  const a = [{ k: 'user-text', text: 'a' }, { k: 'user-text', text: 'b' }]
+  assert.equal(firstDifference(a, a), null)
+  assert.deepEqual(firstDifference(a, [a[0]]), { index: 1, expected: a[1], actual: null })
+  assert.deepEqual(firstDifference(a, [a[0], { k: 'user-text', text: 'c' }]), { index: 1, expected: a[1], actual: { k: 'user-text', text: 'c' } })
+})
+
+test('system：第一块是归属块、最后一块是交给 CLI 的，中间的是 CLI 的固定块', () => {
+  assert.deepEqual(systemBlocks({ system: [{ type: 'text', text: 'x-anthropic-billing-header: …' }, { type: 'text', text: 'You are a Claude agent.' }, { type: 'text', text: 'DSH system' }] }),
+    { attribution: 'x-anthropic-billing-header: …', cliBlocks: ['You are a Claude agent.'], last: 'DSH system' })
+  assert.deepEqual(systemBlocks({ system: 'only' }), { attribution: 'only', cliBlocks: [], last: null })
+  assert.deepEqual(systemBlocks({}), { attribution: null, cliBlocks: [], last: null })
+})
+
+test('工具表：一致时干净；defer_loading、表外工具、少了的、schema 或说明差一个字都报出来', () => {
+  const dsh = [{ name: 'read', description: 'Read a file.', parameters: { type: 'object', properties: { file_path: { type: 'string' } }, required: ['file_path'] } }]
+  const same = [{ name: 'mcp__dsh__read', description: 'Read a file.', input_schema: dsh[0].parameters }]
+  const ok = compareTools(dsh, same, toNative)
+  assert.equal(ok.onlyDshTools, true)
+  assert.deepEqual([ok.deferLoading, ok.extra, ok.missing, ok.schemaMismatch, ok.descriptionMismatch], [[], [], [], [], []])
+  assert.deepEqual(ok.keySets, ['description,input_schema,name'])
+  assert.equal(ok.eagerAll, false)
+  assert.equal(ok.maxWireNameLength, 'mcp__dsh__read'.length)
+  const eager = compareTools(dsh, [{ ...same[0], eager_input_streaming: true }], toNative)
+  assert.equal(eager.eagerAll, true)
+  assert.deepEqual(eager.keySets, ['description,eager_input_streaming,input_schema,name'])
+  const bad = compareTools(dsh, [
+    { name: 'mcp__dsh__read', description: 'Read a file', input_schema: { type: 'object', properties: { file_path: { type: 'string' } }, required: ['file_path'], additionalProperties: false } },
+    { name: 'DeferredToolPlaceholder', description: '', input_schema: {}, defer_loading: true },
+  ], toNative)
+  assert.equal(bad.onlyDshTools, false)
+  assert.deepEqual(bad.deferLoading, ['DeferredToolPlaceholder'])
+  assert.deepEqual(bad.extra, ['DeferredToolPlaceholder'])
+  assert.deepEqual(bad.schemaMismatch, ['mcp__dsh__read'])
+  assert.deepEqual(bad.descriptionMismatch, [{ name: 'mcp__dsh__read', bytes: { dsh: 12, wire: 11 } }])
+  assert.deepEqual(compareTools(dsh, [], toNative).missing, ['mcp__dsh__read'])
+})
+
+test('工具表：schema 的键顺序不同也算不一样（逐字比）', () => {
+  const dsh = [{ name: 'a', description: '', parameters: { type: 'object', properties: {} } }]
+  assert.deepEqual(compareTools(dsh, [{ name: 'mcp__dsh__a', description: '', input_schema: { properties: {}, type: 'object' } }], toNative).schemaMismatch, ['mcp__dsh__a'])
+})
+
+test('间隔：相邻两个时刻的差', () => {
+  assert.deepEqual(gaps([0, 30_000, 60_100]), [30_000, 30_100])
+  assert.deepEqual(gaps([5]), [])
+})

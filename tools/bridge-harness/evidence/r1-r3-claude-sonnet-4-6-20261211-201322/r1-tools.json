@@ -1,0 +1,549 @@
+{
+  "id": "r1-tools",
+  "file": "<copy>/tools/bridge-harness/rows/r1-tools.mjs",
+  "process": "main",
+  "startedAt": "2026-12-11T20:13:26.702Z",
+  "title": "第 1 行：多轮带工具（continue、new-turn）",
+  "item": null,
+  "verdict": "holds",
+  "reason": "22 条 check 全部通过",
+  "finishedAt": "2026-12-11T20:13:27.546Z",
+  "durationMs": 844,
+  "checks": [
+    {
+      "name": "两轮都正常结束，助手的话对上剧本",
+      "ok": true,
+      "details": {
+        "reasons": [
+          {
+            "kind": "completed"
+          },
+          {
+            "kind": "completed"
+          }
+        ],
+        "texts": [
+          "Reading the note.\nH1 turn one done.",
+          "Reading the note.\nH1 turn two done."
+        ]
+      }
+    },
+    {
+      "name": "一个主路径进程（0 次重建）",
+      "ok": true,
+      "details": {
+        "spawns": [
+          {
+            "id": 1,
+            "t": 2464,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": false,
+            "argCount": 9,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "DSH_AGENTS_HOME",
+              "DSH_HOME",
+              "DSH_TELEMETRY_DISABLED",
+              "DSH_TELEMETRY_MODE",
+              "DSH_USER_AGENT_SUFFIX",
+              "FORGE_SUBSCRIPTION_CLAUDE_TOKEN_AD26676C",
+              "HARNESS_CONFIG",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_COLOR",
+              "NO_PROXY",
+              "NoDefaultCurrentDirectoryInExePath",
+              "PATH",
+              "PWD",
+              "SEAMS_EXIT_WHEN_DONE",
+              "SEAMS_EXPERIMENTS",
+              "SEAMS_OWNER_DSH_HOME",
+              "SEAMS_OWNER_HOME",
+              "SEAMS_PROCESS_LABEL",
+              "SEAMS_RESULTS_DIR",
+              "SEAMS_RUN_DIR",
+              "SEAMS_SCRATCH_ROOT",
+              "TMPDIR",
+              "XDG_CACHE_HOME",
+              "XDG_CONFIG_HOME",
+              "XDG_DATA_HOME",
+              "XDG_STATE_HOME",
+              "https_proxy",
+              "no_proxy"
+            ],
+            "stdinFrames": 1,
+            "stdoutFrames": 1,
+            "exit": {
+              "t": 2809,
+              "code": 0,
+              "signal": null
+            }
+          },
+          {
+            "id": 2,
+            "t": 2787,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": "token",
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 7,
+            "stdoutFrames": 60,
+            "exit": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "4 次 Messages 主循环请求、同一个 CLI 会话、都在当前号上、模型对",
+      "ok": true,
+      "details": {
+        "mains": [
+          {
+            "seq": 25,
+            "account": "token",
+            "model": "claude-sonnet-4-6",
+            "outcome": "answered:read",
+            "toolCount": 31
+          },
+          {
+            "seq": 26,
+            "account": "token",
+            "model": "claude-sonnet-4-6",
+            "outcome": "answered:end-1",
+            "toolCount": 31
+          },
+          {
+            "seq": 27,
+            "account": "token",
+            "model": "claude-sonnet-4-6",
+            "outcome": "answered:read",
+            "toolCount": 31
+          },
+          {
+            "seq": 28,
+            "account": "token",
+            "model": "claude-sonnet-4-6",
+            "outcome": "answered:end-2",
+            "toolCount": 31
+          }
+        ],
+        "distinctSessionHeaders": 1
+      }
+    },
+    {
+      "name": "DSH 交给桥 4 次",
+      "ok": true,
+      "details": {
+        "dsh": [
+          {
+            "n": 1,
+            "purpose": null,
+            "model": "claude-sonnet-4-6",
+            "messages": 5,
+            "tools": 31
+          },
+          {
+            "n": 2,
+            "purpose": null,
+            "model": "claude-sonnet-4-6",
+            "messages": 7,
+            "tools": 31
+          },
+          {
+            "n": 3,
+            "purpose": null,
+            "model": "claude-sonnet-4-6",
+            "messages": 9,
+            "tools": 31
+          },
+          {
+            "n": 4,
+            "purpose": null,
+            "model": "claude-sonnet-4-6",
+            "messages": 11,
+            "tools": 31
+          }
+        ]
+      }
+    },
+    {
+      "name": "第 1 步：消息逐项对上",
+      "ok": true,
+      "details": {
+        "dsh": 4,
+        "wire": 4,
+        "firstDifference": null
+      }
+    },
+    {
+      "name": "第 1 步：system 的最后一块与 DSH 的头部 system 逐字相同（之前是归属块与 CLI 的固定块）",
+      "ok": true,
+      "details": {
+        "wireBlocks": 3,
+        "equal": true,
+        "dshBytes": 5980,
+        "wireBytes": 5980,
+        "cliBlocks": [
+          "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+        ]
+      }
+    },
+    {
+      "name": "第 1 步：tools 只有 mcp__dsh__*、没有 defer_loading、一个不多一个不少",
+      "ok": true,
+      "details": {
+        "wireCount": 31,
+        "dshCount": 31,
+        "deferLoading": [],
+        "extra": [],
+        "missing": []
+      }
+    },
+    {
+      "name": "第 1 步：每个 input_schema 与 DSH 的 JSON Schema 逐字相同、键至多多一个 eager_input_streaming",
+      "ok": true,
+      "details": {
+        "schemaMismatch": [],
+        "keySets": [
+          "description,input_schema,name"
+        ],
+        "eagerAll": false
+      }
+    },
+    {
+      "name": "第 2 步：消息逐项对上",
+      "ok": true,
+      "details": {
+        "dsh": 7,
+        "wire": 7,
+        "firstDifference": null
+      }
+    },
+    {
+      "name": "第 2 步：system 的最后一块与 DSH 的头部 system 逐字相同（之前是归属块与 CLI 的固定块）",
+      "ok": true,
+      "details": {
+        "wireBlocks": 3,
+        "equal": true,
+        "dshBytes": 5980,
+        "wireBytes": 5980,
+        "cliBlocks": [
+          "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+        ]
+      }
+    },
+    {
+      "name": "第 2 步：tools 只有 mcp__dsh__*、没有 defer_loading、一个不多一个不少",
+      "ok": true,
+      "details": {
+        "wireCount": 31,
+        "dshCount": 31,
+        "deferLoading": [],
+        "extra": [],
+        "missing": []
+      }
+    },
+    {
+      "name": "第 2 步：每个 input_schema 与 DSH 的 JSON Schema 逐字相同、键至多多一个 eager_input_streaming",
+      "ok": true,
+      "details": {
+        "schemaMismatch": [],
+        "keySets": [
+          "description,input_schema,name"
+        ],
+        "eagerAll": false
+      }
+    },
+    {
+      "name": "第 3 步：消息逐项对上",
+      "ok": true,
+      "details": {
+        "dsh": 9,
+        "wire": 9,
+        "firstDifference": null
+      }
+    },
+    {
+      "name": "第 3 步：system 的最后一块与 DSH 的头部 system 逐字相同（之前是归属块与 CLI 的固定块）",
+      "ok": true,
+      "details": {
+        "wireBlocks": 3,
+        "equal": true,
+        "dshBytes": 5980,
+        "wireBytes": 5980,
+        "cliBlocks": [
+          "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+        ]
+      }
+    },
+    {
+      "name": "第 3 步：tools 只有 mcp__dsh__*、没有 defer_loading、一个不多一个不少",
+      "ok": true,
+      "details": {
+        "wireCount": 31,
+        "dshCount": 31,
+        "deferLoading": [],
+        "extra": [],
+        "missing": []
+      }
+    },
+    {
+      "name": "第 3 步：每个 input_schema 与 DSH 的 JSON Schema 逐字相同、键至多多一个 eager_input_streaming",
+      "ok": true,
+      "details": {
+        "schemaMismatch": [],
+        "keySets": [
+          "description,input_schema,name"
+        ],
+        "eagerAll": false
+      }
+    },
+    {
+      "name": "第 4 步：消息逐项对上",
+      "ok": true,
+      "details": {
+        "dsh": 12,
+        "wire": 12,
+        "firstDifference": null
+      }
+    },
+    {
+      "name": "第 4 步：system 的最后一块与 DSH 的头部 system 逐字相同（之前是归属块与 CLI 的固定块）",
+      "ok": true,
+      "details": {
+        "wireBlocks": 3,
+        "equal": true,
+        "dshBytes": 5980,
+        "wireBytes": 5980,
+        "cliBlocks": [
+          "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+        ]
+      }
+    },
+    {
+      "name": "第 4 步：tools 只有 mcp__dsh__*、没有 defer_loading、一个不多一个不少",
+      "ok": true,
+      "details": {
+        "wireCount": 31,
+        "dshCount": 31,
+        "deferLoading": [],
+        "extra": [],
+        "missing": []
+      }
+    },
+    {
+      "name": "第 4 步：每个 input_schema 与 DSH 的 JSON Schema 逐字相同、键至多多一个 eager_input_streaming",
+      "ok": true,
+      "details": {
+        "schemaMismatch": [],
+        "keySets": [
+          "description,input_schema,name"
+        ],
+        "eagerAll": false
+      }
+    },
+    {
+      "name": "4.x：交结果的两步，工具结果里都有 CLI 的提醒块、结果文字末尾多一个 \\n",
+      "ok": true,
+      "details": {
+        "cliAdded": [
+          {
+            "systemMessages": 0,
+            "reminderBlocks": 4,
+            "resultReminders": 1,
+            "resultTrailingNewlines": 1,
+            "thinkingBlocks": 0,
+            "midTurnWrapped": 0,
+            "midTurnInResult": 0
+          },
+          {
+            "systemMessages": 0,
+            "reminderBlocks": 5,
+            "resultReminders": 2,
+            "resultTrailingNewlines": 2,
+            "thinkingBlocks": 0,
+            "midTurnWrapped": 0,
+            "midTurnInResult": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "stdin 上的 user：起回合一条、新一轮一条（新一轮不带 priority）",
+      "ok": true,
+      "details": {
+        "users": [
+          {
+            "t": 2950,
+            "type": "user",
+            "priority": null,
+            "text": "H1 row 1, turn one: read the note.<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"<home>/forge-scra"
+          },
+          {
+            "t": 3070,
+            "type": "user",
+            "priority": null,
+            "text": "H1 row 1, turn two: read it again."
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r1-tools/steps.json",
+    "<run>/results/r1-tools/observations.json",
+    "<run>/results/r1-tools/spawns.json"
+  ],
+  "data": {
+    "mains": 4,
+    "spawns": 1,
+    "observations": {
+      "o2_initBeforeFirstUser": {
+        "initAt": 2791,
+        "answeredAt": 2950,
+        "firstUserAt": 2950,
+        "settledBeforeFirstUser": true
+      },
+      "o3_dispatchVsMessageDelta": [
+        "message_start",
+        "message_delta",
+        "tools/call",
+        "message_start",
+        "message_delta",
+        "message_start",
+        "message_delta",
+        "tools/call",
+        "message_start",
+        "message_delta"
+      ],
+      "o5_requestHeader": {
+        "count": 1,
+        "shape": {
+          "type": "string",
+          "seq": "number",
+          "time": "number",
+          "data": {
+            "header": {
+              "config": {
+                "provider": "string",
+                "model": "string"
+              },
+              "tools": [
+                "object"
+              ]
+            },
+            "reason": "string"
+          }
+        },
+        "providerIsRoute": [
+          true
+        ]
+      },
+      "o6_descriptionsCut": [],
+      "eagerInputStreaming": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "cliSystemBlocks": [
+        "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+      ],
+      "o7_nameLimit": {
+        "maxWireNameLength": 30,
+        "limit": 64,
+        "nativeMax": 54
+      },
+      "cliAdded": [
+        {
+          "systemMessages": 0,
+          "reminderBlocks": 4,
+          "resultReminders": 0,
+          "resultTrailingNewlines": 0,
+          "thinkingBlocks": 0,
+          "midTurnWrapped": 0,
+          "midTurnInResult": 0
+        },
+        {
+          "systemMessages": 0,
+          "reminderBlocks": 4,
+          "resultReminders": 1,
+          "resultTrailingNewlines": 1,
+          "thinkingBlocks": 0,
+          "midTurnWrapped": 0,
+          "midTurnInResult": 0
+        },
+        {
+          "systemMessages": 0,
+          "reminderBlocks": 5,
+          "resultReminders": 1,
+          "resultTrailingNewlines": 1,
+          "thinkingBlocks": 0,
+          "midTurnWrapped": 0,
+          "midTurnInResult": 0
+        },
+        {
+          "systemMessages": 0,
+          "reminderBlocks": 5,
+          "resultReminders": 2,
+          "resultTrailingNewlines": 2,
+          "thinkingBlocks": 0,
+          "midTurnWrapped": 0,
+          "midTurnInResult": 0
+        }
+      ],
+      "turnEndReasons": [
+        {
+          "kind": "completed"
+        },
+        {
+          "kind": "completed"
+        }
+      ]
+    }
+  }
+}

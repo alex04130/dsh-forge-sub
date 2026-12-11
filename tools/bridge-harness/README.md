@@ -1,0 +1,52 @@
+# 整机台子（claude-bridge 方案 4.6，H1）
+
+本模块的副本、真 DSH、真 Claude Code 二进制（SDK 自带的 2.1.332）、回环上的假 Messages 上游，全放在接缝小样的 bwrap 沙箱里跑：
+沙箱里只有回环，DSH 的 home 是临时目录，凭据是编的。真二进制由产品代码自己起，runner 在宿主机上不起它，也不 import 两个 SDK。
+H1a 搭好了台子，跑了第 1–5 行。
+
+```
+SEAMS_SCRATCH_ROOT=<磁盘上的目录> TMPDIR=<磁盘上的目录> \
+  node tools/bridge-harness/run.mjs tools/bridge-harness/rows/r1-tools.mjs [更多行…] \
+    --seams <接缝小样目录> [--port 3250] [--model claude-sonnet-5-5] [--account login|token] \
+    [--dsh-env '{"CLAUDE_…":"…"}'] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only]
+```
+
+各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。
+端口只收 3250–3258。DSH 用给的那个端口，假上游用下一个端口（在沙箱自己的网络命名空间里）。
+
+## 一次运行
+
+1. 用接缝库建运行目录。把工作树复制到 `<运行目录>/module`，复制的是 git 跟踪的文件和没被忽略的新文件，`evidence/` 不复制。
+   在进沙箱之前，在副本里匿名跑 `npm ci --omit=dev --ignore-scripts`：用户级和全局的 npmrc 都指向空文件。装完核对 Agent SDK 是 0.3.332、平台包是 0.3.332、MCP SDK 是 1.32.2。
+2. 准备夹具：用 openssl 现签一个 CA，再签 api.anthropic.com 的证书，SAN 覆盖 Anthropic 一族的域名和 `*.claude.com`。
+   状态目录里预置两条 `runtime-slot` 记录：一条是登录型，槽目录里放编的 `.credentials.json`；一条是长期 token 型，引用名的值放在沙箱里 DSH 进程的环境里。
+3. 拼测试 profile：用 `link:` 装副本，打开 `bridge.claude.enabled`，关掉会话标题的模型请求（否则会多起一个一次性的 CLI）。
+4. 起沙箱：在接缝库的 `bwrapArgs` 之外，再用空 tmpfs 盖住 `/tmp`、`/run/user/<uid>`，以及主人目录下存在的这些目录：`~/.claude`、`~/.codex`、`~/.gemini`、`~/.config/anthropic`、
+   Claude Code 自己的四个目录、`~/.local/bin`、`~/node_modules`；`~/.claude.json` 用 `/dev/null` 盖住。
+   DSH 进程的环境是接缝库的白名单，加上 `HTTPS_PROXY`（指向回环上的假上游）、`NODE_EXTRA_CA_CERTS`（指向夹具 CA）和 token 型账号的引用名。产品接线一字不改。
+5. 在同一个沙箱里先跑 `lib/preflight.mjs` 证明隔离，共 27 条：只有 lo、连不上外网、各处遮盖、环境里与厂商相关的变量、沙箱里看得见副本、
+   从副本解析到的是副本里的 0.3.332 与 1.32.2。有一条不成立就不起 DSH，退出码 97。
+6. 起 DSH。接缝小样的探针插件按顺序跑给的各行，每行的写法见 `rows/`，共用的部分在 `lib/inside.mjs`。
+7. 收尾：停掉 DSH，按环境、命令行、工作目录、可执行文件查运行目录相关的残留进程，再给启动令牌打码。
+   给了 `--out` 时，把小证据抄进 `<out>/<运行名>/`：已去掉布局和凭据的值，抄完用 `lib/pure.mjs` 的 `forbiddenIn` 再搜一遍，搜出东西就退出 65。
+   请求体（`results/bodies/`）只留在运行目录里，不进证据。
+
+退出码：0 表示全部成立；2 表示有不成立的行；1 表示没跑成、有残留或隔离不成立；64 表示参数错；65 表示证据不干净。
+
+## 在 DSH 里怎么看
+
+`lib/inside.mjs` 只在旁边看，不顶替 DSH，也不顶替产品：
+
+- **起进程的旁观**：给 `node:child_process` 的 `spawn` 包一层，再用 `syncBuiltinESMExports`，让产品和 SDK 的 import 绑定都用上这一层。
+  对每个 Claude Code 子进程记这些：参数里有没有令牌，环境变量的名字（不记值），stdin 上的控制帧和 user 消息（含 `priority`），stdout 上的消息种类，以及退出。
+- **forge-claude 适配器的旁观**：给 DSH llm 服务里登记的 forge-claude 对象的 `stream` 包一层，记下 DSH 交来的请求，以及 signal 中止的时刻。
+- **审批**：登记一个工具 `h1_gate`，它经 DSH 真的审批服务（`approval.request`）问人。另在 `approval/request` 的最前面挂一个答复者，只答这个工具，按各行的计划决定挂多久、答什么。
+- **对请求**：用产品自己的 `splitRequest` 和 `nativeToolName`，把 DSH 的请求按桥的投法摊开，再和假上游收到的请求逐项比。规则见 `lib/pure.mjs`，测试在 `tests/harness-pure.test.mjs`。
+
+## 2.1.332 上看到的、方案里没写的
+
+- system 共三块：归属块、CLI 自己加的一句「You are a Claude agent, built on Anthropic's Claude Agent SDK.」、交给 CLI 的 system。
+  所以比的是最后一块，它与 DSH 的头部 system 逐字相同。
+- 线上的工具只有 `name`、`description`、`input_schema` 三个键。两族都没有 `eager_input_streaming`（方案原以为 CLI 会加它）。`input_schema` 与说明都逐字相同。
+- DSH 自己的上下文（会话说明、技能表）也以 `<system-reminder>` 开头。比的时候，只有对不上 DSH 原文的提醒块才算 CLI 加的。
+- 4.x 一族在工具结果里，把插话的包装话再套一层 `<system-reminder>`。

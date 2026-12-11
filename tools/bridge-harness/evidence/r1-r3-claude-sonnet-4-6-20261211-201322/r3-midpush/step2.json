@@ -1,0 +1,44 @@
+{
+  "items": {
+    "dsh": 8,
+    "wire": 8,
+    "firstDifference": null
+  },
+  "cliAdded": {
+    "systemMessages": 0,
+    "reminderBlocks": 4,
+    "resultReminders": 1,
+    "resultTrailingNewlines": 1,
+    "thinkingBlocks": 0,
+    "midTurnWrapped": 1,
+    "midTurnInResult": 1
+  },
+  "system": {
+    "wireBlocks": 3,
+    "equal": true,
+    "dshBytes": 5980,
+    "wireBytes": 5980,
+    "cliBlocks": [
+      "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+    ]
+  },
+  "tools": {
+    "wireCount": 32,
+    "dshCount": 32,
+    "onlyDshTools": true,
+    "deferLoading": [],
+    "extra": [],
+    "missing": [],
+    "schemaMismatch": [],
+    "descriptionMismatch": [],
+    "keySets": [
+      "description,input_schema,name"
+    ],
+    "eagerAll": false,
+    "maxWireNameLength": 30
+  },
+  "model": {
+    "dsh": "claude-sonnet-4-6",
+    "wire": "claude-sonnet-4-6"
+  }
+}

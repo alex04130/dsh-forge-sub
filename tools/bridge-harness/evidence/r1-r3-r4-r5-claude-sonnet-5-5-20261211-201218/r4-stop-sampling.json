@@ -1,0 +1,145 @@
+{
+  "id": "r4-stop-sampling",
+  "file": "<copy>/tools/bridge-harness/rows/r4-stop-sampling.mjs",
+  "process": "main",
+  "startedAt": "2026-12-11T20:12:43.723Z",
+  "title": "第 4 行：采样中按停止",
+  "item": null,
+  "verdict": "holds",
+  "reason": "5 条 check 全部通过",
+  "finishedAt": "2026-12-11T20:12:49.561Z",
+  "durationMs": 5838,
+  "checks": [
+    {
+      "name": "DSH 交给桥的 signal 中止了（按停之后）",
+      "ok": true,
+      "details": {
+        "cancelAt": 24333,
+        "abortedAt": 24333
+      }
+    },
+    {
+      "name": "原生在 signal 后 10 ms 内中断（stdin 上的 interrupt 控制帧）",
+      "ok": true,
+      "details": {
+        "abortedAt": 24333,
+        "interruptAt": 24333,
+        "lagMs": 0
+      }
+    },
+    {
+      "name": "之后不起进程：整段只有一个主路径进程，按停之后没有新起的 Claude Code 进程",
+      "ok": true,
+      "details": {
+        "spawns": [
+          {
+            "id": 5,
+            "t": 23534,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 3,
+            "stdoutFrames": 16,
+            "exit": {
+              "t": 24372,
+              "code": 1,
+              "signal": null
+            }
+          }
+        ],
+        "cancelAt": 24333
+      }
+    },
+    {
+      "name": "DSH 只交给桥一次（按停之后没有再采样）",
+      "ok": true,
+      "details": {
+        "dsh": [
+          {
+            "n": 7,
+            "t": 23525,
+            "abortedAt": 24333
+          }
+        ]
+      }
+    },
+    {
+      "name": "这一轮以取消结束",
+      "ok": true,
+      "details": {
+        "reason": {
+          "kind": "aborted",
+          "reason": {
+            "kind": "user"
+          }
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r4-stop-sampling/observations.json",
+    "<run>/results/r4-stop-sampling/spawns.json"
+  ],
+  "data": {
+    "lagMs": 0,
+    "observations": {
+      "o1_resultAfterInterrupt": [
+        {
+          "t": 24346,
+          "subtype": "error_during_execution",
+          "isError": true,
+          "terminalReason": "aborted_streaming"
+        }
+      ],
+      "stdoutAfterInterrupt": [
+        "control_response",
+        "assistant",
+        "user",
+        "stream_event:content_block_stop",
+        "stream_event:message_delta",
+        "stream_event:message_stop",
+        "result/error_during_execution",
+        "system/session_state_changed"
+      ],
+      "upstreamStall": {
+        "closedAt": 24336,
+        "endedBy": "client-closed"
+      },
+      "childExit": {
+        "t": 24372,
+        "code": 1,
+        "signal": null
+      }
+    }
+  }
+}

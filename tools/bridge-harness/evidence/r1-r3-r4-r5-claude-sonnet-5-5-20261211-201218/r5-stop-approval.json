@@ -1,0 +1,180 @@
+{
+  "id": "r5-stop-approval",
+  "file": "<copy>/tools/bridge-harness/rows/r5-stop-approval.mjs",
+  "process": "main",
+  "startedAt": "2026-12-11T20:12:49.561Z",
+  "title": "第 5 行：审批中按停止再发消息",
+  "item": null,
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "finishedAt": "2026-12-11T20:12:50.960Z",
+  "durationMs": 1399,
+  "checks": [
+    {
+      "name": "审批被取消（按停）、第一轮以取消结束",
+      "ok": true,
+      "details": {
+        "gate": [
+          {
+            "n": 1,
+            "callId": "toolu_h1_0004",
+            "askedAt": 29624,
+            "decidedAt": 30654,
+            "outcome": "cancelled"
+          }
+        ],
+        "cancelAt": 30653,
+        "reason": {
+          "kind": "aborted",
+          "reason": {
+            "kind": "user"
+          }
+        }
+      }
+    },
+    {
+      "name": "第二轮正常结束，助手的话对上剧本",
+      "ok": true,
+      "details": {
+        "reason": {
+          "kind": "completed"
+        },
+        "text": "H1 row 5 done."
+      }
+    },
+    {
+      "name": "continue：一个主路径进程、两次 Messages 主循环请求、同一个 CLI 会话",
+      "ok": true,
+      "details": {
+        "spawns": [
+          {
+            "id": 6,
+            "t": 29389,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 5,
+            "stdoutFrames": 31,
+            "exit": null
+          }
+        ],
+        "mains": [
+          {
+            "seq": 104,
+            "t": 29608,
+            "account": "login",
+            "outcome": "answered:gate"
+          },
+          {
+            "seq": 106,
+            "t": 30724,
+            "account": "login",
+            "outcome": "answered:end"
+          }
+        ],
+        "distinctSessionHeaders": 1
+      }
+    },
+    {
+      "name": "交出的是出错的工具结果（对着那次 h1_gate 调用）",
+      "ok": true,
+      "details": {
+        "callId": "toolu_h1_0004",
+        "resultIsError": true,
+        "blockTypes": [
+          "tool_result",
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "新 user 推给了同一个原生",
+      "ok": true,
+      "details": {
+        "users": [
+          {
+            "t": 29553,
+            "type": "user",
+            "priority": null,
+            "text": "H1 row 5: pass the gate.<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"<scratch>/"
+          },
+          {
+            "t": 30692,
+            "type": "user",
+            "priority": "next",
+            "text": "H1 row 5: after the stop, carry on."
+          }
+        ]
+      }
+    },
+    {
+      "name": "交结果的那次请求与 DSH 的请求逐项对上",
+      "ok": true,
+      "details": {
+        "dsh": 8,
+        "wire": 8,
+        "firstDifference": null
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r5-stop-approval/step2.json",
+    "<run>/results/r5-stop-approval/observations.json",
+    "<run>/results/r5-stop-approval/spawns.json"
+  ],
+  "data": {
+    "gate": [
+      {
+        "n": 1,
+        "callId": "toolu_h1_0004",
+        "askedAt": 29624,
+        "decidedAt": 30654,
+        "outcome": "cancelled"
+      }
+    ],
+    "users": [
+      {
+        "t": 29553,
+        "type": "user",
+        "priority": null,
+        "text": "H1 row 5: pass the gate.<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"<scratch>/"
+      },
+      {
+        "t": 30692,
+        "type": "user",
+        "priority": "next",
+        "text": "H1 row 5: after the stop, carry on."
+      }
+    ]
+  }
+}

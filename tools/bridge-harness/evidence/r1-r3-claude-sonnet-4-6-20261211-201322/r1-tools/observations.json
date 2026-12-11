@@ -1,0 +1,104 @@
+{
+  "o2_initBeforeFirstUser": {
+    "initAt": 2791,
+    "answeredAt": 2950,
+    "firstUserAt": 2950,
+    "settledBeforeFirstUser": true
+  },
+  "o3_dispatchVsMessageDelta": [
+    "message_start",
+    "message_delta",
+    "tools/call",
+    "message_start",
+    "message_delta",
+    "message_start",
+    "message_delta",
+    "tools/call",
+    "message_start",
+    "message_delta"
+  ],
+  "o5_requestHeader": {
+    "count": 1,
+    "shape": {
+      "type": "string",
+      "seq": "number",
+      "time": "number",
+      "data": {
+        "header": {
+          "config": {
+            "provider": "string",
+            "model": "string"
+          },
+          "tools": [
+            "object"
+          ]
+        },
+        "reason": "string"
+      }
+    },
+    "providerIsRoute": [
+      true
+    ]
+  },
+  "o6_descriptionsCut": [],
+  "eagerInputStreaming": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "cliSystemBlocks": [
+    "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+  ],
+  "o7_nameLimit": {
+    "maxWireNameLength": 30,
+    "limit": 64,
+    "nativeMax": 54
+  },
+  "cliAdded": [
+    {
+      "systemMessages": 0,
+      "reminderBlocks": 4,
+      "resultReminders": 0,
+      "resultTrailingNewlines": 0,
+      "thinkingBlocks": 0,
+      "midTurnWrapped": 0,
+      "midTurnInResult": 0
+    },
+    {
+      "systemMessages": 0,
+      "reminderBlocks": 4,
+      "resultReminders": 1,
+      "resultTrailingNewlines": 1,
+      "thinkingBlocks": 0,
+      "midTurnWrapped": 0,
+      "midTurnInResult": 0
+    },
+    {
+      "systemMessages": 0,
+      "reminderBlocks": 5,
+      "resultReminders": 1,
+      "resultTrailingNewlines": 1,
+      "thinkingBlocks": 0,
+      "midTurnWrapped": 0,
+      "midTurnInResult": 0
+    },
+    {
+      "systemMessages": 0,
+      "reminderBlocks": 5,
+      "resultReminders": 2,
+      "resultTrailingNewlines": 2,
+      "thinkingBlocks": 0,
+      "midTurnWrapped": 0,
+      "midTurnInResult": 0
+    }
+  ],
+  "turnEndReasons": [
+    {
+      "kind": "completed"
+    },
+    {
+      "kind": "completed"
+    }
+  ]
+}

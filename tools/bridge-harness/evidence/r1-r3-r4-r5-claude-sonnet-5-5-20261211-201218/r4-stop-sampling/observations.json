@@ -1,0 +1,29 @@
+{
+  "o1_resultAfterInterrupt": [
+    {
+      "t": 24346,
+      "subtype": "error_during_execution",
+      "isError": true,
+      "terminalReason": "aborted_streaming"
+    }
+  ],
+  "stdoutAfterInterrupt": [
+    "control_response",
+    "assistant",
+    "user",
+    "stream_event:content_block_stop",
+    "stream_event:message_delta",
+    "stream_event:message_stop",
+    "result/error_during_execution",
+    "system/session_state_changed"
+  ],
+  "upstreamStall": {
+    "closedAt": 24336,
+    "endedBy": "client-closed"
+  },
+  "childExit": {
+    "t": 24372,
+    "code": 1,
+    "signal": null
+  }
+}

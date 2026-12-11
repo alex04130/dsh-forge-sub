@@ -1,0 +1,256 @@
+// 整机台子（claude-bridge 方案 4.6、H1a）的纯函数：证据去布局与搜查、DSH 交给桥的请求与假上游收到的请求怎样对、工具表怎样比。
+// 不读盘、不起进程、不连网、不 import 本模块的产品代码（要产品的规整函数时由调用方传进来）。tests/harness-pure.test.mjs 测它。
+
+/** CLI 在请求里自己加的提醒块的开头（E2：4.x 放在第一条 user 与工具结果里面，5.x 放在 role:'system' 消息里）。 */
+export const REMINDER_PREFIX = '<system-reminder>'
+/** CLI 给进程内服务器的工具加的前缀（bridge/drivers/claude-mcp.js 的 NATIVE_TOOL_PREFIX）。 */
+export const NATIVE_PREFIX = 'mcp__dsh__'
+/** 挂起中推的 user 被 CLI 包上的那句话的开头（EX E2-11）。 */
+export const MID_TURN_WRAP = 'The user sent a new message while you were working:\n'
+/** 包装话的结尾那段的开头（EX E2-11：「\n\nThis is how Claude Code surfaces messages the user sends mid-turn — …」）。 */
+export const MID_TURN_TAIL = '\n\nThis is how Claude Code surfaces messages the user sends mid-turn'
+
+/**
+ * 被 CLI 包过的插话 → 原文；不是包过的回 null。结尾那段没有时取开头之后的全部。4.x 一族在工具结果里还在外面套一层
+ * <system-reminder>\n…\n</system-reminder>（H1a 在 2.1.332 上看到），先剥掉它。
+ * @param {string} text
+ * @returns {string | null}
+ */
+export function unwrapMidTurn(text) {
+  if (typeof text !== 'string') return null
+  const body = text.startsWith(REMINDER_PREFIX + '\n') ? text.slice(REMINDER_PREFIX.length + 1) : text
+  if (!body.startsWith(MID_TURN_WRAP)) return null
+  const inner = body.slice(MID_TURN_WRAP.length)
+  const end = inner.indexOf(MID_TURN_TAIL)
+  return end < 0 ? inner : inner.slice(0, end)
+}
+
+// ── 证据去布局 ─────────────────────────────────────────────────────────────
+
+/**
+ * 一个去布局的函数：先按给的对照换（长的先换），再兜底：主目录（/home 下）的路径、/run/user/<数字>、沙箱里 /tmp/ 下的路径、邮箱（打码）。
+ * 对象逐层换（键也换），别的值原样。
+ * @param {Array<[string | null | undefined, string]>} pairs [原文, 占位]
+ * @returns {(value: unknown) => any}
+ */
+export function makeScrubber(pairs) {
+  const list = pairs.filter((pair) => typeof pair[0] === 'string' && pair[0].length > 3).map(([from, to]) => [/** @type {string} */ (from), to])
+    .sort((a, b) => b[0].length - a[0].length)
+  /** @param {string} text */
+  const scrubString = (text) => {
+    let out = text
+    for (const [from, to] of list) out = out.split(from).join(to)
+    return out
+      .replace(/\/home\/[A-Za-z0-9._-]+/g, '<home>')
+      .replace(/\/run\/user\/\d+/g, '/run/user/<uid>')
+      .replace(/\/tmp\//g, '<tmp>/')
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, (match) => '***@' + match.split('@')[1])
+  }
+  /** @param {unknown} value @returns {any} */
+  const scrub = (value) => {
+    if (typeof value === 'string') return scrubString(value)
+    if (Array.isArray(value)) return value.map(scrub)
+    if (value !== null && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, inner]) => [scrubString(key), scrub(inner)]))
+    return value
+  }
+  return scrub
+}
+
+/**
+ * 证据里不该有的东西（台子的退出码 65 照它）：开发机的主目录与 DSH 目录、/tmp 路径、给定的原文（夹具令牌、运行目录、用户名……）、
+ * 没打码的邮箱、地址里没打码的 token 参数。回一组「哪一类」的说明（不带原文），空就是干净。
+ * @param {string} text
+ * @param {Array<[string, string]>} needles [说明, 原文]
+ * @returns {string[]}
+ */
+export function forbiddenIn(text, needles = []) {
+  const found = []
+  if (/\/home\//.test(text)) found.push('主目录路径')
+  if (/~\/\.dsh|\/\.dsh\//.test(text)) found.push('DSH 目录')
+  if (/(^|[^<])\/tmp\//m.test(text)) found.push('/tmp 路径')
+  if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text.replace(/\*\*\*@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, ''))) found.push('邮箱')
+  if (/[?&]token=(?!…|<redacted>)[^&\s"'<>\\]+/.test(text)) found.push('地址里的 token 参数')
+  for (const [what, needle] of needles) {
+    if (typeof needle !== 'string' || needle.length < 3) continue
+    const hit = /^[A-Za-z0-9]+$/.test(needle) ? new RegExp(`(^|[^A-Za-z0-9])${needle}([^A-Za-z0-9]|$)`).test(text) : text.includes(needle)
+    if (hit) found.push(what)
+  }
+  return found
+}
+
+// ── 请求怎样对 ─────────────────────────────────────────────────────────────
+
+/**
+ * @typedef {{ k: 'user-text', text: string }
+ *   | { k: 'assistant-text', text: string }
+ *   | { k: 'call', id: string, name: string, input: unknown }
+ *   | { k: 'result', id: string, text: string, isError: boolean }} WireItem
+ *   两边都摊成这一串比：user 的文字、助手的文字、调用、结果。
+ */
+
+/** @param {unknown} raw */
+function parseArgs(raw) {
+  if (typeof raw !== 'string') return raw ?? {}
+  try { return JSON.parse(raw) } catch { return raw }
+}
+
+/**
+ * DSH 交给桥的消息（开头的 system 已拆掉，见产品的 splitRequest）→ 照桥的投法应当出现在线上的一串。
+ * user 的每个非空文字块一项；中途的 system 照产品写成「[system]\n…」一项；助手的文字块合成一项（换行接）再跟它的调用（名字照 toNative 规整、加前缀）；
+ * 工具结果一项（文字块换行接）。推理块与空块不算（产品不投它们）。
+ * @param {readonly any[]} messages
+ * @param {(name: string) => string} toNative DSH 工具名 → 原生名（产品的 nativeToolName）
+ * @returns {WireItem[]}
+ */
+export function dshItems(messages, toNative) {
+  /** @type {WireItem[]} */
+  const out = []
+  for (const message of messages) {
+    const content = Array.isArray(message?.content) ? message.content : []
+    const texts = content.filter((/** @type {any} */ block) => block?.type === 'text').map((/** @type {any} */ block) => String(block.text ?? ''))
+    if (message.role === 'user') {
+      for (const text of texts) if (text !== '') out.push({ k: 'user-text', text })
+    } else if (message.role === 'system' || message.role === 'developer') {
+      const kept = texts.map((text) => text.trim()).filter((text) => text !== '')
+      if (kept.length > 0) out.push({ k: 'user-text', text: '[system]\n' + kept.join('\n\n') })
+    } else if (message.role === 'assistant') {
+      const said = texts.filter((text) => text !== '')
+      if (said.length > 0) out.push({ k: 'assistant-text', text: said.join('\n') })
+      for (const block of content) {
+        if (block?.type === 'tool-call') out.push({ k: 'call', id: String(block.id), name: NATIVE_PREFIX + toNative(String(block.name)), input: parseArgs(block.arguments) })
+      }
+    } else if (message.role === 'tool') {
+      out.push({ k: 'result', id: String(message.toolCallId ?? message.source?.callId), text: texts.join('\n'), isError: message.isError === true })
+    }
+  }
+  return out
+}
+
+/**
+ * 假上游收到的 Messages 请求体 → 摊成的一串，另交 CLI 自己加的东西（对的时候预期它们）：
+ *   - role:'system' 的消息（5.x 一族装环境、模型名、日期）；
+ *   - 以 <system-reminder> 开头的文字块（4.x 一族的第一条 user；5.x 一族也有一块）。DSH 自己的上下文也以 <system-reminder> 开头（会话说明、技能表），
+ *     所以与 dshTexts 里某一段逐字相同的照常算一项，只有对不上的才算 CLI 加的；
+ *   - 工具结果里面的提醒块与结果文字末尾多的一个 \n（4.x 一族，E2-4）；
+ *   - 推理块；
+ *   - 挂起中推的插话外面的包装话（EX E2-11：5.x 是一个文字块，4.x 在工具结果里面）：去掉包装还原成一项 user 文字，排在这条消息的工具结果之后
+ *     （DSH 那边插话在结果之后），计进 midTurnWrapped。
+ * @param {any} body
+ * @param {Iterable<string>} [dshTexts] DSH 那边 user 文字的原文（dshItems 的 user-text）
+ * @returns {{ items: WireItem[], cliAdded: { systemMessages: number, reminderBlocks: number, resultReminders: number, resultTrailingNewlines: number, thinkingBlocks: number, midTurnWrapped: number, midTurnInResult: number } }}
+ */
+export function wireItems(body, dshTexts = []) {
+  const known = new Set(dshTexts)
+  /** @type {WireItem[]} */
+  const items = []
+  const cliAdded = { systemMessages: 0, reminderBlocks: 0, resultReminders: 0, resultTrailingNewlines: 0, thinkingBlocks: 0, midTurnWrapped: 0, midTurnInResult: 0 }
+  for (const message of Array.isArray(body?.messages) ? body.messages : []) {
+    if (message.role === 'system') { cliAdded.systemMessages += 1; continue }
+    const blocks = typeof message.content === 'string' ? [{ type: 'text', text: message.content }] : Array.isArray(message.content) ? message.content : []
+    /** @type {WireItem[]} 这条消息里包过的插话：放到这条消息的末尾 */
+    const wrapped = []
+    for (const block of blocks) {
+      if (block?.type === 'text') {
+        const text = String(block.text ?? '')
+        const inner = message.role === 'user' && !known.has(text) ? unwrapMidTurn(text) : null
+        if (inner !== null) { cliAdded.midTurnWrapped += 1; wrapped.push({ k: 'user-text', text: inner }); continue }
+        if (text.startsWith(REMINDER_PREFIX) && !known.has(text)) { cliAdded.reminderBlocks += 1; continue }
+        items.push({ k: message.role === 'assistant' ? 'assistant-text' : 'user-text', text })
+      } else if (block?.type === 'thinking' || block?.type === 'redacted_thinking') {
+        cliAdded.thinkingBlocks += 1
+      } else if (block?.type === 'tool_use') {
+        items.push({ k: 'call', id: String(block.id), name: String(block.name), input: block.input })
+      } else if (block?.type === 'tool_result') {
+        const inner = typeof block.content === 'string' ? [{ type: 'text', text: block.content }] : Array.isArray(block.content) ? block.content : []
+        const parts = []
+        let reminded = false
+        for (const part of inner) {
+          const text = String(part?.text ?? '')
+          const inner = part?.type === 'text' ? unwrapMidTurn(text) : null
+          if (inner !== null) { cliAdded.midTurnWrapped += 1; cliAdded.midTurnInResult += 1; reminded = true; wrapped.push({ k: 'user-text', text: inner }); continue }
+          if (part?.type === 'text' && text.startsWith(REMINDER_PREFIX)) { cliAdded.resultReminders += 1; reminded = true; continue }
+          parts.push(text)
+        }
+        let text = parts.join('\n')
+        // 4.x：结果文字末尾的 \n 是 CLI 跟着提醒块（或包着的插话）一起加的（E2-4），只在这个结果里有它们时去掉一个。
+        if (reminded && text.endsWith('\n')) { text = text.slice(0, -1); cliAdded.resultTrailingNewlines += 1 }
+        items.push({ k: 'result', id: String(block.tool_use_id), text, isError: block.is_error === true })
+      }
+    }
+    items.push(...wrapped)
+  }
+  return { items, cliAdded }
+}
+
+/**
+ * 两串逐项比（深比较）：回第一处对不上的位置与两边的那一项，全对上是 null。
+ * @param {readonly WireItem[]} expected @param {readonly WireItem[]} actual
+ */
+export function firstDifference(expected, actual) {
+  const n = Math.max(expected.length, actual.length)
+  for (let i = 0; i < n; i++) {
+    if (JSON.stringify(expected[i] ?? null) !== JSON.stringify(actual[i] ?? null)) return { index: i, expected: expected[i] ?? null, actual: actual[i] ?? null }
+  }
+  return null
+}
+
+/**
+ * 请求的 system：第一块是归属块（代理路上每个请求都变，E2-5），最后一块是交给 CLI 的 system，中间的是 CLI 自己加的固定块
+ * （H1a 在 2.1.332 上看到一块：「You are a Claude agent, built on Anthropic's Claude Agent SDK.」）。
+ * @param {any} body
+ * @returns {{ attribution: string | null, cliBlocks: string[], last: string | null }}
+ */
+export function systemBlocks(body) {
+  const system = typeof body?.system === 'string' ? [{ type: 'text', text: body.system }] : Array.isArray(body?.system) ? body.system : []
+  const texts = system.map((/** @type {any} */ block) => String(block?.text ?? ''))
+  return { attribution: texts[0] ?? null, cliBlocks: texts.slice(1, -1), last: texts.length >= 2 ? /** @type {string} */ (texts.at(-1)) : null }
+}
+
+/**
+ * 工具表逐个比（G15、G40）：线上只有 mcp__dsh__*、没有 defer_loading；每个 DSH 工具在线上有一个、input_schema 的 JSON 逐字等于 DSH 给的
+ * JSON Schema、说明逐字相同（观察：CLI 截不截说明）、线上每个工具的键只多 eager_input_streaming。
+ * @param {readonly any[]} dshTools DSH 请求里的工具（name、description、parameters）
+ * @param {readonly any[]} wireTools 线上请求体的 tools
+ * @param {(name: string) => string} toNative
+ */
+export function compareTools(dshTools, wireTools, toNative) {
+  const wire = Array.isArray(wireTools) ? wireTools : []
+  const byName = new Map(wire.map((tool) => [String(tool?.name), tool]))
+  const perTool = (Array.isArray(dshTools) ? dshTools : []).map((tool) => {
+    const name = NATIVE_PREFIX + toNative(String(tool.name))
+    const seen = byName.get(name)
+    const schema = tool.parameters !== null && typeof tool.parameters === 'object' ? tool.parameters : { type: 'object', properties: {} }
+    return {
+      name,
+      present: seen !== undefined,
+      schemaBytesEqual: seen !== undefined && JSON.stringify(seen.input_schema) === JSON.stringify(schema),
+      descriptionBytesEqual: seen !== undefined && String(seen.description ?? '') === String(tool.description ?? ''),
+      descriptionBytes: { dsh: Buffer.byteLength(String(tool.description ?? '')), wire: seen === undefined ? null : Buffer.byteLength(String(seen.description ?? '')) },
+      wireKeys: seen === undefined ? [] : Object.keys(seen).sort(),
+    }
+  })
+  const wanted = new Set(perTool.map((tool) => tool.name))
+  return {
+    wireCount: wire.length,
+    dshCount: perTool.length,
+    onlyDshTools: wire.every((tool) => String(tool?.name).startsWith(NATIVE_PREFIX)),
+    deferLoading: wire.filter((tool) => tool !== null && typeof tool === 'object' && 'defer_loading' in tool).map((tool) => String(tool.name)),
+    extra: wire.map((tool) => String(tool?.name)).filter((name) => !wanted.has(name)),
+    missing: perTool.filter((tool) => !tool.present).map((tool) => tool.name),
+    schemaMismatch: perTool.filter((tool) => tool.present && !tool.schemaBytesEqual).map((tool) => tool.name),
+    descriptionMismatch: perTool.filter((tool) => tool.present && !tool.descriptionBytesEqual).map((tool) => ({ name: tool.name, bytes: tool.descriptionBytes })),
+    keySets: [...new Set(perTool.map((tool) => tool.wireKeys.join(',')))],
+    eagerAll: wire.every((tool) => tool?.eager_input_streaming === true),
+    maxWireNameLength: Math.max(0, ...wire.map((tool) => String(tool?.name).length)),
+  }
+}
+
+/**
+ * 相邻两个时刻的间隔（毫秒），给 tool_progress 一类的周期用。
+ * @param {readonly number[]} times
+ */
+export function gaps(times) {
+  const out = []
+  for (let i = 1; i < times.length; i++) out.push(/** @type {number} */ (times[i]) - /** @type {number} */ (times[i - 1]))
+  return out
+}
