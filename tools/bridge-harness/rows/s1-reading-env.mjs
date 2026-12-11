@@ -1,4 +1,4 @@
-// 第 6 行（S1，claude-bridge 方案第 9 节补）：盘点与读数起的 Claude Code 子进程（不是桥的主路径）只拿到白名单与它自己设的变量。
+// S1（claude-bridge 方案第 9 节补；不是 4.6 表的第 6 行）：盘点与读数起的 Claude Code 子进程（不是桥的主路径）只拿到白名单与它自己设的变量。
 // run.mjs 带 --decoys 起：DSH 进程的环境里另有一组编的诱饵——别家的 key（KIMI_CODING_API_KEY、XAI_API_KEY、OPENCODE_API_KEY、DEEPSEEK_API_KEY）、
 // 另一个槽的长期 token 引用名、一个无关的名字；台子本来就有的 DSH_*、SEAMS_*、XDG_*、小写的代理名、长期 token 型账号自己的引用名也都在。
 // 做法：经本模块的控制面 refresh({ provider: 'claude' }) 起一次读数（两个号都读），旁观到的每个读数子进程（不带 forge-bridge- 项目目录的那些）：
@@ -8,7 +8,7 @@
 // 在改之前的代码上，环境的两条红（H1a 看到的就是它），读数那一条成立。
 import { prepare, spawnBrief, until, PROVIDER } from '../lib/inside.mjs'
 
-export const meta = { id: 'r6-reading-env', title: '第 6 行（S1）：盘点与读数的子进程环境是白名单', timeoutMs: 240_000 }
+export const meta = { id: 's1-reading-env', title: 'S1：盘点与读数的子进程环境是白名单', timeoutMs: 240_000 }
 
 /** MB §3.0 的放行名单（与 core/child-env.js 的 PASS_THROUGH 同一份；这里照方案写，不从副本取，免得名单改坏了这一行跟着改）。 */
 const PASS_THROUGH = ['PATH', 'HOME', 'USER', 'LANG', 'TZ', 'TMPDIR', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'NODE_EXTRA_CA_CERTS']
