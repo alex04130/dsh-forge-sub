@@ -14,7 +14,7 @@ import { ClaudeDriver, EFFORTS, MAX_OUTPUT_ENV, ONE_SHOT_OPTION_KEYS, assertOneS
 import { ServiceError } from '../core/errors.js'
 import { NO_CURRENT_ACCOUNT } from '../core/selection.js'
 import { DEFAULTS, normalizeConfig } from '../host/config.js'
-import { CLAUDE_TRAITS, ScriptedDriver } from './fakes/scripted-driver.js'
+import { AGY_TRAITS, CLAUDE_TRAITS, ScriptedDriver } from './fakes/scripted-driver.js'
 import { MemoryRuntimePool } from './fakes/memory-runtime-pool.js'
 import { createScriptedClaudeSdk, fakeSpawn, textSampling, resultSuccess } from './fakes/scripted-claude-sdk.js'
 
@@ -751,4 +751,22 @@ test('bridge 配置段：缺省关、stallMs 660000；claude.enabled 只收布�
     assert.ok('issues' in out, JSON.stringify(input))
     assert.ok(out.issues.some((issue) => JSON.stringify(issue.path) === JSON.stringify(path)), JSON.stringify(input) + ' → ' + JSON.stringify(out.issues))
   }
+})
+
+test('G30：BridgeAdapter 只收 traits 是桥支持的那一组的驱动（claude 的：many、null、structured、meta-line）；AGY 的取值、混着一项不同的、没有 traits 的，构造时就拒绝登记', () => {
+  const registry = new BridgeRegistry({ cleanupStepMs: 50 })
+  /** @param {unknown} traits */
+  const build = (traits) => new BridgeAdapter({
+    route: CLAUDE_ROUTE, provider: 'claude', registry,
+    driver: /** @type {any} */ ({ id: 'claude', ...(traits === undefined ? {} : { traits }), ready: async () => {}, open: async () => { throw new Error('不起') }, oneShot: async () => { throw new Error('不起') } }),
+    pool: async () => { throw new Error('不选号') }, autoSwitch: () => false, catalog: async () => [], efforts: EFFORTS,
+  })
+  assert.equal(build(CLAUDE_TRAITS).route, CLAUDE_ROUTE)
+  assert.equal(build({ ...CLAUDE_TRAITS }).route, CLAUDE_ROUTE, '同样的取值、另一个对象也收')
+  assert.throws(() => build(AGY_TRAITS), TypeError)
+  for (const [key, value] of Object.entries(AGY_TRAITS)) {
+    assert.throws(() => build({ ...CLAUDE_TRAITS, [key]: value }), (/** @type {any} */ error) => error instanceof TypeError && error.message.includes(key), key)
+  }
+  assert.throws(() => build(undefined), TypeError)
+  assert.throws(() => build(null), TypeError)
 })

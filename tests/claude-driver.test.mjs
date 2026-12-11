@@ -31,7 +31,7 @@ import {
   RESUME_ENV, RESUME_PROMPT, SESSION_TITLE, UNSET_ENV, assertProductOptions, checkClaudeSdk, claudeEnv, claudeQueryOptions,
 } from '../bridge/drivers/claude.js'
 import {
-  DEFAULT_STALE_MS, SWEEP_INTERVAL_MS, instanceDir, instanceOwner, isSessionId, newInstanceId, processAlive, removeSession, sessionPaths, staleAfterMs,
+  DEFAULT_STALE_MS, MAX_WALK_DEPTH, MAX_WALK_ENTRIES, SWEEP_INTERVAL_MS, instanceDir, instanceOwner, isSessionId, newInstanceId, processAlive, removeSession, sessionPaths, staleAfterMs,
   startStaleSweeper, sweepStale, writeSeed,
 } from '../bridge/drivers/claude-files.js'
 import { seedRows } from '../bridge/drivers/claude-rows.js'
@@ -85,25 +85,24 @@ const specOf = (over = {}) => ({
 })
 
 /**
- * 一个接假 SDK 的驱动。
+ * 一个接假 SDK 的驱动。spawn 单独一个参数（缺省是新的 fakeSpawn()），isolation 守门照参数的缺省值与每一处实参认得出它是假的（规矩 2b）。
  * @param {ScriptedClaudeSdkOptions} script
- * @param {{ parentEnv?: Record<string, string | undefined>, suspendMs?: number, initTimeoutMs?: number, resolveToken?: (accountId: string) => Promise<string>,
- *   spawn?: ReturnType<typeof fakeSpawn> }} [options]
+ * @param {{ suspendMs?: number, initTimeoutMs?: number, resolveToken?: (accountId: string) => Promise<string> }} [options]
+ * @param {ReturnType<typeof fakeSpawn>} [spawn]
  */
-function rig(script, options = {}) {
+function rig(script, options = {}, spawn = fakeSpawn()) {
   const sdk = createScriptedClaudeSdk(script)
-  const spawn = options.spawn ?? fakeSpawn()
   /** @type {string[]} */
   const tokenAsks = []
   const driver = new ClaudeDriver({
+    ...(options.suspendMs === undefined ? {} : { suspendMs: options.suspendMs }),
+    ...(options.initTimeoutMs === undefined ? {} : { initTimeoutMs: options.initTimeoutMs }),
     loadSdk: sdk.loadSdk,
     resolveToken: options.resolveToken ?? (async (accountId) => { tokenAsks.push(accountId); return TOKEN }),
     instanceId: INSTANCE,
     runtimeCwd: CWD,
-    parentEnv: options.parentEnv ?? HOSTILE_PARENT,
+    parentEnv: HOSTILE_PARENT,
     spawn: spawn.spawn,
-    ...(options.suspendMs === undefined ? {} : { suspendMs: options.suspendMs }),
-    ...(options.initTimeoutMs === undefined ? {} : { initTimeoutMs: options.initTimeoutMs }),
   })
   return { driver, sdk, spawn, tokenAsks }
 }
@@ -628,13 +627,13 @@ test('驱动：traits 是 claude 的；SDK 只载入一次；续跑（C-resume�
   await assert.rejects(driver.open(specOf({ start: { resumeAtResults: true } })), { code: 'UNKNOWN' })
   await assert.rejects(driver.open(specOf({ seed: [{ kind: 'user', content: [{ type: 'text', text: '旧' }] }], start: { resumeAtResults: true } })), { code: 'UNKNOWN' })
   assert.equal(sdk.queries.length, 2, '拒绝的续跑不该起会话')
-  assert.throws(() => new ClaudeDriver({ loadSdk: sdk.loadSdk, resolveToken: async () => TOKEN, instanceId: '../x', runtimeCwd: CWD }), TypeError)
+  assert.throws(() => new ClaudeDriver({ loadSdk: async () => { throw new Error('构造时就该拒绝，不载入 SDK') }, resolveToken: async () => TOKEN, instanceId: '../x', runtimeCwd: CWD, parentEnv: HOSTILE_PARENT, spawn: fakeSpawn().spawn }), TypeError)
 })
 
 // ── SDK 的载入与自查（G24、G25）；加载器本身测试不载入（tests/ 经别的文件字面载入官方 SDK，isolation 守门就不过） ──
 
 /** 一个只换掉 loadSdk 的驱动。 @param {() => Promise<any>} loadSdk */
-const driverLoading = (loadSdk) => new ClaudeDriver({ loadSdk, resolveToken: async () => TOKEN, instanceId: INSTANCE, runtimeCwd: CWD, spawn: fakeSpawn().spawn })
+const driverLoading = (loadSdk) => new ClaudeDriver({ loadSdk, resolveToken: async () => TOKEN, instanceId: INSTANCE, runtimeCwd: CWD, parentEnv: HOSTILE_PARENT, spawn: fakeSpawn().spawn })
 
 test('SDK 载不到：open 以 NO_ADAPTER 拒绝并带上原因（路由照样在、不起会话，G24）；只载一次，之后照样拒绝', async () => {
   let loads = 0
@@ -1490,7 +1489,7 @@ test('关掉时先等 CLI 子进程退出再删（它可能还在往转写里写
   /** @type {any} */
   let child = null
   const spawn = { ...inner, spawn: /** @type {typeof inner.spawn} */ ((command, args, options) => (child = inner.spawn(command, args, { ...options, signal: new AbortController().signal }))) }
-  const { driver, sdk } = rig({ turns: [[{ pause: 'silent' }]] }, { spawn })
+  const { driver, sdk } = rig({ turns: [[{ pause: 'silent' }]] }, {}, spawn)
   const session = await driver.open(seededSpec(configDir, { seed: SEED_ANSWERED }))
   const file = join(own, String(sdk.queries[0].options.resume) + '.jsonl')
   let closed = false
@@ -1683,6 +1682,46 @@ test('陈旧目录（可拨时钟）：主人进程已不在的别的实例的 f
   assert.deepEqual(await names(), ['-home-user-work-some-repo', lookalike, '-work-repo', dead('file-1'), dead('link-1'), PROJECT_DIR_PREFIX + INSTANCE].sort())
   // 没有 projects/ 的账号目录：什么都不做。
   assert.deepEqual(await sweepStale({ configDir: join(root, 'no-such-slot'), instanceId: INSTANCE, staleMs, now: base }), { removed: [], errors: [] })
+})
+
+test('陈旧目录的保底：走到深度上限还有下一层、或项数超了上限的，当新鲜不删（最深处一个新文件、一万多个旧文件都一样）；在上限以内的旧目录照删', async (t) => {
+  const root = await tempRoot(t)
+  const configDir = join(root, 'slot-9')
+  const projects = join(configDir, 'projects')
+  const base = Date.now()
+  const old = new Date(base - 2 * DEFAULT_STALE_MS)
+  /** @param {string} tag */
+  const dead = (tag) => PROJECT_DIR_PREFIX + newInstanceId({ pid: DEAD_PID, staleMs: 1, nonce: tag })
+  // 深的：目录本身算第 0 层，新文件放在第 MAX_WALK_DEPTH + 1 层（五层深）；一路上的目录都拨旧，只有它是新的。
+  const levels = Array.from({ length: MAX_WALK_DEPTH }, (_, index) => 'd' + index)
+  const deepDir = join(projects, dead('deep-1'), ...levels)
+  await mkdir(deepDir, { recursive: true })
+  await writeFile(join(deepDir, 'fresh.txt'), 'f')
+  for (let depth = levels.length; depth >= 0; depth -= 1) await utimes(join(projects, dead('deep-1'), ...levels.slice(0, depth)), old, old)
+  // 同样深、但最深处的文件也是旧的：走不到它，照样当新鲜（保底不看走不到的东西）。
+  const deepOld = join(projects, dead('deepold-1'), ...levels)
+  await mkdir(deepOld, { recursive: true })
+  await writeFile(join(deepOld, 'old.txt'), 'o')
+  await utimes(join(deepOld, 'old.txt'), old, old)
+  for (let depth = levels.length; depth >= 0; depth -= 1) await utimes(join(projects, dead('deepold-1'), ...levels.slice(0, depth)), old, old)
+  // 宽的：一层里放 MAX_WALK_ENTRIES 个旧文件（连目录自己超了上限），全都拨旧。
+  const wide = join(projects, dead('wide-1'))
+  await mkdir(wide)
+  const files = Array.from({ length: MAX_WALK_ENTRIES }, (_, index) => join(wide, 'f' + index))
+  for (let start = 0; start < files.length; start += 500) {
+    await Promise.all(files.slice(start, start + 500).map(async (file) => { await writeFile(file, ''); await utimes(file, old, old) }))
+  }
+  await utimes(wide, old, old)
+  // 对照：上限以内（深度刚好到上限的文件、项数少一点）的旧目录照删。
+  const within = join(projects, dead('within-1'), ...levels.slice(0, MAX_WALK_DEPTH - 1))
+  await mkdir(within, { recursive: true })
+  await writeFile(join(within, 'old.txt'), 'o')
+  await utimes(join(within, 'old.txt'), old, old)
+  for (let depth = MAX_WALK_DEPTH - 1; depth >= 0; depth -= 1) await utimes(join(projects, dead('within-1'), ...levels.slice(0, depth)), old, old)
+  const swept = await sweepStale({ configDir, instanceId: INSTANCE, staleMs: DEFAULT_STALE_MS, now: base })
+  assert.deepEqual(swept.errors, [])
+  assert.deepEqual(swept.removed, [dead('within-1')])
+  assert.deepEqual((await readdir(projects)).sort(), [dead('deep-1'), dead('deepold-1'), dead('wide-1')].sort())
 })
 
 test('陈旧目录只清主人已不在的：别的实例的进程还在时，目录再旧（睡过一觉、时钟跳了）也不删；主人记下的时限比本实例长时按长的算；名字认不出主人的不删', async (t) => {

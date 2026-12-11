@@ -84,16 +84,19 @@ export class RuntimeAutoSwitch {
   }
 
   /**
-   * 出内容之后另算的下一个号：照选号的排序（core/selection 的 pickAccounts），绕开出错的那个、停用的、allowlist 外的、新鲜读数显示用尽的、冷却中的。
+   * 出内容之后另算的下一个号：照选号的排序（core/selection 的 pickAccounts），绕开出错的那个、停用的、allowlist 外的、新鲜读数显示用尽的、冷却中的、没有令牌的。
    * @param {string} model @param {string} failed
    */
-  #nextAfterOutput(model, failed) {
+  async #nextAfterOutput(model, failed) {
     const { provider } = this.#deps
     const at = this.#deps.now()
     const cooling = this.#deps.cooldowns()
     const candidates = this.#deps.candidates().filter((candidate) => candidate.accountId !== failed)
     const { ordered } = pickAccounts({ candidates, model, allowlist: this.#deps.allowlist(), limits: this.#deps.limits() })
-    return ordered.find((candidate) => !cooling.some((entry) => cooldownBlocks(entry, provider, candidate.accountId, model, at)))?.accountId ?? null
+    const open = ordered.filter((candidate) => !cooling.some((entry) => cooldownBlocks(entry, provider, candidate.accountId, model, at)))
+    // 没有令牌的 token 账号不设为当前（同出内容前的换号，见 SlotRuntimePool.unfitTargets）。
+    const unfit = await this.#deps.inner.unfitTargets(open.map((candidate) => candidate.accountId))
+    return open.find((candidate) => !unfit.has(candidate.accountId))?.accountId ?? null
   }
 
   /** 账号登记变了（服务层的 notifyAccounts 调）：交给里面那一层比对当前号、回调桥。 */
@@ -138,7 +141,7 @@ export class RuntimeAutoSwitch {
     const binding = this.#bindings.get(bindingId)
     await this.#deps.inner.failAfterOutput(bindingId, f)
     if (binding === undefined || !wholeAccountQuota(f) || !this.#deps.enabled()) return
-    const next = this.#nextAfterOutput(binding.model, binding.accountId)
+    const next = await this.#nextAfterOutput(binding.model, binding.accountId)
     if (next !== null) await this.#moveCurrent(binding.accountId, next)
   }
 

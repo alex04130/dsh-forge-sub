@@ -405,6 +405,18 @@ test('全局切号「跟上」：当前号已经被人换走了，撞上整号�
   assert.deepEqual(h.changes, [{ provider: 'claude', from: h.ids[0], to: h.ids[2], by: 'panel' }])
 })
 
+test('全局切号「跟上」看的是查完 token 账号有没有令牌之后的当前号：查的这一会儿人把当前号换走了，照样跟上新的当前号', async () => {
+  const h = build({ accounts: 3, current: 0, autoSwitch: true, tokens: [1] })
+  const binding = await h.pool.acquire({ model: SONNET })
+  // 不等：号池先去凭据服务查快照里的 token 账号（第 2 个），这一拍里人把当前号设成了第 3 个。
+  const pending = h.pool.failBeforeOutput(binding.bindingId, failure('ACCOUNT_QUOTA', 'account', 30 * MINUTE))
+  await h.store.update((file) => pinAccount(file, { provider: 'claude', accountId: h.ids[2] }, { by: 'panel', at: NOW }))
+  h.pool.accountsChanged()
+  assert.deepEqual(await pending, { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: h.ids[2] })
+  assert.equal(h.current(), h.ids[2])
+  assert.deepEqual(h.switches().map((entry) => entry.by), ['panel'])
+})
+
 test('全局切号先比较再写：出错的那个号已经不是当前号（人刚设了别的、而那个号对这个模型在冷却），这一次换到别的号，当前号不动', async () => {
   const h = build({ accounts: 3, current: 0, autoSwitch: true })
   const binding = await h.pool.acquire({ model: SONNET })

@@ -17,7 +17,7 @@
 // 长期 token 每次起进程前从 DSH 凭据库现取，这里不留任何值；错误里只有账号 id，没有令牌，也没有引用名（G37：launch 也不回引用名）。
 // 额度事件（rate_limit_event 的 rate_limit_info）单独出现从不当失败（G6）：这里只把它转成读数窗口交给服务层（3.5；去抖与落盘在服务层）。
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
-import { FAILURE, ROTATION, currentOfPool, normalizeFailureCode } from '../core/selection.js'
+import { EXCLUSION, FAILURE, ROTATION, currentOfPool, normalizeFailureCode } from '../core/selection.js'
 import { claudeDefaultConfigDir, parseClaudeRateLimitEvent } from '../providers/runtime/claude-pure.js'
 import { CREDENTIALS_UNAVAILABLE } from './key-pool.js'
 
@@ -97,7 +97,7 @@ export function claudeEventWindows(info) {
 export class SlotRuntimePool {
   /** @type {SlotRuntimePoolDeps} */
   #deps
-  /** 在途的绑定：此刻用的是哪个号、跑的是哪个模型、出没出过内容。 @type {Map<string, { accountId: string, model: string, committed: boolean }>} */
+  /** 在途的绑定：此刻用的是哪个号、跑的是哪个模型、出没出过内容、begin 时的候选快照。 @type {Map<string, { accountId: string, model: string, committed: boolean, candidates: string[] }>} */
   #bindings = new Map()
   /** @type {Set<(change: CurrentChange) => void>} */
   #listeners = new Set()
@@ -175,6 +175,32 @@ export class SlotRuntimePool {
     return record
   }
 
+  /**
+   * 这些号里，此刻不能当换号目标的（出错的号要换走、全局切号要改当前号时用）：已经不在登记里、或停用了的（选号的快照取在 begin，之后人可能停用、移除了它）；
+   * 长期 token 账号在 DSH 凭据库里已经没有令牌的（MISSING_CREDENTIAL：换过去每一步都起不来，额度之外的失败又不再换走，整家就卡在它上面）。
+   * 凭据服务此刻不在、读的时候抛了（CREDENTIALS_UNAVAILABLE）说明不了这个号，不算。只看有没有值，值不留。
+   * @param {Iterable<string>} accountIds @returns {Promise<Set<string>>}
+   */
+  unfitTargets = async (accountIds) => {
+    const members = new Map(this.#members().map((account) => [account.accountId, account]))
+    /** @type {Set<string>} */
+    const unfit = new Set()
+    for (const accountId of new Set(accountIds)) {
+      const record = members.get(accountId)
+      if (record === undefined || record.enabled === false) {
+        unfit.add(accountId)
+        continue
+      }
+      if (this.#authOf(record) !== 'token') continue
+      try {
+        await this.resolveToken(accountId)
+      } catch (error) {
+        if (error instanceof ServiceError && error.code === FAILURE.MISSING_CREDENTIAL) unfit.add(accountId)
+      }
+    }
+    return unfit
+  }
+
   /** 整号额度用尽：请服务层当场刷新这个号的读数（不等它，出错只记一笔）。 @param {string} accountId */
   #refresh(accountId) {
     const refresh = this.#deps.refreshQuota
@@ -250,7 +276,7 @@ export class SlotRuntimePool {
       if (error instanceof ServiceError && error.code === ERROR_CODES.POOL_EXHAUSTED) throw this.#withCooling(error, req.model)
       throw error
     }
-    this.#bindings.set(begun.bindingId, { accountId: begun.accountId, model: req.model, committed: false })
+    this.#bindings.set(begun.bindingId, { accountId: begun.accountId, model: req.model, committed: false, candidates: begun.candidates })
     return { bindingId: begun.bindingId, accountId: begun.accountId }
   }
 
@@ -261,6 +287,8 @@ export class SlotRuntimePool {
   launch = async (accountId) => {
     const record = this.#member(accountId)
     if (record.source.kind !== 'runtime-slot') throw new ServiceError(ERROR_CODES.UNKNOWN_ACCOUNT, '没有这个账号', { provider: this.#deps.provider, accountId })
+    // 停用了的号不起进程（绑定之后才停用的也一样）。
+    if (record.enabled === false) throw new ServiceError(ERROR_CODES.POOL_EXHAUSTED, '这个账号已停用', { provider: this.#deps.provider, accountId, reason: EXCLUSION.disabled })
     const slot = record.source.slot
     return { configDir: slot === 'default' ? claudeDefaultConfigDir(this.#deps.env, this.#deps.home) : slot, auth: this.#authOf(record) }
   }
@@ -296,10 +324,13 @@ export class SlotRuntimePool {
     // 只有额度一类交给选号引擎（G3）。别的交回原码（3.4 表「交给 DSH」一栏）：归一会把 ACCOUNT_SIGN_IN_REQUIRED 变成 AUTH、STREAM_CLOSED 变成 TRANSPORT。
     if (code !== FAILURE.QUOTA_EXCEEDED) return { action: /** @type {const} */ ('throw'), code: typeof f?.code === 'string' && f.code !== '' ? f.code : 'UNKNOWN' }
     const failed = binding.accountId
-    const current = this.#currentId()
     const retry = typeof f.retryAfterMs === 'number' ? { retryAfterMs: f.retryAfterMs } : {}
+    // 快照之后停用、移除了的号与没有令牌的 token 账号不当换号目标（当作快照里没有它们）。关着自动切换不换号，不查。
+    const skip = this.#deps.autoSwitch() ? await this.unfitTargets(binding.candidates.filter((accountId) => accountId !== failed)) : /** @type {Set<string>} */ (new Set())
+    // 当前号在查完之后再读：等的这一会儿别的绑定可能已经换好了当前号。
+    const current = this.#currentId()
     // 跟上：当前号已经被别人（别的绑定、人、leader）从出错的这个号换走了，就请选号引擎先看它。
-    const decision = this.#deps.selector.onFailureBeforeOutput(bindingId, { code, ...retry }, current !== null && current !== failed ? { prefer: current } : undefined)
+    const decision = this.#deps.selector.onFailureBeforeOutput(bindingId, { code, ...retry }, { ...(current !== null && current !== failed ? { prefer: current } : {}), ...(skip.size > 0 ? { skip } : {}) })
     if (f.scope === 'account') this.#refresh(failed)
     if (decision.action === 'switch' && 'accountId' in decision && typeof decision.accountId === 'string') {
       binding.accountId = decision.accountId

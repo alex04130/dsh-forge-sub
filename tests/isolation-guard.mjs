@@ -21,8 +21,12 @@
 //      - 据以判定的对象被改写也认不出：任何文件里写 x.agy / x.claude / x.commands / x.spawn / x.loadSdk / x.loadClaudeSdk
 //        （赋值、delete、++、解构赋值、Object.assign 之类带这些键）都不过；据以判定的那几个名字被重新赋值、或用算不出的键写
 //        （c[k] = …、Object.assign(c, 读不出的对象)）也不过。Object、Reflect 只能当 Object.x(…) 直接用。
+//   2b. 桥的驱动 bridge/drivers/claude.js 的 ClaudeDriver（new 也一样）要带 loadSdk、spawn 与 parentEnv：不带 spawn 就用 node 真的 spawn
+//      起假 SDK 交来的命令（裸名 claude 就是这台机器上的 CLI），不带 parentEnv 就把真的环境（HOME 在内）交给它。loadSdk、spawn 要是本文件写的函数，
+//      或 tests/fakes/scripted-claude-sdk.js 的 createScriptedClaudeSdk(…).loadSdk、fakeSpawn(…).spawn（取在那个调用回的对象上，或取在本文件写的
+//      对象字面量上、那一项又过这一条）；parentEnv 要是本文件写的对象字面量（可以包一层 Object.freeze，展开的也要过这一条），process.env 之类都不算。
 //   2a. 插件入口的 apply 选项里写了 bridge（订阅桥的配置段，开着时会载入官方 Agent SDK），或选项读不出来：第三个参数（只给测试的
-//      testDeps）要带 loadClaudeSdk，值同上要是本文件写的函数或 NO_CLAUDE_SDK。插件入口载入桥的加载器不是字面的 import，守门跟不到它，
+//      testDeps）要带 loadClaudeSdk，值同上要是本文件写的函数或 NO_CLAUDE_SDK；带了只给桥的 loadBridgeSdk 的，它也一样。插件入口载入桥的加载器不是字面的 import，守门跟不到它，
 //      所以按选项判（B11）。
 //   3. tests/ 下载入本仓库以外的包只认 EXTERNAL_OK 里的（官方 Agent SDK 会起它自带的 Claude Code）；经本模块别的文件字面载入
 //      @anthropic-ai/ 下的包（poc/ 那样）也不过——providers/runtime/claude-sdk.js 除外，它的载入器由上面的规矩看着。
@@ -47,6 +51,10 @@ export const PLUGIN_ENTRY = 'plugin.js'
 /** isolateRuntimes 所在（相对仓库根）。 */
 export const HARNESS = 'tests/kimi-harness.mjs'
 export const ISOLATE = 'isolateRuntimes'
+/** 桥的驱动的假实现（相对仓库根）：只有它的这两个工厂回的东西算假的（规矩 2b）。 */
+export const DRIVER_FAKES = 'tests/fakes/scripted-claude-sdk.js'
+/** 驱动选项的键 → 回假实现的那个工厂（取它回的对象上同名的那一项）。 */
+const DRIVER_FAKE_MAKERS = Object.freeze({ loadSdk: 'createScriptedClaudeSdk', spawn: 'fakeSpawn' })
 /**
  * 受看管的导出：module 相对仓库根；arg 是选项在第几个参数；needs：选项里必须写出的键，与它的值要过哪一条（VALUE_RULES）；
  * forbidden：测试里一律不许用，写明为什么。
@@ -59,6 +67,7 @@ export const GUARDED = Object.freeze([
   { module: 'providers/runtime/claude-sdk.js', name: 'loadClaudeSdk', arg: 0, needs: {}, forbidden: '它就是缺省的那一份：载入官方 Agent SDK，起它自带的 Claude Code' },
   { module: 'providers/runtime/login.js', name: 'agyLogin', arg: 0, needs: { spawn: 'fake' } },
   { module: 'providers/runtime/login.js', name: 'claudeAuthLogin', arg: 0, needs: { spawn: 'fake' } },
+  { module: 'bridge/drivers/claude.js', name: 'ClaudeDriver', arg: 0, needs: { loadSdk: 'driverFake', spawn: 'driverFake', parentEnv: 'env' } },
 ])
 /** 插件入口的 apply 选项里写了这个键（或选项读不出来），就要在 BRIDGE_DEPS_ARG 那个参数里带 loadClaudeSdk（规矩 2a）。 */
 export const BRIDGE_KEY = 'bridge'
@@ -68,11 +77,13 @@ export const VALUE_RULES = Object.freeze({
   isolated: '起插件入口要交 tests/kimi-harness.mjs 的 isolateRuntimes(…) 回的 commands（先换掉 HOME 与 CLAUDE_CONFIG_DIR）',
   commands: 'agy、claude 都要指到 /nonexistent/ 下或 process.execPath（NO_RUNTIME_COMMANDS、isolateRuntimes 回的 commands 都是）',
   fake: '要是这个文件里写的函数或 NO_CLAUDE_SDK（不带、undefined 都落到缺省那一份，起真的）',
+  driverFake: '要是这个文件里写的函数，或 ' + DRIVER_FAKES + ' 的 createScriptedClaudeSdk(…).loadSdk、fakeSpawn(…).spawn（不带、undefined 都落到缺省那一份：node 真的 spawn）',
+  env: '要是这个文件里写的对象字面量（可以包一层 Object.freeze）；不带、undefined 都落到 process.env（真的 HOME 与环境）',
 })
 /** 选项里要看值的键，与各自可能要过的几条（哪一条由 GUARDED 定）。 */
-const VALUE_KEYS = { commands: ['isolated', 'commands'], loadClaudeSdk: ['fake'], loadSdk: ['fake'], spawn: ['fake'] }
+const VALUE_KEYS = { commands: ['isolated', 'commands'], loadClaudeSdk: ['fake'], loadBridgeSdk: ['fake'], loadSdk: ['fake', 'driverFake'], spawn: ['fake', 'driverFake'], parentEnv: ['env'] }
 /** 写到这几个名字上（x.agy = …、delete x.spawn、Object.assign(x, { commands })）就认不出据以判定的值还是不是原来那样。 */
-const WATCHED = new Set(['agy', 'claude', 'commands', 'loadClaudeSdk', 'loadSdk', 'spawn'])
+const WATCHED = new Set(['agy', 'claude', 'commands', 'loadClaudeSdk', 'loadBridgeSdk', 'loadSdk', 'spawn', 'parentEnv'])
 /** tests/ 下可以载入的仓库外的包（只认这几个：别的包会不会起官方 CLI、载入官方 SDK，守门认不出）。 */
 export const EXTERNAL_OK = new Set(['typescript'])
 /** 经本模块别的文件字面载入就不过的包：官方 Agent SDK 与它的平台包（起它自带的 Claude Code）。 */
@@ -672,27 +683,30 @@ export function classify(text, fileName, layout) {
 
   // ── 值要过的几条 ──
   const harnessFile = posix.join(layout.root, HARNESS)
-  /** 这个 import 是不是 tests/kimi-harness.mjs 的。 @param {ts.Node} decl */
-  const fromHarness = (decl) => {
+  const driverFakesFile = posix.join(layout.root, DRIVER_FAKES)
+  /** 这个 import 是不是 file（绝对路径）的。 @param {ts.Node} decl @param {string} file */
+  const fromFile = (decl, file) => {
     /** @type {ts.Node | undefined} */
     let n = decl
     while (n !== undefined && !ts.isImportDeclaration(n)) n = n.parent
     if (n === undefined || !ts.isStringLiteralLike(n.moduleSpecifier)) return false
     const target = resolveSpecifier({ s: n.moduleSpecifier.text }, dir, layout)
-    return target !== null && 'file' in target && target.file === harnessFile
+    return target !== null && 'file' in target && target.file === file
   }
-  /** 这个表达式是不是台子导出的那个名字（具名 import 或命名空间上取）。 @param {ts.Node} input @param {string} name */
-  const harnessRef = (input, name) => {
+  /** 这个表达式是不是 file 导出的那个名字（具名 import 或命名空间上取）。 @param {ts.Node} input @param {string} name @param {string} file */
+  const importedRef = (input, name, file) => {
     const node = skipOuter(input)
     if (ts.isIdentifier(node)) {
       const decl = symbolAt(node)?.declarations?.[0]
-      return decl !== undefined && ts.isImportSpecifier(decl) && (decl.propertyName ?? decl.name).text === name && fromHarness(decl)
+      return decl !== undefined && ts.isImportSpecifier(decl) && (decl.propertyName ?? decl.name).text === name && fromFile(decl, file)
     }
     if (memberName(node) !== name) return false
     const base = skipOuter(/** @type {ts.PropertyAccessExpression} */ (node).expression)
     const decl = ts.isIdentifier(base) ? symbolAt(base)?.declarations?.[0] : undefined
-    return decl !== undefined && ts.isNamespaceImport(decl) && fromHarness(decl)
+    return decl !== undefined && ts.isNamespaceImport(decl) && fromFile(decl, file)
   }
+  /** 这个表达式是不是台子导出的那个名字。 @param {ts.Node} input @param {string} name */
+  const harnessRef = (input, name) => importedRef(input, name, harnessFile)
   /** isolateRuntimes(…) 这个调用（台子里那个）。 @param {Terminal} t */
   const isIsolateCall = (t) => !stuck(t) && ts.isCallExpression(t) && !hasSpread(t.arguments) && harnessRef(t.expression, ISOLATE)
   /** isolateRuntimes(…) 回的那一份的 .commands。 @param {Terminal} t @param {Set<ts.Symbol>} via */
@@ -782,10 +796,63 @@ export function classify(text, fileName, layout) {
     }
     return null
   }
+  /**
+   * 驱动的 loadSdk、spawn（规矩 2b）：本文件写的函数；或取在 createScriptedClaudeSdk(…) / fakeSpawn(…) 回的对象上的同名一项（假实现那个文件的）；
+   * 或取在本文件写的对象字面量上、那一项又过这一条。
+   * @param {ts.Node} node @param {Set<ts.Symbol>} via @param {number} [depth] @returns {string | null}
+   */
+  const driverFakeReason = (node, via, depth = 0) => {
+    for (const t of terminals(node, via)) {
+      if (stuck(t)) return t.why
+      if (isFunction(t)) continue
+      const key = memberName(t)
+      const maker = key === 'loadSdk' || key === 'spawn' ? DRIVER_FAKE_MAKERS[key] : null
+      if (key === null || maker === null || depth > 6) return describe(t)
+      const bases = terminals(/** @type {ts.PropertyAccessExpression | ts.ElementAccessExpression} */ (t).expression, via)
+      for (const base of bases) {
+        if (stuck(base)) return base.why
+        if (ts.isCallExpression(base) && !hasSpread(base.arguments) && importedRef(base.expression, maker, driverFakesFile)) continue
+        if (!ts.isObjectLiteralExpression(base)) return describe(t)
+        const { keys, unreadable } = readKeys(base, 0, via)
+        const value = keys.get(key)
+        if (value === undefined) return unreadable ? '认不出 ' + key + ' 是什么' : key + ' 没写（undefined）'
+        const inner = value === null ? key + ' 写成 getter，认不出' : driverFakeReason(value, via, depth + 1)
+        if (inner !== null) return inner
+      }
+    }
+    return null
+  }
+  /** Object.freeze（全局的 Object）。 @param {ts.Node} node */
+  const isObjectFreeze = (node) => {
+    const callee = skipOuter(node)
+    if (memberName(callee) !== 'freeze') return false
+    const base = skipOuter(/** @type {ts.PropertyAccessExpression} */ (callee).expression)
+    return ts.isIdentifier(base) && base.text === 'Object' && isGlobal(base)
+  }
+  /** 驱动的 parentEnv（规矩 2b）：本文件写的对象字面量（可以包一层 Object.freeze），展开的也要过这一条。 @param {ts.Node} node @param {Set<ts.Symbol>} via @param {number} [depth] @returns {string | null} */
+  const envReason = (node, via, depth = 0) => {
+    if (depth > 6) return '跟得太深，认不出'
+    for (const t of terminals(node, via)) {
+      if (stuck(t)) return t.why
+      if (ts.isCallExpression(t) && t.arguments.length === 1 && !hasSpread(t.arguments) && isObjectFreeze(t.expression)) {
+        const inner = envReason(t.arguments[0], via, depth + 1)
+        if (inner !== null) return inner
+        continue
+      }
+      if (!ts.isObjectLiteralExpression(t)) return describe(t)
+      for (const prop of t.properties) {
+        if (!ts.isSpreadAssignment(prop)) continue
+        const inner = envReason(prop.expression, via, depth + 1)
+        if (inner !== null) return '展开了 ' + textOf(sf, prop.expression) + '：' + inner
+      }
+    }
+    return null
+  }
   /** @param {string} kind @param {ts.Node | null | undefined} value @param {Set<ts.Symbol>} via */
   const valueReason = (kind, value, via) => {
     if (value === null || value === undefined) return '写成 getter，认不出'
-    const reason = kind === 'isolated' ? isolatedReason(value, via) : kind === 'commands' ? commandsReason(value, via) : fakeReason(value, via)
+    const reason = kind === 'isolated' ? isolatedReason(value, via) : kind === 'commands' ? commandsReason(value, via)
+      : kind === 'driverFake' ? driverFakeReason(value, via) : kind === 'env' ? envReason(value, via) : fakeReason(value, via)
     return reason ?? rewriteReason(via)
   }
   /** @param {ts.NodeArray<ts.Expression> | undefined} args @returns {Options[]} */
@@ -1340,6 +1407,12 @@ export function judge(tree) {
             else {
               const reason = deps.checks.loadClaudeSdk?.fake ?? null
               if (reason !== null) flag(use.line, 'apply 第三个参数的 loadClaudeSdk：' + reason + '（' + VALUE_RULES.fake + '）：' + call.text)
+            }
+            // 只给桥的那一份（给了桥就先用它）：值同样要是假的；第三个参数读不全就认不出它在不在、是什么。
+            if (deps.unreadable) flag(use.line, '认不出 apply 第三个参数里有没有 loadBridgeSdk、它是什么：' + call.text)
+            else if (deps.keys.includes('loadBridgeSdk')) {
+              const reason = deps.checks.loadBridgeSdk?.fake ?? null
+              if (reason !== null) flag(use.line, 'apply 第三个参数的 loadBridgeSdk：' + reason + '（' + VALUE_RULES.fake + '）：' + call.text)
             }
           }
         }

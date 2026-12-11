@@ -481,9 +481,10 @@ export function createSelector(options = {}) {
      * options.prefer（可选，一个账号 id）：换号时先看它——它在这个绑定的快照里、这一次没试过、不在冷却、也不是出错的那一个，就换到它；
      * 否则照快照的顺序。key 池用它让并发撞上额度用尽的请求「跟上」池已经换好的当前 key（kimi-key-route-plan 第 6 节第三处）；
      * 不给就同以前（Grok、ChatGPT 不给）。
+     * options.skip（可选，一个账号 id 的集合）：此刻不能当换号目标的号（快照之后才停用、移除的，桥另查出的），当作快照里没有它们。不给就同以前。
      * @param {string} bindingId
      * @param {{ code?: string, message?: string, retryAfterMs?: number | null }} error
-     * @param {{ prefer?: string }} [options]
+     * @param {{ prefer?: string, skip?: ReadonlySet<string> }} [options]
      */
     onFailureBeforeOutput(bindingId, error, options) {
       const bindingRecord = bindings.get(bindingId)
@@ -498,7 +499,7 @@ export function createSelector(options = {}) {
       const cooldown = record(bindingRecord, classification, true)
       if (classification.reason !== FAILURE.QUOTA_EXCEEDED || !autoSwitch(bindingRecord.provider)) return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown, suppressed: true }
       /** @param {string} accountId */
-      const untried = (accountId) => !bindingRecord.tried.has(accountId) && !isCooling(bindingRecord.provider, accountId, bindingRecord.model)
+      const untried = (accountId) => !bindingRecord.tried.has(accountId) && options?.skip?.has(accountId) !== true && !isCooling(bindingRecord.provider, accountId, bindingRecord.model)
       const prefer = options?.prefer
       const followed = typeof prefer === 'string' && prefer !== bindingRecord.current && bindingRecord.snapshot.includes(prefer) && untried(prefer) ? prefer : undefined
       const next = followed ?? bindingRecord.snapshot.find(untried)

@@ -57,8 +57,9 @@ function packageVersion() {
 /**
  * @param {any} ctx
  * @param {unknown} rawConfig
- * @param {{ loadClaudeSdk?: () => Promise<import('./types/claude-sdk.js').ClaudeSdk> }} [testDeps]
- *   只给测试：loadClaudeSdk 顶替桥与盘点载入官方 SDK 的那一份（DSH 只交前两个参数）。
+ * @param {{ loadClaudeSdk?: () => Promise<import('./types/claude-sdk.js').ClaudeSdk>, loadBridgeSdk?: () => Promise<import('./types/claude-sdk.js').ClaudeSdk> }} [testDeps]
+ *   只给测试（DSH 只交前两个参数）：loadClaudeSdk 顶替桥与盘点载入官方 SDK 的那一份；loadBridgeSdk 只顶替桥的那一份（给了就先用它），
+ *   测试据此分得清载入的是桥还是盘点。
  */
 export function apply(ctx, rawConfig, testDeps = {}) {
   const logger = ctx.logger('forge-subscription')
@@ -242,7 +243,7 @@ export function apply(ctx, rawConfig, testDeps = {}) {
     // 实例 id 带进程号与本实例的陈旧时限：别的 DSH 进程清扫共用的账号目录时，主人还活着就不删，死了按两边较长的时限算（G17）。
     const instanceId = newInstanceId({ pid: process.pid, staleMs, nonce: randomUUID() })
     const claudePool = async () => (await ready).runtimePools.claude
-    const loadSdk = testDeps.loadClaudeSdk ?? (async () => (await import(CLAUDE_SDK_LOADER.href)).loadClaudeSdk())
+    const loadSdk = testDeps.loadBridgeSdk ?? testDeps.loadClaudeSdk ?? (async () => (await import(CLAUDE_SDK_LOADER.href)).loadClaudeSdk())
     const driver = new ClaudeDriver({
       loadSdk,
       resolveToken: async (accountId) => (await claudePool()).resolveToken(accountId),

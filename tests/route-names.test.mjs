@@ -337,8 +337,13 @@ test('订阅桥关着（G34）：不载入桥的 SDK 加载器、不清扫 Claud
     const { stateDir, stale } = await seedClaudeSlot(dir)
     const { ctx, services, registered, disposers, handlers, emitted } = pluginCtx()
     cleanups.push(async () => { for (const dispose of disposers.reverse()) await dispose() })
+    // 桥与盘点各交一个加载器、各记各的：只数桥的那一个才说得清桥载没载（盘点读 Claude 用量也载 SDK，和桥无关）。
     let loads = 0
-    apply(ctx, { stateDir, commands: isolated.commands, bridge: { claude: { enabled } } }, { loadClaudeSdk: async () => { loads += 1; throw new Error('测试里不载入官方 Claude Agent SDK') } })
+    let inventoryLoads = 0
+    apply(ctx, { stateDir, commands: isolated.commands, bridge: { claude: { enabled } } }, {
+      loadClaudeSdk: async () => { inventoryLoads += 1; throw new Error('测试里不载入官方 Claude Agent SDK') },
+      loadBridgeSdk: async () => { loads += 1; throw new Error('测试里不载入官方 Claude Agent SDK') },
+    })
     const described = await services.forgeSubscription.describe()
     await services.forgeSubscription.setPolicy({ allowlist: { 'claude-sonnet-5-5': [] } })
     // 清扫起来的话，第一轮就在这段时间里跑完。
@@ -352,8 +357,14 @@ test('订阅桥关着（G34）：不载入桥的 SDK 加载器、不清扫 Claud
     assert.equal(described.warnings.some((/** @type {string} */ line) => line.includes('forge-claude')), enabled, label)
     assert.equal(emitted.some(([, route]) => route === 'forge-claude'), enabled, label)
     // 置顶只经插件交给服务的开关：关着时账号登记里唯一的 Claude 账号不置顶、没有 only-account 的切号记录。
-    // 盘点放在最后：它读 Claude 用量也经这份测试用的 SDK 加载器（和桥无关），放在前面会混进上面「载没载」的计数。
+    // 盘点读 Claude 用量经它自己的加载器：桥的计数不跟着变。
+    const bridgeLoadsBefore = loads
     await services.forgeSubscription.inventory()
+    // 盘点在后台读 Claude 用量（有界：至多 40 轮，每轮 10 毫秒）。
+    for (let round = 0; round < 40 && inventoryLoads === 0; round += 1) await new Promise((resolve) => setTimeout(resolve, 10))
+    assert.ok(inventoryLoads > 0, label + '：盘点读 Claude 用量经它自己的那一份载入 SDK（' + inventoryLoads + ' 次）')
+    assert.equal(loads, bridgeLoadsBefore, label + '：盘点不经桥的加载器')
+    assert.equal(loads > 0, enabled, label + '：盘点之后，桥载没载 SDK 加载器')
     const accounts = JSON.parse(await readFile(join(stateDir, 'accounts.json'), 'utf8'))
     const claude = accounts.accounts.find((/** @type {any} */ account) => account.provider === 'claude')
     assert.equal(claude?.pinned, enabled, label + '：唯一的 Claude 账号置没置顶')

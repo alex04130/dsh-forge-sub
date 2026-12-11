@@ -178,6 +178,32 @@ const CASES = [
     expect: /apply 第三个参数的 loadClaudeSdk/,
   },
   {
+    name: '订阅桥：第三个参数另带只给桥的 loadBridgeSdk，两个都是本文件写的函数（route-names 的 G34 这样写）',
+    files: { 'tests/a.test.mjs': legitPlus(["apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: {} }, { loadClaudeSdk: async () => { throw new Error('x') }, loadBridgeSdk: async () => { throw new Error('y') } })"]) },
+    red: false,
+  },
+  {
+    name: '订阅桥：第三个参数的 loadBridgeSdk 是 undefined（桥落到 loadClaudeSdk 还好，写出来就要是假的）',
+    files: { 'tests/a.test.mjs': legitPlus(['apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: {} }, { loadClaudeSdk: async () => ({}), loadBridgeSdk: undefined })']) },
+    red: true,
+    expect: /apply 第三个参数的 loadBridgeSdk：是 undefined/,
+  },
+  {
+    name: '订阅桥：第三个参数的 loadBridgeSdk 从别的文件拿来',
+    files: {
+      'tests/a.test.mjs': testFile([...ISOLATE, "import { loadSdk } from './fakes/other.mjs'"], ["const { apply } = await import('../plugin.js')", ...ISOLATED, 'apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: {} }, { loadClaudeSdk: async () => ({}), loadBridgeSdk: loadSdk })']),
+      'tests/fakes/other.mjs': 'export const loadSdk = async () => ({})\n',
+    },
+    red: true,
+    expect: /apply 第三个参数的 loadBridgeSdk/,
+  },
+  {
+    name: '订阅桥：第三个参数带了假的 loadClaudeSdk，又展开一个读不出的对象（可能藏着 loadBridgeSdk）',
+    files: { 'tests/a.test.mjs': legitPlus(['const go = (deps) => apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: {} }, { loadClaudeSdk: async () => ({}), ...deps })', 'go({})']) },
+    red: true,
+    expect: /认不出 apply 第三个参数里有没有 loadBridgeSdk/,
+  },
+  {
     name: '订阅桥（B11）：apply 的选项读不出来（展开），就要第三个参数带假的加载器',
     files: { 'tests/a.test.mjs': legitPlus(['const go = (options) => apply(ctx, { commands: isolated.commands, ...options })', 'go({ bridge: {} })']) },
     red: true,
@@ -318,6 +344,50 @@ const CASES = [
   { name: 'apply.call(null, { commands: isolated.commands }, 真的选项)：选项是第三个参数，往后挪一位再判', files: { 'tests/a.test.mjs': legitPlus(['apply.call(null, { commands: isolated.commands }, { stateDir: dir })']) }, red: true, expect: /apply 没带 commands：apply\.call\(null, \{ commands: isolated\.commands \}, \{ stateDir: dir \}\)/ },
   { name: 'apply.bind(null, ctx)(选项)：认不出参数怎么排', files: { 'tests/a.test.mjs': legitPlus(['apply.bind(null, ctx)({ stateDir: dir, commands: isolated.commands })']) }, red: true, expect: /认不出 apply\.bind 的用法/ },
 ]
+
+/** 桥的驱动与它的假实现（规矩 2b 的表用）。 */
+const DRIVER_FILES = {
+  'bridge/drivers/claude.js': "export class ClaudeDriver { constructor(options) { this.options = options } }\n",
+  'tests/fakes/scripted-claude-sdk.js': "export function createScriptedClaudeSdk(script) { return { loadSdk: async () => ({ script }) } }\nexport function fakeSpawn() { return { spawn: () => ({}), calls: [] } }\n",
+}
+const DRIVER = ["import { ClaudeDriver } from '../bridge/drivers/claude.js'", "import { createScriptedClaudeSdk, fakeSpawn } from './fakes/scripted-claude-sdk.js'"]
+/** new ClaudeDriver 带上给的选项（前面先写几行）。 @param {string} options @param {string[]} [lines] @param {string[]} [head] */
+const driverWith = (options, lines = [], head = []) => ({ ...DRIVER_FILES, 'tests/a.test.mjs': testFile([...DRIVER, ...head], [...lines, 'new ClaudeDriver(' + options + ')']) })
+/** @type {Case[]} */
+const DRIVER_CASES = [
+  {
+    name: '今天的写法（claude-driver 的 rig）：createScriptedClaudeSdk(…).loadSdk、参数缺省的 fakeSpawn() 或本文件写的 spawn、Object.freeze 的环境；直接写的箭头函数与展开的环境',
+    files: {
+      ...DRIVER_FILES,
+      'tests/a.test.mjs': testFile(DRIVER, [
+        "const ENV = Object.freeze({ PATH: '/usr/bin:/bin', HOME: '/nonexistent/home' })",
+        'function rig(script, options = {}, spawn = fakeSpawn()) {',
+        '  const sdk = createScriptedClaudeSdk(script)',
+        '  return new ClaudeDriver({ ...(options.suspendMs === undefined ? {} : { suspendMs: options.suspendMs }), loadSdk: sdk.loadSdk, parentEnv: ENV, spawn: spawn.spawn })',
+        '}',
+        'rig({})',
+        'rig({}, { suspendMs: 5 })',
+        'const inner = fakeSpawn()',
+        'rig({}, {}, { ...inner, spawn: (command, args) => inner.spawn(command, args) })',
+        "new ClaudeDriver({ loadSdk: async () => ({}), parentEnv: { ...ENV, LANG: 'C' }, spawn: fakeSpawn().spawn })",
+      ]),
+    },
+    red: false,
+  },
+  { name: 'ClaudeDriver 接假 SDK、不带 spawn（缺省是 node 真的 spawn，起假 SDK 交来的命令）', files: driverWith("{ loadSdk: createScriptedClaudeSdk({}).loadSdk, parentEnv: { HOME: '/nonexistent/home' } }"), red: true, expect: /ClaudeDriver 没带 spawn/ },
+  { name: 'ClaudeDriver 不带 parentEnv（缺省是 process.env，真的 HOME）', files: driverWith('{ loadSdk: createScriptedClaudeSdk({}).loadSdk, spawn: fakeSpawn().spawn }'), red: true, expect: /ClaudeDriver 没带 parentEnv/ },
+  { name: 'ClaudeDriver 不带 loadSdk', files: driverWith('{ parentEnv: {}, spawn: fakeSpawn().spawn }'), red: true, expect: /ClaudeDriver 没带 loadSdk/ },
+  { name: 'ClaudeDriver 的 parentEnv 是 process.env', files: driverWith('{ loadSdk: createScriptedClaudeSdk({}).loadSdk, parentEnv: process.env, spawn: fakeSpawn().spawn }'), red: true, expect: /ClaudeDriver 的 parentEnv：认不出是什么：process\.env/ },
+  { name: 'ClaudeDriver 的 parentEnv 展开 process.env 再盖 HOME', files: driverWith("{ loadSdk: createScriptedClaudeSdk({}).loadSdk, parentEnv: Object.freeze({ ...process.env, HOME: '/nonexistent/h' }), spawn: fakeSpawn().spawn }"), red: true, expect: /ClaudeDriver 的 parentEnv：展开了 process\.env/ },
+  { name: 'ClaudeDriver 的 spawn: undefined', files: driverWith('{ loadSdk: createScriptedClaudeSdk({}).loadSdk, parentEnv: {}, spawn: undefined }'), red: true, expect: /ClaudeDriver 的 spawn：是 undefined/ },
+  { name: 'ClaudeDriver 的 spawn 取在一个把 spawn 盖成 undefined 的对象上', files: driverWith('{ loadSdk: createScriptedClaudeSdk({}).loadSdk, parentEnv: {}, spawn: fake.spawn }', ['const fake = { ...fakeSpawn(), spawn: undefined }']), red: true, expect: /ClaudeDriver 的 spawn：是 undefined/ },
+  { name: 'ClaudeDriver 的 spawn 取在 createScriptedClaudeSdk(…) 上（那里没有 spawn 的假实现）', files: driverWith('{ loadSdk: createScriptedClaudeSdk({}).loadSdk, parentEnv: {}, spawn: createScriptedClaudeSdk({}).spawn }'), red: true, expect: /ClaudeDriver 的 spawn：认不出是什么/ },
+  { name: 'ClaudeDriver 的 loadSdk 从别的文件拿来', files: { ...driverWith('{ loadSdk, parentEnv: {}, spawn: fakeSpawn().spawn }', [], ["import { loadSdk } from './fakes/other.mjs'"]), 'tests/fakes/other.mjs': 'export const loadSdk = async () => ({})\n' }, red: true, expect: /ClaudeDriver 的 loadSdk：认不出是什么：loadSdk/ },
+  { name: 'ClaudeDriver 的选项展开一个读不出的对象', files: driverWith("{ ...JSON.parse('{}') }"), red: true, expect: /认不出 ClaudeDriver 的选项里有没有 spawn/ },
+  { name: '经命名空间 new driver.ClaudeDriver，不带 spawn 与 parentEnv', files: { ...DRIVER_FILES, 'tests/a.test.mjs': testFile(["import * as driver from '../bridge/drivers/claude.js'"], ['new driver.ClaudeDriver({ loadSdk: async () => ({}) })']) }, red: true, expect: /ClaudeDriver 没带 spawn/ },
+  { name: '改写 parentEnv：options.parentEnv = process.env', files: driverWith('options', ["const options = { loadSdk: async () => ({}), parentEnv: {}, spawn: fakeSpawn().spawn }", 'options.parentEnv = process.env']), red: true, expect: /改写了 parentEnv/ },
+]
+CASES.push(...DRIVER_CASES)
 
 /** @param {Case} item */
 function treeOf(item) {

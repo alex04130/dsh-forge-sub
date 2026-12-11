@@ -696,3 +696,75 @@ test('panel.servingSessions()：只交注入的读取函数给的本进程桥的
   const bare = await harness(t)
   assert.deepEqual(bare.service.panel.servingSessions(), { scope: 'this-process', sessions: [] })
 })
+
+test('绑定之后人停用了 B：出内容前整号用尽不换到 B（落到下一个能用的号，没有就照实失败），launch 也不肯在停用的号上起', async (t) => {
+  const C = ids[2]
+  const quota = { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: /** @type {const} */ ('account'), retryAfterMs: 30 * MINUTE }
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1), record(2)], autoSwitch: true })
+  const binding = await h.pool.acquire({ model: MODEL })
+  assert.equal(binding.accountId, A)
+  await h.api.accountAction('disable', { provider: 'claude', accountId: B })
+  const outcome = await h.pool.failBeforeOutput(binding.bindingId, quota)
+  await h.pool.release(binding.bindingId)
+  assert.deepEqual(outcome, { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: C }, '不换到刚停用的号')
+  assert.equal(await h.pool.current(), C)
+  await assert.rejects(h.pool.launch(B), (/** @type {any} */ error) => error.details?.accountId === B, '停用的号不起进程')
+  await h.close()
+
+  // 只剩停用的那个号：照实失败，当前号不动。
+  const g = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch: true })
+  const only = await g.pool.acquire({ model: MODEL })
+  await g.api.accountAction('disable', { provider: 'claude', accountId: B })
+  const failed = await g.pool.failBeforeOutput(only.bindingId, quota)
+  await g.pool.release(only.bindingId)
+  assert.equal(failed.action, 'throw')
+  assert.equal(failed.code, 'QUOTA_EXCEEDED')
+  assert.equal(await g.pool.current(), A)
+  await g.close()
+
+  // 绑定之后移除了 B：一样不换到它。
+  const k = await harness(t, { accounts: [record(0, { pinned: true }), record(1), record(2)], autoSwitch: true })
+  const bound = await k.pool.acquire({ model: MODEL })
+  await k.api.accountAction('remove', { provider: 'claude', accountId: B })
+  const moved = await k.pool.failBeforeOutput(bound.bindingId, quota)
+  await k.pool.release(bound.bindingId)
+  assert.deepEqual(moved, { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: C }, '不换到刚移除的号')
+})
+
+test('长期 token 账号在 DSH 凭据库里已经没有令牌：整号用尽时不换到它、也不把它设为当前（出内容前后都一样）；当前号自己没有令牌照样先用它', async (t) => {
+  const C = ids[2]
+  const quota = { code: 'ACCOUNT_QUOTA', message: '假的整号用尽', scope: /** @type {const} */ ('account'), retryAfterMs: 30 * MINUTE }
+  const tokenless = (/** @type {number} */ index, /** @type {{ pinned?: boolean }} */ options = {}) => {
+    const base = record(index, { ...options, token: true })
+    return { ...base, source: { ...base.source, tokenRef: 'FAKE_CLAUDE_TOKEN_REF_GONE' } }
+  }
+  const h = await harness(t, { accounts: [record(0, { pinned: true }), tokenless(1), record(2)], autoSwitch: true })
+  await assert.rejects(h.pool.resolveToken(B), { code: 'MISSING_CREDENTIAL' })
+  const before = await h.pool.acquire({ model: MODEL })
+  const outcome = await h.pool.failBeforeOutput(before.bindingId, quota)
+  await h.pool.release(before.bindingId)
+  assert.deepEqual(outcome, { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: C }, '不换到没有令牌的号')
+  assert.equal(await h.pool.current(), C)
+  await h.close()
+
+  const g = await harness(t, { accounts: [record(0, { pinned: true }), tokenless(1), record(2)], autoSwitch: true })
+  const after = await g.pool.acquire({ model: MODEL })
+  await g.pool.commit(after.bindingId)
+  await g.pool.failAfterOutput(after.bindingId, quota)
+  await g.pool.release(after.bindingId)
+  assert.equal(await g.pool.current(), C, '出内容之后另算的下一个号也跳过它')
+  await g.close()
+
+  // 有令牌的 token 账号照常是换号的目标。
+  const m = await harness(t, { accounts: [record(0, { pinned: true }), record(1, { token: true }), record(2)], autoSwitch: true })
+  const ok = await m.pool.acquire({ model: MODEL })
+  assert.deepEqual(await m.pool.failBeforeOutput(ok.bindingId, quota), { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: B })
+  await m.pool.release(ok.bindingId)
+  await m.close()
+
+  // 当前号自己没有令牌：照样先用它（让它自己报 MISSING_CREDENTIAL），不因此换号。
+  const k = await harness(t, { accounts: [tokenless(0, { pinned: true }), record(1)], autoSwitch: true })
+  const own = await k.pool.acquire({ model: MODEL })
+  assert.equal(own.accountId, A)
+  await k.pool.release(own.bindingId)
+})

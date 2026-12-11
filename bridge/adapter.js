@@ -86,6 +86,12 @@ export const MAX_ATTEMPTS = 16
  *   不进请求、CLI 不往工作目录与 HOME 写；主人对 A2 点头）还没齐：CLI 照旧在 runtime-cwd/ 起，这里只接上读法，不交给驱动。
  */
 
+/**
+ * 桥的公共部分支持的驱动 traits（G30）：只有这一组（claude 的）。AGY 的取值（one、180000、text、none）过了 G1 再加分支。
+ * @type {Readonly<{ callsPerSampling: 'many', holdLimitMs: null, seed: 'structured', resultsTail: 'meta-line' }>}
+ */
+export const SUPPORTED_TRAITS = Object.freeze({ callsPerSampling: 'many', holdLimitMs: null, seed: 'structured', resultsTail: 'meta-line' })
+
 /** @type {IteratorResult<StreamChunk, undefined>} */
 const DONE = Object.freeze({ done: true, value: undefined })
 /** #untilAborted 里取消信号先到的记号。 */
@@ -644,6 +650,12 @@ export class BridgeAdapter {
   /** @param {BridgeAdapterOptions} options */
   constructor(options) {
     if (typeof options?.route !== 'string' || options.route === '') throw new TypeError('BridgeAdapter 要 route')
+    // G30：公共部分只写了这一组 traits 的路径；别的取值（AGY 的）没有分支，构造时就拒绝登记。
+    const traits = /** @type {Record<string, unknown> | null | undefined} */ (options.driver?.traits)
+    if (traits === null || typeof traits !== 'object') throw new TypeError('BridgeAdapter：驱动没有 traits')
+    for (const [key, value] of Object.entries(SUPPORTED_TRAITS)) {
+      if (traits[key] !== value) throw new TypeError('BridgeAdapter：桥不支持驱动的 traits.' + key + '＝' + String(traits[key]) + '（只支持 ' + String(value) + '，G30）')
+    }
     this.#options = options
   }
 
