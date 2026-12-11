@@ -15,7 +15,7 @@ import { FAKE_CALL_TOOL, FAKE_LIST_TOOLS, FakeMcpServer } from './fakes/scripted
 import { POOLS, accountIdFor, poolInfo, routeDisplayName, ROUTE_SERIES } from '../core/ids.js'
 import { GROK_ROUTE, GROK_ROUTE_NAME } from '../providers/grok/index.js'
 import { CODEX_ROUTE, CODEX_ROUTE_NAME } from '../providers/chatgpt/index.js'
-import { isolateRuntimes, NO_CLAUDE_SDK } from './kimi-harness.mjs'
+import { isolateRuntimes, NO_CLAUDE_SDK, runtimeAccountsOf } from './kimi-harness.mjs'
 
 const FORM = /^forge-[a-z][a-z0-9]*$/
 
@@ -214,6 +214,52 @@ test('订阅桥开着（bridge.claude.enabled）：登记 forge-claude，选择�
   emitted.length = 0
   await services.forgeSubscription.setPolicy({ allowlist: {} })
   assert.ok(!emitted.some(([, route]) => route === 'forge-claude'), JSON.stringify(emitted))
+})
+
+test('插件：面板路由 GET /bridge/sessions 登记在 /api/subscription 下（同别的面板路由，只放行 owner 由这条通道管）；桥关着、还没有会话是空表，有会话时交出会话表的行，带 scope this-process', async (t) => {
+  const { apply } = await import('../plugin.js')
+  const { dir, cleanups } = await sandboxFor(t, 'bridge-sessions')
+  const isolated = isolateRuntimes(dir)
+  cleanups.push(() => isolated.restore())
+  /** 一份插件：登记到共享通道上的 HTTP 路由按「方法 路径」收起来。 @param {string} stateDir @param {boolean} bridgeOn */
+  const load = (stateDir, bridgeOn) => {
+    /** @type {Map<string, (request: Request) => Promise<Response>>} */
+    const routes = new Map()
+    const connection = { fetch: { register: (/** @type {any} */ spec) => { for (const method of spec.methods) routes.set(method + ' ' + spec.path, spec.fetch); return () => {} } } }
+    const { ctx, services, disposers } = pluginCtx({ connection })
+    cleanups.push(async () => { for (const dispose of disposers.splice(0).reverse()) await dispose() })
+    if (bridgeOn) apply(ctx, { stateDir, commands: isolated.commands, bridge: { claude: { enabled: true } } }, { loadClaudeSdk: NO_CLAUDE_SDK })
+    else apply(ctx, { stateDir, commands: isolated.commands }, { loadClaudeSdk: NO_CLAUDE_SDK })
+    const get = async () => {
+      const handler = routes.get('GET /api/subscription/bridge/sessions')
+      assert.ok(handler, 'GET /api/subscription/bridge/sessions 没有登记')
+      const response = await handler(new Request('http://127.0.0.1/api/subscription/bridge/sessions'))
+      return { status: response.status, body: await response.json() }
+    }
+    return { routes, services, get }
+  }
+  const empty = { status: 200, body: { scope: 'this-process', sessions: [] } }
+  // 桥关着（缺省）：照样登记、照样回答，空表不是错误。
+  const off = load(join(dir, 'off'), false)
+  assert.deepEqual(await off.get(), empty)
+  assert.ok(!off.routes.has('POST /api/subscription/bridge/sessions'), '只认 GET')
+  assert.equal(off.services.forgeSubscription.servingSessions, undefined, '不进 ctx.forgeSubscription')
+  // 官方 runtime 一个账号也没盘点到：没有起任何官方 CLI。
+  assert.deepEqual(runtimeAccountsOf(await off.services.forgeSubscription.inventory()), [])
+
+  // 桥开着（SDK 载不到也一样，这条测试不载官方 SDK）、还没有会话：空表。
+  const on = load(join(dir, 'on'), true)
+  assert.deepEqual(await on.get(), empty)
+  // 会话表此刻有两行（替换 rows 的返回，不起原生）：两行原样经服务、路由交出去。
+  const rows = [
+    { sessionId: 's1', route: 'forge-claude', provider: 'claude', pool: null, model: 'claude-sonnet-5-5', accountId: 'aaaaaaaaaaaa', kind: 'bridge', state: 'streaming', since: 1 },
+    { sessionId: 's2', route: 'forge-claude', provider: 'claude', pool: null, model: 'claude-sonnet-5-5', accountId: 'aaaaaaaaaaaa', kind: 'bridge', state: 'idle', since: 2, lastRebuild: { reason: 'account-changed', at: 3 } },
+  ]
+  const proto = /** @type {any} */ (BridgeRegistry.prototype)
+  const original = proto.rows
+  proto.rows = () => rows.map((row) => ({ ...row }))
+  cleanups.push(() => { proto.rows = original })
+  assert.deepEqual(await on.get(), { status: 200, body: { scope: 'this-process', sessions: rows } })
 })
 
 test('订阅桥开着、插件层的两处接线（G38、B10）：当前号经 setCurrent 变了，插件的会话表关掉旧号上闲着的原生、新号上的不动；收尾（插件重载）关掉表里全部原生', async (t) => {

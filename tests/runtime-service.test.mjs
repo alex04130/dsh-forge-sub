@@ -11,6 +11,7 @@ import { API_METHODS, CLAUDE_REFRESH_DEBOUNCE_MS, ONLY_ACCOUNT_REASON, createSer
 import { normalizeConfig } from '../host/config.js'
 import { accountIdFor } from '../core/ids.js'
 import { MAX_SWITCHES, openState, readingKey } from '../store/state.js'
+import { BASE, routeTable, toFetchHandler } from '../host/routes.js'
 
 const START = Date.UTC(2026, 11, 7, 12)
 const MINUTE = 60_000
@@ -816,6 +817,31 @@ test('panel.servingSessions()：只交注入的读取函数给的本进程桥的
   assert.equal(row.state, 'streaming')
   const bare = await harness(t)
   assert.deepEqual(bare.service.panel.servingSessions(), { scope: 'this-process', sessions: [] })
+})
+
+test('GET /bridge/sessions：回 { scope: this-process, sessions }，行照 ServingRow 原样交出、一行不漏，不缓存；没有会话是空表（200，不是错误）', async (t) => {
+  const row = { sessionId: 's-1', route: 'forge-claude', provider: 'claude', pool: null, model: MODEL, accountId: A, kind: 'bridge', state: 'streaming', since: START }
+  const second = { ...row, sessionId: 's-2', accountId: B, state: 'suspended', since: START + 1 }
+  const third = { ...row, sessionId: 's-3', state: 'idle', lastRebuild: { reason: 'account-changed', at: START + 2 } }
+  const rows = [row, second, third]
+  /** @param {any} h */
+  const get = async (h) => {
+    const table = routeTable(h.api, h.service.panel)
+    const routes = table.filter((entry) => entry.path === '/bridge/sessions')
+    assert.deepEqual(routes.map((entry) => entry.method), ['GET'], '只有一条，只认 GET')
+    const response = await toFetchHandler(routes[0], { warn: () => {} })(new Request('http://127.0.0.1' + BASE + '/bridge/sessions'))
+    return { status: response.status, body: await response.json(), cache: response.headers.get('cache-control') }
+  }
+  const h = await harness(t, { serving: () => rows })
+  assert.deepEqual(await get(h), { status: 200, body: { scope: 'this-process', sessions: [row, second, third] }, cache: 'no-store' })
+  // 进程内服务里没有这个方法：只经面板路由。
+  assert.ok(!API_METHODS.includes('servingSessions'))
+  assert.equal(/** @type {any} */ (h.api).servingSessions, undefined)
+  // 桥关着（插件入口给的读取函数回空表）与没给读取函数：都是空表，不是错误。
+  const off = await harness(t, { serving: () => [] })
+  assert.deepEqual(await get(off), { status: 200, body: { scope: 'this-process', sessions: [] }, cache: 'no-store' })
+  const bare = await harness(t)
+  assert.deepEqual(await get(bare), { status: 200, body: { scope: 'this-process', sessions: [] }, cache: 'no-store' })
 })
 
 test('绑定之后人停用了 B：出内容前整号用尽不换到 B（落到下一个能用的号，没有就照实失败），launch 也不肯在停用的号上起', async (t) => {

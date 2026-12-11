@@ -42,7 +42,7 @@ async function readBody(request) {
 /**
  * 路由表：纯数据，方便测试与文档对照。
  * @param {ReturnType<typeof import('./service.js').createService>['api']} api
- * @param {{ switches: () => unknown }} panel 只给面板路由用的方法（服务的 panel；不进 ctx.forgeSubscription）
+ * @param {{ switches: () => unknown, servingSessions: () => unknown }} panel 只给面板路由用的方法（服务的 panel；不进 ctx.forgeSubscription）
  * @returns {Array<{ path: string, method: 'GET' | 'POST', handle: (body: Record<string, unknown>) => unknown }>}
  */
 export function routeTable(api, panel) {
@@ -73,6 +73,9 @@ export function routeTable(api, panel) {
     { path: '/pools/sessions', method: 'POST', handle: (body) => api.sessionsByAccount(body) },
     // 切号记录（面板的「最近切号」）：只有这条路由，进程内服务里没有对应的方法。
     { path: '/switches', method: 'GET', handle: () => panel.switches() },
+    // 桥的此刻表（契约 §4「此刻表」，G29）：{ scope: 'this-process', sessions }，只含这个 DSH 进程；同样只有这条路由，不进 ctx.forgeSubscription。
+    // 桥关着、还没有会话时是空表，不是错误（插件入口这时给服务的读取函数回 []）。
+    { path: '/bridge/sessions', method: 'GET', handle: () => panel.servingSessions() },
   ]
 }
 
@@ -103,7 +106,7 @@ export function toFetchHandler(route, logger) {
  * 注册全部路由。每条都包在 ctx.effect 里，随插件卸载自动注销。
  * @param {any} ctx 已注入 connection 的上下文
  * @param {ReturnType<typeof import('./service.js').createService>['api']} api
- * @param {{ switches: () => unknown }} panel
+ * @param {{ switches: () => unknown, servingSessions: () => unknown }} panel
  */
 export function registerRoutes(ctx, api, panel) {
   const logger = ctx.logger('forge-subscription')
