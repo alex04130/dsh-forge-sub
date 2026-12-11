@@ -1,6 +1,7 @@
 // @ts-check
 // 桥的守门（claude-bridge 方案第 5 节「守门」表，B1 建）：静态的那几条在这里，按目录扫，不按文件清单——以后的步骤只往目录里加文件。
-//   产品文件：bridge/ 下的全部（含子目录），host/ 下的 runtime-*.js；要公开的文件：tools/bridge-harness/、poc/claude-bridge/ 下的全部。
+//   产品文件：bridge/ 下的全部（含子目录），host/ 下的 runtime-*.js，还有 core/child-env.js（子进程环境的白名单，S1 从 bridge/env.js 挪过去，
+//   挪了也照样在范围里）；要公开的文件：tools/bridge-harness/、poc/claude-bridge/ 下的全部。
 //   1 不连 Anthropic：没有 anthropic.com、claude.com、claude.ai（G22 的 'claude.ai' 例外已取消，E1(e)）、/v1/messages、/api/oauth；
 //     也不自己连网：没有 fetch(、http(s).request、net.connect、WebSocket 一类，也不载入 http、https、net、tls 一类模块。
 //   2 不读厂商文件里的令牌：没有 .credentials 字样，没有 sessionStore（G17）。
@@ -28,6 +29,8 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SDK_LOADER = 'bridge/drivers/claude-sdk-load.js'
 /** 唯一可以载入写、删文件的函数的文件（桥动账号目录只经它）。 */
 const FILES_MODULE = 'bridge/drivers/claude-files.js'
+/** 子进程环境的白名单（MB §3.0）：原是 bridge/env.js，S1 挪到 core/；产品文件，守门照样扫。 */
+const CHILD_ENV_MODULE = 'core/child-env.js'
 /** fs 两个模块的名字（带不带 node:）。 */
 const FS_MODULE = String.raw`['"\`](?:node:)?fs(?:\/promises)?['"\`]`
 /** 写、改名、删、建文件（目录、链接）、改属性的函数名（后面可以跟 Sync），与把整个 fs 交出来的 promises。 */
@@ -124,11 +127,11 @@ async function filesUnder(root, dir) {
   return entries.filter((entry) => entry.isFile()).map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/')).sort()
 }
 
-/** 各范围的文件：产品文件是 bridge/** 与 host/runtime-*.js，要公开的是 tools/bridge-harness/** 与 poc/claude-bridge/**；第 8 条看 providers/runtime/** 的 JS。 @param {string} root */
+/** 各范围的文件：产品文件是 bridge/**、host/runtime-*.js 与 core/child-env.js，要公开的是 tools/bridge-harness/** 与 poc/claude-bridge/**；第 8 条看 providers/runtime/** 的 JS。 @param {string} root */
 async function scopes(root) {
   const host = (await filesUnder(root, 'host')).filter((file) => /^host\/runtime-[^/]*\.js$/.test(file))
   return {
-    product: [...(await filesUnder(root, 'bridge')), ...host],
+    product: [...(await filesUnder(root, 'bridge')), ...host, ...(await filesUnder(root, 'core')).filter((file) => file === CHILD_ENV_MODULE)],
     public: [...(await filesUnder(root, 'tools/bridge-harness')), ...(await filesUnder(root, 'poc/claude-bridge'))],
     runtime: (await filesUnder(root, 'providers/runtime')).filter((file) => /\.m?js$/.test(file)),
   }
@@ -298,7 +301,7 @@ const SEEDS = [
   { rule: 'client-identity', file: 'bridge/drivers/seed.js', text: "const headers = { 'User-Agent': 'claude-cli/2.1.332' }\n" },
   { rule: 'client-identity', file: 'bridge/drivers/seed.js', text: "const headers = { 'x-app': 'cli' }\n" },
   { rule: 'client-identity', file: 'bridge/drivers/seed.js', text: "const headers = { 'anthropic-beta': 'oauth-2025-04-20' }\n" },
-  { rule: 'client-identity', file: 'bridge/env.js', text: "env.CLAUDE_CODE_ENTRYPOINT = 'sdk-ts'\n" },
+  { rule: 'client-identity', file: CHILD_ENV_MODULE, text: "env.CLAUDE_CODE_ENTRYPOINT = 'sdk-ts'\n" },
   { rule: 'sdk-outside-loader', file: 'bridge/drivers/claude.js', text: "import { query } from '@anthropic-ai/claude-agent-sdk'\n" },
   { rule: 'sdk-outside-loader', file: 'bridge/drivers/claude-mcp.js', text: "const { Server } = await import(\"@modelcontextprotocol/sdk/server/index.js\")\n" },
   { rule: 'sdk-outside-loader', file: 'host/runtime-pool.js', text: "import { x } from `@anthropic-ai/sdk/x`\n" },
@@ -322,7 +325,7 @@ const ALLOWED = {
   [SDK_LOADER]: "export async function loadSdk() {\n  const sdk = await import('@anthropic-ai/claude-agent-sdk')\n  const mcp = await import('@modelcontextprotocol/sdk/server/index.js')\n  return { sdk, mcp }\n}\n",
   [FILES_MODULE]: "import { lstat, mkdir, readdir, rm, writeFile } from 'node:fs/promises'\n/** @type {import('node:fs').Stats | null} */\nlet last = null\n",
   'bridge/drivers/claude.js': "import { readFileSync } from 'node:fs'\n/** @type {import('node:fs').Dirent | null} */\nlet entry = null\n// 包是 @anthropic-ai/claude-agent-sdk 的 anthropic-ai 一族，只经注入的加载器拿到\nconst options = { permissionMode: 'default', tools: [], settingSources: [] }\nexport const CLIENT_APP = 'forge-subscription/0.1.0'\n",
-  'bridge/env.js': "export const KEEP = ['PATH', 'HOME', 'LANG']\nexport const app = (version) => ({ CLAUDE_AGENT_SDK_CLIENT_APP: 'forge-subscription/' + version })\n",
+  [CHILD_ENV_MODULE]: "export const KEEP = ['PATH', 'HOME', 'LANG']\nexport const app = (version) => ({ CLAUDE_AGENT_SDK_CLIENT_APP: 'forge-subscription/' + version })\n",
   'host/runtime-switch.js': 'export class RuntimeAutoSwitch { prefetch() { return null } }\n',
   'poc/claude-bridge/README.md': '运行目录照 SEAMS_SCRATCH_ROOT，路径只从参数或环境变量读。\n',
 }
@@ -330,6 +333,7 @@ const ALLOWED = {
 /** 扫描范围以外的文件：守门不管（它们有别的规矩）。 */
 const OUT_OF_SCOPE = {
   'host/service.js': "const url = 'https://claude.ai/x'\n",
+  'core/inventory.js': "const headers = { 'User-Agent': 'x' }\n",
   'providers/runtime/claude-sdk.js': "await import('@anthropic-ai/claude-agent-sdk')\nimport { rm } from 'node:fs/promises'\n",
   'bridge-old/seed.js': "fetch('https://api.anthropic.com')\n",
   'tests/seed.test.mjs': "const p = '/home/x'\n",
@@ -357,7 +361,7 @@ test('合规的写法（加载器里载入两个 SDK、permissionMode \'default\
   const root = await seedRepo(t, { ...ALLOWED, ...OUT_OF_SCOPE })
   const { files, problems } = await scan(root)
   assert.deepEqual(problems, [])
-  assert.deepEqual(files.product, ['bridge/drivers/claude-files.js', 'bridge/drivers/claude-sdk-load.js', 'bridge/drivers/claude.js', 'bridge/env.js', 'host/runtime-switch.js'])
+  assert.deepEqual(files.product, ['bridge/drivers/claude-files.js', 'bridge/drivers/claude-sdk-load.js', 'bridge/drivers/claude.js', 'host/runtime-switch.js', CHILD_ENV_MODULE])
   assert.deepEqual(files.public, ['poc/claude-bridge/README.md'])
 })
 
