@@ -4,12 +4,14 @@
 // 起插件入口时开着桥一律交假的 SDK 加载器（守门的规矩 2a），这里从不载入官方 SDK、不起任何 claude 进程。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BridgeRegistry } from '../bridge/registry.js'
 import { MANIFESTS_OFF_ENV, manifestsOffWarning } from '../bridge/drivers/claude.js'
 import { ScriptedDriver } from './fakes/scripted-driver.js'
+import { FAKE_CALL_TOOL, FAKE_LIST_TOOLS, FakeMcpServer } from './fakes/scripted-claude-sdk.js'
 import { POOLS, accountIdFor, poolInfo, routeDisplayName, ROUTE_SERIES } from '../core/ids.js'
 import { GROK_ROUTE, GROK_ROUTE_NAME } from '../providers/grok/index.js'
 import { CODEX_ROUTE, CODEX_ROUTE_NAME } from '../providers/chatgpt/index.js'
@@ -371,4 +373,52 @@ test('订阅桥关着（G34）：不载入桥的 SDK 加载器、不清扫 Claud
     const switches = Array.isArray(accounts.switches) ? accounts.switches : []
     assert.equal(switches.some((/** @type {any} */ entry) => entry?.provider === 'claude' && entry?.reason === 'only-account'), enabled, label + '：only-account 的切号记录')
   }
+})
+
+test('订阅桥开着：第一次起原生之前没刷过任何读数，CLI 的工作目录（状态目录下的 runtime-cwd）也已经在了', async (t) => {
+  const { apply } = await import('../plugin.js')
+  const { dir, cleanups } = await sandboxFor(t, 'bridge-cwd')
+  const isolated = isolateRuntimes(dir)
+  cleanups.push(() => isolated.restore())
+  const { stateDir } = await seedClaudeSlot(dir)
+  // 这个号是当前号（置顶），不经 setCurrent（免得它顺手刷一次读数）。
+  const accounts = JSON.parse(await readFile(join(stateDir, 'accounts.json'), 'utf8'))
+  accounts.accounts[0].pinned = true
+  await writeFile(join(stateDir, 'accounts.json'), JSON.stringify(accounts))
+  /** 假 SDK 的 query：记下交来的 cwd 在不在，然后当场失败（不起任何进程）。 @type {Array<{ cwd: unknown, present: boolean }>} */
+  const seen = []
+  const sdk = {
+    query: (/** @type {any} */ input) => {
+      const cwd = input?.options?.cwd
+      seen.push({ cwd, present: typeof cwd === 'string' && existsSync(cwd) })
+      throw new Error('探针：不起 query')
+    },
+    mcp: { Server: FakeMcpServer, ListToolsRequestSchema: FAKE_LIST_TOOLS, CallToolRequestSchema: FAKE_CALL_TOOL }, claudeCodeVersion: '2.1.332',
+  }
+  const { ctx, registered, disposers } = pluginCtx()
+  cleanups.push(async () => { for (const dispose of disposers.reverse()) await dispose() })
+  apply(ctx, { stateDir, commands: isolated.commands, bridge: { claude: { enabled: true } } }, { loadClaudeSdk: async () => /** @type {any} */ (sdk) })
+  const claude = /** @type {{ routes: string[], adapter: any }} */ (registered.find((entry) => entry.routes.includes('forge-claude')))
+  const stream = claude.adapter.stream({ sessionId: 's-cwd', model: 'claude-sonnet-5-5', messages: [{ role: 'user', content: [{ type: 'text', text: '你好' }] }] })
+  const failure = await stream.next().then(() => null, (error) => error)
+  assert.equal(seen.length > 0, true, '请求没走到 query：' + String(failure?.code) + ' ' + String(failure?.message))
+  assert.equal(seen[0]?.cwd, join(stateDir, 'runtime-cwd'))
+  assert.equal(seen[0]?.present, true, '起原生时 CLI 的工作目录还不存在')
+})
+
+test('订阅桥开着、回收时限配得极大（当「永不回收」用）：插件照样加载，四条路由都登记；超出计时器上限的按上限算并告警', async (t) => {
+  const { apply } = await import('../plugin.js')
+  const { dir, cleanups } = await sandboxFor(t, 'bridge-huge-ms')
+  const isolated = isolateRuntimes(dir)
+  cleanups.push(() => isolated.restore())
+  /** @type {string[]} */
+  const warnings = []
+  const sdk = { query: () => { throw new Error('这条测试不该起 query') }, mcp: { Server: FakeMcpServer, ListToolsRequestSchema: FAKE_LIST_TOOLS, CallToolRequestSchema: FAKE_CALL_TOOL }, claudeCodeVersion: '2.1.332' }
+  const { ctx, registered, disposers } = pluginCtx()
+  ctx.logger = () => ({ warn: (/** @type {unknown} */ line) => { warnings.push(String(line)) }, info: () => {} })
+  cleanups.push(async () => { for (const dispose of disposers.reverse()) await dispose() })
+  const huge = Number.MAX_SAFE_INTEGER
+  apply(ctx, { stateDir: join(dir, 'state'), commands: isolated.commands, bridge: { claude: { enabled: true, suspendMs: huge, idleMs: huge } } }, { loadClaudeSdk: async () => /** @type {any} */ (sdk) })
+  assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi', 'forge-claude'])
+  assert.ok(warnings.some((line) => line.includes('suspendMs')) && warnings.some((line) => line.includes('idleMs')), JSON.stringify(warnings))
 })

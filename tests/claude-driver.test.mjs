@@ -1811,3 +1811,73 @@ test('陈旧时限是 claude.suspendMs 与 claude.idleMs 中较大者 + 10 分�
   await sweeper.tick()
   assert.equal(asked, 2, 'stop 之后不再查')
 })
+
+test('写不了种子、原生起不来：交给 DSH 的说明里只有错误码，没有账号目录的路径；原来的错误只留在 cause 里', async (t) => {
+  const root = await tempRoot(t)
+  // 账号目录是一个普通文件：写种子时 mkdir 报 ENOTDIR（磁盘满、没权限也是这一条路），node 的说明里带着整条路径。
+  const configDir = join(root, 'slot-of-some-account')
+  await writeFile(configDir, 'not a directory')
+  const { driver, sdk } = rig({ turns: [[...textSampling('不该起'), resultSuccess()]] })
+  const failure = /** @type {any} */ (await driver.open(seededSpec(configDir, { seed: SEED_ANSWERED })).then(() => null, (error) => error))
+  assert.equal(failure?.code, 'UNKNOWN')
+  assert.equal(failure.failure.message, failure.message)
+  assert.ok(!failure.message.includes(root) && !failure.message.includes('slot-of-some-account'), failure.message)
+  assert.match(failure.message, /ENOTDIR/)
+  assert.equal(failure.cause?.code, 'ENOTDIR', '原来的错误留在 cause 里')
+  assert.equal(sdk.queries.length, 0, '种子没写成就不起 query()')
+
+  // SDK 等初始化结果时报错（它的说明里可能带 CLI 或工作目录的路径）：TRANSPORT，说明里没有那段路径。
+  const fake = createScriptedClaudeSdk({ turns: [[...textSampling('不该推'), resultSuccess()]] })
+  const loaded = await fake.loadSdk()
+  const leaked = new Error('spawn failed at ' + join(root, 'some', 'path'))
+  const wrapped = {
+    ...loaded,
+    query: (/** @type {any} */ params) => {
+      const query = /** @type {any} */ (loaded.query(params))
+      query.initializationResult = () => Promise.reject(leaked)
+      return query
+    },
+  }
+  const failing = new ClaudeDriver({ loadSdk: async () => wrapped, resolveToken: async () => TOKEN, instanceId: INSTANCE, runtimeCwd: CWD, parentEnv: HOSTILE_PARENT, spawn: fakeSpawn().spawn })
+  for (const start of [() => failing.open(specOf()), () => failing.oneShot({ account: specOf().account, model: 'claude-sonnet-5-5', system: 's', prompt: 'p' })]) {
+    const error = /** @type {any} */ (await start().then(() => null, (caught) => caught))
+    assert.equal(error?.code, 'TRANSPORT')
+    assert.ok(!error.message.includes(root), error.message)
+    assert.equal(error.cause, leaked, '原来的错误留在 cause 里')
+  }
+  for (const query of fake.queries) assert.equal(query.closes, 1, '起不来的 CLI 关掉了')
+})
+
+test('中断之后才到的 tools/call（中断时还留着没交的、已交给 DSH 没答的调用）：当场以错误答掉，不一直等到会话关掉', async (t) => {
+  /** 限时等 onCall 落定；落不定给 'pending'。 @param {Promise<unknown>} answer */
+  const within = async (answer) => {
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer
+    const late = new Promise((resolve) => { timer = setTimeout(() => resolve('pending'), 500) })
+    return await Promise.race([answer, late]).finally(() => clearTimeout(timer))
+  }
+  const held = { id: 'toolu_H', name: NATIVE_TOOL_PREFIX + 'read', input: { path: 'h' } }
+  const asked = { id: 'toolu_A', name: NATIVE_TOOL_PREFIX + 'read', input: { path: 'a' } }
+  // 一：调用块完整了、message_delta 还没到（驱动留着没交），后面一段文字，然后 CLI 不再出声。
+  const heldSampling = toolSampling([held]).slice(0, -3)
+  const text = [
+    streamEvent({ type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } }),
+    streamEvent({ type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: '还在写' } }),
+    streamEvent({ type: 'content_block_stop', index: 1 }),
+  ]
+  const first = rig({ turns: [[...heldSampling, ...text, { pause: 'silent' }]] })
+  const one = await openFor(t, first.driver, specOf())
+  const before = await readUntil(one, (event) => event.type === 'block-end')
+  assert.ok(!before.some((event) => event.type === 'tool-call'), '留着的调用没交给 DSH')
+  await one.interrupt()
+  assert.deepEqual(await readUntil(one, turnEnd), [{ type: 'turn-end', reason: 'interrupted' }])
+  assert.deepEqual(await within(one.onCall({ toolUseId: 'toolu_H' })), { text: '调用被中断了', isError: true })
+  // 二：调用已经交给 DSH、DSH 还没答，CLI 还没派发（剧本在这里不再出声）。
+  const second = rig({ turns: [[...toolSampling([asked]).slice(0, -1), { pause: 'silent' }]] })
+  const two = await openFor(t, second.driver, specOf())
+  await readUntil(two, (event) => event.type === 'sampling-end')
+  await two.interrupt()
+  assert.deepEqual(await readUntil(two, turnEnd), [{ type: 'turn-end', reason: 'interrupted' }])
+  assert.deepEqual(await within(two.onCall({ toolUseId: 'toolu_A' })), { text: '调用被中断了', isError: true })
+  await assert.rejects(two.answer('toolu_A', { text: 'late', isError: false }), /没有在等/)
+})

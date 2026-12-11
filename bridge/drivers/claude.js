@@ -332,8 +332,16 @@ function rssOf(pid) {
 
 /** @param {unknown} error */
 const messageOf = (error) => (error instanceof Error ? error.message : String(error))
+/** 交给 DSH 的说明里只写错误的码（fs 的 ENOSPC、EACCES 一类，没有就是错误的类名）：原话里有账号目录、CLI 的路径，只留在 cause 里。 @param {unknown} error */
+const reasonOf = (error) => {
+  const code = /** @type {{ code?: unknown }} */ (error)?.code
+  if (typeof code === 'string' && code !== '') return code
+  return error instanceof Error ? error.name : typeof error
+}
 /** 断流的采样里丢掉的调用的答复。 */
 const DROPPED_CALL = '这次采样的流断了，调用没交给 DSH'
+/** 中断时挂着的、中断之后才派发过来的调用的答复。 */
+const INTERRUPTED_CALL = '调用被中断了'
 /** 输出到了上限、参数被截断的调用的答复。 */
 const CUT_CALL = '这次采样的输出到了上限，这个调用被截断了，没交给 DSH'
 /** CLI 当 max_tokens 对待的 stop_reason（2.1.332 里 model_context_window_exceeded 与 max_tokens 走同一条路）。 */
@@ -357,7 +365,7 @@ async function initWithin(query, ms) {
     return await Promise.race([query.initializationResult(), late])
   } catch (error) {
     if (error instanceof BridgeError) throw error
-    throw new BridgeError('Claude 原生会话起不来：' + messageOf(error), DSH_CODES.TRANSPORT, { cause: error })
+    throw new BridgeError('Claude 原生会话起不来（' + reasonOf(error) + '）', DSH_CODES.TRANSPORT, { cause: error })
   } finally {
     clearTimeout(timer)
   }
@@ -919,6 +927,8 @@ export class ClaudeSession {
     if (this.#closed || !this.#inTurn) return
     this.#inTurn = false
     this.#discarding = true
+    // 这一回合还留着没交的、已交给 DSH 还没答完的调用：CLI 在中断之后才派发过来的 tools/call 当场以错误答掉，不等到会话关掉。
+    for (const id of [...this.#heldCalls.map((call) => call.id), ...this.#cutCalls, ...this.#awaiting, ...this.#answers.keys()]) this.#dropped.set(id, INTERRUPTED_CALL)
     this.#blocks.clear()
     this.#samplingCalls = []
     this.#heldCalls = []
@@ -926,7 +936,7 @@ export class ClaudeSession {
     this.#sampling = false
     this.#errorAssistant = null
     this.#usage = null
-    this.#settleCalls('调用被中断了')
+    this.#settleCalls(INTERRUPTED_CALL)
     this.#emit({ type: 'turn-end', reason: 'interrupted' })
     try {
       await /** @type {ClaudeQuery} */ (this.#query).interrupt()
@@ -1159,7 +1169,7 @@ export class ClaudeDriver {
     try {
       await writeSeed({ configDir: spec.account.configDir, instanceId: this.#options.instanceId, sessionId, text: seedFileText(rows) })
     } catch (error) {
-      throw new BridgeError('写不了种子文件：' + messageOf(error), DSH_CODES.UNKNOWN, { cause: error })
+      throw new BridgeError('写不了种子文件（' + reasonOf(error) + '）', DSH_CODES.UNKNOWN, { cause: error })
     }
   }
 }

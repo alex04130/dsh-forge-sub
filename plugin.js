@@ -12,6 +12,7 @@
 // 关着时这条路由在运行时什么都没有——不登记、不载 SDK、不起清扫、不置顶、不读写任何 Claude 账号目录。
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Config as ConfigSchema, DEFAULTS, normalizeConfig } from './host/config.js'
@@ -30,6 +31,7 @@ import { BridgeAdapter, CLAUDE_PROVIDER, CLAUDE_ROUTE } from './bridge/adapter.j
 import { BridgeRegistry } from './bridge/registry.js'
 import { ClaudeDriver, EFFORTS as CLAUDE_EFFORTS, manifestsOffWarning } from './bridge/drivers/claude.js'
 import { newInstanceId, staleAfterMs, startStaleSweeper } from './bridge/drivers/claude-files.js'
+import { MCP_TIMEOUT_MARGIN_MS } from './bridge/drivers/claude-mcp.js'
 
 export const name = 'forge-subscription'
 
@@ -45,6 +47,8 @@ export const Config = ConfigSchema
  * 那个文件不进 tsc 的程序（见它的文件头），测试也从不载入它（守门：起插件入口时开着桥就要交假的 loadClaudeSdk）。
  */
 const CLAUDE_SDK_LOADER = new URL('./bridge/drivers/claude-sdk-load.js', import.meta.url)
+/** forge-claude 回收时限的上限：node 计时器放得下的最大值（2^31-1 毫秒），MCP 的时限还要在挂起时限上再加 10 分钟。 */
+const MAX_RECLAIM_MS = 2 ** 31 - 1 - MCP_TIMEOUT_MARGIN_MS
 
 function packageVersion() {
   try {
@@ -114,8 +118,14 @@ export function apply(ctx, rawConfig, testDeps = {}) {
   const stateDir = resolveStateDir({ stateDir: config.stateDir })
   // 面板登录时为每个新账号建目录的地方：各家官方工具把自己的登录状态存在里面，由它们自己管理。
   const accountsDir = join(stateDir, 'accounts')
+  // 官方 runtime 子进程（盘点、登录与 forge-claude 的 CLI）的工作目录：状态目录下的一个空目录。
+  const runtimeCwd = join(stateDir, 'runtime-cwd')
   const ready = openState({ stateDir }).then(async (state) => {
     for (const warning of state.warnings()) logger.warn('forge-subscription: ' + warning)
+    // forge-claude 起 CLI 时不建工作目录，盘点只在读数时才建：第一个请求可能早于任何一次读数，桥开着就在就绪之前建好。建不了只告警（只写错误码）。
+    if (bridgeOn) {
+      await mkdir(runtimeCwd, { recursive: true }).catch((error) => logger.warn('forge-subscription: 建不了 forge-claude 的工作目录（' + String(error?.code ?? 'UNKNOWN') + '）'))
+    }
     // 经官方 codex 登录的 ChatGPT 旧账号（不在任何池里）已经退役：以前留下的记录在这里拿掉，有事可做时记一行日志。
     // 失败也不拦着服务起来（记录还在，下次加载再做）。
     try {
@@ -154,7 +164,7 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       keyProviders: KEY_PROVIDERS,
       // 官方 runtime 的子进程在状态目录下的一个空目录里起，免得它把别的目录当成项目。
       runtimeProviders: createRuntimeProviders({
-        commands: config.commands, workDir: join(stateDir, 'runtime-cwd'), grok: grok.runtime, chatgpt: chatgpt.runtime,
+        commands: config.commands, workDir: runtimeCwd, grok: grok.runtime, chatgpt: chatgpt.runtime,
         ...(testDeps.loadClaudeSdk === undefined ? {} : { loadClaudeSdk: testDeps.loadClaudeSdk }),
       }),
       credentials: () => ctx.get('credentials'),
@@ -239,7 +249,18 @@ export function apply(ctx, rawConfig, testDeps = {}) {
   /** 桥开着时：驱动（SDK 只载一次，插件重载才重来）与建一份适配器、会话表的办法（在 inject(['llm']) 里用）。 */
   const bridge = bridgeOn ? createBridge() : null
   function createBridge() {
-    const staleMs = staleAfterMs(config.bridge.claude.suspendMs, config.bridge.claude.idleMs)
+    // 回收时限进计时器（会话表的回收、CLI 的 MCP 时限是挂起时限再加 10 分钟）：node 的计时器放不下 2^31-1 毫秒以上（会当成 1 毫秒），
+    // 配得更大（当「永不回收」用）的按放得下的最大值算并告警，不让加载失败（配置校验不设上限：拒掉会让整个插件按缺省配置起来）。
+    /** @param {'idleMs' | 'suspendMs'} key */
+    const reclaimMs = (key) => {
+      const value = config.bridge.claude[key]
+      if (value <= MAX_RECLAIM_MS) return value
+      logger.warn('forge-subscription: bridge.claude.' + key + ' 超过计时器能放下的时限，按 ' + MAX_RECLAIM_MS + ' 毫秒算')
+      return MAX_RECLAIM_MS
+    }
+    const idleMs = reclaimMs('idleMs')
+    const suspendMs = reclaimMs('suspendMs')
+    const staleMs = staleAfterMs(suspendMs, idleMs)
     // 实例 id 带进程号与本实例的陈旧时限：别的 DSH 进程清扫共用的账号目录时，主人还活着就不删，死了按两边较长的时限算（G17）。
     const instanceId = newInstanceId({ pid: process.pid, staleMs, nonce: randomUUID() })
     const claudePool = async () => (await ready).runtimePools.claude
@@ -248,8 +269,8 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       loadSdk,
       resolveToken: async (accountId) => (await claudePool()).resolveToken(accountId),
       instanceId,
-      runtimeCwd: join(stateDir, 'runtime-cwd'),
-      suspendMs: config.bridge.claude.suspendMs,
+      runtimeCwd,
+      suspendMs,
     })
     // G24：加载时就开始载入并自查 SDK（同 forge-kimi 载 pi 包；只在桥开着时），结果记下给盘点与 describe()。驱动记住成败，列模型、发请求时不再重载。
     /** @type {{ ok: true } | { ok: false, reason: string } | null} */
@@ -293,8 +314,8 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       const table = new BridgeRegistry({
         softCap: config.bridge.claude.softCap,
         hardCap: config.bridge.claude.hardCap,
-        idleMs: config.bridge.claude.idleMs,
-        suspendMs: config.bridge.claude.suspendMs,
+        idleMs,
+        suspendMs,
         delegatingTools: config.bridge.delegatingTools,
         stallMs: config.bridge.stallMs,
         cleanupStepMs: config.bridge.cleanupStepMs,
