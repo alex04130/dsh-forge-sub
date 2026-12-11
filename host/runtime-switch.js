@@ -84,7 +84,7 @@ export class RuntimeAutoSwitch {
   }
 
   /**
-   * 出内容之后另算的下一个号：照选号的排序（core/selection 的 pickAccounts），绕开出错的那个、停用的、allowlist 外的、新鲜读数显示用尽的、冷却中的、没有令牌的。
+   * 出内容之后另算的下一个号：照选号的排序（core/selection 的 pickAccounts），绕开出错的那个、停用的、allowlist 外的、新鲜读数显示 5 小时窗口用尽的（只认这一种读数，见服务层的 claudeCandidates）、冷却中的、没有令牌的。
    * @param {string} model @param {string} failed
    */
   async #nextAfterOutput(model, failed) {

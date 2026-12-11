@@ -827,7 +827,7 @@ export function createService(deps) {
    *   agy：额度按模型组分池，组的说明里列了组内模型。
    *   claude：按模型分项的周额度带模型族的显示名（如 Fable），对上目录里名字含这个族名的模型。一个模型都对不上的分项窗口（别的产品面
    *     的周额度如 Cowork、没有标签的分项周额度、unknown 一类如超额的月度花费）登记成不约束任何模型：它们挡的不是 Claude Code 的模型，
-   *     打满了也不该让 forge-claude 拒绝全部模型。约束所有模型的只有不分项的 5 小时与周额度。
+   *     打满了也不该让 forge-claude 拒绝全部模型。约束所有模型的只有不分项的 5 小时与周额度（forge-claude 选号时读数只认 5 小时用尽，见 claudeCandidates）。
    */
   function derivedLimits() {
     /** @type {Record<string, { models: string[] }>} */
@@ -1740,12 +1740,17 @@ export function createService(deps) {
   /**
    * 桥的选号候选（两层共用）：当前号以外、已知登录失效的号标成 NEEDS_LOGIN 排除，整号额度用尽时不换到它、也不把它设为当前
    * （登录失效不换回来，G3：换过去就整家卡住）。当前号自己登录失效照样先用它，让它自己报（不因此换号）。
+   * 读数里只有不分项的 5 小时窗口用尽算排除的证据（主人 2026-12-11：「除了周额度，5小时排除就排除吧」）：周额度（不分项的、按模型分项的）、
+   * 别的产品面、月度与认不出的窗口读到用尽都照常试，只由明确的额度错误与它记下的冷却管着。盘点与面板照旧显示读数本身。
    */
   const claudeCandidates = () => {
     const current = currentOfPool(allAccounts(), CLAUDE, null)?.accountId ?? null
-    return candidatesFor(CLAUDE).map((candidate) => (candidate.blocked === null && candidate.accountId !== current && needsLoginOf(currentReading(CLAUDE, candidate.accountId))
-      ? { ...candidate, blocked: EXCLUSION.needsLogin }
-      : candidate))
+    return candidatesFor(CLAUDE).map((found) => {
+      const candidate = { ...found, windows: found.windows.map((window) => (window.exhausted && (window.kind !== '5h' || window.scope !== null) ? { ...window, exhausted: false } : window)) }
+      return candidate.blocked === null && candidate.accountId !== current && needsLoginOf(currentReading(CLAUDE, candidate.accountId))
+        ? { ...candidate, blocked: EXCLUSION.needsLogin }
+        : candidate
+    })
   }
   /**
    * 桥（forge-claude）的号池，只在进程内（不进 ctx.forgeSubscription，不进任何路由）。SlotRuntimePool 选号、记失败、转换额度事件，

@@ -654,7 +654,7 @@ test('bridge.catalog：现读失败之后在目录缓存的时限内不再现读
   assert.equal(calls, 2)
 })
 
-test('对不上任何模型的分项窗口（别的产品面 Cowork、没有标签的分项周额度、unknown 一类）打满时不挡 forge-claude；不分项的周额度打满照旧挡', async (t) => {
+test('对不上任何模型的分项窗口（别的产品面 Cowork、没有标签的分项周额度、unknown 一类）打满时不挡 forge-claude；不分项的周额度打满也不挡（主人 12-11），5 小时打满照旧挡', async (t) => {
   const resetsAt = new Date(START + 120 * MINUTE).toISOString()
   const entry = (/** @type {string} */ id) => ({ id, label: id, resolved: 'claude-' + id + '-4-6' })
   const catalogs = { [record(0).source.slot]: [entry('sonnet'), entry('opus'), entry('fable')] }
@@ -673,7 +673,90 @@ test('对不上任何模型的分项窗口（别的产品面 Cowork、没有标�
   h.clock.now += 6 * MINUTE
   await report(h, A, event('allowed', 0.1))
   assert.equal(readingOf(h, A).fetchedAt, h.clock.now)
+  const weekly = await h.pool.acquire({ model: MODEL })
+  assert.equal(weekly.accountId, A, '不分项的周额度读数打满不凭读数排除')
+  await h.pool.release(weekly.bindingId)
+  windows = [{ kind: '5h', usedPercent: 100, resetsAt }, ...windows.slice(1)]
+  h.clock.now += 6 * MINUTE
+  await report(h, A, event('allowed', 0.1))
+  assert.equal(readingOf(h, A).fetchedAt, h.clock.now)
   await assert.rejects(h.pool.acquire({ model: MODEL }), { code: 'POOL_EXHAUSTED' })
+})
+
+test('主人 12-11「除了周额度，5小时排除就排除吧」：当前登录号的新鲜读数里周额度用尽（100% 或 rejected、不分项或分到这个模型）不排除它；开关关照常发出，开关开留在当前号、当前号不动', async (t) => {
+  const resetsAt = new Date(START + 3 * 24 * 60 * MINUTE).toISOString()
+  // 目录里 MODEL 自己的 id 带族名 sonnet：分项窗口 weekly@sonnet 推导成只约束 MODEL（derivedLimits）。
+  const catalogs = { [record(0).source.slot]: [{ id: MODEL, label: 'Sonnet', resolved: MODEL }, { id: 'opus', label: 'Opus', resolved: 'claude-opus-4-6' }] }
+  for (const [label, full] of /** @type {Array<[string, any]>} */ ([
+    ['不分项的周额度 100%', { kind: 'weekly', usedPercent: 100, resetsAt }],
+    ['不分项的周额度 rejected', { kind: 'weekly', usedPercent: 98, resetsAt, status: 'rejected' }],
+    ['分到这个模型的周额度 100%', { kind: 'weekly', scope: 'sonnet', usedPercent: 100, resetsAt }],
+  ])) {
+    for (const autoSwitch of [false, true]) {
+      const name = label + '，开关' + (autoSwitch ? '开' : '关')
+      const windows = () => [{ kind: '5h', usedPercent: 20, resetsAt: new Date(START + 120 * MINUTE).toISOString() }, full]
+      const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch, catalogs, quotaWindows: windows })
+      await report(h, A, event('allowed', 0.2, { type: 'seven_day' }))
+      assert.equal(readingOf(h, A).fetchedAt, START, name + '：读数是新鲜的')
+      assert.equal(readingOf(h, A).windows.length, 2, name)
+      const binding = await h.pool.acquire({ model: MODEL })
+      assert.equal(binding.accountId, A, name)
+      await h.pool.release(binding.bindingId)
+      assert.equal(await h.pool.current(), A, name)
+      assert.deepEqual(h.changes, [], name)
+      await h.close()
+    }
+  }
+})
+
+test('主人 12-11：新鲜读数里 5 小时窗口用尽照旧排除（开关关 POOL_EXHAUSTED，开关开落到下一个号、当前号不动）', async (t) => {
+  const windows = () => [
+    { kind: '5h', usedPercent: 100, resetsAt: new Date(START + 120 * MINUTE).toISOString() },
+    { kind: 'weekly', usedPercent: 30, resetsAt: new Date(START + 3 * 24 * 60 * MINUTE).toISOString() },
+  ]
+  for (const autoSwitch of [false, true]) {
+    const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch, quotaWindows: windows })
+    await report(h, A, event('allowed', 0.2))
+    assert.equal(readingOf(h, A).fetchedAt, START)
+    if (autoSwitch) {
+      const binding = await h.pool.acquire({ model: MODEL })
+      assert.equal(binding.accountId, B)
+      await h.pool.release(binding.bindingId)
+    } else {
+      await assert.rejects(h.pool.acquire({ model: MODEL }), { code: 'POOL_EXHAUSTED' })
+    }
+    assert.equal(await h.pool.current(), A)
+    await h.close()
+  }
+})
+
+test('主人 12-11：周额度上明确的整号额度错误照旧记冷却管住这个号（开关关：之后 POOL_EXHAUSTED；开关开：换号并设为当前），读数里的周额度用尽不改变这一点', async (t) => {
+  const resetsAt = new Date(START + 3 * 24 * 60 * MINUTE).toISOString()
+  const windows = () => [{ kind: '5h', usedPercent: 20, resetsAt: new Date(START + 120 * MINUTE).toISOString() }, { kind: 'weekly', usedPercent: 100, resetsAt, status: 'rejected' }]
+  const quota = { code: 'ACCOUNT_QUOTA', message: '假的整号周额度用尽', scope: /** @type {const} */ ('account'), retryAfterMs: 3 * 24 * 60 * MINUTE }
+  for (const autoSwitch of [false, true]) {
+    const h = await harness(t, { accounts: [record(0, { pinned: true }), record(1)], autoSwitch, quotaWindows: windows })
+    const binding = await h.pool.acquire({ model: MODEL })
+    assert.equal(binding.accountId, A)
+    await h.pool.reportRateLimit(A, event('rejected', 1, { type: 'seven_day' }))
+    const outcome = await h.pool.failBeforeOutput(binding.bindingId, quota)
+    await h.pool.release(binding.bindingId)
+    await drain()
+    await h.state.flush()
+    assert.equal(readingOf(h, A).windows.find((/** @type {any} */ window) => window.kind === 'weekly').usedPercent, 100, '读数照实记下周额度用尽')
+    if (autoSwitch) {
+      assert.deepEqual(outcome, { action: 'switch', code: 'QUOTA_EXCEEDED', accountId: B })
+      assert.equal(await h.pool.current(), B)
+      const next = await h.pool.acquire({ model: MODEL })
+      assert.equal(next.accountId, B)
+      await h.pool.release(next.bindingId)
+    } else {
+      assert.equal(outcome.action, 'throw')
+      assert.equal(await h.pool.current(), A)
+      await assert.rejects(h.pool.acquire({ model: MODEL }), { code: 'POOL_EXHAUSTED' }, '冷却管着这个号')
+    }
+    await h.close()
+  }
 })
 
 test('桥标出的登录失效不因一次读额度成功就抹掉：盘点照旧要重新登录、整号用尽时不换到它；这个号上桥出过内容、或重新登录过才算好了', async (t) => {
