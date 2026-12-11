@@ -63,15 +63,17 @@ export async function findExecutable(command, env = process.env) {
 
 /**
  * 跑一次官方 CLI 并取标准输出。失败统一成带 code 的错误；从不把 stderr 原文透给调用方（可能含本机路径）。
+ * env 必须给（S1）：不给的话 execFile 会把整份进程环境交给子进程。调用方交的是白名单拼出来的那一份（agyEnv）。
  * @param {string} file
  * @param {string[]} args
- * @param {{ timeoutMs: number, cwd?: string, env?: Record<string, string | undefined>, tolerateExit?: boolean }} options
+ * @param {{ timeoutMs: number, cwd?: string, env: Record<string, string>, tolerateExit?: boolean, execFile?: typeof execFile | undefined }} options
  *   tolerateExit：非零退出时也把 stdout 交回（有的 CLI 用退出码表示「没登录」，说明在 stdout 里）
+ *   execFile：只给测试（看交给子进程的环境），缺省是 node:child_process 的
  * @returns {Promise<string>}
  */
 function run(file, args, options) {
   return new Promise((resolve, reject) => {
-    execFile(file, args, { timeout: options.timeoutMs, maxBuffer: 4 * 1024 * 1024, cwd: options.cwd ?? homedir(), windowsHide: true, ...(options.env === undefined ? {} : { env: options.env }) }, (error, stdout) => {
+    (options.execFile ?? execFile)(file, args, { timeout: options.timeoutMs, maxBuffer: 4 * 1024 * 1024, cwd: options.cwd ?? homedir(), windowsHide: true, env: options.env }, (error, stdout) => {
       if (error === null) return resolve(String(stdout))
       const timedOut = /** @type {any} */ (error).killed === true
       if (!timedOut && options.tolerateExit === true && String(stdout).trim() !== '') return resolve(String(stdout))
@@ -122,9 +124,11 @@ function run(file, args, options) {
  *   env?: Record<string, string | undefined>,
  *   workDir?: string,
  *   loadClaudeSdk?: () => Promise<{ query: Function }>,
+ *   execFile?: typeof execFile,
  *   grok?: RuntimeProviderM1,
  *   chatgpt?: RuntimeProviderM1,
  * }} [options] workDir：官方 runtime 子进程的工作目录（一个空目录，免得它把别的目录当成项目）
+ *   execFile：只给测试，换掉起 agy 的 execFile（看交给子进程的环境）；缺省是 node:child_process 的
  *   grok / chatgpt：providers/grok、providers/chatgpt 给出的原生条目（插件入口传入与模型路由共用的那一个；不传就新建一个）
  * @returns {Record<string, RuntimeProviderM1>}
  */
@@ -155,7 +159,7 @@ export function createRuntimeProviders(options = {}) {
     return cwd
   }
 
-  /** agy 的一个槽对应的环境：非缺省槽换 HOME。 @param {string} slot */
+  /** agy 的一个槽对应的环境：白名单，非缺省槽换 HOME（agyEnv）。 @param {string} slot */
   const agySlotEnv = (slot) => agyEnv(env, slot === DEFAULT_SLOT ? null : slot)
 
   /** @param {'agy' | 'claude'} name */
@@ -220,7 +224,7 @@ export function createRuntimeProviders(options = {}) {
       quota: async (slot, { timeoutMs }) => {
         const file = await requireBinary('agy')
         // 没登录时 agy 以非零状态退出，并在 stdout 的 JSON 里说明原因。
-        const stdout = await run(file, ['-p', '/usage', '--output-format', 'json'], { timeoutMs, env: agySlotEnv(slot), tolerateExit: true })
+        const stdout = await run(file, ['-p', '/usage', '--output-format', 'json'], { timeoutMs, env: agySlotEnv(slot), tolerateExit: true, execFile: options.execFile })
         let payload
         try {
           payload = JSON.parse(stdout)
@@ -234,7 +238,7 @@ export function createRuntimeProviders(options = {}) {
       },
       models: async (slot, { timeoutMs }) => {
         const file = await requireBinary('agy')
-        return parseAgyModels(await run(file, ['models'], { timeoutMs, env: agySlotEnv(slot) }))
+        return parseAgyModels(await run(file, ['models'], { timeoutMs, env: agySlotEnv(slot), execFile: options.execFile }))
       },
     },
     // 插件原生接入（见 providers/grok）：设备码登录、额度、模型目录都由插件自己向 xAI 读。

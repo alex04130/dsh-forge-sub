@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "account": "login",
+    "outside": [],
+    "decoys": [],
+    "missingPass": [],
+    "own": {
+      "clientApp": "forge-subscription/0.1.0",
+      "configDir": true,
+      "oauthEnv": null
+    },
+    "exit": {
+      "t": 3000,
+      "code": 0,
+      "signal": null
+    }
+  },
+  {
+    "id": 2,
+    "account": "token",
+    "outside": [],
+    "decoys": [],
+    "missingPass": [],
+    "own": {
+      "clientApp": "forge-subscription/0.1.0",
+      "configDir": true,
+      "oauthEnv": "token"
+    },
+    "exit": {
+      "t": 3450,
+      "code": 0,
+      "signal": null
+    }
+  }
+]

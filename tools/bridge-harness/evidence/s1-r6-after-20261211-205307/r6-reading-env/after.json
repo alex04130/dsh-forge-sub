@@ -1,0 +1,34 @@
+{
+  "readings": {
+    "login": {
+      "quotaErrorCode": "custom",
+      "quotaSource": "unavailable",
+      "windows": 0,
+      "needsLogin": false,
+      "message": "这个登录没有套餐额度可读（不是订阅登录，或登录缺少读取资料的权限）"
+    },
+    "token": {
+      "quotaErrorCode": "custom",
+      "quotaSource": "unavailable",
+      "windows": 0,
+      "needsLogin": false,
+      "message": "这个登录没有套餐额度可读（不是订阅登录）"
+    }
+  },
+  "failureCodes": [
+    "QUOTA_UNAVAILABLE",
+    "QUOTA_UNAVAILABLE"
+  ],
+  "spawns": [
+    {
+      "stdinFrames": 2,
+      "stdoutFrames": 2,
+      "exitCode": 0
+    },
+    {
+      "stdinFrames": 2,
+      "stdoutFrames": 2,
+      "exitCode": 0
+    }
+  ]
+}

@@ -2,9 +2,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
+import { readFileSync } from 'node:fs'
 import { PassThrough } from 'node:stream'
 import { agyEnv, agyLogin, claudeAuthLogin, claudeTokenLogin, cleanCode, httpsUrl, stripTerminal } from '../providers/runtime/login.js'
+import { createRuntimeProviders } from '../providers/runtime/index.js'
 import { createLoginManager } from '../host/login.js'
+import { NO_CLAUDE_SDK, NO_RUNTIME_COMMANDS } from './kimi-harness.mjs'
+import { DECOYS, PARENT, PASSING } from './fixtures/child-env.mjs'
 
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -128,8 +132,8 @@ test('claude setup-token：链接取自终端屏幕，代码按键敲进去，to
   await tick()
   assert.deepEqual(spec.argv, ['/bin/claude', 'setup-token'])
   assert.equal(spec.cols >= 300, true)
-  // 继承来的 Claude 变量被显式置空（宿主的子进程服务会把父进程环境并进来）。
-  assert.deepEqual(spec.env, { PATH: '/bin', CLAUDE_AGENT_SDK_CLIENT_APP: 'forge-subscription/0.1.0', CLAUDE_CONFIG_DIR: '/accounts/claude/t', CLAUDECODE: '' })
+  // 白名单之外的继承变量被显式置空（宿主的终端服务会把父进程环境并进来）。
+  assert.deepEqual(spec.env, { PATH: '/bin', CLAUDE_AGENT_SDK_CLIENT_APP: 'forge-subscription/0.1.0', CLAUDE_CONFIG_DIR: '/accounts/claude/t', CLAUDECODE: '', BROWSER: '' })
   output.write('\x1b[2J\x1b[HWelcome to Claude Code\r\nBrowser didn\'t open? Use the URL below to sign in (c to copy)\r\n\x1b]8;;https://claude.ai/oauth/authorize?ZZtoken44\x07\x1b[94mhttps://claude.ai/oauth/authorize?ZZtoken44\x1b[39m\x1b]8;;\x07\r\nPaste code here if prompted\r\n')
   await tick()
   assert.deepEqual(patches, [{ state: 'pending', url: 'https://claude.ai/oauth/authorize?ZZtoken44', needsCode: true }])
@@ -171,6 +175,81 @@ test('claude setup-token：它说代码不对就回到等待；迟迟不给 toke
 
   const broken = claudeTokenLogin({ spawnTerminal: async () => { throw new Error('no pty here') }, command: 'claude', env: {}, configDir: '/t', cwd: '/' }, () => {})
   assert.deepEqual(await broken.done, { ok: false, state: 'failed', message: 'no pty here' })
+})
+
+// ── S1：登录与 agy 读数的子进程环境是白名单（claude-bridge 方案第 9 节补） ─────────────────
+
+const APP = Object.freeze({ CLAUDE_AGENT_SDK_CLIENT_APP: 'forge-subscription/0.1.0' })
+const fixture = (/** @type {string} */ name) => readFileSync(new URL('./fixtures/' + name, import.meta.url), 'utf8')
+
+test('S1 claude auth login：子进程只拿到放行名单与自己设的，别家的 key、别的号的引用名、DSH 的变量、开浏览器的都不带', async () => {
+  const fake = fakeChild()
+  const driver = claudeAuthLogin({ command: '/nonexistent/claude', env: PARENT, configDir: '/nonexistent/slots/a', spawn: fake.spawn }, () => {})
+  assert.deepEqual(fake.seen.env, { ...PASSING, ...APP, CLAUDE_CONFIG_DIR: '/nonexistent/slots/a' })
+  driver.cancel()
+  await driver.done
+
+  const fallback = fakeChild()
+  const again = claudeAuthLogin({ command: '/nonexistent/claude', env: { ...PARENT, CLAUDE_CONFIG_DIR: '/nonexistent/custom' }, configDir: null, spawn: fallback.spawn }, () => {})
+  assert.deepEqual(fallback.seen.env, { ...PASSING, ...APP, CLAUDE_CONFIG_DIR: '/nonexistent/custom' })
+  again.cancel()
+  await again.done
+})
+
+test('S1 agy acp --login 与 agyEnv：放行名单，非缺省账号换 HOME 与 USERPROFILE；缺省账号沿用名单上的 HOME', async () => {
+  assert.deepEqual(agyEnv(PARENT, '/nonexistent/agy/b'), { ...PASSING, HOME: '/nonexistent/agy/b', USERPROFILE: '/nonexistent/agy/b' })
+  assert.deepEqual(agyEnv(PARENT, null), { ...PASSING })
+  const fake = fakeChild()
+  const driver = agyLogin({ command: '/nonexistent/agy', env: PARENT, home: '/nonexistent/agy/b', spawn: fake.spawn }, () => {})
+  assert.deepEqual(fake.seen.env, { ...PASSING, HOME: '/nonexistent/agy/b', USERPROFILE: '/nonexistent/agy/b' })
+  driver.cancel()
+  await driver.done
+})
+
+test('S1 agy 读额度与读模型（经 runtime 表）：交给 execFile 的环境只有放行名单与这个槽的 HOME', async () => {
+  /** @type {Array<{ args: string[], env: Record<string, string> }>} */
+  const calls = []
+  const execFile = (/** @type {string} */ _file, /** @type {string[]} */ args, /** @type {any} */ options, /** @type {Function} */ callback) => {
+    calls.push({ args, env: options.env })
+    setImmediate(() => callback(null, args[0] === 'models' ? fixture('agy-models.tsv') : fixture('agy-usage.json'), ''))
+  }
+  const { agy } = createRuntimeProviders({ env: PARENT, commands: { ...NO_RUNTIME_COMMANDS, agy: process.execPath }, loadClaudeSdk: NO_CLAUDE_SDK, execFile })
+  const quota = await agy.quota('/nonexistent/agy/b', { timeoutMs: 1000 })
+  assert.ok(quota.windows.length > 0)
+  const models = await agy.models('/nonexistent/agy/b', { timeoutMs: 1000 })
+  assert.ok(models.length > 0)
+  await agy.quota('default', { timeoutMs: 1000 })
+  await agy.models('default', { timeoutMs: 1000 })
+  assert.deepEqual(calls.map((c) => c.args[0]), ['-p', 'models', '-p', 'models'])
+  const slot = { ...PASSING, HOME: '/nonexistent/agy/b', USERPROFILE: '/nonexistent/agy/b' }
+  assert.deepEqual(calls.map((c) => c.env), [slot, slot, { ...PASSING }, { ...PASSING }])
+})
+
+test('S1 claude setup-token（直接与经 runtime 表）：放行名单与自己设的原样交给终端服务，传进来的环境里别的名字一个个置空', async () => {
+  /** 宿主终端服务会先并进父进程环境：所以白名单之外的每个名字都要写成空串，盖掉父进程的值。 */
+  const blanks = Object.fromEntries(Object.keys(PARENT).map((name) => [name, '']))
+  const expected = { ...blanks, ...PASSING, ...APP, CLAUDE_CONFIG_DIR: '/nonexistent/slots/t' }
+  const specs = /** @type {any[]} */ ([])
+  const spawnTerminal = async (/** @type {any} */ spec) => { specs.push(spec); return { output: new PassThrough(), write: () => {}, terminate: () => {} } }
+
+  const direct = claudeTokenLogin({ spawnTerminal, command: '/nonexistent/claude', env: PARENT, configDir: '/nonexistent/slots/t', cwd: '/nonexistent/work' }, () => {})
+  await tick()
+  direct.cancel()
+  await direct.done
+
+  const { claude } = createRuntimeProviders({ env: PARENT, commands: { ...NO_RUNTIME_COMMANDS, claude: process.execPath }, loadClaudeSdk: NO_CLAUDE_SDK })
+  const viaTable = await claude.login.start('/nonexistent/slots/t', 'token', () => {}, { spawnTerminal })
+  await tick()
+  viaTable.cancel()
+  await viaTable.done
+
+  assert.equal(specs.length, 2)
+  for (const spec of specs) {
+    assert.deepEqual(spec.env, expected)
+    // 白名单之外的值一个都不在（只剩空串）；token 不在命令行里
+    assert.deepEqual(Object.keys(DECOYS).filter((name) => spec.env[name] !== ''), [])
+    assert.equal(spec.argv.at(-1), 'setup-token')
+  }
 })
 
 /** 给会话管理器用的可控驱动与可控时钟。 */

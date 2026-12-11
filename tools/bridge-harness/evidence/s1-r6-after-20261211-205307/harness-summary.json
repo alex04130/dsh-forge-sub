@@ -1,0 +1,58 @@
+{
+  "label": "s1-r6-after",
+  "model": "claude-sonnet-5-5",
+  "account": "login",
+  "dshEnvNames": [],
+  "decoyNames": [
+    "KIMI_CODING_API_KEY",
+    "XAI_API_KEY",
+    "OPENCODE_API_KEY",
+    "DEEPSEEK_API_KEY",
+    "H1_UNRELATED_SETTING",
+    "FORGE_SUBSCRIPTION_CLAUDE_TOKEN_ACA313AB"
+  ],
+  "port": 3252,
+  "upstreamPort": 3253,
+  "copy": {
+    "commit": "254bd82d4588ae8b807b0cb2314a810f385fe9f9",
+    "dirtyFiles": 12,
+    "files": 1379
+  },
+  "installed": {
+    "agentSdk": "0.3.332",
+    "platform": "0.3.332",
+    "mcpSdk": "1.32.2"
+  },
+  "covers": [
+    "~/.claude (dir)",
+    "~/.codex (dir)",
+    "~/.gemini (dir)",
+    "~/.cache/claude (dir)",
+    "~/.cache/claude-cli-nodejs (dir)",
+    "~/.local/state/claude (dir)",
+    "~/.local/share/claude (dir)",
+    "~/.local/bin (dir)",
+    "~/node_modules (dir)",
+    "~/.claude.json (file)",
+    "/run/user/<uid> (dir)"
+  ],
+  "coversSkipped": [
+    "~/.config/anthropic"
+  ],
+  "preflight": {
+    "ok": true,
+    "passed": 27,
+    "total": 27
+  },
+  "stop": {
+    "reason": "sigterm-after-done",
+    "exit": {
+      "code": 0,
+      "signal": null,
+      "afterMs": 33567
+    },
+    "ms": 34462
+  },
+  "leftovers": [],
+  "leftoversAfterKill": []
+}

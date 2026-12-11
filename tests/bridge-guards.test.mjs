@@ -10,6 +10,7 @@
 //   6 要公开的文件里没有开发机路径（/home/、~/.dsh）。
 //   7 账号目录只经 bridge/drivers/claude-files.js 动（方案：桥对账号目录的写入、删除只在它里面）：别的产品文件不载入写、改名、删、建文件的函数
 //     （写成解构的 writeFile、rm、rename、mkdir 一类，连 Sync 写法），也不整个载入 fs（命名空间、缺省导入、promises、动态载入），那样什么都拿得到。
+//   8 S1（方案第 9 节补）：providers/runtime/ 里不把整份环境交给子进程（盘点、读数与登录起的官方工具只拿 core/child-env.js 的白名单），见 runtimeEnvProblems。
 // 目录还空时守门会平白通过，所以每一条都带种子：在临时目录里照仓库的样子放一个故意违规的文件（藏在子目录里），同一个扫描函数必须判它不过；
 // 另放几份合规的写法（加载器里载入 SDK、permissionMode 'default'、@anthropic-ai/ 包名），必须判过——以后的步骤要这样写。
 // 运行时的几条（选项断言、环境里没有 ANTHROPIC_*、令牌不进对象与命令行、加载器只被假实现调用、写入只在自己的目录）归各自的步骤（B7–B9、B11）。
@@ -123,13 +124,109 @@ async function filesUnder(root, dir) {
   return entries.filter((entry) => entry.isFile()).map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/')).sort()
 }
 
-/** 各范围的文件：产品文件是 bridge/** 与 host/runtime-*.js，要公开的是 tools/bridge-harness/** 与 poc/claude-bridge/**。 @param {string} root */
+/** 各范围的文件：产品文件是 bridge/** 与 host/runtime-*.js，要公开的是 tools/bridge-harness/** 与 poc/claude-bridge/**；第 8 条看 providers/runtime/** 的 JS。 @param {string} root */
 async function scopes(root) {
   const host = (await filesUnder(root, 'host')).filter((file) => /^host\/runtime-[^/]*\.js$/.test(file))
   return {
     product: [...(await filesUnder(root, 'bridge')), ...host],
     public: [...(await filesUnder(root, 'tools/bridge-harness')), ...(await filesUnder(root, 'poc/claude-bridge'))],
+    runtime: (await filesUnder(root, 'providers/runtime')).filter((file) => /\.m?js$/.test(file)),
   }
+}
+
+// ── 第 8 条（S1）：providers/runtime/ 不把整份环境交给子进程 ─────────────────────────────────
+// 按 TypeScript 的语法树认写法；认不出的一律算不过（fail closed）：
+//   a. 抄或列举一个对象的写法——对象、数组、实参里的展开（...x），for…in，COPY_CALLS 里的调用——它的对象要认得出不是环境：对象或数组字面量、new 出来的、
+//      字符串，条件与 ?? || 的每一支（&& 看右边），数组方法（ARRAY_RESULT）的结果，或 RUNTIME_COPY_OK 里逐个写了理由的写法。
+//      别的（env、base、parent、options.env、process.env、认不出的名字与调用）都不过：要从环境里取，只能经 core/child-env.js 的 childEnv。
+//   b. 起子进程的调用（SPAWNERS，连 (options.spawn ?? spawn)(…) 这种写法）最后一个不是函数的实参要是对象字面量、写明 env 键：不写就是把整份进程环境
+//      交出去；选项是变量、展开出来的认不出，不过。SDK 的 query 要在 options 字面量里写 env（不写 SDK 就用整份 process.env），
+//      宿主终端的 spawnTerminal 要在它的参数字面量里写 env。
+//   c. process.env 只许当缺省的来源：参数的缺省值（env = process.env）或 ?? 的右边；读其中一个变量（process.env.HOME）也行。别的（{ env: process.env }、
+//      赋给变量、交给函数）不过。
+/** 认得出不是环境、可以抄或列举的写法（文件 → 写法的原文 → 理由）。 */
+const RUNTIME_COPY_OK = Object.freeze({
+  'providers/runtime/claude-sdk.js': { kind: '一行额度的分类（rowKind 的结果）' },
+  'providers/runtime/claude-pure.js': { unified: 'rate_limit_event 里的额度表' },
+  'providers/runtime/index.js': { 'options.commands': '调用方给的命令名表（agy、claude 指到哪个文件）' },
+})
+/** 抄或列举对象的调用（按写出来的样子认）。 */
+const COPY_CALLS = new Set(['Object.entries', 'Object.keys', 'Object.values', 'Object.assign', 'Object.fromEntries', 'Object.getOwnPropertyNames',
+  'Object.getOwnPropertyDescriptors', 'Object.create', 'Reflect.ownKeys', 'structuredClone', 'JSON.stringify'])
+/** 结果是数组（不是环境）的方法。 */
+const ARRAY_RESULT = new Set(['map', 'filter', 'split', 'slice', 'concat', 'flatMap', 'flat', 'toSorted'])
+/** 起子进程的函数（node:child_process）；exec、execSync 写成 x.exec(…) 时只认 cp / childProcess / child_process 上的（别的是正则的 exec）。 */
+const SPAWNERS = new Set(['spawn', 'spawnSync', 'execFile', 'execFileSync', 'exec', 'execSync', 'fork'])
+
+/** 一份 providers/runtime/ 的源码对第 8 条的问题。 @param {string} file @param {string} text @returns {Problem[]} */
+function runtimeEnvProblems(file, text) {
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+  /** @type {Problem[]} */
+  const problems = []
+  const report = (/** @type {ts.Node} */ node, /** @type {string} */ what) => problems.push({ rule: 'runtime-env-copy', file, line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1, what })
+  const ok = /** @type {Record<string, string>} */ (/** @type {Record<string, any>} */ (RUNTIME_COPY_OK)[file] ?? {})
+  const textOf = (/** @type {ts.Node} */ node) => node.getText(source)
+  /** 这个被抄、被列举的对象认得出不是环境。 @param {ts.Expression} node @returns {boolean} */
+  const known = (node) => {
+    if (ts.isParenthesizedExpression(node)) return known(node.expression)
+    if (ts.isObjectLiteralExpression(node) || ts.isArrayLiteralExpression(node) || ts.isNewExpression(node) || ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) return true
+    if (ts.isConditionalExpression(node)) return known(node.whenTrue) && known(node.whenFalse)
+    if (ts.isBinaryExpression(node)) {
+      const op = node.operatorToken.kind
+      if (op === ts.SyntaxKind.QuestionQuestionToken || op === ts.SyntaxKind.BarBarToken) return known(node.left) && known(node.right)
+      if (op === ts.SyntaxKind.AmpersandAmpersandToken) return known(node.right)
+      return false
+    }
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && ARRAY_RESULT.has(node.expression.name.text)) return true
+    return Object.hasOwn(ok, textOf(node))
+  }
+  /** 调用的是哪个名字（spawn、options.spawn、(options.spawn ?? spawn) 都认成 spawn）。 @param {ts.Expression} node @returns {string | null} */
+  const calleeName = (node) => {
+    if (ts.isParenthesizedExpression(node)) return calleeName(node.expression)
+    if (ts.isIdentifier(node)) return node.text
+    if (ts.isPropertyAccessExpression(node)) return node.name.text
+    if (ts.isBinaryExpression(node) && (node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken || node.operatorToken.kind === ts.SyntaxKind.BarBarToken)) return calleeName(node.left) ?? calleeName(node.right)
+    return null
+  }
+  /** 对象字面量里写了这个键（属性或简写）。 @param {ts.Node | undefined} node @param {string} key */
+  const literalProp = (node, key) => (node !== undefined && ts.isObjectLiteralExpression(node)
+    ? node.properties.find((p) => (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) && p.name !== undefined && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) && p.name.text === key)
+    : undefined)
+  /** process.env（连 globalThis.process.env、process['env']）。 @param {ts.Node} node */
+  const isProcessEnv = (node) => (ts.isPropertyAccessExpression(node) && node.name.text === 'env' && /(?:^|\.)process$/.test(textOf(node.expression)))
+    || (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === 'env' && /(?:^|\.)process$/.test(textOf(node.expression)))
+  /** process.env 当缺省来源、或只读其中一个变量。 @param {ts.Node} node */
+  const allowedProcessEnv = (node) => {
+    const parent = node.parent
+    if (ts.isParameter(parent) && parent.initializer === node) return true
+    if (ts.isBinaryExpression(parent) && parent.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken && parent.right === node) return true
+    return (ts.isPropertyAccessExpression(parent) || ts.isElementAccessExpression(parent)) && parent.expression === node
+  }
+  /** @param {ts.Node} node */
+  const visit = (node) => {
+    if ((ts.isSpreadAssignment(node) || ts.isSpreadElement(node)) && !known(node.expression)) report(node, '展开认不出不是环境的 ' + textOf(node.expression))
+    if (ts.isForInStatement(node) && !known(node.expression)) report(node, 'for…in 列举认不出不是环境的 ' + textOf(node.expression))
+    if (ts.isCallExpression(node)) {
+      const callee = textOf(node.expression)
+      if (COPY_CALLS.has(callee)) for (const arg of node.arguments) if (!known(arg)) report(arg, callee + ' 抄或列举认不出不是环境的 ' + textOf(arg))
+      const name = calleeName(node.expression)
+      // exec 也是正则的方法（re.exec(text)）：只有裸名或 child_process 命名空间上的才算起进程
+      const regexExec = (name === 'exec' || name === 'execSync') && ts.isPropertyAccessExpression(node.expression) && !/^(?:cp|childProcess|child_process)$/.test(textOf(node.expression.expression))
+      if (name !== null && SPAWNERS.has(name) && !regexExec) {
+        const options = node.arguments.slice(1).filter((arg) => !ts.isArrowFunction(arg) && !ts.isFunctionExpression(arg)).at(-1)
+        if (literalProp(options, 'env') === undefined) report(node, name + ' 的选项不是写明 env 的对象字面量（不写 env 就把整份进程环境交给子进程）')
+      }
+      if (name === 'spawnTerminal' && literalProp(node.arguments[0], 'env') === undefined) report(node, 'spawnTerminal 的参数不是写明 env 的对象字面量')
+      if (name === 'query') {
+        const options = literalProp(node.arguments[0], 'options')
+        if (options === undefined || !ts.isPropertyAssignment(options) || literalProp(options.initializer, 'env') === undefined) report(node, 'SDK 的 query 没在 options 字面量里写 env（不写就用整份 process.env）')
+      }
+    }
+    if (isProcessEnv(node) && !allowedProcessEnv(node)) report(node, 'process.env 只许当缺省的来源（参数缺省值、?? 的右边）')
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  return problems
 }
 
 /** 一份文本对一条守门的问题。 @param {Rule} rule @param {string} file @param {string} text @returns {Problem[]} */
@@ -148,6 +245,7 @@ async function scan(root) {
   for (const rule of RULES) {
     for (const file of files[rule.scope]) problems.push(...check(rule, file, await readFile(join(root, file), 'utf8')))
   }
+  for (const file of files.runtime) problems.push(...runtimeEnvProblems(file, await readFile(join(root, file), 'utf8')))
   return { files, problems }
 }
 
@@ -294,4 +392,71 @@ test('仓库的 tsconfig.json 用目录通配盖桥的新文件，并明写排�
   const config = /** @type {{ include: string[], exclude?: string[] }} */ (read.config)
   for (const glob of ['bridge/**/*.js', 'host/runtime-*.js', 'tests/fakes/**/*.js', 'tests/contracts/**/*.js']) assert.ok(config.include.includes(glob), '缺 ' + glob)
   assert.ok(config.exclude?.includes(SDK_LOADER), 'exclude 没写 ' + SDK_LOADER)
+})
+
+// ── 第 8 条（S1）的种子 ─────────────────────────────────────────────────────────
+
+/** 每一种把整份环境交给子进程的写法，放在 providers/runtime/ 里（含子目录），守门必须红在这个文件上。 */
+const RUNTIME_ENV_SEEDS = [
+  'export function withoutBrowser(env) {\n  const next = { ...env }\n  return next\n}\n',
+  'export const agyEnv = (base, home) => ({ ...base, HOME: home })\n',
+  'export function copy(base) {\n  const env = {}\n  for (const [key, value] of Object.entries(base)) env[key] = value\n  return env\n}\n',
+  'export const env = (options) => Object.assign({}, options.env)\n',
+  'export function copy(parent) {\n  const out = {}\n  for (const key in parent) out[key] = parent[key]\n  return out\n}\n',
+  'export const blank = (options) => Object.keys(options.env).filter((key) => /^CLAUDE/.test(key))\n',
+  'export const clone = (env) => JSON.parse(JSON.stringify(env))\n',
+  'export const names = (env) => Reflect.ownKeys(env)\n',
+  'export const names = (e) => Object.getOwnPropertyNames(e)\n',
+  'export const env = (make) => ({ ...make(), HOME: \'/nonexistent\' })\n',
+  "import { spawn } from 'node:child_process'\nexport const go = (cmd, args) => spawn(cmd, args, { cwd: '/nonexistent' })\n",
+  "import { execFile } from 'node:child_process'\nexport const go = (file, args, done) => execFile(file, args, (error, out) => done(out))\n",
+  "import { spawn } from 'node:child_process'\nexport const go = (cmd, args, opts) => spawn(cmd, args, opts)\n",
+  "import { spawn } from 'node:child_process'\nexport const go = (options) => (options.spawn ?? spawn)(options.command, options.args, { stdio: 'pipe' })\n",
+  "import { spawn } from 'node:child_process'\nexport const go = (cmd, args) => spawn(cmd, args, { env: process.env })\n",
+  'export const parent = () => {\n  const env = process.env\n  return env\n}\n',
+  'export const clone = () => structuredClone(globalThis.process.env)\n',
+  "export const read = (sdk, prompt) => sdk.query({ prompt, options: { cwd: '/nonexistent', settingSources: [] } })\n",
+  "export const open = (options) => options.spawnTerminal({ argv: [options.command, 'setup-token'], cwd: options.cwd, rows: 50 })\n",
+  "import cp from 'node:child_process'\nexport const go = (line) => cp.exec(line, (error, out) => out)\n",
+]
+
+/** 合规的写法：现在的 providers/runtime/ 就这样写，守门不能拦。 */
+const RUNTIME_ENV_ALLOWED = [
+  "import { childEnv } from '../../core/child-env.js'\nexport function agyEnv(base, home) {\n  return childEnv(base, home === null ? {} : { HOME: home, USERPROFILE: home })\n}\n",
+  'export function create(options = {}) {\n  const env = options.env ?? process.env\n  return { ...(options.extra === undefined ? {} : { extra: options.extra }), home: process.env.HOME, path: env.PATH }\n}\n',
+  "export async function find(command, env = process.env) {\n  return [...String(env.PATH ?? '').split(':').filter((dir) => dir !== '')]\n}\n",
+  "import { spawn } from 'node:child_process'\nexport const go = (options) => (options.spawn ?? spawn)(options.command, options.args, { env: options.env, cwd: options.cwd })\n",
+  "import { execFile } from 'node:child_process'\nexport const run = (file, args, options) => (options.execFile ?? execFile)(file, args, { windowsHide: true, env: options.env }, (error, stdout) => stdout)\n",
+  "export const fail = (code, message) => Object.assign(new Error(message), { code })\nexport const byGroup = (groups) => Object.fromEntries(groups.map((group) => [group.name, []]))\n",
+  'export const pick = (x, kind) => ({ ...(x === undefined ? {} : { x }), ...(kind && { kind }) })\n',
+  "export const read = (sdk, prompt, env) => sdk.query({ prompt, options: { cwd: '/nonexistent', env } })\n",
+  "export const open = (options, env) => options.spawnTerminal({ argv: [options.command, 'setup-token'], cwd: options.cwd, env, rows: 50 })\n",
+  "const TOKEN = /sk-[a-z]+/\nexport const find = (options, text) => TOKEN.exec(text) ?? options.urlPattern.exec(text)\n",
+]
+
+test('第 8 条（S1）：providers/runtime/ 里每一种把整份环境交给子进程的写法都红，红在它自己的文件上', async (t) => {
+  for (const [index, text] of RUNTIME_ENV_SEEDS.entries()) {
+    const file = index % 2 === 0 ? 'providers/runtime/seed.js' : 'providers/runtime/deep/seed.mjs'
+    const root = await seedRepo(t, { ...ALLOWED, [file]: text })
+    const { problems } = await scan(root)
+    const label = file + '：' + JSON.stringify(text)
+    assert.ok(problems.length > 0, label + ' 没有变红')
+    assert.ok(problems.every((problem) => problem.file === file && problem.rule === 'runtime-env-copy'), label + ' 红在了别处：' + JSON.stringify(problems))
+  }
+})
+
+test('第 8 条（S1）：经白名单的写法、process.env 当缺省来源、写明 env 的起进程都过；范围外（providers/ 别处、bridge/）不管', async (t) => {
+  /** @type {Record<string, string>} */
+  const files = Object.fromEntries(RUNTIME_ENV_ALLOWED.map((text, index) => ['providers/runtime/ok-' + index + '.js', text]))
+  const root = await seedRepo(t, { ...files, 'providers/grok/seed.js': RUNTIME_ENV_SEEDS[0], 'core/seed.js': RUNTIME_ENV_SEEDS[2] })
+  const { files: scoped, problems } = await scan(root)
+  assert.deepEqual(problems, [])
+  assert.deepEqual(scoped.runtime, Object.keys(files).sort())
+})
+
+test('第 8 条（S1）：认得出不是环境的写法只认 RUNTIME_COPY_OK 里写明的那个文件，挪到别的文件就红', async (t) => {
+  const root = await seedRepo(t, { 'providers/runtime/other.js': 'export const f = (kind) => ({ ...kind, n: 1 })\n' })
+  const { problems } = await scan(root)
+  assert.equal(problems.length, 1)
+  assert.equal(problems[0].rule, 'runtime-env-copy')
 })

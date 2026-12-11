@@ -9,6 +9,7 @@
 // 额度由 SDK 自带的 Claude Code 二进制自己去取；这里不读、不传任何 token。
 // SDK 是可选依赖：没装就如实报「没有安装」。
 import { randomUUID } from 'node:crypto'
+import { childEnv } from '../../core/child-env.js'
 
 const CLIENT_APP = 'forge-subscription/0.1.0'
 const USAGE_METHOD = 'usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET'
@@ -17,26 +18,23 @@ const USAGE_METHOD = 'usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET'
 const fail = (code, message) => Object.assign(new Error(message), { code })
 
 /**
- * 子进程环境。继承来的 Claude / Anthropic 变量一律去掉（DSH 可能是从一个 Claude Code 终端里拉起的，
- * 那些变量描述的是别的会话或别的认证方式），只按槽位给出 CLAUDE_CONFIG_DIR。
+ * 子进程环境（读数、账号信息、两种登录共用）：白名单（core/child-env.js，MB §3.0；S1）。从传进来的环境里只放行中立名单上的
+ * （PATH、HOME、语言与时区、TMPDIR、代理、NODE_EXTRA_CA_CERTS），别的一个都不带——继承来的 Claude / Anthropic 变量（DSH 可能是从
+ * 一个 Claude Code 终端里拉起的）、别家的 key、别的号的长期 token 引用名与值、DSH 自己的变量都不给官方二进制。再盖上这一处自己设的：
+ * CLAUDE_AGENT_SDK_CLIENT_APP、这个槽的 CLAUDE_CONFIG_DIR（缺省槽沿用传进来的环境里已有的那个值）、长期 token 账号的 CLAUDE_CODE_OAUTH_TOKEN。
  * @param {Record<string, string | undefined>} base
  * @param {string | null} configDir 这个槽的登录目录；null 表示沿用缺省目录
  * @param {{ oauthToken?: string }} [auth] 用长期 token 登录的账号：token 只在这里交给官方二进制，别处不出现
  * @returns {Record<string, string>}
  */
 export function claudeChildEnv(base, configDir, auth = {}) {
-  /** @type {Record<string, string>} */
-  const env = {}
-  for (const [key, value] of Object.entries(base)) {
-    if (value === undefined || /^(CLAUDE|ANTHROPIC)/i.test(key)) continue
-    env[key] = value
-  }
-  // 官方文档给 SDK 使用方的自我标识方式：如实写自己是谁。
-  env.CLAUDE_AGENT_SDK_CLIENT_APP = CLIENT_APP
   const dir = configDir ?? base.CLAUDE_CONFIG_DIR
-  if (typeof dir === 'string' && dir !== '') env.CLAUDE_CONFIG_DIR = dir
-  if (typeof auth.oauthToken === 'string' && auth.oauthToken !== '') env.CLAUDE_CODE_OAUTH_TOKEN = auth.oauthToken
-  return env
+  return childEnv(base, {
+    // 官方文档给 SDK 使用方的自我标识方式：如实写自己是谁。
+    CLAUDE_AGENT_SDK_CLIENT_APP: CLIENT_APP,
+    CLAUDE_CONFIG_DIR: typeof dir === 'string' && dir !== '' ? dir : undefined,
+    CLAUDE_CODE_OAUTH_TOKEN: typeof auth.oauthToken === 'string' && auth.oauthToken !== '' ? auth.oauthToken : undefined,
+  })
 }
 
 /**

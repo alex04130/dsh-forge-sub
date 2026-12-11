@@ -7,7 +7,7 @@
 //   includePartialMessages、固定 title、systemPrompt {custom, snapshot:false}、thinking {adaptive, summarized}、settings 关自动压缩、自动记忆、
 //   按旗标换模型、额度用尽后自动续；canUseTool 只放 mcp__dsh__ 下这次工具表里的；DSH 给了档位才有 effort；不设 fallbackModel、不用会话存储
 //   （G17）。起 query() 之前 assertProductOptions 逐项核一遍，不对就不起。
-// 环境（claudeEnv）：bridge/env.js 的白名单，再盖上桥自己设的：CLAUDE_CONFIG_DIR（槽目录）、CLAUDE_AGENT_SDK_CLIENT_APP（只写真名
+// 环境（claudeEnv）：core/child-env.js 的白名单，再盖上桥自己设的：CLAUDE_CONFIG_DIR（槽目录）、CLAUDE_AGENT_SDK_CLIENT_APP（只写真名
 //   forge-subscription/<包版本>，G31）、CLAUDE_CODE_PROJECT_DIR_NAME（forge-bridge-<实例 id>，G17 乙）、FIXED_ENV 各项；长期 token 账号的
 //   CLAUDE_CODE_OAUTH_TOKEN。不设的：MCP_CONNECTION_NONBLOCKING（E2、G33）、看门狗、重试次数、非必要流量（官方缺省，G20）。任何 ANTHROPIC_*
 //   都不出现。
@@ -49,7 +49,7 @@
 import { spawn as nodeSpawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { childEnv } from '../env.js'
+import { childEnv } from '../../core/child-env.js'
 import { BridgeError, DSH_CODES } from '../failures.js'
 import { nativeToolName, toolNameTable } from '../tools.js'
 import { authStatusFailure, checkAccountSource, classifyResult, nonStreamingFailure, refusalFailure } from './claude-failures.js'

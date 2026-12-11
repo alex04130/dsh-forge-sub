@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "refreshed": 0,
+  "skipped": 0,
+  "failures": [
+    {
+      "code": "QUOTA_UNAVAILABLE",
+      "message": "这个登录没有套餐额度可读（不是订阅登录，或登录缺少读取资料的权限）"
+    },
+    {
+      "code": "QUOTA_UNAVAILABLE",
+      "message": "这个登录没有套餐额度可读（不是订阅登录）"
+    }
+  ]
+}

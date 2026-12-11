@@ -1,0 +1,203 @@
+{
+  "id": "r6-reading-env",
+  "file": "<copy>/tools/bridge-harness/rows/r6-reading-env.mjs",
+  "process": "main",
+  "startedAt": "2026-12-11T20:53:11.862Z",
+  "title": "第 6 行（S1）：盘点与读数的子进程环境是白名单",
+  "item": null,
+  "verdict": "holds",
+  "reason": "8 条 check 全部通过",
+  "finishedAt": "2026-12-11T20:53:12.717Z",
+  "durationMs": 855,
+  "checks": [
+    {
+      "name": "DSH 进程的环境里放着诱饵（run.mjs --decoys）：四家的 key、另一个槽的引用名、一个无关的名字",
+      "ok": true,
+      "details": {
+        "decoys": [
+          "KIMI_CODING_API_KEY",
+          "XAI_API_KEY",
+          "OPENCODE_API_KEY",
+          "DEEPSEEK_API_KEY",
+          "H1_UNRELATED_SETTING",
+          "FORGE_SUBSCRIPTION_CLAUDE_TOKEN_ACA313AB"
+        ]
+      }
+    },
+    {
+      "name": "起了读数子进程（不是主路径的）",
+      "ok": true,
+      "details": {
+        "count": 2
+      }
+    },
+    {
+      "name": "读数子进程的环境里没有诱饵，也没有哪个号的长期 token 引用名",
+      "ok": true,
+      "details": [
+        {
+          "id": 1,
+          "decoys": []
+        },
+        {
+          "id": 2,
+          "decoys": []
+        }
+      ]
+    },
+    {
+      "name": "读数子进程的环境只有放行名单、这一处自己设的与 SDK 自己加的",
+      "ok": true,
+      "details": [
+        {
+          "id": 1,
+          "outside": []
+        },
+        {
+          "id": 2,
+          "outside": []
+        }
+      ]
+    },
+    {
+      "name": "DSH 进程里有的放行名单上的变量，读数子进程都拿到了",
+      "ok": true,
+      "details": [
+        {
+          "id": 1,
+          "missingPass": []
+        },
+        {
+          "id": 2,
+          "missingPass": []
+        }
+      ]
+    },
+    {
+      "name": "这一处自己设的在：CLAUDE_AGENT_SDK_CLIENT_APP 是 forge-subscription/…、带槽目录；长期 token 型的子进程拿到的是它自己的 token",
+      "ok": true,
+      "details": [
+        {
+          "id": 1,
+          "own": {
+            "clientApp": "forge-subscription/0.1.0",
+            "configDir": true,
+            "oauthEnv": null
+          }
+        },
+        {
+          "id": 2,
+          "own": {
+            "clientApp": "forge-subscription/0.1.0",
+            "configDir": true,
+            "oauthEnv": "token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "读数子进程都退出了",
+      "ok": true,
+      "details": [
+        {
+          "id": 1,
+          "exit": {
+            "t": 3000,
+            "code": 0,
+            "signal": null
+          }
+        },
+        {
+          "id": 2,
+          "exit": {
+            "t": 3450,
+            "code": 0,
+            "signal": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "读数的结果与改之前相同：每个号「查不到」的码、来源、原因与窗口数，refresh 的失败码，子进程的帧数与退出码",
+      "ok": true,
+      "details": {
+        "after": {
+          "readings": {
+            "login": {
+              "quotaErrorCode": "custom",
+              "quotaSource": "unavailable",
+              "windows": 0,
+              "needsLogin": false,
+              "message": "这个登录没有套餐额度可读（不是订阅登录，或登录缺少读取资料的权限）"
+            },
+            "token": {
+              "quotaErrorCode": "custom",
+              "quotaSource": "unavailable",
+              "windows": 0,
+              "needsLogin": false,
+              "message": "这个登录没有套餐额度可读（不是订阅登录）"
+            }
+          },
+          "failureCodes": [
+            "QUOTA_UNAVAILABLE",
+            "QUOTA_UNAVAILABLE"
+          ],
+          "spawns": [
+            {
+              "stdinFrames": 2,
+              "stdoutFrames": 2,
+              "exitCode": 0
+            },
+            {
+              "stdinFrames": 2,
+              "stdoutFrames": 2,
+              "exitCode": 0
+            }
+          ]
+        },
+        "before": {
+          "readings": {
+            "login": {
+              "quotaErrorCode": "custom",
+              "quotaSource": "unavailable",
+              "windows": 0,
+              "needsLogin": false,
+              "message": "这个登录没有套餐额度可读（不是订阅登录，或登录缺少读取资料的权限）"
+            },
+            "token": {
+              "quotaErrorCode": "custom",
+              "quotaSource": "unavailable",
+              "windows": 0,
+              "needsLogin": false,
+              "message": "这个登录没有套餐额度可读（不是订阅登录）"
+            }
+          },
+          "failureCodes": [
+            "QUOTA_UNAVAILABLE",
+            "QUOTA_UNAVAILABLE"
+          ],
+          "spawns": [
+            {
+              "stdinFrames": 2,
+              "stdoutFrames": 2,
+              "exitCode": 0
+            },
+            {
+              "stdinFrames": 2,
+              "stdoutFrames": 2,
+              "exitCode": 0
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r6-reading-env/refresh.json",
+    "<run>/results/r6-reading-env/spawns.json",
+    "<run>/results/r6-reading-env/perSpawn.json",
+    "<run>/results/r6-reading-env/after.json"
+  ],
+  "data": null
+}

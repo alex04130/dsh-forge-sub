@@ -2,13 +2,14 @@
 
 本模块的副本、真 DSH、真 Claude Code 二进制（SDK 自带的 2.1.332）、回环上的假 Messages 上游，全放在接缝小样的 bwrap 沙箱里跑：
 沙箱里只有回环，DSH 的 home 是临时目录，凭据是编的。真二进制由产品代码自己起，runner 在宿主机上不起它，也不 import 两个 SDK。
-H1a 搭好了台子，跑了第 1–5 行。
+H1a 搭好了台子，跑了第 1–5 行。S1 加了第 6 行（`rows/r6-reading-env.mjs`，要带 `--decoys`）：盘点与读数起的子进程只拿到白名单与它自己设的变量。
+`--decoys` 往 DSH 进程的环境里放一组现编的诱饵（四家的 key、另一个槽的长期 token 引用名、一个无关的名字），值只进环境与证据的打码表。
 
 ```
 SEAMS_SCRATCH_ROOT=<磁盘上的目录> TMPDIR=<磁盘上的目录> \
   node tools/bridge-harness/run.mjs tools/bridge-harness/rows/r1-tools.mjs [更多行…] \
     --seams <接缝小样目录> [--port 3250] [--model claude-sonnet-5-5] [--account login|token] \
-    [--dsh-env '{"CLAUDE_…":"…"}'] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only]
+    [--dsh-env '{"CLAUDE_…":"…"}'] [--decoys] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only]
 ```
 
 各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。

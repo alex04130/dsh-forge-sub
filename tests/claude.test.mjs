@@ -12,6 +12,9 @@ import {
   readClaudeSlot,
 } from '../providers/runtime/claude-sdk.js'
 import { normalizeWindow } from '../core/inventory.js'
+import { createRuntimeProviders } from '../providers/runtime/index.js'
+import { NO_RUNTIME_COMMANDS } from './kimi-harness.mjs'
+import { DECOYS, PARENT, PASSING } from './fixtures/child-env.mjs'
 
 const recorded = JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/claude-usage.json', import.meta.url)), 'utf8'))
 const USAGE_METHOD = 'usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET'
@@ -86,6 +89,20 @@ test('子进程环境：继承来的 Claude / Anthropic 变量不带入，只按
   assert.equal(claudeChildEnv({ ...base, CLAUDE_CONFIG_DIR: '/custom' }, '/slots/b').CLAUDE_CONFIG_DIR, '/slots/b')
 })
 
+test('S1 子进程环境是白名单：别家的 key、别的号的引用名、DSH 的变量、随便起名的都不带，放行名单上的原样在，再盖上自己设的', () => {
+  const app = { CLAUDE_AGENT_SDK_CLIENT_APP: 'forge-subscription/0.1.0' }
+  assert.deepEqual(claudeChildEnv(PARENT, '/nonexistent/slots/b'), { ...PASSING, ...app, CLAUDE_CONFIG_DIR: '/nonexistent/slots/b' })
+  // 缺省槽：没有登录目录可给，就只有名单上的与标识
+  assert.deepEqual(claudeChildEnv(PARENT, null), { ...PASSING, ...app })
+  // 长期 token 账号：这个号自己的 token 由这一处设，盖过继承来的那个
+  assert.deepEqual(claudeChildEnv(PARENT, '/nonexistent/slots/t', { oauthToken: 'invented-own-token' }),
+    { ...PASSING, ...app, CLAUDE_CONFIG_DIR: '/nonexistent/slots/t', CLAUDE_CODE_OAUTH_TOKEN: 'invented-own-token' })
+  // 缺省槽沿用传进来的环境里已有的登录目录（行为不变），别的照样不带
+  const custom = claudeChildEnv({ ...PARENT, CLAUDE_CONFIG_DIR: '/nonexistent/custom' }, null)
+  assert.deepEqual(custom, { ...PASSING, ...app, CLAUDE_CONFIG_DIR: '/nonexistent/custom' })
+  assert.deepEqual(Object.keys(DECOYS).filter((name) => name in custom), [])
+})
+
 /** 一个假的 SDK：记录收到的选项与消息，按脚本回应。 */
 function fakeSdk(script) {
   const seen = { options: null, sent: [], closed: 0 }
@@ -128,6 +145,18 @@ test('readClaudeSlot：有 usage 方法时用它（跳过本机会话扫描）�
   assert.equal(seen.options.persistSession, false)
   assert.deepEqual(seen.options.tools, [])
   assert.equal(seen.options.env.CLAUDECODE, undefined)
+})
+
+test('S1 读数这一路（经 runtime 表 → readClaudeSlot → SDK）：交给 SDK 的环境只有放行名单与自己设的；长期 token 账号带它自己的 token', async () => {
+  const { sdk, seen } = fakeSdk({ init: recorded.init, usage: recorded.usageMethod })
+  const { claude } = createRuntimeProviders({ env: PARENT, commands: NO_RUNTIME_COMMANDS, loadClaudeSdk: async () => sdk })
+  const app = { CLAUDE_AGENT_SDK_CLIENT_APP: 'forge-subscription/0.1.0' }
+  await claude.quota('/nonexistent/slots/b', { timeoutMs: 1000 })
+  assert.deepEqual(seen.options.env, { ...PASSING, ...app, CLAUDE_CONFIG_DIR: '/nonexistent/slots/b' })
+  await claude.quota('/nonexistent/slots/t', { timeoutMs: 1000, oauthToken: 'invented-own-token' })
+  assert.deepEqual(seen.options.env, { ...PASSING, ...app, CLAUDE_CONFIG_DIR: '/nonexistent/slots/t', CLAUDE_CODE_OAUTH_TOKEN: 'invented-own-token' })
+  await claude.models('/nonexistent/slots/b', { timeoutMs: 1000 })
+  assert.deepEqual(seen.options.env, { ...PASSING, ...app, CLAUDE_CONFIG_DIR: '/nonexistent/slots/b' })
 })
 
 test('readClaudeSlot：usage 方法不存在或失败时，改发 /usage 并读结构化的 usage_report', async () => {

@@ -3,7 +3,7 @@
 // 全在接缝小样的 bwrap 沙箱里（只有回环、临时 DSH home、编的凭据）。真二进制由产品代码自己起；这里在宿主机上从不起它、不 import 两个 SDK。
 //
 //   node run.mjs <行.mjs> [<行.mjs> …] --seams <接缝小样目录> [--port 3250] [--timeout 900] [--model claude-sonnet-5-5] [--account login|token]
-//                [--dsh-env '<JSON>'] [--label x] [--npm-cache <目录>] [--out <证据目录>] [--preflight-only]
+//                [--dsh-env '<JSON>'] [--decoys] [--label x] [--npm-cache <目录>] [--out <证据目录>] [--preflight-only]
 //
 // 位置一律从参数或环境变量读，没有缺省：--seams 或 BRIDGE_HARNESS_SEAMS（接缝小样目录，用它的 lib/home.mjs）；运行目录的根是 SEAMS_SCRATCH_ROOT
 // （接缝库读它，这里要求显式设了）；--npm-cache 或 BRIDGE_HARNESS_NPM_CACHE（npm ci 的缓存，可选，不给就放在运行目录里）。副本的来源是本文件所在的
@@ -18,7 +18,8 @@
 //   4. 沙箱：接缝库的 bwrapArgs，再盖 /tmp、/run/user/<uid>、主人的 ~/.claude、~/.codex、~/.gemini、~/.config/anthropic、Claude Code 自己的四个目录、
 //      ~/.local/bin、~/node_modules（空 tmpfs，只盖存在的）与 ~/.claude.json（/dev/null）；运行目录在磁盘上、可写地挂着。
 //      DSH 进程的环境：接缝库的白名单 + HTTPS_PROXY（回环上的假上游）+ NODE_EXTRA_CA_CERTS（夹具 CA）+ 长期 token 的引用名（MB §3.0 的白名单
-//      把前两个交给 CLI，产品接线一字不改）。
+//      把前两个交给 CLI，产品接线一字不改）。--decoys 时再放一组编的诱饵（别家的 key、另一个槽的长期 token 引用名、一个无关的名字），
+//      值每次现编：给第 6 行看盘点与读数的子进程拿不拿得到它们（S1）。
 //   5. 同一个沙箱里先跑 lib/preflight.mjs（隔离证明 + 副本与两个 SDK 的解析），不成立就不起 DSH；成立才起 DSH 跑各行。
 //   6. 收尾：停 DSH，查残留进程（环境里带运行目录的、工作目录或可执行文件在运行目录里的），接缝库给运行目录的启动令牌打码、写 summary.json；
 //      --out 给了就把去掉布局与凭据值的小证据抄出去，抄完再搜一遍。
@@ -40,6 +41,8 @@ const COVER_FILES = ['.claude.json']
 const PROFILE = 'harness'
 const MODULE_PACKAGE = '@forge/subscription'
 const WANTED = Object.freeze({ agentSdk: '0.3.332', mcpSdk: '1.32.2' })
+/** --decoys 放进 DSH 进程环境的名字（S1，方案第 9 节补）：别家的 key、一个无关的名字；另一个槽的长期 token 引用名在运行时拼。 */
+const DECOY_NAMES = ['KIMI_CODING_API_KEY', 'XAI_API_KEY', 'OPENCODE_API_KEY', 'DEEPSEEK_API_KEY', 'H1_UNRELATED_SETTING']
 
 /** @param {string} msg @returns {never} */
 const die = (msg) => { console.error('run.mjs：' + msg); process.exit(64) }
@@ -47,7 +50,7 @@ const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)
 
 function parseArgs(argv) {
   /** @type {any} */
-  const out = { rows: [], port: PORTS.first, timeoutSec: 900, model: 'claude-sonnet-5-5', account: 'login', dshEnv: {}, preflightOnly: false }
+  const out = { rows: [], port: PORTS.first, timeoutSec: 900, model: 'claude-sonnet-5-5', account: 'login', dshEnv: {}, decoys: false, preflightOnly: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     const next = () => { const v = argv[++i]; if (v === undefined) die(a + ' 要一个值'); return v }
@@ -57,6 +60,7 @@ function parseArgs(argv) {
     else if (a === '--model') out.model = next()
     else if (a === '--account') out.account = next()
     else if (a === '--dsh-env') { try { out.dshEnv = JSON.parse(next()) } catch { die('--dsh-env 要一段 JSON 对象') } }
+    else if (a === '--decoys') out.decoys = true
     else if (a === '--label') out.label = next()
     else if (a === '--npm-cache') out.npmCache = next()
     else if (a === '--out') out.out = next()
@@ -230,6 +234,10 @@ async function main() {
   const stateDir = join(layout.home, 'state', 'forge-subscription')
   mkdirSync(stateDir, { recursive: true })
   const fixtures = writeAccounts(stateDir)
+  // 诱饵：值现编（不是令牌的样子），名字进配置给行看，值只进 DSH 的环境与证据的打码表
+  const otherRef = 'FORGE_SUBSCRIPTION_CLAUDE_TOKEN_' + randomBytes(4).toString('hex').toUpperCase()
+  /** @type {Record<string, string>} */
+  const decoys = opts.decoys ? Object.fromEntries([...DECOY_NAMES, otherRef].map((name) => [name, 'h1-decoy-' + randomBytes(12).toString('hex')])) : {}
 
   // 3. profile
   createProfile(layout.home, PROFILE, {
@@ -255,11 +263,12 @@ async function main() {
   const t0 = Date.now()
   const harnessConfig = {
     runDir, copyDir, resultsDir: layout.results, ownerHome: OWNER_HOME, ownerDshHome: OWNER_DSH_HOME, port: opts.port, upstreamPort, model: opts.model, account: opts.account,
-    tls, covers, accounts: fixtures.accounts, extraDshEnv: opts.dshEnv, t0, copied, installed,
+    tls, covers, accounts: fixtures.accounts, extraDshEnv: opts.dshEnv, decoys: Object.keys(decoys), t0, copied, installed,
   }
   writeFileSync(configFile, JSON.stringify(harnessConfig, null, 2) + '\n')
   const env = dshEnv(layout, {
     ...opts.dshEnv,
+    ...decoys,
     HTTPS_PROXY: `http://127.0.0.1:${upstreamPort}`,
     NODE_EXTRA_CA_CERTS: tls.ca,
     [fixtures.tokenRef]: fixtures.accounts.token.token,
@@ -318,7 +327,7 @@ async function main() {
     : finishRun({ layout, port: opts.port, experiments: rows, command: `node run.mjs ${process.argv.slice(2).join(' ')}`, t0, stopReason, exited, leftovers, leftoversAfterKill, owner })
   for (const line of finished.lines) console.log(line)
   const harnessSummary = {
-    label, model: opts.model, account: opts.account, dshEnvNames: Object.keys(opts.dshEnv), port: opts.port, upstreamPort,
+    label, model: opts.model, account: opts.account, dshEnvNames: Object.keys(opts.dshEnv), decoyNames: Object.keys(decoys), port: opts.port, upstreamPort,
     copy: { commit: copied.commit, dirtyFiles: copied.dirtyFiles, files: copied.files }, installed,
     covers: covers.map((c) => `${c.label} (${c.kind})`), coversSkipped,
     preflight: preflight === null ? null : { ok: preflight.ok, passed: preflight.checks.filter((/** @type {any} */ c) => c.ok).length, total: preflight.checks.length },
@@ -335,6 +344,7 @@ async function main() {
     const scrub = makeScrubber([
       [runDir, '<run>'], [copyDir, '<copy>'], [SCRATCH_ROOT, '<scratch>'], [repo, '<repo>'], [OWNER_HOME, '<home>'],
       [fixtures.accounts.login.token, '<fixture-login-token>'], [fixtures.accounts.token.token, '<fixture-long-token>'],
+      ...Object.values(decoys).map((value) => /** @type {[string, string]} */ ([value, '<decoy-value>'])),
     ])
     const dest = join(resolve(opts.out), basename(runDir).replace(/-\d+$/, ''))
     mkdirSync(dest, { recursive: true })
@@ -360,6 +370,7 @@ async function main() {
     const bad = []
     const needles = /** @type {Array<[string, string]>} */ ([
       ['夹具令牌（登录型）', fixtures.accounts.login.token], ['夹具令牌（长期 token 型）', fixtures.accounts.token.token], ['运行目录', runDir], ['用户名', userInfo().username],
+      ...Object.values(decoys).map((value) => /** @type {[string, string]} */ (['诱饵的值', value])),
     ])
     const walk = (/** @type {string} */ dir) => {
       for (const f of readdirSync(dir)) {

@@ -13,7 +13,7 @@ import { FAILURE, normalizeFailureCode } from '../core/selection.js'
 import { MemoryRuntimePool } from './fakes/memory-runtime-pool.js'
 import { BridgeError, DSH_CODES, noCurrentAccountError, poolAction, toRuntimeFailure } from '../bridge/failures.js'
 import { DEFAULT_MAX_NAME_LENGTH, callIdTable, decodeToolName, escapeName, nativeCallId, nativeToolName, toolNameTable } from '../bridge/tools.js'
-import { PASS_THROUGH, childEnv } from '../bridge/env.js'
+import { PASS_THROUGH, childEnv } from '../core/child-env.js'
 import { SYSTEM_MARK, isEmptyMessage, oneShot, toItems, toSeed } from '../bridge/transcript.js'
 import { seedFileText, seedRows } from '../bridge/drivers/claude-rows.js'
 

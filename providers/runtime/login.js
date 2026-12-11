@@ -11,6 +11,7 @@
 // 成功路径（贴回代码之后的输出）在那份记录里只有源码依据，没有实测：这里对成功的判断都另有一次
 // 「向官方工具再确认」做兜底，由调用方完成（重新读账号 / 读额度）。
 import { spawn } from 'node:child_process'
+import { blankedEnv, childEnv } from '../../core/child-env.js'
 import { claudeChildEnv } from './claude-sdk.js'
 
 /**
@@ -51,11 +52,14 @@ export function cleanCode(code) {
   return text
 }
 
-/** 登录子进程不该自己去开浏览器（面板会在用户那边开）：去掉会让官方工具拉起浏览器的变量。 */
+/**
+ * 登录子进程不该自己去开浏览器（面板会在用户那边开）：去掉会让官方工具拉起浏览器的变量。
+ * 环境改成白名单（S1）之后它们本来就不在名单上，这里照旧再去一次；改的是白名单刚拼出来的那个新对象，不抄环境。
+ * @param {Record<string, string>} env
+ */
 function withoutBrowser(env) {
-  const next = { ...env }
-  for (const key of ['BROWSER', 'DISPLAY', 'WAYLAND_DISPLAY']) delete next[key]
-  return next
+  for (const key of ['BROWSER', 'DISPLAY', 'WAYLAND_DISPLAY']) delete env[key]
+  return env
 }
 
 /** 取一段输出里最后一行有内容的文字。 @param {string} text */
@@ -226,9 +230,13 @@ export function agyLogin(options, update) {
   }, update)
 }
 
-/** agy 子进程的环境：非缺省账号换一个 HOME（Windows 上是 USERPROFILE）。 @param {Record<string, string | undefined>} base @param {string | null} home */
+/**
+ * agy 子进程的环境（读额度、读模型、登录共用）：白名单（core/child-env.js，MB §3.0；S1），非缺省账号再换一个 HOME（Windows 上是 USERPROFILE）。
+ * 别家的 key、别的号的引用名、DSH 自己的变量都不带。
+ * @param {Record<string, string | undefined>} base @param {string | null} home
+ */
 export function agyEnv(base, home) {
-  return home === null ? { ...base } : { ...base, HOME: home, USERPROFILE: home }
+  return childEnv(base, home === null ? {} : { HOME: home, USERPROFILE: home })
 }
 
 // ── Claude 的长期 token：claude setup-token（只有终端界面） ─────────────────────
@@ -267,9 +275,9 @@ export function claudeTokenLogin(options, update) {
     try { terminal?.terminate() } catch { /* 已经退出 */ }
   }
 
-  const env = /** @type {Record<string, string>} */ (withoutBrowser(claudeChildEnv(options.env, options.configDir)))
-  // 宿主的子进程服务会把父进程环境并进来：把会干扰的变量显式置空。
-  for (const key of Object.keys(options.env)) if (/^(CLAUDE|ANTHROPIC)/i.test(key) && !(key in env)) env[key] = ''
+  // 宿主的终端服务（DSH 的 spawnTerminal）先取 DSH 进程自己的环境（去掉名字像凭据的与 DSH_*），再把交去的 env 盖上去，没有替换整份环境的选项：
+  // 所以白名单之外、传进来的环境里有的名字逐个置空（S1）。子进程里它们还在，值是空的；终端类型由终端服务自己设（TERM），不用从环境里带。
+  const env = blankedEnv(options.env, withoutBrowser(claudeChildEnv(options.env, options.configDir)))
 
   options.spawnTerminal({ argv: [options.command, 'setup-token'], cwd: options.cwd, env, rows: 50, cols: 400, terminalType: 'xterm-256color', graceMs: 2000 }).then((handle) => {
     terminal = handle
