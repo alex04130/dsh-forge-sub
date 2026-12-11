@@ -45,8 +45,8 @@ test('搜查：去布局之后的输出是干净的（<tmp>/、打了码的邮�
 })
 
 test('搜查：纯字母数字的原文（用户名一类）按整词找，别的词里含着它不算', () => {
-  assert.deepEqual(forbiddenIn('alexander', [['用户名', 'alex']]), [])
-  assert.deepEqual(forbiddenIn('by alex.', [['用户名', 'alex']]), ['用户名'])
+  assert.deepEqual(forbiddenIn('quintonly', [['用户名', 'quint']]), [])
+  assert.deepEqual(forbiddenIn('by quint.', [['用户名', 'quint']]), ['用户名'])
 })
 
 // ── DSH 那一边 ──
