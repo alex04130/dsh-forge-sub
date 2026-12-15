@@ -1,0 +1,241 @@
+{
+  "id": "r19-one-shots",
+  "file": "<copy>/tools/bridge-harness/rows/r19-one-shots.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:09:29.364Z",
+  "title": "第 19 行：标题、压缩摘要各起一个临时进程",
+  "item": null,
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:09:30.385Z",
+  "durationMs": 1021,
+  "checks": [
+    {
+      "name": "台子照 --title-llm 起的（会话标题的模型请求开着）",
+      "ok": true,
+      "details": {
+        "titleLlm": true
+      }
+    },
+    {
+      "name": "第一轮照常答完",
+      "ok": true,
+      "details": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    },
+    {
+      "name": "标题：DSH 发了 purpose session-title 的请求，起了一个一次性进程，用完退了",
+      "ok": true,
+      "details": {
+        "titleReq": 1,
+        "shots": [
+          {
+            "id": 3,
+            "t": 2910,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 19,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 2,
+            "stdoutFrames": 15,
+            "exit": {
+              "t": 3165,
+              "code": 0,
+              "signal": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "压缩摘要：DSH 发了 purpose compaction 的请求，起了一个一次性进程，用完退了；DSH 记下了摘要",
+      "ok": true,
+      "details": {
+        "compactError": null,
+        "summaryReq": 1,
+        "shots": [
+          {
+            "id": 5,
+            "t": 3310,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 18,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 2,
+            "stdoutFrames": 15,
+            "exit": {
+              "t": 3538,
+              "code": 0,
+              "signal": null
+            }
+          }
+        ],
+        "summaryEvents": 1
+      }
+    },
+    {
+      "name": "上游：两个一次性请求（不带工具），主循环请求只有第一轮那一个",
+      "ok": true,
+      "details": {
+        "oneShotRecords": [
+          {
+            "seq": 31,
+            "t": 3117,
+            "account": "login",
+            "bodyBytes": 3559,
+            "outcome": "answered:one-shot",
+            "stream": true
+          },
+          {
+            "seq": 69,
+            "t": 3501,
+            "account": "login",
+            "bodyBytes": 14732,
+            "outcome": "answered:one-shot",
+            "stream": true
+          }
+        ],
+        "mains": 1
+      }
+    },
+    {
+      "name": "不碰长驻会话：长驻原生一直是同一个进程、没退，两次一次性调用期间 stdin 上没有多出东西",
+      "ok": true,
+      "details": {
+        "resident": [
+          {
+            "id": 2,
+            "t": 2901,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 2,
+            "stdoutFrames": 15,
+            "exit": null
+          }
+        ],
+        "stdinBefore": 2
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r19-one-shots/observations.json",
+    "<run>/results/r19-one-shots/spawns.json"
+  ],
+  "data": {
+    "oneShotRecords": [
+      {
+        "seq": 31,
+        "t": 3117,
+        "account": "login",
+        "bodyBytes": 3559,
+        "outcome": "answered:one-shot",
+        "stream": true
+      },
+      {
+        "seq": 69,
+        "t": 3501,
+        "account": "login",
+        "bodyBytes": 14732,
+        "outcome": "answered:one-shot",
+        "stream": true
+      }
+    ]
+  }
+}

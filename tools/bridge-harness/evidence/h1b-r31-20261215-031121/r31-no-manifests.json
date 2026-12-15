@@ -1,0 +1,209 @@
+{
+  "id": "r31-no-manifests",
+  "file": "<copy>/tools/bridge-harness/rows/r31-no-manifests.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:11:26.360Z",
+  "title": "第 31 行：不预送工具清单时 C-resume 的退路",
+  "item": null,
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:11:33.720Z",
+  "durationMs": 7360,
+  "checks": [
+    {
+      "name": "台子给 DSH 进程设了 CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS=1",
+      "ok": true,
+      "details": {
+        "extraDshEnv": {
+          "CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS": "1"
+        }
+      }
+    },
+    {
+      "name": "describe() 告警说 DSH 进程环境里有 CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS",
+      "ok": true,
+      "details": {
+        "warnings": [
+          "forge-kimi 载入中",
+          "forge-claude：DSH 进程的环境里设了 CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS，SDK 不预送工具清单，每次接着用原生会话（C-resume）都要多起一次 Claude Code 才有工具；去掉这个变量再启动 DSH 即可"
+        ]
+      }
+    },
+    {
+      "name": "这一步照常完成",
+      "ok": true,
+      "details": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    },
+    {
+      "name": "桥看到没有 parked：C-resume 的那个原生被关掉（进程退了），改走退路（重建原因以 /c-resume-fallback 结尾）",
+      "ok": true,
+      "details": {
+        "after": [
+          {
+            "id": 4,
+            "t": 9279,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 18,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_RESUME_INTERRUPTED_TURN",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 2,
+            "stdoutFrames": 19,
+            "exit": {
+              "t": 9569,
+              "code": 0,
+              "signal": null
+            }
+          },
+          {
+            "id": 5,
+            "t": 9580,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 18,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 5,
+            "stdoutFrames": 18,
+            "exit": null
+          }
+        ],
+        "parked": [
+          null
+        ],
+        "lastRebuild": "head:effort/c-resume-fallback"
+      }
+    },
+    {
+      "name": "退路：种入到结果为止，再推一条续跑话作 user",
+      "ok": true,
+      "details": {
+        "users": [
+          {
+            "t": 9751,
+            "type": "user",
+            "priority": null,
+            "text": "Continue from where you left off."
+          }
+        ]
+      }
+    },
+    {
+      "name": "至多 1 个首请求不带 DSH 工具",
+      "ok": true,
+      "details": {
+        "messages": [
+          {
+            "seq": 57,
+            "t": 9523,
+            "reqClass": "main",
+            "toolCount": 0,
+            "outcome": "answered:tool-less"
+          },
+          {
+            "seq": 72,
+            "t": 9802,
+            "reqClass": "main",
+            "toolCount": 32,
+            "outcome": "answered:end"
+          }
+        ],
+        "withoutDshTools": [
+          {
+            "seq": 57,
+            "t": 9523,
+            "reqClass": "main",
+            "toolCount": 0,
+            "outcome": "answered:tool-less"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r31-no-manifests/spawns.json"
+  ],
+  "data": {
+    "messages": [
+      {
+        "seq": 57,
+        "t": 9523,
+        "reqClass": "main",
+        "toolCount": 0,
+        "outcome": "answered:tool-less"
+      },
+      {
+        "seq": 72,
+        "t": 9802,
+        "reqClass": "main",
+        "toolCount": 32,
+        "outcome": "answered:end"
+      }
+    ],
+    "lastRebuild": "head:effort/c-resume-fallback"
+  }
+}
