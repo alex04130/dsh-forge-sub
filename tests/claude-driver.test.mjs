@@ -20,7 +20,8 @@ import assert from 'node:assert/strict'
 import { Session } from 'node:inspector/promises'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import { lstat, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
+import fsPromises, { lstat, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from 'node:fs/promises'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -1667,6 +1668,44 @@ test('claude-files：路径只能落在 projects/forge-bridge-<实例 id>/ 下�
   await removeSession({ configDir, instanceId: INSTANCE, sessionId: UUID_B })
   // 目录被删之后再写种子照样建目录
   assert.equal(await writeSeed({ configDir, instanceId: INSTANCE, sessionId: UUID_B, text: '{"c":3}\n' }), sessionPaths({ configDir, instanceId: INSTANCE, sessionId: UUID_B }).file)
+})
+
+test('claude-files：写种子时建好目录之后、写之前，本实例别的会话关掉把空目录删了（removeSession）：再建一次、再写一次；又被删就照实抛 ENOENT，不再试', async (t) => {
+  const root = await tempRoot(t)
+  const configDir = join(root, 'slot-6b')
+  const { dir } = sessionPaths({ configDir, instanceId: INSTANCE, sessionId: UUID_A })
+  // writeSeed 用的是 node:fs/promises 的具名导出：改内置模块的导出对象再同步活绑定，在 mkdir 返回之后插进别的会话的 removeSession
+  const realMkdir = fsPromises.mkdir
+  /** @type {string[]} */ const calls = []
+  let interfere = 0
+  /** @param {Parameters<typeof realMkdir>} args */
+  const racingMkdir = async (...args) => {
+    const made = await realMkdir(...args)
+    if (args[0] === dir) {
+      calls.push(String(args[0]))
+      if (interfere > 0) {
+        interfere -= 1
+        await removeSession({ configDir, instanceId: INSTANCE, sessionId: UUID_B })
+      }
+    }
+    return made
+  }
+  /** @type {any} */ (fsPromises).mkdir = racingMkdir
+  syncBuiltinESMExports()
+  try {
+    interfere = 1
+    const file = await writeSeed({ configDir, instanceId: INSTANCE, sessionId: UUID_A, text: '{"a":1}\n' })
+    assert.equal(calls.length, 2, '第一次写撞上目录被删之后再建一次')
+    assert.equal(await readFile(file, 'utf8'), '{"a":1}\n')
+    await removeSession({ configDir, instanceId: INSTANCE, sessionId: UUID_A })
+    calls.length = 0
+    interfere = 2
+    await assert.rejects(writeSeed({ configDir, instanceId: INSTANCE, sessionId: UUID_A, text: '{"a":1}\n' }), { code: 'ENOENT' })
+    assert.equal(calls.length, 2, '只再试一次')
+  } finally {
+    /** @type {any} */ (fsPromises).mkdir = realMkdir
+    syncBuiltinESMExports()
+  }
 })
 
 test('陈旧目录（可拨时钟）：主人进程已不在的别的实例的 forge-bridge-* 里最新的修改时间早于时限才删；本实例的、新鲜的（深处有一个新文件也算）、别的项目目录、不是目录的都不删', async (t) => {
