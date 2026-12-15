@@ -1,0 +1,164 @@
+{
+  "id": "r11-spill-off",
+  "file": "<copy>/tools/bridge-harness/rows/r11-spill-off.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:23:29.724Z",
+  "title": "第 11 行：去掉 spill-policy：30 万、60 万字符的结果，假工具返回 60 万字符",
+  "item": null,
+  "verdict": "holds",
+  "reason": "4 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:23:31.198Z",
+  "durationMs": 1474,
+  "checks": [
+    {
+      "name": "台子去掉了 spill-policy（--profile-patch）",
+      "ok": true,
+      "details": {
+        "profilePatch": [
+          {
+            "id": "spill-policy",
+            "disabled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "300k：这一轮照常答完；DSH 交来的结果没被裁（≥ 30 万字符），原样到上游（线上与 DSH 逐项相同）",
+      "ok": true,
+      "details": {
+        "key": "300k",
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "dshRequests": 2,
+        "dshResultChars": 300000,
+        "wireResultChars": 300088,
+        "sameOnWire": true,
+        "firstDifference": null,
+        "cliAdded": {
+          "systemMessages": 0,
+          "reminderBlocks": 5,
+          "resultReminders": 1,
+          "resultTrailingNewlines": 1,
+          "thinkingBlocks": 0,
+          "midTurnWrapped": 0,
+          "midTurnInResult": 0,
+          "mergedNewlines": 0
+        },
+        "compaction": [],
+        "spawns": 1,
+        "lastRebuild": "no-session/fresh",
+        "oneShots": 0
+      }
+    },
+    {
+      "name": "600k：这一轮照常答完；DSH 先裁（交来的结果短于 60 万字符），线上与 DSH 交来的逐项相同",
+      "ok": true,
+      "details": {
+        "key": "600k",
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "dshRequests": 2,
+        "dshResultChars": 64174,
+        "wireResultChars": 64262,
+        "sameOnWire": true,
+        "firstDifference": null,
+        "cliAdded": {
+          "systemMessages": 0,
+          "reminderBlocks": 5,
+          "resultReminders": 1,
+          "resultTrailingNewlines": 1,
+          "thinkingBlocks": 0,
+          "midTurnWrapped": 0,
+          "midTurnInResult": 0,
+          "mergedNewlines": 0
+        },
+        "compaction": [],
+        "spawns": 1,
+        "lastRebuild": "no-session/fresh",
+        "oneShots": 0
+      }
+    },
+    {
+      "name": "假工具 60 万字符：DSH 先把刚到的结果遮掉（compaction/prune，没有摘要），交来的短于 60 万字符、线上与它逐项相同；只裁刚到的结果，桥不重建（这个会话只一个 CLI），这一轮照常完成",
+      "ok": true,
+      "details": {
+        "key": "big-tool",
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "dshRequests": 2,
+        "dshResultChars": 5159,
+        "wireResultChars": 5247,
+        "sameOnWire": true,
+        "firstDifference": null,
+        "cliAdded": {
+          "systemMessages": 0,
+          "reminderBlocks": 5,
+          "resultReminders": 1,
+          "resultTrailingNewlines": 1,
+          "thinkingBlocks": 0,
+          "midTurnWrapped": 0,
+          "midTurnInResult": 0,
+          "mergedNewlines": 0
+        },
+        "compaction": [
+          {
+            "type": "compaction/prune",
+            "data": "{\"shadowedRange\":{\"start\":18,\"end\":18},\"shadowedSeqs\":[18],\"shadowedTokenCount\":150008}"
+          }
+        ],
+        "spawns": 1,
+        "lastRebuild": "no-session/fresh",
+        "oneShots": 0
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r11-spill-off/case-300k.json",
+    "<run>/results/r11-spill-off/case-600k.json",
+    "<run>/results/r11-spill-off/case-big-tool.json"
+  ],
+  "data": [
+    {
+      "key": "300k",
+      "dshResultChars": 300000,
+      "wireResultChars": 300088,
+      "compaction": [],
+      "spawns": 1,
+      "lastRebuild": "no-session/fresh"
+    },
+    {
+      "key": "600k",
+      "dshResultChars": 64174,
+      "wireResultChars": 64262,
+      "compaction": [],
+      "spawns": 1,
+      "lastRebuild": "no-session/fresh"
+    },
+    {
+      "key": "big-tool",
+      "dshResultChars": 5159,
+      "wireResultChars": 5247,
+      "compaction": [
+        "compaction/prune"
+      ],
+      "spawns": 1,
+      "lastRebuild": "no-session/fresh"
+    }
+  ]
+}
