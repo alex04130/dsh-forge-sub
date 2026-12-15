@@ -1,0 +1,92 @@
+{
+  "id": "r33-pre6slow",
+  "file": "<copy>/tools/bridge-harness/rows/r33-pre6slow.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:32:08.261Z",
+  "title": "第 33 行：第一次不回响应头，重发的那次 400 s 后才回",
+  "item": null,
+  "verdict": "holds",
+  "reason": "4 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:41:51.053Z",
+  "durationMs": 582792,
+  "checks": [
+    {
+      "name": "这一步照常答完（答的是重发的那一次），DSH 只交给桥一次、一个进程",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "text": "H1 row 33 answered after 400 s.",
+        "dsh": 1,
+        "spawns": 1
+      }
+    },
+    {
+      "name": "上游：第一次没回响应头被 CLI 放弃、重发一次，都是流式",
+      "ok": true,
+      "details": {
+        "messages": [
+          {
+            "seq": 112,
+            "t": 184474,
+            "stream": true,
+            "outcome": "answered:no-headers-1"
+          },
+          {
+            "seq": 127,
+            "t": 367005,
+            "stream": true,
+            "outcome": "answered:no-headers-2"
+          }
+        ],
+        "log": [
+          {
+            "seq": 112,
+            "stream": true,
+            "kind": "no-headers",
+            "at": 184475,
+            "closedAt": 366473,
+            "endedBy": "client-closed"
+          },
+          {
+            "seq": 127,
+            "stream": true,
+            "kind": "no-headers",
+            "at": 367007,
+            "closedAt": null,
+            "endedBy": "max-ms"
+          }
+        ]
+      }
+    },
+    {
+      "name": "用时约 582 s（在 540–660 s 之间：CLI 约 181 s 重发，重发的那次 400 s 后才回）",
+      "ok": true,
+      "details": {
+        "tookMs": 582785
+      }
+    },
+    {
+      "name": "桥的 11 分钟停滞计时不开火（DSH 交来的那一次以 done 结束）",
+      "ok": true,
+      "details": {
+        "end": {
+          "t": 767024,
+          "kind": "done"
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r33-pre6slow/result.json"
+  ],
+  "data": {
+    "tookMs": 582785
+  }
+}

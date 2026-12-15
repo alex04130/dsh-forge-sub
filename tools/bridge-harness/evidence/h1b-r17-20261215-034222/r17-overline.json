@@ -1,0 +1,96 @@
+{
+  "id": "r17-overline",
+  "file": "<copy>/tools/bridge-harness/rows/r17-overline.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:42:26.943Z",
+  "title": "第 17 行：越线频率短版（30 KB × 60 步）",
+  "item": null,
+  "verdict": "holds",
+  "reason": "4 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:42:30.997Z",
+  "durationMs": 4054,
+  "checks": [
+    {
+      "name": "这一回合照常完成（60 步都在 CLI 上答完）",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "stepsAnswered": 61
+      }
+    },
+    {
+      "name": "越线只由 DSH 的压缩驱动：没有一步以 blocking_limit / prompt_too_long 结束",
+      "ok": true,
+      "details": {
+        "blocking": []
+      }
+    },
+    {
+      "name": "重建的步 = DSH 的请求不是只追加的步（只追加的步都不重建）",
+      "ok": true,
+      "details": {
+        "rebuilt": [
+          18,
+          32,
+          43,
+          52,
+          60
+        ],
+        "notAppend": [
+          18,
+          32,
+          43,
+          52,
+          60
+        ]
+      }
+    },
+    {
+      "name": "按 E5 V3a 推断：第 18、32、43、52、60 步共 5 次【推断】",
+      "ok": true,
+      "details": {
+        "rebuilt": [
+          18,
+          32,
+          43,
+          52,
+          60
+        ],
+        "expected": [
+          18,
+          32,
+          43,
+          52,
+          60
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r17-overline/steps.json",
+    "<run>/results/r17-overline/observations.json"
+  ],
+  "data": {
+    "rebuilt": [
+      18,
+      32,
+      43,
+      52,
+      60
+    ],
+    "notAppend": [
+      18,
+      32,
+      43,
+      52,
+      60
+    ]
+  }
+}

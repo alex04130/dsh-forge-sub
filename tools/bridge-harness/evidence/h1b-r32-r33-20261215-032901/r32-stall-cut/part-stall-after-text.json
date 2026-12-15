@@ -1,0 +1,139 @@
+{
+  "end": {
+    "kind": "error",
+    "code": "UNKNOWN",
+    "reason": {
+      "kind": "error",
+      "error": {
+        "message": "Claude 的采样以认不出的 stop_reason 结束：null",
+        "code": "UNKNOWN"
+      }
+    }
+  },
+  "text": "",
+  "dsh": [
+    {
+      "n": 3,
+      "t": 3911,
+      "chunks": [
+        "block-start",
+        "text-delta",
+        "block-end"
+      ],
+      "end": {
+        "t": 184232,
+        "kind": "threw",
+        "code": "UNKNOWN",
+        "failureCode": "UNKNOWN",
+        "message": "Claude 的采样以认不出的 stop_reason 结束：null"
+      }
+    }
+  ],
+  "log": [
+    {
+      "seq": 69,
+      "stream": true,
+      "kind": "stall-after-text",
+      "at": 4191,
+      "closedAt": 184195,
+      "endedBy": "client-closed"
+    }
+  ],
+  "nonStreaming": [],
+  "spawns": [
+    {
+      "id": 5,
+      "t": 3920,
+      "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "mainPath": true,
+      "argCount": 16,
+      "argvHasToken": [],
+      "anthropicEnv": [],
+      "clientApp": "forge-subscription/0.1.0",
+      "oauthEnv": null,
+      "autoBackgroundTasks": null,
+      "proxySet": true,
+      "cwdInRun": true,
+      "cwd": "<run><home>/forge-subscription/runtime-cwd",
+      "envNames": [
+        "BUN_ENABLE_CRASH_REPORTING",
+        "CLAUDE_AGENT_SDK_CLIENT_APP",
+        "CLAUDE_AGENT_SDK_VERSION",
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+        "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+        "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+        "CLAUDE_CODE_PROJECT_DIR_NAME",
+        "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+        "CLAUDE_CONFIG_DIR",
+        "ENABLE_TOOL_SEARCH",
+        "HOME",
+        "HTTPS_PROXY",
+        "LANG",
+        "MAX_MCP_OUTPUT_TOKENS",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "TMPDIR"
+      ],
+      "stdinFrames": 2,
+      "stdoutFrames": 14,
+      "exit": {
+        "t": 184231,
+        "code": 1,
+        "signal": null
+      }
+    }
+  ],
+  "firstEndAfterUpstreamMs": 180041,
+  "firstSpawnStdoutTail": [
+    {
+      "t": 4151,
+      "type": "system",
+      "subtype": "session_state_changed"
+    },
+    {
+      "t": 4173,
+      "type": "system",
+      "subtype": "init",
+      "tools": 31,
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "sessionId": "04471c50-b358-4c24-8f6c-b5cab4107121",
+      "cwd": "<run><home>/forge-subscription/runtime-cwd"
+    },
+    {
+      "t": 4175,
+      "type": "system",
+      "subtype": "status"
+    },
+    {
+      "t": 184208,
+      "type": "assistant",
+      "subtype": null,
+      "error": "unknown",
+      "apiError": "stream_idle_timeout",
+      "rateLimitType": null,
+      "textHead": "API Error: Stream idle timeout - no chunks received",
+      "textHasEmail": false
+    },
+    {
+      "t": 184212,
+      "type": "result",
+      "subtype": "success",
+      "isError": true,
+      "terminalReason": "api_error",
+      "stopReason": "stop_sequence",
+      "apiError": "stream_idle_timeout",
+      "apiErrorStatus": null,
+      "textHead": "API Error: Stream idle timeout - no chunks received",
+      "textHasEmail": false
+    },
+    {
+      "t": 184214,
+      "type": "system",
+      "subtype": "session_state_changed"
+    }
+  ]
+}
