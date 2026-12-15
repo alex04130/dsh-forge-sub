@@ -1,0 +1,73 @@
+{
+  "weeklyFromEvent": {
+    "kind": "weekly",
+    "scope": null,
+    "usedPercent": 40,
+    "resetsAt": "2026-12-20T03:03:11.000Z",
+    "status": "allowed"
+  },
+  "eventWindowNames": [
+    "5h",
+    "weekly"
+  ],
+  "loginReading": {
+    "quotaErrorCode": "custom",
+    "quotaSource": "unavailable",
+    "quotaError": "这个登录没有套餐额度可读（不是订阅登录，或登录缺少读取资料的权限）",
+    "needsLogin": false,
+    "windows": [],
+    "checkedAt": null
+  },
+  "tokenReading": {
+    "quotaErrorCode": null,
+    "quotaSource": "live",
+    "quotaError": null,
+    "needsLogin": false,
+    "windows": [
+      {
+        "kind": "5h",
+        "scope": null,
+        "usedPercent": 95,
+        "resetsAt": "2026-12-15T07:03:11.000Z",
+        "status": "allowed_warning"
+      },
+      {
+        "kind": "weekly",
+        "scope": null,
+        "usedPercent": 40,
+        "resetsAt": "2026-12-20T03:03:11.000Z",
+        "status": "allowed"
+      }
+    ],
+    "checkedAt": null
+  },
+  "usageRequests": [
+    {
+      "seq": 39,
+      "t": 3450,
+      "host": "api.anthropic.com",
+      "path": "/api/oauth/usage",
+      "status": 404,
+      "outcome": "refused:not-messages",
+      "account": "login"
+    }
+  ],
+  "events": [
+    {
+      "spawn": 2,
+      "t": 3257,
+      "type": "rate_limit_event",
+      "subtype": null,
+      "status": "allowed_warning",
+      "rateLimitType": "five_hour"
+    },
+    {
+      "spawn": 4,
+      "t": 3708,
+      "type": "rate_limit_event",
+      "subtype": null,
+      "status": "allowed_warning",
+      "rateLimitType": "five_hour"
+    }
+  ]
+}

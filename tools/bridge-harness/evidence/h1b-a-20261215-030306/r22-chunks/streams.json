@@ -1,0 +1,65 @@
+[
+  {
+    "n": 18,
+    "types": [
+      "block-start",
+      "text-delta",
+      "block-end",
+      "block-start",
+      "tool-call-delta",
+      "block-end",
+      "usage",
+      "finish"
+    ],
+    "blockEnds": 2,
+    "usageCount": 1,
+    "usageRightBeforeFinish": true,
+    "finish": {
+      "t": 29356,
+      "type": "finish",
+      "reason": "tool-calls",
+      "replayNonce": "fb-mxo4ad8f-i"
+    },
+    "end": {
+      "t": 29356,
+      "kind": "done"
+    },
+    "finishToEndMs": 0,
+    "usage": {
+      "inputTokens": 10983,
+      "outputTokens": 12,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0
+    }
+  },
+  {
+    "n": 19,
+    "types": [
+      "block-start",
+      "text-delta",
+      "block-end",
+      "usage",
+      "finish"
+    ],
+    "blockEnds": 1,
+    "usageCount": 1,
+    "usageRightBeforeFinish": true,
+    "finish": {
+      "t": 29384,
+      "type": "finish",
+      "reason": "stop",
+      "replayNonce": "fb-mxo4adfu-j"
+    },
+    "end": {
+      "t": 29384,
+      "kind": "done"
+    },
+    "finishToEndMs": 0,
+    "usage": {
+      "inputTokens": 11126,
+      "outputTokens": 12,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0
+    }
+  }
+]

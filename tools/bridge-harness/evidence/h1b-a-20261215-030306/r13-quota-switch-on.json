@@ -1,0 +1,456 @@
+{
+  "id": "r13-quota-switch-on",
+  "file": "<copy>/tools/bridge-harness/rows/r13-quota-switch-on.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:03:34.236Z",
+  "title": "第 13 行：开关开，首块前整号 / 分模型额度用尽",
+  "item": null,
+  "verdict": "holds",
+  "reason": "16 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:03:36.127Z",
+  "durationMs": 1891,
+  "checks": [
+    {
+      "name": "five_hour（整号）：这一轮照常答完（换号重发之后）",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "text": "H1 row 13 five_hour: answered after the switch."
+      }
+    },
+    {
+      "name": "five_hour：同一请求在登录型上撞上 429、在长期 token 型上重发并答完；DSH 只交给桥一次",
+      "ok": true,
+      "details": {
+        "firstMains": [
+          {
+            "seq": 144,
+            "account": "login",
+            "outcome": "answered:quota-five_hour"
+          },
+          {
+            "seq": 176,
+            "account": "token",
+            "outcome": "answered:after-switch"
+          }
+        ],
+        "dshRequests": 1
+      }
+    },
+    {
+      "name": "five_hour：类型外的 api_error: 'usage_limit_reached' 还在（G6 的哨兵），窗口名对得上",
+      "ok": true,
+      "details": {
+        "result": [
+          {
+            "apiError": "usage_limit_reached",
+            "apiErrorStatus": 429,
+            "isError": true,
+            "textHasEmail": false
+          }
+        ],
+        "assistant": [
+          {
+            "error": "rate_limit",
+            "apiError": "usage_limit_reached",
+            "rateLimitType": "five_hour",
+            "textHead": "You've hit your 5-hour limit · resets 5:03am (UTC)",
+            "textHasEmail": false
+          }
+        ],
+        "rateLimitEvents": [
+          {
+            "status": "rejected",
+            "rateLimitType": "five_hour"
+          }
+        ]
+      }
+    },
+    {
+      "name": "five_hour：当前号改成长期 token 型，一条切号记录（by auto、quota-exhausted、登录型 → 长期 token 型）",
+      "ok": true,
+      "details": {
+        "currentAfter": "token",
+        "switches": [
+          {
+            "by": "auto",
+            "reason": "quota-exhausted",
+            "from": "login",
+            "to": "token"
+          }
+        ]
+      }
+    },
+    {
+      "name": "seven_day_opus（分模型）：这一轮照常答完（换号重发之后）",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "text": "H1 row 13 seven_day_opus: answered after the switch."
+      }
+    },
+    {
+      "name": "seven_day_opus：同一请求在登录型上撞上 429、在长期 token 型上重发并答完；DSH 只交给桥一次",
+      "ok": true,
+      "details": {
+        "firstMains": [
+          {
+            "seq": 189,
+            "account": "login",
+            "outcome": "answered:quota-seven_day_opus"
+          },
+          {
+            "seq": 219,
+            "account": "token",
+            "outcome": "answered:after-switch"
+          }
+        ],
+        "dshRequests": 1
+      }
+    },
+    {
+      "name": "seven_day_opus：类型外的 api_error: 'usage_limit_reached' 还在（G6 的哨兵），窗口名对得上",
+      "ok": true,
+      "details": {
+        "result": [
+          {
+            "apiError": "usage_limit_reached",
+            "apiErrorStatus": 429,
+            "isError": true,
+            "textHasEmail": false
+          }
+        ],
+        "assistant": [
+          {
+            "error": "rate_limit",
+            "apiError": "usage_limit_reached",
+            "rateLimitType": "seven_day_opus",
+            "textHead": "You've hit your Opus limit · resets 5:03am (UTC)",
+            "textHasEmail": false
+          }
+        ],
+        "rateLimitEvents": [
+          {
+            "status": "rejected",
+            "rateLimitType": "seven_day_opus"
+          }
+        ]
+      }
+    },
+    {
+      "name": "seven_day_opus：当前号不动（还是登录型），没有切号记录",
+      "ok": true,
+      "details": {
+        "currentAfter": "login",
+        "switches": []
+      }
+    },
+    {
+      "name": "seven_day_opus：只冷却登录型的这个模型（额度原因），长期 token 型不冷却",
+      "ok": true,
+      "details": [
+        {
+          "account": "login",
+          "model": "claude-sonnet-5-5",
+          "reason": "QUOTA_EXCEEDED",
+          "untilInMs": 7199520
+        }
+      ]
+    },
+    {
+      "name": "seven_day_opus：这个模型的下一次请求落到长期 token 型",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "allMains": [
+          {
+            "seq": 189,
+            "account": "login",
+            "outcome": "answered:quota-seven_day_opus"
+          },
+          {
+            "seq": 219,
+            "account": "token",
+            "outcome": "answered:after-switch"
+          },
+          {
+            "seq": 220,
+            "account": "token",
+            "outcome": "answered:next-request"
+          }
+        ]
+      }
+    },
+    {
+      "name": "seven_day_overage_included（分模型）：这一轮照常答完（换号重发之后）",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "text": "H1 row 13 seven_day_overage_included: answered after the switch."
+      }
+    },
+    {
+      "name": "seven_day_overage_included：同一请求在登录型上撞上 429、在长期 token 型上重发并答完；DSH 只交给桥一次",
+      "ok": true,
+      "details": {
+        "firstMains": [
+          {
+            "seq": 232,
+            "account": "login",
+            "outcome": "answered:quota-seven_day_overage_included"
+          },
+          {
+            "seq": 260,
+            "account": "token",
+            "outcome": "answered:after-switch"
+          }
+        ],
+        "dshRequests": 1
+      }
+    },
+    {
+      "name": "seven_day_overage_included：类型外的 api_error: 'usage_limit_reached' 还在（G6 的哨兵），窗口名对得上",
+      "ok": true,
+      "details": {
+        "result": [
+          {
+            "apiError": "usage_limit_reached",
+            "apiErrorStatus": 429,
+            "isError": true,
+            "textHasEmail": false
+          }
+        ],
+        "assistant": [
+          {
+            "error": "rate_limit",
+            "apiError": "usage_limit_reached",
+            "rateLimitType": "seven_day_overage_included",
+            "textHead": "You've hit your Fable limit · resets 5:03am (UTC). Switch to another model, or manage usage credits at https://claude.ai/settings/usage?from=cc_cli_limit_message, to continue.",
+            "textHasEmail": false
+          }
+        ],
+        "rateLimitEvents": [
+          {
+            "status": "rejected",
+            "rateLimitType": "seven_day_overage_included"
+          }
+        ]
+      }
+    },
+    {
+      "name": "seven_day_overage_included：当前号不动（还是登录型），没有切号记录",
+      "ok": true,
+      "details": {
+        "currentAfter": "login",
+        "switches": []
+      }
+    },
+    {
+      "name": "seven_day_overage_included：只冷却登录型的这个模型（额度原因），长期 token 型不冷却",
+      "ok": true,
+      "details": [
+        {
+          "account": "login",
+          "model": "claude-sonnet-5-5",
+          "reason": "QUOTA_EXCEEDED",
+          "untilInMs": 7198927
+        }
+      ]
+    },
+    {
+      "name": "seven_day_overage_included：这个模型的下一次请求落到长期 token 型",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "allMains": [
+          {
+            "seq": 232,
+            "account": "login",
+            "outcome": "answered:quota-seven_day_overage_included"
+          },
+          {
+            "seq": 260,
+            "account": "token",
+            "outcome": "answered:after-switch"
+          },
+          {
+            "seq": 261,
+            "account": "token",
+            "outcome": "answered:next-request"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r13-quota-switch-on/part-five_hour.json",
+    "<run>/results/r13-quota-switch-on/part-seven_day_opus.json",
+    "<run>/results/r13-quota-switch-on/part-seven_day_overage_included.json"
+  ],
+  "data": [
+    {
+      "claim": "five_hour",
+      "firstMains": [
+        {
+          "seq": 144,
+          "account": "login",
+          "outcome": "answered:quota-five_hour"
+        },
+        {
+          "seq": 176,
+          "account": "token",
+          "outcome": "answered:after-switch"
+        }
+      ],
+      "allMains": [
+        {
+          "seq": 144,
+          "account": "login",
+          "outcome": "answered:quota-five_hour"
+        },
+        {
+          "seq": 176,
+          "account": "token",
+          "outcome": "answered:after-switch"
+        },
+        {
+          "seq": 177,
+          "account": "token",
+          "outcome": "answered:next-request"
+        }
+      ],
+      "currentAfter": "token",
+      "switches": [
+        {
+          "by": "auto",
+          "reason": "quota-exhausted",
+          "from": "login",
+          "to": "token"
+        }
+      ],
+      "cooling": [
+        {
+          "account": "login",
+          "model": "claude-sonnet-5-5",
+          "reason": "QUOTA_EXCEEDED",
+          "untilInMs": 7199168
+        }
+      ]
+    },
+    {
+      "claim": "seven_day_opus",
+      "firstMains": [
+        {
+          "seq": 189,
+          "account": "login",
+          "outcome": "answered:quota-seven_day_opus"
+        },
+        {
+          "seq": 219,
+          "account": "token",
+          "outcome": "answered:after-switch"
+        }
+      ],
+      "allMains": [
+        {
+          "seq": 189,
+          "account": "login",
+          "outcome": "answered:quota-seven_day_opus"
+        },
+        {
+          "seq": 219,
+          "account": "token",
+          "outcome": "answered:after-switch"
+        },
+        {
+          "seq": 220,
+          "account": "token",
+          "outcome": "answered:next-request"
+        }
+      ],
+      "currentAfter": "login",
+      "switches": [],
+      "cooling": [
+        {
+          "account": "login",
+          "model": "claude-sonnet-5-5",
+          "reason": "QUOTA_EXCEEDED",
+          "untilInMs": 7199520
+        }
+      ]
+    },
+    {
+      "claim": "seven_day_overage_included",
+      "firstMains": [
+        {
+          "seq": 232,
+          "account": "login",
+          "outcome": "answered:quota-seven_day_overage_included"
+        },
+        {
+          "seq": 260,
+          "account": "token",
+          "outcome": "answered:after-switch"
+        }
+      ],
+      "allMains": [
+        {
+          "seq": 232,
+          "account": "login",
+          "outcome": "answered:quota-seven_day_overage_included"
+        },
+        {
+          "seq": 260,
+          "account": "token",
+          "outcome": "answered:after-switch"
+        },
+        {
+          "seq": 261,
+          "account": "token",
+          "outcome": "answered:next-request"
+        }
+      ],
+      "currentAfter": "login",
+      "switches": [],
+      "cooling": [
+        {
+          "account": "login",
+          "model": "claude-sonnet-5-5",
+          "reason": "QUOTA_EXCEEDED",
+          "untilInMs": 7198927
+        }
+      ]
+    }
+  ]
+}

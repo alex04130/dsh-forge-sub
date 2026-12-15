@@ -1,0 +1,77 @@
+{
+  "whileSuspended": {
+    "status": 200,
+    "scope": "this-process",
+    "sessions": [
+      {
+        "sessionId": "session-b8455cb2-be74-4621-8193-0f4c50e4abea",
+        "account": "login",
+        "model": "claude-sonnet-5-5",
+        "state": "suspended",
+        "lastRebuild": "no-session/fresh"
+      },
+      {
+        "sessionId": "session-c17fe4e9-834d-4e53-84d5-f160f3a5c65b",
+        "account": "login",
+        "model": "claude-sonnet-5-5",
+        "state": "suspended",
+        "lastRebuild": "no-session/fresh"
+      }
+    ]
+  },
+  "samples": {
+    "beforeFirstBlock": {
+      "status": 200,
+      "scope": "this-process",
+      "sessions": [
+        {
+          "sessionId": "session-b8455cb2-be74-4621-8193-0f4c50e4abea",
+          "account": "token",
+          "model": "claude-sonnet-5-5",
+          "state": "idle",
+          "lastRebuild": "no-session/c-resume"
+        }
+      ]
+    },
+    "afterFirstBlock": {
+      "status": 200,
+      "scope": "this-process",
+      "sessions": [
+        {
+          "sessionId": "session-b8455cb2-be74-4621-8193-0f4c50e4abea",
+          "account": "token",
+          "model": "claude-sonnet-5-5",
+          "state": "idle",
+          "lastRebuild": "no-session/c-resume"
+        },
+        {
+          "sessionId": "session-c17fe4e9-834d-4e53-84d5-f160f3a5c65b",
+          "account": "token",
+          "model": "claude-sonnet-5-5",
+          "state": "streaming",
+          "lastRebuild": "no-session/c-resume"
+        }
+      ]
+    }
+  },
+  "after": {
+    "status": 200,
+    "scope": "this-process",
+    "sessions": [
+      {
+        "sessionId": "session-b8455cb2-be74-4621-8193-0f4c50e4abea",
+        "account": "token",
+        "model": "claude-sonnet-5-5",
+        "state": "idle",
+        "lastRebuild": "no-session/c-resume"
+      },
+      {
+        "sessionId": "session-c17fe4e9-834d-4e53-84d5-f160f3a5c65b",
+        "account": "token",
+        "model": "claude-sonnet-5-5",
+        "state": "idle",
+        "lastRebuild": "no-session/c-resume"
+      }
+    ]
+  }
+}

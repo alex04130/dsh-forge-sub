@@ -1,0 +1,312 @@
+{
+  "id": "r22-chunks",
+  "file": "<copy>/tools/bridge-harness/rows/r22-chunks.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:03:37.546Z",
+  "title": "第 22 行：chunk 协议过 DSH 的 BlockAssembler 与 token-meter",
+  "item": null,
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:03:37.885Z",
+  "durationMs": 339,
+  "checks": [
+    {
+      "name": "这一轮正常结束，DSH 交给桥两次",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "dsh": 2
+      }
+    },
+    {
+      "name": "块数对得上：第一步两个块（文字、调用）、第二步一个块；DSH 记下的两条助手消息块数相同",
+      "ok": true,
+      "details": {
+        "streams": [
+          {
+            "types": [
+              "block-start",
+              "text-delta",
+              "block-end",
+              "block-start",
+              "tool-call-delta",
+              "block-end",
+              "usage",
+              "finish"
+            ],
+            "blockEnds": 2
+          },
+          {
+            "types": [
+              "block-start",
+              "text-delta",
+              "block-end",
+              "usage",
+              "finish"
+            ],
+            "blockEnds": 1
+          }
+        ],
+        "assistantBlocks": [
+          [
+            "text",
+            "tool-call"
+          ],
+          [
+            "text"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "usage 只报单次采样：每个流恰好一块 usage，紧挨在 finish 前面，finish 是最后一块",
+      "ok": true,
+      "details": [
+        {
+          "types": [
+            "block-start",
+            "text-delta",
+            "block-end",
+            "block-start",
+            "tool-call-delta",
+            "block-end",
+            "usage",
+            "finish"
+          ]
+        },
+        {
+          "types": [
+            "block-start",
+            "text-delta",
+            "block-end",
+            "usage",
+            "finish"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "finish 后立即结束：每个流交出 finish 之后下一次取块就是 done（250 ms 内）",
+      "ok": true,
+      "details": [
+        {
+          "finish": {
+            "t": 29356,
+            "type": "finish",
+            "reason": "tool-calls",
+            "replayNonce": "fb-mxo4ad8f-i"
+          },
+          "end": {
+            "t": 29356,
+            "kind": "done"
+          },
+          "finishToEndMs": 0
+        },
+        {
+          "finish": {
+            "t": 29384,
+            "type": "finish",
+            "reason": "stop",
+            "replayNonce": "fb-mxo4adfu-j"
+          },
+          "end": {
+            "t": 29384,
+            "kind": "done"
+          },
+          "finishToEndMs": 0
+        }
+      ]
+    },
+    {
+      "name": "replayState 被带回：第二步 DSH 交来的历史里，第一步的助手消息带着第一步 finish 的 nonce",
+      "ok": true,
+      "details": {
+        "nonce": "fb-mxo4ad8f-i",
+        "carried": [
+          "fb-mxo4ad8f-i"
+        ]
+      }
+    },
+    {
+      "name": "token-meter：DSH 记下的每条助手消息的用量就是桥交出的那一块 usage",
+      "ok": true,
+      "details": {
+        "recorded": [
+          {
+            "inputTokens": 10983,
+            "outputTokens": 12,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          {
+            "inputTokens": 11126,
+            "outputTokens": 12,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          }
+        ],
+        "fromChunks": [
+          {
+            "inputTokens": 10983,
+            "outputTokens": 12,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          },
+          {
+            "inputTokens": 11126,
+            "outputTokens": 12,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0
+          }
+        ],
+        "usageEvents": [
+          {
+            "type": "assistant/message",
+            "shape": {
+              "turn": "number",
+              "step": "number",
+              "message": {
+                "role": "string",
+                "content": [
+                  "object"
+                ],
+                "source": {
+                  "kind": "string",
+                  "provider": "string",
+                  "model": "string",
+                  "replayState": "object"
+                },
+                "id": "string"
+              },
+              "usage": {
+                "inputTokens": "number",
+                "outputTokens": "number",
+                "cacheReadTokens": "number",
+                "cacheWriteTokens": "number"
+              },
+              "stream": [
+                {
+                  "type": "string",
+                  "time": "number",
+                  "chunk": "object"
+                }
+              ]
+            }
+          },
+          {
+            "type": "assistant/message",
+            "shape": {
+              "turn": "number",
+              "step": "number",
+              "message": {
+                "role": "string",
+                "content": [
+                  "object"
+                ],
+                "source": {
+                  "kind": "string",
+                  "provider": "string",
+                  "model": "string",
+                  "replayState": "object"
+                },
+                "id": "string"
+              },
+              "usage": {
+                "inputTokens": "number",
+                "outputTokens": "number",
+                "cacheReadTokens": "number",
+                "cacheWriteTokens": "number"
+              },
+              "stream": [
+                {
+                  "type": "string",
+                  "time": "number",
+                  "chunk": "object"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r22-chunks/streams.json",
+    "<run>/results/r22-chunks/spawns.json",
+    "<run>/results/r22-chunks/rateLimitEventsWithoutHeaders.json"
+  ],
+  "data": {
+    "streams": [
+      {
+        "n": 18,
+        "types": [
+          "block-start",
+          "text-delta",
+          "block-end",
+          "block-start",
+          "tool-call-delta",
+          "block-end",
+          "usage",
+          "finish"
+        ],
+        "blockEnds": 2,
+        "usageCount": 1,
+        "usageRightBeforeFinish": true,
+        "finish": {
+          "t": 29356,
+          "type": "finish",
+          "reason": "tool-calls",
+          "replayNonce": "fb-mxo4ad8f-i"
+        },
+        "end": {
+          "t": 29356,
+          "kind": "done"
+        },
+        "finishToEndMs": 0,
+        "usage": {
+          "inputTokens": 10983,
+          "outputTokens": 12,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        }
+      },
+      {
+        "n": 19,
+        "types": [
+          "block-start",
+          "text-delta",
+          "block-end",
+          "usage",
+          "finish"
+        ],
+        "blockEnds": 1,
+        "usageCount": 1,
+        "usageRightBeforeFinish": true,
+        "finish": {
+          "t": 29384,
+          "type": "finish",
+          "reason": "stop",
+          "replayNonce": "fb-mxo4adfu-j"
+        },
+        "end": {
+          "t": 29384,
+          "kind": "done"
+        },
+        "finishToEndMs": 0,
+        "usage": {
+          "inputTokens": 11126,
+          "outputTokens": 12,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0
+        }
+      }
+    ]
+  }
+}

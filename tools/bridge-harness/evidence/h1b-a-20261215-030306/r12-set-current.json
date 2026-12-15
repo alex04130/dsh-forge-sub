@@ -1,0 +1,410 @@
+{
+  "id": "r12-set-current",
+  "file": "<copy>/tools/bridge-harness/rows/r12-set-current.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:03:19.566Z",
+  "title": "第 12 行：循环中途面板「设为当前」",
+  "item": null,
+  "verdict": "holds",
+  "reason": "9 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:03:34.236Z",
+  "durationMs": 14670,
+  "checks": [
+    {
+      "name": "面板的「设为当前」答 200、当前号是长期 token 型",
+      "ok": true,
+      "details": {
+        "status": 200,
+        "current": true
+      }
+    },
+    {
+      "name": "切号记录多一条，by panel、从登录型到长期 token 型",
+      "ok": true,
+      "details": [
+        {
+          "by": "panel",
+          "reason": null,
+          "from": "login",
+          "to": "token"
+        }
+      ]
+    },
+    {
+      "name": "两个会话都挂在审批上时「设为当前」（两个都在登录型号上起的回合）",
+      "ok": true,
+      "details": {
+        "gate": [
+          {
+            "n": 1,
+            "callId": "toolu_h1_0002",
+            "askedAt": 11399,
+            "decidedAt": 21399,
+            "outcome": "allowed-once"
+          },
+          {
+            "n": 2,
+            "callId": "toolu_h1_0001",
+            "askedAt": 11399,
+            "decidedAt": 21404,
+            "outcome": "allowed-once"
+          }
+        ],
+        "setAt": 12433,
+        "mains": [
+          {
+            "seq": 102,
+            "t": 11374,
+            "account": "login",
+            "outcome": "answered:gate-a",
+            "session": "f1ca391f-e77d-4c62-ae5a-af5986e35ceb"
+          },
+          {
+            "seq": 104,
+            "t": 11378,
+            "account": "login",
+            "outcome": "answered:gate-b",
+            "session": "cd05c47d-90c7-4618-ad25-db49f5916f02"
+          },
+          {
+            "seq": 130,
+            "t": 21700,
+            "account": "token",
+            "outcome": "answered:end-b",
+            "session": "18f99cd5-513f-46f1-b44d-fb784258fedb"
+          },
+          {
+            "seq": 132,
+            "t": 21712,
+            "account": "token",
+            "outcome": "answered:a-end-slow",
+            "session": "4bc0b554-74ec-43cd-86db-11b99ec69ce1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "没有一个卡住：两个会话的这一轮都正常结束",
+      "ok": true,
+      "details": {
+        "a": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "b": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        }
+      }
+    },
+    {
+      "name": "所有会话的下一步落到新号：换号之后的 Messages 主循环请求都在长期 token 型上，两个会话各一个",
+      "ok": true,
+      "details": {
+        "afterSet": [
+          {
+            "seq": 130,
+            "t": 21700,
+            "account": "token",
+            "outcome": "answered:end-b",
+            "session": "18f99cd5-513f-46f1-b44d-fb784258fedb"
+          },
+          {
+            "seq": 132,
+            "t": 21712,
+            "account": "token",
+            "outcome": "answered:a-end-slow",
+            "session": "4bc0b554-74ec-43cd-86db-11b99ec69ce1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "在新号上重建：换号之后起了两个主路径进程（各会话一个），都带长期 token 型自己的令牌（环境里，不在参数里）",
+      "ok": true,
+      "details": {
+        "spawns": [
+          {
+            "id": 7,
+            "t": 11152,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 6,
+            "stdoutFrames": 27,
+            "exit": {
+              "t": 12498,
+              "code": 1,
+              "signal": null
+            }
+          },
+          {
+            "id": 8,
+            "t": 11159,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 6,
+            "stdoutFrames": 27,
+            "exit": {
+              "t": 12485,
+              "code": 1,
+              "signal": null
+            }
+          },
+          {
+            "id": 9,
+            "t": 21427,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 17,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": "token",
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_RESUME_INTERRUPTED_TURN",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 1,
+            "stdoutFrames": 17,
+            "exit": null
+          },
+          {
+            "id": 10,
+            "t": 21434,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 17,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": "token",
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_OAUTH_TOKEN",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_RESUME_INTERRUPTED_TURN",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 1,
+            "stdoutFrames": 17,
+            "exit": null
+          }
+        ],
+        "setAt": 12433
+      }
+    },
+    {
+      "name": "此刻表：换号之前两个会话都在登录型号上、挂起",
+      "ok": true,
+      "details": {
+        "status": 200,
+        "scope": "this-process",
+        "sessions": [
+          {
+            "sessionId": "session-b8455cb2-be74-4621-8193-0f4c50e4abea",
+            "account": "login",
+            "model": "claude-sonnet-5-5",
+            "state": "suspended",
+            "lastRebuild": "no-session/fresh"
+          },
+          {
+            "sessionId": "session-c17fe4e9-834d-4e53-84d5-f160f3a5c65b",
+            "account": "login",
+            "model": "claude-sonnet-5-5",
+            "state": "suspended",
+            "lastRebuild": "no-session/fresh"
+          }
+        ]
+      }
+    },
+    {
+      "name": "此刻表在新号首块到时更新：甲在新号上首块之前不是新号，首块之后是新号",
+      "ok": true,
+      "details": {
+        "before": null,
+        "after": {
+          "sessionId": "session-c17fe4e9-834d-4e53-84d5-f160f3a5c65b",
+          "account": "token",
+          "model": "claude-sonnet-5-5",
+          "state": "streaming",
+          "lastRebuild": "no-session/c-resume"
+        }
+      }
+    },
+    {
+      "name": "之后此刻表上两个会话都在新号上，最近一次重建的原因写着",
+      "ok": true,
+      "details": {
+        "a": {
+          "sessionId": "session-c17fe4e9-834d-4e53-84d5-f160f3a5c65b",
+          "account": "token",
+          "model": "claude-sonnet-5-5",
+          "state": "idle",
+          "lastRebuild": "no-session/c-resume"
+        },
+        "b": {
+          "sessionId": "session-b8455cb2-be74-4621-8193-0f4c50e4abea",
+          "account": "token",
+          "model": "claude-sonnet-5-5",
+          "state": "idle",
+          "lastRebuild": "no-session/c-resume"
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r12-set-current/mains.json",
+    "<run>/results/r12-set-current/serving.json",
+    "<run>/results/r12-set-current/spawns.json"
+  ],
+  "data": {
+    "mains": [
+      {
+        "seq": 102,
+        "t": 11374,
+        "account": "login",
+        "outcome": "answered:gate-a",
+        "session": "f1ca391f-e77d-4c62-ae5a-af5986e35ceb"
+      },
+      {
+        "seq": 104,
+        "t": 11378,
+        "account": "login",
+        "outcome": "answered:gate-b",
+        "session": "cd05c47d-90c7-4618-ad25-db49f5916f02"
+      },
+      {
+        "seq": 130,
+        "t": 21700,
+        "account": "token",
+        "outcome": "answered:end-b",
+        "session": "18f99cd5-513f-46f1-b44d-fb784258fedb"
+      },
+      {
+        "seq": 132,
+        "t": 21712,
+        "account": "token",
+        "outcome": "answered:a-end-slow",
+        "session": "4bc0b554-74ec-43cd-86db-11b99ec69ce1"
+      }
+    ],
+    "rebuildReasons": [
+      "no-session/c-resume",
+      "no-session/c-resume"
+    ]
+  }
+}

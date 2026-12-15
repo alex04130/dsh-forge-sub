@@ -1,0 +1,146 @@
+{
+  "id": "r14-quota-switch-off",
+  "file": "<copy>/tools/bridge-harness/rows/r14-quota-switch-off.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:03:36.127Z",
+  "title": "第 14 行：开关关（缺省），额度用尽",
+  "item": null,
+  "verdict": "holds",
+  "reason": "7 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:03:36.460Z",
+  "durationMs": 333,
+  "checks": [
+    {
+      "name": "「主动换号」这一家是关着的",
+      "ok": true,
+      "details": {
+        "autoSwitch": false
+      }
+    },
+    {
+      "name": "这一轮以 ACCOUNT_QUOTA 结束",
+      "ok": true,
+      "details": {
+        "kind": "error",
+        "code": "ACCOUNT_QUOTA",
+        "reason": {
+          "kind": "error",
+          "error": {
+            "message": "forge-claude 当前账号的额度用完了（Claude 额度用尽（整号，five_hour）：You've hit your 5-hour limit · resets 5:03am (UTC)）；「主动换号」关着，不换别的号：在「订阅与余额」里换当前号，或打开「主动换号」",
+            "code": "ACCOUNT_QUOTA"
+          }
+        }
+      }
+    },
+    {
+      "name": "上游只有登录型上的那一个 429（没有在别的号上重发）",
+      "ok": true,
+      "details": {
+        "mains1": [
+          {
+            "seq": 273,
+            "account": "login",
+            "outcome": "answered:quota-five_hour"
+          }
+        ]
+      }
+    },
+    {
+      "name": "当前号不动、没有切号记录",
+      "ok": true,
+      "details": {
+        "current1": "login",
+        "current2": "login",
+        "switches": []
+      }
+    },
+    {
+      "name": "额度冷却照记在登录型的这个模型上",
+      "ok": true,
+      "details": [
+        {
+          "account": "login",
+          "model": "claude-sonnet-5-5",
+          "reason": "QUOTA_EXCEEDED",
+          "untilInMs": 7199588
+        }
+      ]
+    },
+    {
+      "name": "同模型的下一次请求在选号处失败（ACCOUNT_QUOTA）、不起进程、上游 0 个请求",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "error",
+          "code": "ACCOUNT_QUOTA",
+          "reason": {
+            "kind": "error",
+            "error": {
+              "message": "forge-claude 当前账号的额度用完了（claude 设为当前的账号此刻不能跑 claude-sonnet-5-5（这个池不换号））；「主动换号」关着，不换别的号：在「订阅与余额」里换当前号，或打开「主动换号」",
+              "code": "ACCOUNT_QUOTA"
+            }
+          }
+        },
+        "spawnsBefore": 2,
+        "spawnsAfter": 2,
+        "newRecords": []
+      }
+    },
+    {
+      "name": "会话的模型没变",
+      "ok": true,
+      "details": {
+        "model": {
+          "provider": "forge-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r14-quota-switch-off/spawns.json",
+    "<run>/results/r14-quota-switch-off/main-stdout.json"
+  ],
+  "data": {
+    "mains1": [
+      {
+        "seq": 273,
+        "account": "login",
+        "outcome": "answered:quota-five_hour"
+      }
+    ],
+    "ends": [
+      {
+        "kind": "error",
+        "code": "ACCOUNT_QUOTA",
+        "reason": {
+          "kind": "error",
+          "error": {
+            "message": "forge-claude 当前账号的额度用完了（Claude 额度用尽（整号，five_hour）：You've hit your 5-hour limit · resets 5:03am (UTC)）；「主动换号」关着，不换别的号：在「订阅与余额」里换当前号，或打开「主动换号」",
+            "code": "ACCOUNT_QUOTA"
+          }
+        }
+      },
+      {
+        "kind": "error",
+        "code": "ACCOUNT_QUOTA",
+        "reason": {
+          "kind": "error",
+          "error": {
+            "message": "forge-claude 当前账号的额度用完了（claude 设为当前的账号此刻不能跑 claude-sonnet-5-5（这个池不换号））；「主动换号」关着，不换别的号：在「订阅与余额」里换当前号，或打开「主动换号」",
+            "code": "ACCOUNT_QUOTA"
+          }
+        }
+      }
+    ],
+    "cooling": [
+      {
+        "account": "login",
+        "model": "claude-sonnet-5-5",
+        "reason": "QUOTA_EXCEEDED",
+        "untilInMs": 7199588
+      }
+    ]
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "id": "r15-both-exhausted",
+  "file": "<copy>/tools/bridge-harness/rows/r15-both-exhausted.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:03:36.460Z",
+  "title": "第 15 行：两个号都用尽",
+  "item": null,
+  "verdict": "holds",
+  "reason": "5 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:03:37.546Z",
+  "durationMs": 1086,
+  "checks": [
+    {
+      "name": "造出两个号都用尽：登录型、长期 token 型各撞一次 five_hour，这一轮以额度失败结束",
+      "ok": true,
+      "details": {
+        "mains1": [
+          {
+            "seq": 303,
+            "account": "login",
+            "outcome": "answered:quota-five_hour-login"
+          },
+          {
+            "seq": 331,
+            "account": "token",
+            "outcome": "answered:quota-five_hour-token"
+          }
+        ],
+        "end": {
+          "kind": "error",
+          "code": "ACCOUNT_QUOTA",
+          "reason": {
+            "kind": "error",
+            "error": {
+              "message": "forge-claude 的账号额度都用完了，最早 7199 秒后恢复（Claude 额度用尽（整号，five_hour）：You've hit your 5-hour limit · resets 5:03am (UTC)）",
+              "code": "ACCOUNT_QUOTA"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "两个号的这个模型都在额度冷却里",
+      "ok": true,
+      "details": [
+        {
+          "account": "login",
+          "model": "claude-sonnet-5-5",
+          "reason": "QUOTA_EXCEEDED",
+          "untilInMs": 7198506
+        },
+        {
+          "account": "token",
+          "model": "claude-sonnet-5-5",
+          "reason": "QUOTA_EXCEEDED",
+          "untilInMs": 7199005
+        }
+      ]
+    },
+    {
+      "name": "再发一条：选号处失败（ACCOUNT_QUOTA）",
+      "ok": true,
+      "details": {
+        "kind": "error",
+        "code": "ACCOUNT_QUOTA",
+        "reason": {
+          "kind": "error",
+          "error": {
+            "message": "forge-claude 的账号额度都用完了，最早 7199 秒后恢复（claude 没有可用账号可以跑 claude-sonnet-5-5）",
+            "code": "ACCOUNT_QUOTA"
+          }
+        }
+      }
+    },
+    {
+      "name": "不起进程、上游 0 个请求",
+      "ok": true,
+      "details": {
+        "spawnsBefore": 3,
+        "spawnsAfter": 3,
+        "newRecords": []
+      }
+    },
+    {
+      "name": "会话的模型不变",
+      "ok": true,
+      "details": {
+        "model": {
+          "provider": "forge-claude",
+          "model": "claude-sonnet-5-5"
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r15-both-exhausted/spawns.json"
+  ],
+  "data": {
+    "mains1": [
+      {
+        "seq": 303,
+        "account": "login",
+        "outcome": "answered:quota-five_hour-login"
+      },
+      {
+        "seq": 331,
+        "account": "token",
+        "outcome": "answered:quota-five_hour-token"
+      }
+    ],
+    "ends": [
+      {
+        "kind": "error",
+        "code": "ACCOUNT_QUOTA",
+        "reason": {
+          "kind": "error",
+          "error": {
+            "message": "forge-claude 的账号额度都用完了，最早 7199 秒后恢复（Claude 额度用尽（整号，five_hour）：You've hit your 5-hour limit · resets 5:03am (UTC)）",
+            "code": "ACCOUNT_QUOTA"
+          }
+        }
+      },
+      {
+        "kind": "error",
+        "code": "ACCOUNT_QUOTA",
+        "reason": {
+          "kind": "error",
+          "error": {
+            "message": "forge-claude 的账号额度都用完了，最早 7199 秒后恢复（claude 没有可用账号可以跑 claude-sonnet-5-5）",
+            "code": "ACCOUNT_QUOTA"
+          }
+        }
+      }
+    ],
+    "cooling": [
+      {
+        "account": "login",
+        "model": "claude-sonnet-5-5",
+        "reason": "QUOTA_EXCEEDED",
+        "untilInMs": 7198506
+      },
+      {
+        "account": "token",
+        "model": "claude-sonnet-5-5",
+        "reason": "QUOTA_EXCEEDED",
+        "untilInMs": 7199005
+      }
+    ]
+  }
+}

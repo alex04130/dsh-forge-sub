@@ -1,0 +1,72 @@
+[
+  [
+    {
+      "t": 27824,
+      "type": "system",
+      "subtype": "session_title_changed"
+    },
+    {
+      "t": 27829,
+      "type": "control_response",
+      "subtype": null,
+      "response": "success",
+      "parked": {
+        "dsh": "parked"
+      }
+    },
+    {
+      "t": 27849,
+      "type": "system",
+      "subtype": "session_state_changed"
+    },
+    {
+      "t": 27872,
+      "type": "system",
+      "subtype": "init",
+      "tools": 31,
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "sessionId": "7a2c853d-c0b9-45b5-ba2a-739856e2b62d",
+      "cwd": "<run><home>/forge-subscription/runtime-cwd"
+    },
+    {
+      "t": 27875,
+      "type": "system",
+      "subtype": "status"
+    },
+    {
+      "t": 27900,
+      "type": "rate_limit_event",
+      "subtype": null,
+      "status": "rejected",
+      "rateLimitType": "five_hour"
+    },
+    {
+      "t": 27909,
+      "type": "assistant",
+      "subtype": null,
+      "error": "rate_limit",
+      "apiError": "usage_limit_reached",
+      "rateLimitType": "five_hour",
+      "textHead": "You've hit your 5-hour limit · resets 5:03am (UTC)",
+      "textHasEmail": false
+    },
+    {
+      "t": 27910,
+      "type": "result",
+      "subtype": "success",
+      "isError": true,
+      "terminalReason": "api_error",
+      "stopReason": "stop_sequence",
+      "apiError": "usage_limit_reached",
+      "apiErrorStatus": 429,
+      "textHead": "You've hit your 5-hour limit · resets 5:03am (UTC)",
+      "textHasEmail": false
+    },
+    {
+      "t": 27912,
+      "type": "system",
+      "subtype": "session_state_changed"
+    }
+  ]
+]

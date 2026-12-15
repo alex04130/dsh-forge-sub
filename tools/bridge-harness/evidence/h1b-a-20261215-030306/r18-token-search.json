@@ -1,0 +1,86 @@
+{
+  "id": "r18-token-search",
+  "file": "<copy>/tools/bridge-harness/rows/r18-token-search.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:04:24.459Z",
+  "title": "第 18 行：夹具令牌的全文搜索",
+  "item": null,
+  "verdict": "holds",
+  "reason": "2 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:04:30.588Z",
+  "durationMs": 6129,
+  "checks": [
+    {
+      "name": "面板路由都答了（HTTP 200）",
+      "ok": true,
+      "details": [
+        {
+          "method": "GET",
+          "path": "/describe",
+          "status": 200,
+          "bytes": 1290
+        },
+        {
+          "method": "GET",
+          "path": "/inventory",
+          "status": 200,
+          "bytes": 4217
+        },
+        {
+          "method": "GET",
+          "path": "/models",
+          "status": 200,
+          "bytes": 2305
+        },
+        {
+          "method": "GET",
+          "path": "/switches",
+          "status": 200,
+          "bytes": 1734
+        },
+        {
+          "method": "GET",
+          "path": "/bridge/sessions",
+          "status": 200,
+          "bytes": 1186
+        },
+        {
+          "method": "POST",
+          "path": "/refresh",
+          "status": 200,
+          "bytes": 4547
+        },
+        {
+          "method": "POST",
+          "path": "/pools/current",
+          "status": 200,
+          "bytes": 127
+        },
+        {
+          "method": "POST",
+          "path": "/pools/sessions",
+          "status": 200,
+          "bytes": 25
+        }
+      ]
+    },
+    {
+      "name": "夹具令牌的值在 DSH 与插件日志、测试 home（状态目录、会话日志）、全部面板路由的回答里 0 处",
+      "ok": true,
+      "details": {
+        "hits": [],
+        "files": 20072,
+        "bytes": 213022940,
+        "answers": 8
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r18-token-search/search.json"
+  ],
+  "data": {
+    "hits": 0,
+    "files": 20072
+  }
+}

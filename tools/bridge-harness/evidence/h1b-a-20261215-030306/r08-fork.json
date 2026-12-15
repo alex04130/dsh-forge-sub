@@ -1,0 +1,269 @@
+{
+  "id": "r08-fork",
+  "file": "<copy>/tools/bridge-harness/rows/r08-fork.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:03:37.885Z",
+  "title": "第 8 行：回合结束分叉；父会话挂在 subagent_fork 上起分叉子代理",
+  "item": null,
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:04:24.459Z",
+  "durationMs": 46574,
+  "checks": [
+    {
+      "name": "甲：父会话答完、分出的会话也答完",
+      "ok": true,
+      "details": {
+        "parent": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "forked": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        }
+      }
+    },
+    {
+      "name": "甲：分出的会话重建（新起一个主路径进程，原因 no-session）",
+      "ok": true,
+      "details": {
+        "forkSpawns": [
+          {
+            "id": 27,
+            "t": 29709,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 17,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 2,
+            "stdoutFrames": 15,
+            "exit": null
+          }
+        ],
+        "row": {
+          "sessionId": "session-5e8457aa-badc-45a0-a23f-41bcf43c9e4a",
+          "account": "login",
+          "model": "claude-sonnet-5-5",
+          "state": "idle",
+          "lastRebuild": "no-session/seeded"
+        }
+      }
+    },
+    {
+      "name": "甲：父会话不动（原来那个进程还活着，stdin 上没有多出 user）",
+      "ok": true,
+      "details": {
+        "parent": {
+          "id": 26,
+          "t": 29426,
+          "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+          "mainPath": true,
+          "argCount": 16,
+          "argvHasToken": [],
+          "anthropicEnv": [],
+          "clientApp": "forge-subscription/0.1.0",
+          "oauthEnv": null,
+          "autoBackgroundTasks": null,
+          "proxySet": true,
+          "cwdInRun": true,
+          "cwd": "<run><home>/forge-subscription/runtime-cwd",
+          "envNames": [
+            "BUN_ENABLE_CRASH_REPORTING",
+            "CLAUDE_AGENT_SDK_CLIENT_APP",
+            "CLAUDE_AGENT_SDK_VERSION",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+            "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+            "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+            "CLAUDE_CODE_ENTRYPOINT",
+            "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+            "CLAUDE_CODE_PROJECT_DIR_NAME",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+            "CLAUDE_CONFIG_DIR",
+            "ENABLE_TOOL_SEARCH",
+            "HOME",
+            "HTTPS_PROXY",
+            "LANG",
+            "MAX_MCP_OUTPUT_TOKENS",
+            "NODE_EXTRA_CA_CERTS",
+            "NO_PROXY",
+            "PATH",
+            "TMPDIR"
+          ],
+          "stdinFrames": 2,
+          "stdoutFrames": 15,
+          "exit": null
+        },
+        "row": {
+          "sessionId": "session-2b3aa62a-63ff-42ce-836c-630f1bebd96e",
+          "account": "login",
+          "model": "claude-sonnet-5-5",
+          "state": "idle",
+          "lastRebuild": "no-session/fresh"
+        }
+      }
+    },
+    {
+      "name": "乙：分叉子代理起来了、在 forge-claude 上答了；父会话这一轮照常答完",
+      "ok": true,
+      "details": {
+        "child": true,
+        "dshChild": 1,
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        }
+      }
+    },
+    {
+      "name": "乙：父会话一个进程、子代理一个进程（子会话重建，父会话没重建）",
+      "ok": true,
+      "details": {
+        "spawns": [
+          {
+            "id": 28,
+            "t": 30039,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 4,
+            "stdoutFrames": 32,
+            "exit": null
+          },
+          {
+            "id": 29,
+            "t": 30341,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 1,
+            "stdoutFrames": 0,
+            "exit": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "乙：父会话交结果那一步是 continue（父会话的此刻表行没有重建原因以外的变化：最近一次重建还是起会话那一次）",
+      "ok": true,
+      "details": {
+        "dshParent": 2,
+        "row": {
+          "sessionId": "session-f15adf89-1291-4058-b604-c9199ce7141a",
+          "account": "login",
+          "model": "claude-sonnet-5-5",
+          "state": "idle",
+          "lastRebuild": "no-session/fresh"
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r08-fork/serving.json",
+    "<run>/results/r08-fork/spawns.json",
+    "<run>/results/r08-fork/afterRow.json"
+  ],
+  "data": {
+    "forkSpawns": 1,
+    "spawnsB": 2
+  }
+}

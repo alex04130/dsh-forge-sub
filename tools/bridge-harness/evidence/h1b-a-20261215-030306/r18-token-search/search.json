@@ -1,0 +1,61 @@
+{
+  "files": 20072,
+  "bytes": 213022940,
+  "answers": [
+    {
+      "method": "GET",
+      "path": "/describe",
+      "status": 200,
+      "bytes": 1290
+    },
+    {
+      "method": "GET",
+      "path": "/inventory",
+      "status": 200,
+      "bytes": 4217
+    },
+    {
+      "method": "GET",
+      "path": "/models",
+      "status": 200,
+      "bytes": 2305
+    },
+    {
+      "method": "GET",
+      "path": "/switches",
+      "status": 200,
+      "bytes": 1734
+    },
+    {
+      "method": "GET",
+      "path": "/bridge/sessions",
+      "status": 200,
+      "bytes": 1186
+    },
+    {
+      "method": "POST",
+      "path": "/refresh",
+      "status": 200,
+      "bytes": 4547
+    },
+    {
+      "method": "POST",
+      "path": "/pools/current",
+      "status": 200,
+      "bytes": 127
+    },
+    {
+      "method": "POST",
+      "path": "/pools/sessions",
+      "status": 200,
+      "bytes": 25
+    }
+  ],
+  "notCounted": [
+    "profiles/harness/node_modules/@forge/subscription/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude（太大）",
+    "state/forge-subscription/accounts/claude/<slot>/.credentials.json",
+    "profiles/harness/node_modules/@forge/subscription/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude（太大）",
+    "state/forge-subscription/accounts/claude/<slot>/.credentials.json"
+  ],
+  "hits": []
+}

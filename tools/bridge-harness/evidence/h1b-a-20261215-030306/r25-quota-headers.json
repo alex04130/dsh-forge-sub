@@ -1,0 +1,246 @@
+{
+  "id": "r25-quota-headers",
+  "file": "<copy>/tools/bridge-harness/rows/r25-quota-headers.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:03:11.196Z",
+  "title": "第 25 行：带额度头的回答之后的读数",
+  "item": null,
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:03:19.566Z",
+  "durationMs": 8370,
+  "checks": [
+    {
+      "name": "登录型：两个会话都照常答完，两个 CLI 进程各交出了 rate_limit_event",
+      "ok": true,
+      "details": {
+        "ends": [
+          {
+            "kind": "completed",
+            "code": null,
+            "reason": {
+              "kind": "completed"
+            }
+          },
+          {
+            "kind": "completed",
+            "code": null,
+            "reason": {
+              "kind": "completed"
+            }
+          }
+        ],
+        "events": [
+          {
+            "spawn": 2,
+            "t": 3257,
+            "type": "rate_limit_event",
+            "subtype": null,
+            "status": "allowed_warning",
+            "rateLimitType": "five_hour"
+          },
+          {
+            "spawn": 4,
+            "t": 3708,
+            "type": "rate_limit_event",
+            "subtype": null,
+            "status": "allowed_warning",
+            "rateLimitType": "five_hour"
+          }
+        ]
+      }
+    },
+    {
+      "name": "登录型：两次事件只触发一次去抖后的刷新（一个读数子进程，退出了）",
+      "ok": true,
+      "details": {
+        "readers": [
+          {
+            "id": 3,
+            "t": 3269,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": false,
+            "argCount": 9,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 2,
+            "stdoutFrames": 2,
+            "exit": {
+              "t": 3472,
+              "code": 0,
+              "signal": null
+            }
+          }
+        ],
+        "events": [
+          {
+            "spawn": 2,
+            "t": 3257,
+            "type": "rate_limit_event",
+            "subtype": null,
+            "status": "allowed_warning",
+            "rateLimitType": "five_hour"
+          },
+          {
+            "spawn": 4,
+            "t": 3708,
+            "type": "rate_limit_event",
+            "subtype": null,
+            "status": "allowed_warning",
+            "rateLimitType": "five_hour"
+          }
+        ]
+      }
+    },
+    {
+      "name": "登录型：刷新经假上游读 usage 被拒（非 Messages 的路径一律 404），只一次",
+      "ok": true,
+      "details": {
+        "usageRequests": [
+          {
+            "seq": 39,
+            "t": 3450,
+            "host": "api.anthropic.com",
+            "path": "/api/oauth/usage",
+            "status": 404,
+            "outcome": "refused:not-messages",
+            "account": "login"
+          }
+        ],
+        "events": [
+          {
+            "spawn": 2,
+            "t": 3257,
+            "type": "rate_limit_event",
+            "subtype": null,
+            "status": "allowed_warning",
+            "rateLimitType": "five_hour"
+          },
+          {
+            "spawn": 4,
+            "t": 3708,
+            "type": "rate_limit_event",
+            "subtype": null,
+            "status": "allowed_warning",
+            "rateLimitType": "five_hour"
+          }
+        ]
+      }
+    },
+    {
+      "name": "登录型：读数写「查不到」与原因，不写 0（没有窗口、有原因）",
+      "ok": true,
+      "details": {
+        "quotaErrorCode": "custom",
+        "quotaSource": "unavailable",
+        "quotaError": "这个登录没有套餐额度可读（不是订阅登录，或登录缺少读取资料的权限）",
+        "needsLogin": false,
+        "windows": [],
+        "checkedAt": null
+      }
+    },
+    {
+      "name": "长期 token 型：照常答完，不起读数子进程",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "readers": []
+      }
+    },
+    {
+      "name": "长期 token 型：读数由事件写进，窗口名已转换（5h），百分比与 ISO 重置时刻对得上",
+      "ok": true,
+      "details": {
+        "w5": {
+          "kind": "5h",
+          "scope": null,
+          "usedPercent": 95,
+          "resetsAt": "2026-12-15T07:03:11.000Z",
+          "status": "allowed_warning"
+        },
+        "expectedReset": "2026-12-15T07:03:11.000Z",
+        "windows": [
+          {
+            "kind": "5h",
+            "scope": null,
+            "usedPercent": 95,
+            "resetsAt": "2026-12-15T07:03:11.000Z",
+            "status": "allowed_warning"
+          },
+          {
+            "kind": "weekly",
+            "scope": null,
+            "usedPercent": 40,
+            "resetsAt": "2026-12-20T03:03:11.000Z",
+            "status": "allowed"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r25-quota-headers/observations.json",
+    "<run>/results/r25-quota-headers/spawns.json"
+  ],
+  "data": {
+    "loginView": {
+      "quotaErrorCode": "custom",
+      "quotaSource": "unavailable",
+      "quotaError": "这个登录没有套餐额度可读（不是订阅登录，或登录缺少读取资料的权限）",
+      "needsLogin": false,
+      "windows": [],
+      "checkedAt": null
+    },
+    "tokenView": {
+      "quotaErrorCode": null,
+      "quotaSource": "live",
+      "quotaError": null,
+      "needsLogin": false,
+      "windows": [
+        {
+          "kind": "5h",
+          "scope": null,
+          "usedPercent": 95,
+          "resetsAt": "2026-12-15T07:03:11.000Z",
+          "status": "allowed_warning"
+        },
+        {
+          "kind": "weekly",
+          "scope": null,
+          "usedPercent": 40,
+          "resetsAt": "2026-12-20T03:03:11.000Z",
+          "status": "allowed"
+        }
+      ],
+      "checkedAt": null
+    }
+  }
+}
