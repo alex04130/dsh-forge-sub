@@ -2,7 +2,8 @@
 // 桥对账号目录唯一的文件操作（claude-bridge 方案 4.1 文件表、G17 乙、G36）：只在 <账号目录>/projects/forge-bridge-<实例 id>/ 下
 //   - 写种子：<uuid>.jsonl（每次重建一个新 uuid，写之前照样建目录：本实例的目录空着时可能已被别的实例当陈旧删掉）；
 //   - 原生关掉时删本实例这个会话的 <uuid>.jsonl 与同名的 <uuid>/（CLI 把大结果放在那里）；不用 SDK 自己的删会话函数（G17：它在 DSH 进程里
-//     按哪个配置目录、哪个项目名找文件没写明）；
+//     按哪个配置目录、哪个项目名找文件没写明）。删完本实例的目录空了就把它也删掉（只删空目录）：插件重载后进程号不变，别的实例的清扫
+//     认得主人还活着、永远不清它，不删就每重载一次留一个空目录（H1b 第 7 行在真 DSH 上看到；方案 4.6 第 7 行要旧实例目录被它自己收尾时删掉）；
 //   - 清陈旧的 forge-bridge-* 目录：只清别的实例留下的、名字认得出主人（实例 id 是「p<进程号>-s<主人自己的陈旧时限>-<随机>」，newInstanceId）
 //     而主人的进程已经不在的；这样的目录里最新的修改时间（连目录自己的）早于「本实例与主人两个陈旧时限中较大者」才删。陈旧时限是
 //     「claude.suspendMs 与 claude.idleMs 中较大者 + 10 分钟」（缺省 40 分钟）。主人进程还在（含进程号被别的进程复用）、名字认不出主人的
@@ -10,7 +11,7 @@
 //     本实例的从不当陈旧删；插件加载时与之后每小时查一次（startStaleSweeper）。
 // 不读任何文件的内容；不碰账号目录里别的东西（CLI 自己写的 .claude.json、backups/、plugins/store/、sessions/、telemetry/、登录状态，
 // 别的 projects/ 子目录）。每个路径都先核过落在 projects/forge-bridge-<id>/ 之内（或就是别的实例的那个目录本身）才动；不跟符号链接。
-import { lstat, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, readdir, rm, rmdir, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, sep } from 'node:path'
 
 /** 种子与 CLI 转写的项目目录名前缀（G17 乙）：projects/forge-bridge-<实例 id>/。 */
@@ -116,18 +117,31 @@ export async function writeSeed(input) {
   const { dir, file } = sessionPaths(input)
   if (typeof input.text !== 'string' || input.text === '') throw new TypeError('种子是空的')
   await mkdir(dir, { recursive: true })
-  await writeFile(file, input.text, { flag: 'wx', mode: 0o600 })
+  try {
+    await writeFile(file, input.text, { flag: 'wx', mode: 0o600 })
+  } catch (error) {
+    // 建好目录之后、写之前，本实例别的会话关掉时恰好把空了的目录删了（removeSession）：再建一次、再写一次，只这一次。
+    if (/** @type {any} */ (error)?.code !== 'ENOENT') throw error
+    await mkdir(dir, { recursive: true })
+    await writeFile(file, input.text, { flag: 'wx', mode: 0o600 })
+  }
   return file
 }
 
 /**
- * 删本实例这个会话的 <uuid>.jsonl 与 <uuid>/（不在就算了）。目录本身留着。
+ * 删本实例这个会话的 <uuid>.jsonl 与 <uuid>/（不在就算了）；之后本实例的目录空了就删掉它（不空、已不在都算了）。
  * @param {{ configDir: string, instanceId: string, sessionId: string }} at
  */
 export async function removeSession(at) {
-  const { file, sideDir } = sessionPaths(at)
+  const { dir, file, sideDir } = sessionPaths(at)
   await rm(file, { force: true })
   await rm(sideDir, { recursive: true, force: true })
+  try {
+    await rmdir(dir)
+  } catch (error) {
+    const code = /** @type {any} */ (error)?.code
+    if (code !== 'ENOTEMPTY' && code !== 'EEXIST' && code !== 'ENOENT') throw error
+  }
 }
 
 /**

@@ -1454,15 +1454,15 @@ test('每次重建用新 uuid、写之前建目录：两个种入的会话各自
   await a.close()
   assert.deepEqual(await readdir(own), [ub + '.jsonl'])
   await b.close()
-  assert.deepEqual(await readdir(own), [])
-  // 别的实例把这个（空着的）目录当陈旧删掉了：下一次种入照样先建目录。
-  await rm(join(configDir, 'projects'), { recursive: true })
+  await assert.rejects(readdir(own), { code: 'ENOENT' }, '最后一个会话关掉后本实例的空目录删掉')
+  // 目录不在了（本实例最后一个会话关掉时删的，或别的实例当陈旧删的）：下一次种入照样先建目录。
+  await rm(join(configDir, 'projects'), { recursive: true, force: true })
   const c = await driver.open(seededSpec(configDir, { seed: SEED_ANSWERED }))
   const uc = String(sdk.queries[2].options.resume)
   assert.ok(![ua, ub].includes(uc))
   await stat(join(own, uc + '.jsonl'))
   await c.close()
-  assert.deepEqual(await readdir(own), [])
+  await assert.rejects(readdir(own), { code: 'ENOENT' }, '最后一个会话关掉后本实例的空目录删掉')
 })
 
 test('全新会话：不写种子、不带 resume；CLI 写在本实例目录里的转写（uuid 取 system/init 的 session_id）关掉时删掉', async (t) => {
@@ -1477,7 +1477,7 @@ test('全新会话：不写种子、不带 resume；CLI 写在本实例目录里
   const sid = sdk.queries[0].sessionId
   assert.deepEqual((await readdir(own)).sort(), [sid, sid + '.jsonl'].sort())
   await session.close()
-  assert.deepEqual(await readdir(own), [])
+  await assert.rejects(readdir(own), { code: 'ENOENT' }, '最后一个会话关掉后本实例的空目录删掉')
 })
 
 test('关掉时先等 CLI 子进程退出再删（它可能还在往转写里写）；退出了才删', async (t) => {
@@ -1554,7 +1554,7 @@ test('C-resume 序列重放（G33）：种子以工具结果结尾，带 CLAUDE_
   assert.deepEqual(query.pushed, [], 'C-resume 一条 user 都不推')
   assert.deepEqual(query.calls, ['resume-turn', 'initializationResult'])
   await session.close()
-  assert.deepEqual(await readdir(own), [])
+  await assert.rejects(readdir(own), { code: 'ENOENT' }, '最后一个会话关掉后本实例的空目录删掉')
 })
 
 test('G33 的退路：C-resume 起来时 initializationResult() 里没有 sdk_mcp_manifests_parked.dsh === \'parked\' 就立刻关掉，改走「种入到结果为止、再推续跑话」（新 uuid、不设续跑变量）', async (t) => {
@@ -1584,7 +1584,7 @@ test('G33 的退路：C-resume 起来时 initializationResult() 里没有 sdk_mc
     const events = await readUntil(session, turnEnd)
     assert.equal(events.filter((event) => event.type === 'text').map((event) => /** @type {{ delta: string }} */ (event).delta).join(''), '退路上续上了', what)
     await session.close()
-    assert.deepEqual(await readdir(own), [], what)
+    await assert.rejects(readdir(own), { code: 'ENOENT' }, what)
   }
 })
 
@@ -1629,6 +1629,13 @@ test('claude-files：路径只能落在 projects/forge-bridge-<实例 id>/ 下�
   await removeSession({ configDir, instanceId: INSTANCE, sessionId: UUID_A })
   assert.deepEqual(await readdir(paths.dir), [UUID_B + '.jsonl'])
   await removeSession({ configDir, instanceId: INSTANCE, sessionId: UUID_A })
+  // 本实例的最后一个会话删掉之后目录空了：连目录一起删（H1b 第 7 行：重载后旧实例的空目录不留）；再删一次、目录已不在都不抛
+  await removeSession({ configDir, instanceId: INSTANCE, sessionId: UUID_B })
+  await assert.rejects(readdir(paths.dir), { code: 'ENOENT' })
+  assert.deepEqual(await readdir(join(configDir, 'projects')), [])
+  await removeSession({ configDir, instanceId: INSTANCE, sessionId: UUID_B })
+  // 目录被删之后再写种子照样建目录
+  assert.equal(await writeSeed({ configDir, instanceId: INSTANCE, sessionId: UUID_B, text: '{"c":3}\n' }), sessionPaths({ configDir, instanceId: INSTANCE, sessionId: UUID_B }).file)
 })
 
 test('陈旧目录（可拨时钟）：主人进程已不在的别的实例的 forge-bridge-* 里最新的修改时间早于时限才删；本实例的、新鲜的（深处有一个新文件也算）、别的项目目录、不是目录的都不删', async (t) => {
