@@ -1,0 +1,228 @@
+{
+  "ok": true,
+  "checks": [
+    {
+      "name": "网络接口只有 lo",
+      "ok": true,
+      "details": {
+        "interfaces": [
+          "lo"
+        ]
+      }
+    },
+    {
+      "name": "没有经 lo 以外的路由（IPv4 主表为空，IPv6 只有 lo）",
+      "ok": true,
+      "details": {
+        "ipv4Routes": 0,
+        "ipv6NonLoRoutes": 0
+      }
+    },
+    {
+      "name": "连不上公网地址 1.1.1.1:443",
+      "ok": true,
+      "details": {
+        "connected": false,
+        "error": "ENETUNREACH"
+      }
+    },
+    {
+      "name": "解析不了 api.anthropic.com",
+      "ok": true,
+      "details": {
+        "resolved": false,
+        "error": "EAI_AGAIN"
+      }
+    },
+    {
+      "name": "~/.claude 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.codex 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.gemini 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.cache/claude 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.cache/claude-cli-nodejs 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.local/state/claude 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.local/share/claude 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.local/bin 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/node_modules 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "~/.claude.json 被 /dev/null 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "devtmpfs",
+        "charDevice": true
+      }
+    },
+    {
+      "name": "/run/user/<uid> 被空 tmpfs 盖住",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs",
+        "entries": 0
+      }
+    },
+    {
+      "name": "主人的 DSH 目录被 tmpfs 盖住（接缝库的遮盖）",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs"
+      }
+    },
+    {
+      "name": "/tmp 是沙箱自己的 tmpfs",
+      "ok": true,
+      "details": {
+        "fstype": "tmpfs"
+      }
+    },
+    {
+      "name": "运行目录可写地挂着、不是 tmpfs",
+      "ok": true,
+      "details": {
+        "fstype": "zfs"
+      }
+    },
+    {
+      "name": "HOME 在运行目录里、不是主人的 HOME",
+      "ok": true,
+      "details": {
+        "home": "<run>/os-home"
+      }
+    },
+    {
+      "name": "TMPDIR 在运行目录里",
+      "ok": true,
+      "details": {
+        "tmpdir": "<run>/tmp"
+      }
+    },
+    {
+      "name": "环境里厂商与代理一类的变量只有 HTTPS_PROXY 与 NODE_EXTRA_CA_CERTS（加上 run.mjs 明说放进来的 CLAUDE_*），没有 ANTHROPIC_*",
+      "ok": true,
+      "details": {
+        "names": [
+          "HTTPS_PROXY",
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "allowed": [
+          "HTTPS_PROXY",
+          "NODE_EXTRA_CA_CERTS"
+        ]
+      }
+    },
+    {
+      "name": "HTTPS_PROXY 指沙箱回环上的假上游",
+      "ok": true,
+      "details": {
+        "value": "http://127.0.0.1:3258"
+      }
+    },
+    {
+      "name": "NODE_EXTRA_CA_CERTS 是运行目录里的夹具 CA",
+      "ok": true,
+      "details": {
+        "value": "<run>/ca/ca.pem"
+      }
+    },
+    {
+      "name": "沙箱里看得见副本（plugin.js 在、package.json 是 @forge/subscription）",
+      "ok": true,
+      "details": {
+        "copy": "<copy>",
+        "name": "@forge/subscription"
+      }
+    },
+    {
+      "name": "从副本解析 @anthropic-ai/claude-agent-sdk：落在副本的 node_modules 里，版本 0.3.332，声明的 Claude Code 2.1.0-h1-mismatch（--sdk-variant mismatch）",
+      "ok": true,
+      "details": {
+        "dir": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk",
+        "name": "@anthropic-ai/claude-agent-sdk",
+        "version": "0.3.332",
+        "claudeCodeVersion": "2.1.0-h1-mismatch"
+      }
+    },
+    {
+      "name": "从副本解析 @modelcontextprotocol/sdk：落在副本的 node_modules 里，版本 1.32.2",
+      "ok": true,
+      "details": {
+        "dir": "<copy>/node_modules/@modelcontextprotocol/sdk",
+        "name": "@modelcontextprotocol/sdk",
+        "version": "1.32.2",
+        "claudeCodeVersion": null
+      }
+    },
+    {
+      "name": "SDK 自带的平台二进制包从副本解析、版本 0.3.332、claude 在",
+      "ok": true,
+      "details": {
+        "dir": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64",
+        "name": "@anthropic-ai/claude-agent-sdk-linux-x64",
+        "version": "0.3.332",
+        "claudeCodeVersion": null,
+        "binaryBytes": 402325736
+      }
+    }
+  ]
+}

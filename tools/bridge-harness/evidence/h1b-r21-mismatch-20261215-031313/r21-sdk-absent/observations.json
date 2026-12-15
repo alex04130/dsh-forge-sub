@@ -1,0 +1,92 @@
+{
+  "sdkVariant": "mismatch",
+  "route": {
+    "route": "forge-claude",
+    "state": "unavailable",
+    "reason": "Agent SDK 自带的 Claude Code 是 2.1.0-h1-mismatch，桥只认 2.1.332（重装钉住的 @anthropic-ai/claude-agent-sdk 0.3.332）"
+  },
+  "warnings": [
+    "forge-kimi 载入中",
+    "forge-claude 不可用：Agent SDK 自带的 Claude Code 是 2.1.0-h1-mismatch，桥只认 2.1.332（重装钉住的 @anthropic-ai/claude-agent-sdk 0.3.332）"
+  ],
+  "end": {
+    "kind": "error",
+    "code": "UNKNOWN",
+    "reason": {
+      "kind": "error",
+      "error": {
+        "message": "forge-claude 用不了：Agent SDK 自带的 Claude Code 是 2.1.0-h1-mismatch，桥只认 2.1.332（重装钉住的 @anthropic-ai/claude-agent-sdk 0.3.332）",
+        "code": "UNKNOWN"
+      }
+    }
+  },
+  "spawns": [
+    {
+      "id": 1,
+      "t": 2667,
+      "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "mainPath": false,
+      "argCount": 9,
+      "argvHasToken": [],
+      "anthropicEnv": [],
+      "clientApp": "forge-subscription/0.1.0",
+      "oauthEnv": "token",
+      "autoBackgroundTasks": null,
+      "proxySet": true,
+      "cwdInRun": true,
+      "cwd": "<run><home>/forge-subscription/runtime-cwd",
+      "envNames": [
+        "BUN_ENABLE_CRASH_REPORTING",
+        "CLAUDE_AGENT_SDK_CLIENT_APP",
+        "CLAUDE_AGENT_SDK_VERSION",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "CLAUDE_CODE_OAUTH_TOKEN",
+        "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+        "CLAUDE_CONFIG_DIR",
+        "HOME",
+        "HTTPS_PROXY",
+        "LANG",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "TMPDIR"
+      ],
+      "stdinFrames": 1,
+      "stdoutFrames": 0,
+      "exit": null
+    },
+    {
+      "id": 2,
+      "t": 2674,
+      "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "mainPath": false,
+      "argCount": 9,
+      "argvHasToken": [],
+      "anthropicEnv": [],
+      "clientApp": "forge-subscription/0.1.0",
+      "oauthEnv": null,
+      "autoBackgroundTasks": null,
+      "proxySet": true,
+      "cwdInRun": true,
+      "cwd": "<run><home>/forge-subscription/runtime-cwd",
+      "envNames": [
+        "BUN_ENABLE_CRASH_REPORTING",
+        "CLAUDE_AGENT_SDK_CLIENT_APP",
+        "CLAUDE_AGENT_SDK_VERSION",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+        "CLAUDE_CONFIG_DIR",
+        "HOME",
+        "HTTPS_PROXY",
+        "LANG",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "TMPDIR"
+      ],
+      "stdinFrames": 1,
+      "stdoutFrames": 0,
+      "exit": null
+    }
+  ]
+}

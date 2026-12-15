@@ -1,0 +1,98 @@
+{
+  "id": "r21-sdk-absent",
+  "file": "<copy>/tools/bridge-harness/rows/r21-sdk-absent.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:12:42.580Z",
+  "title": "第 21 行：SDK 不在、版本不符",
+  "item": null,
+  "verdict": "holds",
+  "reason": "7 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:12:42.746Z",
+  "durationMs": 166,
+  "checks": [
+    {
+      "name": "台子照 --sdk-variant 起的",
+      "ok": true,
+      "details": {
+        "sdkVariant": "missing"
+      }
+    },
+    {
+      "name": "路由在：DSH 的 llm 服务里登记着 forge-claude",
+      "ok": true,
+      "details": {
+        "registered": true
+      }
+    },
+    {
+      "name": "不列模型（listModels 是空表）",
+      "ok": true,
+      "details": {
+        "models": []
+      }
+    },
+    {
+      "name": "面板写明原因：盘点里 claude 的 routeStatus 是 unavailable、带原因",
+      "ok": true,
+      "details": {
+        "route": {
+          "route": "forge-claude",
+          "state": "unavailable",
+          "reason": "载不到 Agent SDK 或 MCP SDK（在本插件目录里执行 npm install 装上可选依赖）：Cannot find package '@anthropic-ai/claude-agent-sdk' imported from <copy>/bridge/drivers/claude-sdk-load.js"
+        }
+      }
+    },
+    {
+      "name": "describe() 告警写明原因",
+      "ok": true,
+      "details": {
+        "warnings": [
+          "forge-kimi 载入中",
+          "forge-claude 不可用：载不到 Agent SDK 或 MCP SDK（在本插件目录里执行 npm install 装上可选依赖）：Cannot find package '@anthropic-ai/claude-agent-sdk' imported from <copy>/bridge/drivers/claude-sdk-load.js"
+        ]
+      }
+    },
+    {
+      "name": "面板的 /describe 也带着这句告警",
+      "ok": true,
+      "details": {
+        "status": 200
+      }
+    },
+    {
+      "name": "在这条路由上说一句：以失败结束、不起主路径的 Claude Code 进程、上游 0 个 Messages 请求",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "error",
+          "code": "UNKNOWN",
+          "reason": {
+            "kind": "error",
+            "error": {
+              "message": "forge-claude 用不了：载不到 Agent SDK 或 MCP SDK（在本插件目录里执行 npm install 装上可选依赖）：Cannot find package '@anthropic-ai/claude-agent-sdk' imported from <copy>/bridge/drivers/claude-sdk-load.js",
+              "code": "UNKNOWN"
+            }
+          }
+        },
+        "mainSpawns": 0,
+        "allSpawns": 0,
+        "messages": 0
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r21-sdk-absent/observations.json"
+  ],
+  "data": {
+    "route": {
+      "route": "forge-claude",
+      "state": "unavailable",
+      "reason": "载不到 Agent SDK 或 MCP SDK（在本插件目录里执行 npm install 装上可选依赖）：Cannot find package '@anthropic-ai/claude-agent-sdk' imported from <copy>/bridge/drivers/claude-sdk-load.js"
+    },
+    "warnings": [
+      "forge-kimi 载入中",
+      "forge-claude 不可用：载不到 Agent SDK 或 MCP SDK（在本插件目录里执行 npm install 装上可选依赖）：Cannot find package '@anthropic-ai/claude-agent-sdk' imported from <copy>/bridge/drivers/claude-sdk-load.js"
+    ]
+  }
+}
