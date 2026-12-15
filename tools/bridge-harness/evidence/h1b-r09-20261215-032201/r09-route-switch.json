@@ -1,0 +1,173 @@
+{
+  "id": "r09-route-switch",
+  "file": "<copy>/tools/bridge-harness/rows/r09-route-switch.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:22:06.672Z",
+  "title": "第 9 行：剧本路由 ↔ forge-claude，含回合中途",
+  "item": null,
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:22:16.123Z",
+  "durationMs": 9451,
+  "checks": [
+    {
+      "name": "台子给 forge-claude 的窗口：缺省 100000，claude-sonnet-4-6 200000（--bridge-config）",
+      "ok": true,
+      "details": {
+        "bridgeConfig": {
+          "contextWindow": 100000,
+          "contextWindows": {
+            "claude-sonnet-4-6": 200000
+          }
+        }
+      }
+    },
+    {
+      "name": "进桥：这一轮照常答完（不报 MODEL_SWITCH_COMPACTION_FAILED），答的是桥",
+      "ok": true,
+      "details": {
+        "ends": [
+          {
+            "kind": "completed",
+            "code": null,
+            "reason": {
+              "kind": "completed"
+            }
+          },
+          {
+            "kind": "completed",
+            "code": null,
+            "reason": {
+              "kind": "completed"
+            }
+          },
+          {
+            "kind": "completed",
+            "code": null,
+            "reason": {
+              "kind": "completed"
+            }
+          }
+        ],
+        "text": "H1 row 9 bridge answer."
+      }
+    },
+    {
+      "name": "进桥：真的压缩了，摘要请求打到换走之前的剧本路由（桥上没有 compaction 请求）",
+      "ok": true,
+      "details": {
+        "fakeSummariesIn": 1,
+        "bridgeCompactionIn": 0,
+        "compactionEvents": [
+          "compaction/start",
+          "compaction/summary",
+          "compaction/end"
+        ]
+      }
+    },
+    {
+      "name": "出桥：大段文字那一轮在桥上答完；回合中途换回剧本路由后这一轮照常答完、最后一步落在剧本路由上",
+      "ok": true,
+      "details": {
+        "c1": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "c1b": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "c2": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        }
+      }
+    },
+    {
+      "name": "出桥：摘要请求打到换走之前的 forge-claude，走一次性路径（purpose compaction、起了一个一次性进程、用完退了），剧本路由上没有摘要请求",
+      "ok": true,
+      "details": {
+        "bridgeSummaries": [
+          {
+            "purpose": "compaction",
+            "sessionId": true,
+            "messages": 14
+          }
+        ],
+        "shots": [
+          {
+            "id": 5,
+            "t": 11823,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 18,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 2,
+            "stdoutFrames": 15,
+            "exit": {
+              "t": 12133,
+              "code": 0,
+              "signal": null
+            }
+          }
+        ],
+        "fakeSummariesOut": 0
+      }
+    },
+    {
+      "name": "整段没有 MODEL_SWITCH_COMPACTION_FAILED",
+      "ok": true,
+      "details": {
+        "failures": 0
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r09-route-switch/spawns.json",
+    "<run>/results/r09-route-switch/mains.json"
+  ],
+  "data": {
+    "fakeSummariesIn": 1,
+    "bridgeSummaries": 1
+  }
+}
