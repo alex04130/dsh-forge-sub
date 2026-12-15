@@ -4,8 +4,10 @@
 // 说一句新话。
 // 预期：乙那边重建（状态 none，原因 no-session）；DSH 交来的请求尾部是「…助手调用、错误收尾的工具结果、新的一句」（事实表 §5），线上逐项对得上；
 // 线上比 DSH 多一条 CLI 加的 NRR（助手行「No response requested.」）。记下被杀实例的 CLI 子进程多久退出（方案只要记下，不是成立的条件）。
-// H1b 在 2.1.332 上看到：挂在审批上（CLI 在等进程内 MCP 工具的结果）时宿主被 SIGKILL，CLI 300 s 内不退（E1 的 20–32 s 是等在途的模型回答，
-// 这里在途的是永远等不到的工具调用）。这里等到 ORPHAN_WAIT_MS 为止，记下退没退、没退的进程状态；运行收尾时沙箱的 PID 命名空间整个收掉。
+// H1b 在 2.1.332 上看到：挂在审批上时宿主被 SIGKILL，CLI 不退，而是把这次调用当成被拒（工具结果「Tool permission request failed: AbortError:
+// Stream closed」）接着发下一个 Messages 请求——这个孤儿自己往下跑整个回合。假上游若一直回调用，它就一直跑（第一次跑时 300 s 里发了上千个请求、
+// 转写涨到几十 MB）。所以被杀之后，假上游对这个会话改回一句话收尾（像模型看到工具失败后停手），记下孤儿在被杀之后发了几个请求、多久退出。
+// 等到 ORPHAN_WAIT_MS 为止；没退的记下进程状态；运行收尾时沙箱的 PID 命名空间整个收掉。
 import { readFileSync, readlinkSync } from 'node:fs'
 import { NATIVE_PREFIX } from '../lib/pure.mjs'
 import { queue, userTexts } from '../lib/upstream.mjs'
@@ -36,10 +38,19 @@ export async function run(h) {
   const p = await prepare(h)
   const prod = await product()
   const gateName = NATIVE_PREFIX + prod.toNative(GATE_TOOL)
+  let killedFlag = false
+  /** @type {Array<{ t: number, lastIsError: boolean }>} */
+  const orphanAsks = []
   p.up.script(queue([], {
     after: (/** @type {any} */ req) => {
       const texts = userTexts(req.body)
       if (texts.includes(TAG.after)) return { text: 'H1 row 6 answered after the restart.', label: 'after-restart' }
+      if (texts.includes(TAG.before) && killedFlag) {
+        // 被杀实例的孤儿 CLI 自己发的：它把挂着的调用当成失败，接着问模型
+        const last = req.body?.messages?.filter((/** @type {any} */ m) => m.role === 'user').at(-1)
+        orphanAsks.push({ t: p.now(), lastIsError: JSON.stringify(last ?? '').includes('"is_error":true') })
+        return { text: 'H1 row 6: the tool failed, stopping here.', label: 'orphan-end' }
+      }
       if (texts.includes(TAG.before)) return { text: 'Asking for approval.', toolUse: { name: gateName, input: { note: 'r6' } }, label: 'gate' }
       return { text: 'H1 row 6: not this row.', label: 'foreign' }
     },
@@ -54,6 +65,7 @@ export async function run(h) {
   const sessionId = suspended.sessions.s
   const natives = suspended.spawns.filter((/** @type {any} */ s) => s.alive && typeof s.projectDir === 'string' && s.projectDir.startsWith('forge-bridge-'))
   const killedAt = p.now()
+  killedFlag = true
   const killed = await a.kill()
   // 甲的 CLI 多久退出（有上限）
   const orphanGoneAt = await until(() => (natives.every((/** @type {any} */ s) => !alive(s.pid)) ? p.now() : null), { timeoutMs: ORPHAN_WAIT_MS, intervalMs: 250, what: '被杀实例的 CLI 退出' }).catch(() => null)
@@ -87,13 +99,14 @@ export async function run(h) {
   const bSpawns = after.spawns.filter((/** @type {any} */ s) => typeof s.projectDir === 'string' && s.projectDir.startsWith('forge-bridge-'))
 
   h.check('甲挂在审批上时被 SIGKILL（甲起过一个主路径 CLI）', natives.length === 1 && killed?.signal === 'SIGKILL', { natives: natives.length, killed })
+  h.note(`被杀实例的孤儿 CLI 在 SIGKILL 之后自己发了 ${orphanAsks.length} 个 Messages 请求（${orphanAsks.filter((x) => x.lastIsError).length} 个带着失败的工具结果）`)
   h.note(orphanMs === null ? `被杀实例的 CLI ${ORPHAN_WAIT_MS / 1000} s 内没退（${orphans.length} 个还活着：${JSON.stringify(orphans)}）` : `被杀实例的 CLI 在 SIGKILL 之后 ${orphanMs} ms 退出`)
   h.check('乙：这一轮照常答完', after.ends.s?.kind === 'completed', after.ends.s ?? null)
   h.check('乙：重建（乙起了一个新 CLI，DSH 交给桥一次）', bSpawns.length === 1 && dsh.length === 1 && mains.length === 1, { bSpawns: bSpawns.length, dsh: dsh.length, mains: mains.length })
   h.check('尾部形状：…助手调用、错误收尾的工具结果、新的一句（DSH 附在后面的会话上下文不算）', tail.length === 3 && tail[0].role === 'assistant' && tail[0].kinds.includes('tool-call') && tail[1].role === 'tool' && tail[1].isError && tail[2].role === 'user', { tail, trailingContext })
   h.check('线上逐项对得上（system、工具表、消息）', step !== null && step.items.firstDifference === null && step.system.equal && step.tools.missing.length === 0 && step.tools.extra.length === 0, step)
   h.check('线上多一条 CLI 加的 NRR（DSH 那边没有）', wireNrr === 1 && dshNrr === 0, { wireNrr, dshNrr })
-  h.evidence('observations', { orphanMs, orphanWaitMs: ORPHAN_WAIT_MS, orphans, killedAt, tail, trailingContext, wireNrr, cliAdded: step?.cliAdded ?? null, bSpawns, aSpawns: suspended.spawns, gate: suspended.gate })
+  h.evidence('observations', { orphanMs, orphanWaitMs: ORPHAN_WAIT_MS, orphans, orphanAsks, killedAt, tail, trailingContext, wireNrr, cliAdded: step?.cliAdded ?? null, bSpawns, aSpawns: suspended.spawns, gate: suspended.gate })
   h.evidence('mains', mains.map((/** @type {any} */ r) => ({ seq: r.seq, account: r.account, outcome: r.outcome, sessionHeader: r.sessionHeader })))
-  return { orphanMs, orphansAlive: orphans.length, wireNrr }
+  return { orphanMs, orphansAlive: orphans.length, orphanAsks: orphanAsks.length, wireNrr }
 }

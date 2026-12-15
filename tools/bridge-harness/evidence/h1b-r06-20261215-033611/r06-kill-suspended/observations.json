@@ -1,14 +1,14 @@
 {
-  "orphanMs": null,
+  "orphanMs": 2278,
   "orphanWaitMs": 300000,
-  "orphans": [
+  "orphans": [],
+  "orphanAsks": [
     {
-      "state": "R (running)",
-      "ppid": 1,
-      "stdin": "socket:"
+      "t": 7172,
+      "lastIsError": true
     }
   ],
-  "killedAt": 25044,
+  "killedAt": 7120,
   "tail": [
     {
       "role": "assistant",
@@ -50,8 +50,8 @@
   "bSpawns": [
     {
       "id": 2,
-      "pid": 343,
-      "projectDir": "forge-bridge-p317-s2400000-44c929ed-8e4e-413e-90d1-e73a72943c6f",
+      "pid": 121,
+      "projectDir": "forge-bridge-p95-s2400000-abba7731-0807-4916-8f4c-2ca983027313",
       "oauthEnv": null,
       "argvHasToken": [],
       "exit": null,
@@ -60,13 +60,13 @@
         "H1 row 6 after the restart: say something.<system-reminder>\nThe following information describes your current session. It replaces earlier versions of this conte"
       ],
       "init": {
-        "t": 328257,
+        "t": 12201,
         "type": "system",
         "subtype": "init",
         "tools": 31,
         "model": "claude-sonnet-5-5",
         "permissionMode": "default",
-        "sessionId": "7e84c087-a764-4088-9835-3d10c1c8c284",
+        "sessionId": "7415e622-ecd8-4efe-9c77-188a66c83a89",
         "cwd": "<run><home>/forge-subscription/runtime-cwd"
       }
     }
@@ -74,12 +74,12 @@
   "aSpawns": [
     {
       "id": 1,
-      "pid": 182,
+      "pid": 40,
       "projectDir": null,
       "oauthEnv": null,
       "argvHasToken": [],
       "exit": {
-        "t": 23024,
+        "t": 5156,
         "code": 0,
         "signal": null
       },
@@ -89,8 +89,8 @@
     },
     {
       "id": 2,
-      "pid": 193,
-      "projectDir": "forge-bridge-p160-s2400000-8226dc3a-fcec-41ad-9fd8-0eb4edbaeff4",
+      "pid": 53,
+      "projectDir": "forge-bridge-p26-s2400000-69c88fb1-a53e-49bc-b6f9-d189bce4e8e4",
       "oauthEnv": null,
       "argvHasToken": [],
       "exit": null,
@@ -99,24 +99,24 @@
         "H1 row 6 before the kill: pass the gate.<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"<home>/forg"
       ],
       "init": {
-        "t": 23271,
+        "t": 5348,
         "type": "system",
         "subtype": "init",
         "tools": 32,
         "model": "claude-sonnet-5-5",
         "permissionMode": "default",
-        "sessionId": "7c723ea5-eaf1-4f77-9968-631fff83996e",
+        "sessionId": "84728258-26e2-44ff-a9d5-48ccdf88a198",
         "cwd": "<run><home>/forge-subscription/runtime-cwd"
       }
     },
     {
       "id": 3,
-      "pid": 215,
+      "pid": 76,
       "projectDir": null,
       "oauthEnv": null,
       "argvHasToken": [],
       "exit": {
-        "t": 23613,
+        "t": 5586,
         "code": 0,
         "signal": null
       },
@@ -128,8 +128,8 @@
   "gate": [
     {
       "n": 1,
-      "callId": "toolu_h1_0003",
-      "askedAt": 23340,
+      "callId": "toolu_h1_0001",
+      "askedAt": 5399,
       "decidedAt": null,
       "outcome": null
     }

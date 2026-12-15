@@ -2,13 +2,13 @@
   "id": "r06-kill-suspended",
   "file": "<copy>/tools/bridge-harness/rows/r06-kill-suspended.mjs",
   "process": "main",
-  "startedAt": "2026-12-15T03:08:32.671Z",
+  "startedAt": "2026-12-15T03:36:16.380Z",
   "title": "第 6 行：挂起中杀 DSH、冷启动、发消息",
   "item": null,
   "verdict": "holds",
   "reason": "6 条 check 全部通过",
-  "finishedAt": "2026-12-15T03:13:41.323Z",
-  "durationMs": 308652,
+  "finishedAt": "2026-12-15T03:36:26.564Z",
+  "durationMs": 10184,
   "checks": [
     {
       "name": "甲挂在审批上时被 SIGKILL（甲起过一个主路径 CLI）",
@@ -133,15 +133,17 @@
     }
   ],
   "notes": [
-    "被杀实例的 CLI 300 s 内没退（1 个还活着：[{\"state\":\"R (running)\",\"ppid\":1,\"stdin\":\"socket:\"}]）"
+    "被杀实例的孤儿 CLI 在 SIGKILL 之后自己发了 1 个 Messages 请求（1 个带着失败的工具结果）",
+    "被杀实例的 CLI 在 SIGKILL 之后 2278 ms 退出"
   ],
   "evidence": [
     "<run>/results/r06-kill-suspended/observations.json",
     "<run>/results/r06-kill-suspended/mains.json"
   ],
   "data": {
-    "orphanMs": null,
-    "orphansAlive": 1,
+    "orphanMs": 2278,
+    "orphansAlive": 0,
+    "orphanAsks": 1,
     "wireNrr": 1
   }
 }
