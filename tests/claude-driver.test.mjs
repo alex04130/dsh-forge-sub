@@ -1312,6 +1312,37 @@ test('半截流（G39）：前面没有 message_delta 的 message_stop 也交 sa
   assert.ok(!JSON.stringify(events).includes('非流式的回答'))
 })
 
+test('半截流（G39）：CLI 在字节看门狗之后替断流补的收尾（content_block_stop、stop_reason null 的 message_delta、message_stop）不是 UNKNOWN，已出块就以 STREAM_CLOSED 结束；留着的调用丢掉、不交 usage', async () => {
+  const halfStart = streamEvent({ type: 'message_start', message: { usage: { input_tokens: 3 } } })
+  // 真 CLI 2.1.332 照这个次序补（stop_reason null、stop_sequence null，带它自己数的 usage）。
+  const cliClose = (/** @type {number} */ index) => [
+    streamEvent({ type: 'content_block_stop', index }),
+    streamEvent({ type: 'message_delta', delta: { stop_reason: null, stop_sequence: null }, usage: { output_tokens: 4 } }),
+    streamEvent({ type: 'message_stop' }),
+  ]
+  const stalled = rig({ turns: [[halfStart,
+    streamEvent({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }),
+    streamEvent({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '停住之前' } }),
+    ...cliClose(0), { pause: 'silent' }]] })
+  const session = await stalled.driver.open(specOf())
+  const events = await readUntil(session, (event) => event.type === 'sampling-end' || event.type === 'failure' || event.type === 'dead')
+  assert.deepEqual(events, [{ type: 'block-start', block: 'text' }, { type: 'text', delta: '停住之前' }, { type: 'block-end' }, { type: 'sampling-end', callIds: [] }])
+  const writer = new ChunkWriter()
+  const ends = events.map((event) => writer.write(event).end).filter((end) => end !== null)
+  assert.deepEqual(ends.map((end) => typeof end === 'object' ? end.code : end), ['STREAM_CLOSED'])
+  await session.close()
+  // 补收尾之前已经完整的调用：不交给 DSH（同 G39 的半截流）。
+  const withCall = rig({ turns: [[halfStart, ...callBlock(0, 'toolu_S', '{"path":"s"}'),
+    streamEvent({ type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } }),
+    streamEvent({ type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: '又停住' } }),
+    ...cliClose(1), { pause: 'silent' }]] })
+  const callSession = await withCall.driver.open(specOf())
+  const got = await readUntil(callSession, (event) => event.type === 'sampling-end' || event.type === 'failure' || event.type === 'dead')
+  assert.equal(got.some((event) => event.type === 'tool-call' || event.type === 'usage'), false, JSON.stringify(got))
+  assert.deepEqual(got.at(-1), { type: 'sampling-end', callIds: [] })
+  await callSession.close()
+})
+
 // ── ClaudeDriver 三（B9）：种入与 C-resume、claude-files.js（G17 乙、G33、G36） ──
 // 账号目录一律是测试运行器给的临时目录（沙箱里 HOME 也是假的）；「缺省账号目录」照它的样子摆成 <假 HOME>/.claude，旁边有 CLI 自己的东西。
 

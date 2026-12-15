@@ -19,7 +19,8 @@
 //   stream_event 的文字、思考块 → block-start / text / reasoning / block-end；tool_use 块完整了先留着，等这次采样的 message_delta 说了
 //   不是拒答才交 tool-call（名字换回 DSH 的）：拒答的那次采样里的调用 DSH 一个都看不见。
 //   message_stop：每个都交 sampling-end（callIds 可以空）；完整的采样（前面有 message_delta）先交本次采样的 usage（从不用 result.usage）；
-//   前面没有 message_delta 的（CLI 断流后自己补的）不交 usage、丢掉这次采样留着的调用，半截流由块写出判（G39）。end_turn 之后等
+//   前面没有 message_delta 的（CLI 断流后自己补的；CLI 补的 stop_reason 为 null 的 message_delta 不算）不交 usage、丢掉这次采样
+//   留着的调用，半截流由块写出判（G39）。end_turn 之后等
 //   result：成功的交 turn-end stop。rate_limit_event → quota（原样，含 isUsingOverage；status 'rejected' 也从不当失败，G6）；
 //   api_retry → heartbeat。
 //   失败一律交 failure（claude-failures.js 认出的码）再 dead、关掉 CLI：result 的 is_error（不看 subtype）配上紧挨着的 assistant.error；
@@ -691,8 +692,12 @@ export class ClaudeSession {
         return
       }
       case 'message_delta': {
-        this.#sawDelta = true
         const delta = record(event.delta)
+        // 不带 stop_reason 的 message_delta 不是上游的：CLI 在回合尾替断了的流补收尾（content_block_stop、stop_reason null 的
+        // message_delta、message_stop；真 CLI 2.1.332 在字节看门狗 stream_idle_timeout 之后这样补）。当 G39 的半截流：不记、
+        // 不放留着的调用、不动 usage，紧跟着的 message_stop 走半截那条路。
+        if (typeof delta.stop_reason !== 'string') return
+        this.#sawDelta = true
         if (typeof delta.stop_reason === 'string') this.#stopReason = delta.stop_reason
         const output = count(record(event.usage).output_tokens)
         if (this.#usage !== null) {
