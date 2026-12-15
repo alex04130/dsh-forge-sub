@@ -113,12 +113,20 @@ export async function preflight(c) {
   const platform = agent.dir === undefined ? { error: 'agent-sdk-not-resolved' } : resolvePackage(`@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}`, join(agent.dir, 'sdk.mjs'))
   const inCopy = (/** @type {any} */ r) => typeof r.dir === 'string' && r.dir.startsWith(join(c.copyDir, 'node_modules') + '/')
   const shown = (/** @type {any} */ r) => ({ ...r, dir: typeof r.dir === 'string' ? r.dir.split(c.copyDir).join('<copy>') : undefined })
-  check(`从副本解析 @anthropic-ai/claude-agent-sdk：落在副本的 node_modules 里，版本 ${WANTED.agentSdk}，声明的 Claude Code ${WANTED.claudeCode}`,
-    inCopy(agent) && agent.version === WANTED.agentSdk && agent.claudeCodeVersion === WANTED.claudeCode, shown(agent))
+  // run.mjs --sdk-variant（第 21 行）：副本里故意造出「SDK 不在」或「版本不符」，这一条照造出来的样子核
+  if (c.sdkVariant === 'missing') {
+    check('（--sdk-variant missing）从副本解析不到 @anthropic-ai/claude-agent-sdk（往上也解析不到）', agent.dir === undefined, shown(agent))
+  } else {
+    const claudeCode = c.sdkVariant === 'mismatch' ? c.mismatchVersion : WANTED.claudeCode
+    check(`从副本解析 @anthropic-ai/claude-agent-sdk：落在副本的 node_modules 里，版本 ${WANTED.agentSdk}，声明的 Claude Code ${claudeCode}${c.sdkVariant === 'mismatch' ? '（--sdk-variant mismatch）' : ''}`,
+      inCopy(agent) && agent.version === WANTED.agentSdk && agent.claudeCodeVersion === claudeCode, shown(agent))
+  }
   check(`从副本解析 @modelcontextprotocol/sdk：落在副本的 node_modules 里，版本 ${WANTED.mcpSdk}`, inCopy(mcp) && mcp.version === WANTED.mcpSdk, shown(mcp))
-  const binary = typeof platform.dir === 'string' ? join(platform.dir, 'claude') : null
-  check(`SDK 自带的平台二进制包从副本解析、版本 ${WANTED.agentSdk}、claude 在`, inCopy(platform) && platform.version === WANTED.agentSdk && binary !== null && existsSync(binary),
-    { ...shown(platform), binaryBytes: binary !== null && existsSync(binary) ? statSync(binary).size : null })
+  if (c.sdkVariant !== 'missing') {
+    const binary = typeof platform.dir === 'string' ? join(platform.dir, 'claude') : null
+    check(`SDK 自带的平台二进制包从副本解析、版本 ${WANTED.agentSdk}、claude 在`, inCopy(platform) && platform.version === WANTED.agentSdk && binary !== null && existsSync(binary),
+      { ...shown(platform), binaryBytes: binary !== null && existsSync(binary) ? statSync(binary).size : null })
+  }
   return { ok: checks.every((x) => x.ok), checks }
 }
 

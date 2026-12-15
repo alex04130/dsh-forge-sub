@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  MID_TURN_WRAP, NATIVE_PREFIX, REMINDER_PREFIX, compareTools, dshItems, firstDifference, forbiddenIn, gaps, makeScrubber, systemBlocks, unwrapMidTurn, wireItems,
+  MID_TURN_WRAP, NATIVE_PREFIX, REMINDER_PREFIX, compareTools, dshItems, firstDifference, forbiddenIn, gaps, instanceOfDir, isRunProcess, makeScrubber, pathView, systemBlocks, unwrapMidTurn, wireItems,
 } from '../tools/bridge-harness/lib/pure.mjs'
 
 const toNative = (/** @type {string} */ name) => name.replace(/[^A-Za-z0-9_-]/g, '_')
@@ -99,7 +99,7 @@ test('4.x 形状：工具结果里的提醒块去掉，结果文字末尾的 \\n
     { k: 'result', id: 't1', text: 'one', isError: false },
     { k: 'result', id: 't2', text: 'two\n', isError: true },
   ])
-  assert.deepEqual({ ...out.cliAdded }, { systemMessages: 0, reminderBlocks: 0, resultReminders: 1, resultTrailingNewlines: 1, thinkingBlocks: 1, midTurnWrapped: 0, midTurnInResult: 0 })
+  assert.deepEqual({ ...out.cliAdded }, { systemMessages: 0, reminderBlocks: 0, resultReminders: 1, resultTrailingNewlines: 1, thinkingBlocks: 1, midTurnWrapped: 0, midTurnInResult: 0, mergedNewlines: 0 })
 })
 
 test('插话的包装话：5.x 的文字块与 4.x 工具结果里套着提醒的那块都还原成原文，排在这条消息的结果之后', () => {
@@ -113,6 +113,18 @@ test('插话的包装话：5.x 的文字块与 4.x 工具结果里套着提醒�
   assert.deepEqual(four.items, [{ k: 'result', id: 't1', text: 'ok', isError: false }, { k: 'user-text', text: 'blue' }])
   assert.equal(four.cliAdded.midTurnInResult, 1)
   assert.equal(four.cliAdded.resultTrailingNewlines, 1)
+})
+
+test('种入重建：CLI 把相连的 user 并成一条，前面各块末尾多的 \\n 去掉后与 DSH 原文相同才算它加的', () => {
+  const dsh = ['first line', dshReminder, 'Time sampled']
+  const body = { messages: [{ role: 'user', content: [{ type: 'text', text: 'first line\n' }, { type: 'text', text: dshReminder + '\n' }, { type: 'text', text: 'Time sampled' }] }] }
+  const out = wireItems(body, dsh)
+  assert.deepEqual(out.items, dsh.map((text) => ({ k: 'user-text', text })))
+  assert.equal(out.cliAdded.mergedNewlines, 2)
+  // DSH 原文本身以 \n 结尾的不动；去掉也对不上 DSH 原文的不动
+  const own = wireItems({ messages: [{ role: 'user', content: [{ type: 'text', text: 'ends\n' }, { type: 'text', text: 'other\n' }] }] }, ['ends\n', 'x'])
+  assert.deepEqual(own.items.map((i) => i.text), ['ends\n', 'other\n'])
+  assert.equal(own.cliAdded.mergedNewlines, 0)
 })
 
 test('插话的包装话：不是包装话的回 null；没有结尾那段时取开头之后的全部', () => {
@@ -168,4 +180,36 @@ test('工具表：schema 的键顺序不同也算不一样（逐字比）', () =
 test('间隔：相邻两个时刻的差', () => {
   assert.deepEqual(gaps([0, 30_000, 60_100]), [30_000, 30_100])
   assert.deepEqual(gaps([5]), [])
+})
+
+test('证据里的路径：运行目录下的写成 <run>/…，沙箱的 /tmp 下的照写，别的只写 <other>', () => {
+  assert.equal(pathView('/r/run-1', '/r/run-1/home/state/runtime-cwd'), '<run>/home/state/runtime-cwd')
+  assert.equal(pathView('/r/run-1', '/r/run-1'), '<run>')
+  assert.equal(pathView('/r/run-1', '/r/run-10/x'), '<other>')
+  assert.equal(pathView('/r/run-1', '/tmp/h1-r23-cwd'), '/tmp/h1-r23-cwd')
+  assert.equal(pathView('/r/run-1', '/tmpx/a'), '<other>')
+  assert.equal(pathView('/r/run-1', '/srv/a'), '<other>')
+  assert.equal(pathView('/r/run-1', undefined), null)
+})
+
+test('桥的项目目录名：认出主人进程号与陈旧时限，别的样子给 null', () => {
+  assert.deepEqual(instanceOfDir('forge-bridge-p123-s630000-9f1c2b'), { pid: 123, staleMs: 630000 })
+  assert.equal(instanceOfDir('forge-bridge-h1r23control'), null)
+  assert.equal(instanceOfDir('forge-bridge-p12-s3-'), null)
+  assert.equal(instanceOfDir('-tmp-h1-r23-cwd'), null)
+  assert.equal(instanceOfDir(null), null)
+})
+
+test('运行留下的进程：环境、工作目录、可执行文件在运行目录里的算；命令行只提到运行目录的，只有在沙箱的 PID 命名空间里才算', () => {
+  const run = '/r/run-1'
+  const own = 'pid:[1]'
+  assert.equal(isRunProcess({ environ: `A=1\0SEAMS_RUN_DIR=${run}\0`, pidNs: own }, run, own), true)
+  assert.equal(isRunProcess({ cwd: run + '/home', pidNs: own }, run, own), true)
+  assert.equal(isRunProcess({ exe: run + '/module/node_modules/x/claude', pidNs: own }, run, own), true)
+  assert.equal(isRunProcess({ cmd: `node ${run}/module/x.js`, pidNs: 'pid:[2]' }, run, own), true)
+  // 宿主机上别人的 shell 只是在命令行里提到运行目录：不算（收尾时不杀它）
+  assert.equal(isRunProcess({ cmd: `/bin/bash -c ls ${run}/results`, cwd: '/srv', pidNs: own }, run, own), false)
+  assert.equal(isRunProcess({ cmd: `ls ${run}`, pidNs: null }, run, own), false)
+  // 前缀相同的别的运行目录不算
+  assert.equal(isRunProcess({ cwd: '/r/run-10', environ: 'SEAMS_RUN_DIR=/r/run-10\0', pidNs: own }, run, own), false)
 })

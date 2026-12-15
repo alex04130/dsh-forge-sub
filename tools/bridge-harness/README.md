@@ -9,8 +9,17 @@ H1a 搭好了台子，跑了第 1–5 行。S1 加了一行 `rows/s1-reading-env
 SEAMS_SCRATCH_ROOT=<磁盘上的目录> TMPDIR=<磁盘上的目录> \
   node tools/bridge-harness/run.mjs tools/bridge-harness/rows/r1-tools.mjs [更多行…] \
     --seams <接缝小样目录> [--port 3250] [--model claude-sonnet-5-5] [--account login|token] \
-    [--dsh-env '{"CLAUDE_…":"…"}'] [--decoys] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only]
+    [--dsh-env '{"CLAUDE_…":"…"}'] [--decoys] [--title-llm] [--bridge-off] [--only-login] [--bridge-config '<JSON>'] [--profile-patch '<JSON 数组>']
+    [--sdk-variant missing|mismatch] [--label x] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only]
 ```
+
+H1b 加的开关（第 6–33 行用）：
+
+- `--title-llm`：留着会话标题的模型请求（第 19 行）；`--bridge-off`：profile 里不写 bridge 段（第 29 行）；`--only-login`：只预置登录型那一个号（第 29 行）。
+- `--bridge-config`：并进 `bridge.claude` 的别的键（各行要短的时限）；`--profile-patch`：再追加的 profile 补丁行（第 11 行去掉 spill-policy）。
+- `--sdk-variant`：`npm ci` 之后在副本里造出「SDK 不在」或「版本不符」（第 21 行），隔离证明照造出来的样子核。
+- 另起的 DSH（第 6、24、27、30 行）：同一个沙箱、同一个测试 home，跑 `rows/child/agent.mjs`，照主进程那一行给的计划做；假上游只在主进程里，另起的 DSH 经同一个 `HTTPS_PROXY` 用它。
+- 收尾查残留时，宿主机上只是命令行里提到运行目录的进程（别人的 shell）不算、不杀；沙箱里的进程照查照杀（`lib/pure.mjs` 的 `isRunProcess`）。
 
 各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。
 端口只收 3250–3258。DSH 用给的那个端口，假上游用下一个端口（在沙箱自己的网络命名空间里）。

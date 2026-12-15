@@ -11,8 +11,8 @@ import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSy
 import { syncBuiltinESMExports } from 'node:module'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { createUpstream } from './upstream.mjs'
-import { compareTools, dshItems, firstDifference, systemBlocks, wireItems } from './pure.mjs'
+import { createUpstream, userTexts } from './upstream.mjs'
+import { compareTools, dshItems, firstDifference, instanceOfDir, pathView as pureView, systemBlocks, wireItems } from './pure.mjs'
 
 /** 本模块的路由与那一家。 */
 export const ROUTE = 'forge-claude'
@@ -38,8 +38,12 @@ export async function moduleFile(rel) {
 
 // ── 假上游 ─────────────────────────────────────────────────────────────────
 
-/** 这个进程的假上游（第一次要时起）。 */
+/** 这个 DSH 进程是不是 run.mjs 起的那一个（行在里面跑、假上游在里面）；行用 h.startProcess 另起的 DSH 不是。 */
+export const isMainProcess = () => process.env.SEAMS_PROCESS_LABEL === 'main'
+
+/** 这个进程的假上游（第一次要时起；只在主进程里起，另起的 DSH 经同一个 HTTPS_PROXY 用主进程的那一份）。 */
 export async function upstream() {
+  if (!isMainProcess()) throw new Error('假上游只在主进程里：另起的 DSH 经 HTTPS_PROXY 用主进程的那一份')
   const g = /** @type {any} */ (globalThis)
   if (g.__h1Upstream === undefined) {
     const c = config()
@@ -70,14 +74,28 @@ function stdinFrame(f) {
   }
   return out
 }
+/** CLI 自己造的错误正文：只留开头（邮箱样子的换成 <email>），另记有没有邮箱样子的字样、有没有夹具账号的邮箱（问题：CLI 的错误文字带不带账号邮箱）。 @param {string} text */
+function errorTextView(text) {
+  const hasEmail = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text)
+  return { textHead: text.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '<email>').slice(0, 200), textHasEmail: hasEmail }
+}
+/** 证据里的路径（lib/pure.mjs 的 pathView，运行目录取这次的）。 @param {unknown} p */
+const pathView = (p) => pureView(config().runDir, p)
 /** 一行 JSON 的摘要：stdout 的消息。 @param {any} f */
 function stdoutFrame(f) {
   const out = { type: f?.type ?? null, subtype: f?.subtype ?? null }
   if (f?.type === 'stream_event') Object.assign(out, { event: f.event?.type ?? null, ...(f.event?.delta?.stop_reason ? { stopReason: f.event.delta.stop_reason } : {}) })
   if (f?.type === 'control_request') Object.assign(out, { request: f.request?.subtype ?? null, method: f.request?.message?.method ?? null, toolUseId: f.request?.message?.params?._meta?.['claudecode/toolUseId'] ?? null })
   if (f?.type === 'control_response') Object.assign(out, { response: f.response?.subtype ?? null, parked: f.response?.response?.sdk_mcp_manifests_parked ?? null })
-  if (f?.type === 'result') Object.assign(out, { isError: f.is_error ?? null, terminalReason: f.terminal_reason ?? null, stopReason: f.stop_reason ?? null })
-  if (f?.type === 'system' && f.subtype === 'init') Object.assign(out, { tools: Array.isArray(f.tools) ? f.tools.length : null, model: f.model ?? null, permissionMode: f.permissionMode ?? null })
+  if (f?.type === 'result') Object.assign(out, { isError: f.is_error ?? null, terminalReason: f.terminal_reason ?? null, stopReason: f.stop_reason ?? null, ...(f.api_error !== undefined ? { apiError: f.api_error, apiErrorStatus: f.api_error_status ?? null } : {}), ...(f.is_error === true && typeof f.result === 'string' ? errorTextView(f.result) : {}) })
+  if (f?.type === 'assistant' && f.error !== undefined) {
+    const content = f.message?.content
+    const text = Array.isArray(content) ? content.map((/** @type {any} */ b) => (typeof b?.text === 'string' ? b.text : '')).join('') : ''
+    Object.assign(out, { error: f.error, apiError: f.api_error ?? null, rateLimitType: f.api_error_params?.rate_limit_info?.rateLimitType ?? null, ...errorTextView(text) })
+  }
+  if (f?.type === 'rate_limit_event') Object.assign(out, { status: f.rate_limit_info?.status ?? null, rateLimitType: f.rate_limit_info?.rateLimitType ?? null })
+  if (f?.type === 'system' && f.subtype === 'api_retry') Object.assign(out, { attempt: f.attempt ?? null, retryDelayMs: f.retry_delay_ms ?? null, errorStatus: f.error_status ?? null })
+  if (f?.type === 'system' && f.subtype === 'init') Object.assign(out, { tools: Array.isArray(f.tools) ? f.tools.length : null, model: f.model ?? null, permissionMode: f.permissionMode ?? null, sessionId: f.session_id ?? null, cwd: pathView(f.cwd) })
   if (f?.type === 'tool_progress') Object.assign(out, { toolUseId: f.tool_use_id ?? null, elapsed: f.elapsed_time_seconds ?? null })
   return out
 }
@@ -131,6 +149,7 @@ export function spawnTap() {
       autoBackgroundTasks: env.CLAUDE_AUTO_BACKGROUND_TASKS ?? null,
       proxy: env.HTTPS_PROXY ?? null,
       cwdInRun: typeof options?.cwd === 'string' && options.cwd.startsWith(c.runDir + '/'),
+      cwd: pathView(options?.cwd),
       stdin: /** @type {any[]} */ ([]),
       stdout: /** @type {any[]} */ ([]),
       exit: /** @type {any} */ (null),
@@ -197,6 +216,9 @@ export function adapterTap(h) {
       messages: JSON.parse(JSON.stringify(request?.messages ?? [])),
       tools: (Array.isArray(request?.tools) ? request.tools : []).map((/** @type {any} */ t) => JSON.parse(JSON.stringify({ name: t.name, description: t.description, parameters: t.parameters }))),
       abortedAt: /** @type {number | null} */ (null),
+      /** 交给 DSH 的块（只记种类、编号、收尾原因、replayState 的 nonce、usage 的数）与流的结局 */
+      chunks: /** @type {any[]} */ ([]),
+      end: /** @type {any} */ (null),
     }
     tap.requests.push(rec)
     const signal = request?.signal
@@ -204,7 +226,30 @@ export function adapterTap(h) {
       if (signal.aborted) rec.abortedAt = rec.t
       else signal.addEventListener('abort', () => { rec.abortedAt = Date.now() - c.t0 }, { once: true })
     }
-    return original.call(this, request)
+    const stream = original.call(this, request)
+    try {
+      const next = stream?.next
+      if (typeof next === 'function') {
+        stream.next = async function (/** @type {any[]} */ ...args) {
+          try {
+            const r = await next.apply(stream, args)
+            const at = Date.now() - c.t0
+            if (r?.done) rec.end ??= { t: at, kind: 'done' }
+            else {
+              const ch = r?.value ?? {}
+              rec.chunks.push({ t: at, type: ch.type ?? null, ...(typeof ch.index === 'number' ? { index: ch.index } : {}), ...(ch.blockType ? { blockType: ch.blockType } : {}),
+                ...(ch.type === 'block-end' ? { blockType: ch.block?.type ?? null } : {}), ...(ch.type === 'finish' ? { reason: ch.reason?.kind ?? null, replayNonce: ch.replayState?.response?.nonce ?? null } : {}),
+                ...(ch.type === 'usage' ? { usage: ch.usage ?? null } : {}) })
+            }
+            return r
+          } catch (error) {
+            rec.end ??= { t: Date.now() - c.t0, kind: 'threw', code: /** @type {any} */ (error)?.code ?? null, failureCode: /** @type {any} */ (error)?.failure?.code ?? null, message: String(/** @type {any} */ (error)?.message ?? error).slice(0, 300) }
+            throw error
+          }
+        }
+      }
+    } catch { /* 旁观出错不碍事 */ }
+    return stream
   }
   adapter.__h1Tapped = true
   return tap
@@ -275,24 +320,40 @@ export function forge(h) {
  */
 export async function prepare(h, options = {}) {
   const c = config()
-  const up = await upstream()
+  // 另起的 DSH（h.startProcess）里没有假上游：上游记录只在主进程里看
+  const up = isMainProcess() ? await upstream() : null
   const spawns = spawnTap()
   const requests = adapterTap(h)
   const f = forge(h)
   const account = options.account ?? c.account
-  await f.setCurrent(account)
-  const mark = { records: up.records.length, spawns: spawns.spawns.length, requests: requests.requests.length, t: Date.now() - c.t0 }
+  if (options.setCurrent !== false) await f.setCurrent(account)
+  const mark = { records: up?.records.length ?? 0, spawns: spawns.spawns.length, requests: requests.requests.length, t: Date.now() - c.t0 }
+  const records = () => (up === null ? [] : up.records.slice(mark.records))
+  const body = (/** @type {any} */ rec) => JSON.parse(readFileSync(join(c.resultsDir, rec.bodyFile), 'utf8'))
+  const mains = () => records().filter((r) => r.path?.startsWith('/v1/messages') && r.reqClass === 'main' && r.toolCount > 0)
   return {
-    c, up, f, account, mark,
+    c, up: /** @type {NonNullable<typeof up>} */ (up), f, account, mark,
     now: () => Date.now() - c.t0,
     /** 这个实验以来的上游记录 / 子进程 / DSH 请求。 */
-    records: () => up.records.slice(mark.records),
+    records,
     spawns: () => spawns.spawns.slice(mark.spawns),
     requests: () => requests.requests.slice(mark.requests),
     /** 这个实验以来的 Messages 主循环请求（带工具的 main）。 */
-    mains: () => up.records.slice(mark.records).filter((r) => r.path?.startsWith('/v1/messages') && r.reqClass === 'main' && r.toolCount > 0),
+    mains,
     /** 请求体（运行目录里的那一份）。 @param {any} rec */
-    body: (rec) => JSON.parse(readFileSync(join(c.resultsDir, rec.bodyFile), 'utf8')),
+    body,
+    /**
+     * 只算自己的：user 文字里带 tag 的主循环请求、它们的 CLI 会话 id，与这些会话的 CLI 进程（system/init 的 session_id）。
+     * 别的行留下的会话（子代理答完后父会话再起的回合）在同一个 DSH 里接着发请求、起进程，按会话 id 分开。
+     * @param {string} tag
+     */
+    own: (tag) => {
+      const tagged = mains().filter((r) => userTexts(body(r)).includes(tag))
+      const ids = new Set(tagged.map((r) => r.sessionHeader).filter(Boolean))
+      const procs = spawns.spawns.slice(mark.spawns).filter((s) => s.stdout.some((/** @type {any} */ x) => x.type === 'system' && x.subtype === 'init' && ids.has(x.sessionId))
+        || s.stdin.some((/** @type {any} */ x) => x.type === 'user' && String(x.text).includes(tag)))
+      return { mains: tagged, sessionIds: [...ids], spawns: procs }
+    },
   }
 }
 
@@ -330,6 +391,27 @@ export async function until(fn, o = {}) {
     if (Date.now() > deadline) throw new Error(`until：${o.what ?? '条件'}在 ${o.timeoutMs ?? 30_000}ms 内没成立`)
     await new Promise((r) => setTimeout(r, o.intervalMs ?? 100))
   }
+}
+
+/**
+ * 等这个 DSH 静下来：quietMs 内假上游没有新记录、也没有新起的 CLI 进程（行结束前用，免得留下的会话再起的回合落进下一行），最多等 maxMs。
+ * 回 { quiet, waitedMs }。
+ * @param {{ up: any, now: () => number }} p @param {{ quietMs?: number, maxMs?: number }} [o]
+ */
+export async function settle(p, o = {}) {
+  const quietMs = o.quietMs ?? 5_000
+  const start = p.now()
+  const deadline = start + (o.maxMs ?? 60_000)
+  const tap = spawnTap()
+  let seen = { records: p.up.records.length, spawns: tap.spawns.length }
+  let since = p.now()
+  while (p.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 250))
+    const now = { records: p.up.records.length, spawns: tap.spawns.length }
+    if (now.records !== seen.records || now.spawns !== seen.spawns) { seen = now; since = p.now() }
+    if (p.now() - since >= quietMs) return { quiet: true, waitedMs: p.now() - start }
+  }
+  return { quiet: false, waitedMs: p.now() - start }
 }
 
 // ── 对请求 ─────────────────────────────────────────────────────────────────
@@ -411,7 +493,7 @@ export function saveRequests(requests) {
 export function spawnBrief(s) {
   return {
     id: s.id, t: s.t, command: s.command, mainPath: s.mainPath, argCount: s.argCount, argvHasToken: s.argvHasToken, anthropicEnv: s.anthropicEnv,
-    clientApp: s.clientApp, oauthEnv: s.oauthEnv, autoBackgroundTasks: s.autoBackgroundTasks, proxySet: s.proxy !== null, cwdInRun: s.cwdInRun,
+    clientApp: s.clientApp, oauthEnv: s.oauthEnv, autoBackgroundTasks: s.autoBackgroundTasks, proxySet: s.proxy !== null, cwdInRun: s.cwdInRun, cwd: s.cwd ?? null,
     envNames: s.envNames, stdinFrames: s.stdin.length, stdoutFrames: s.stdout.length, exit: s.exit,
   }
 }
@@ -436,4 +518,216 @@ export function coversView() {
     const st = statSync(cover.path)
     return { label: cover.label, exists: true, fstype: mounts.filter((m) => m.point === cover.path).at(-1)?.fstype ?? null, entries: st.isDirectory() ? readdirSync(cover.path).length : null, charDevice: st.isCharacterDevice() }
   })
+}
+
+// ── 另起的 DSH（同一个沙箱、同一个测试 home；行用 h.startProcess 起） ──────────
+
+/** 另起的 DSH 里跑的那一个实验：照 CHILD_PLAN 一步步做（rows/child/agent.mjs）。 */
+export const childAgentPath = () => join(config().copyDir, 'tools', 'bridge-harness', 'rows', 'child', 'agent.mjs')
+
+/**
+ * 给另起的 DSH 拼一个 profile：同主 profile（探针插件 + link: 副本、会话标题的模型请求关掉），bridge.claude 另给（enabled 总是开着）。
+ * @param {any} h @param {string} name @param {Record<string, unknown>} [claude] bridge.claude 的别的键
+ */
+export function childProfile(h, name, claude = {}) {
+  const c = config()
+  h.createProfile(name, {
+    links: [{ name: '@forge/subscription', path: c.copyDir }],
+    patch: [{ id: 'forge-subscription', config: { bridge: { claude: { ...claude, enabled: true } } } }, { id: 'session-title-llm', disabled: true }],
+  })
+  return name
+}
+
+/**
+ * 另起一个 DSH，跑 rows/child/agent.mjs 照 plan 做。端口在主 DSH 的端口 +2 起往上（+1 是假上游），只用本组的 3250–3259。
+ * @param {any} h @param {{ label: string, profile: string, offset: number, plan: any[] }} o
+ */
+export async function startChild(h, o) {
+  const c = config()
+  const port = c.port + 1 + o.offset
+  if (o.offset < 1 || port > 3259) throw new Error('另起的 DSH 的端口出了本组的段：' + port)
+  return h.startProcess({ label: o.label, profile: o.profile, port, experiments: [childAgentPath()], env: { CHILD_PLAN: JSON.stringify(o.plan) }, timeoutMs: 90_000 })
+}
+
+/** 另起的 DSH 写的一份状态（procs/<label>-<name>.json）。没有就是 null。 @param {any} h @param {string} label @param {string} name */
+export function childState(h, label, name) {
+  const file = join(h.layout.procs, `${label}-${name}.json`)
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+}
+
+/** 叫另起的 DSH 往下走（它在 await 这一步上等）。 @param {any} h @param {string} label @param {string} name */
+export function signalChild(h, label, name) {
+  writeFileSync(join(h.layout.procs, `${label}-go-${name}`), String(Date.now()))
+}
+
+/** 等另起的 DSH 写出某份状态（有上限）。 @param {any} h @param {string} label @param {string} name @param {number} timeoutMs */
+export const waitChildState = (h, label, name, timeoutMs) => until(() => childState(h, label, name), { timeoutMs, intervalMs: 200, what: `${label} 写出 ${name}` })
+
+/** 一个进程还在不在（同一个 PID 命名空间里；僵尸算不在）。 @param {number} pid */
+export function alive(pid) {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
+    return stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3) !== 'Z'
+  } catch { return false }
+}
+
+/** 沙箱里此刻所有 Claude Code 进程（可执行文件名是 claude，在副本里）。 */
+export function claudeProcesses() {
+  const c = config()
+  /** @type {Array<{ pid: number, ppid: number, projectDir: string | null }>} */
+  const out = []
+  for (const name of readdirSync('/proc')) {
+    if (!/^\d+$/.test(name)) continue
+    try {
+      const cmd = readFileSync(`/proc/${name}/cmdline`, 'utf8').split('\0')
+      if (!(cmd[0] ?? '').startsWith(c.copyDir + '/') || (cmd[0] ?? '').split('/').at(-1) !== 'claude') continue
+      const stat = readFileSync(`/proc/${name}/stat`, 'utf8')
+      const env = readFileSync(`/proc/${name}/environ`, 'utf8').split('\0')
+      const dir = env.find((e) => e.startsWith('CLAUDE_CODE_PROJECT_DIR_NAME='))
+      out.push({ pid: Number(name), ppid: Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]), projectDir: dir === undefined ? null : dir.slice(dir.indexOf('=') + 1) })
+    } catch { /* 刚退出 */ }
+  }
+  return out
+}
+
+/** 账号目录（两个槽）下 projects/ 里名字以 forge-bridge- 开头的目录，各带文件数。 @returns {Array<{ account: string, dir: string, files: number }>} */
+export function bridgeDirs() {
+  const c = config()
+  const out = []
+  for (const [label, a] of Object.entries(c.accounts)) {
+    const projects = join(/** @type {any} */ (a).slot, 'projects')
+    if (!existsSync(projects)) continue
+    for (const name of readdirSync(projects)) {
+      if (!name.startsWith('forge-bridge-')) continue
+      let files = 0
+      const walk = (/** @type {string} */ d) => { for (const e of readdirSync(d, { withFileTypes: true })) { if (e.isDirectory()) walk(join(d, e.name)); else files += 1 } }
+      try { walk(join(projects, name)) } catch { /* 刚删 */ }
+      out.push({ account: label, dir: name, files })
+    }
+  }
+  return out
+}
+
+/** 实例 id 里的进程号（forge-bridge-p<pid>-s<staleMs>-<nonce>）。 @param {string | null} dir */
+export const instancePid = (dir) => instanceOfDir(dir)
+
+/** 本进程里插件的 Loader 行（@forge/subscription），重载用 entry.update（同 E5 V3b）。 @param {any} h */
+export function moduleEntry(h) {
+  const loader = h.ctx.get('loader')
+  return [...loader.entries()].find((/** @type {any} */ e) => e.options?.name === '@forge/subscription') ?? null
+}
+
+/** 重载本进程里的插件：Loader 行 update，配置里加一个无关的键让它当成变了（键名照配置校验能收的写：在 bridge.claude 里改 idleMs 再改回）。 @param {any} h @param {Record<string, unknown>} claude */
+export async function reloadModule(h, claude) {
+  const entry = moduleEntry(h)
+  if (entry === null) throw new Error('找不到 @forge/subscription 的 Loader 行')
+  const config0 = entry.options.config ?? {}
+  await entry.update({ config: { ...config0, bridge: { ...(config0.bridge ?? {}), claude: { ...(config0.bridge?.claude ?? {}), ...claude, enabled: true } } } })
+  return 'ok'
+}
+
+// ── 面板的 HTTP 路由（/api/subscription/*，经真 DSH 的 web 服务） ────────────
+
+/**
+ * 经 DSH 的 web 服务调本模块的面板路由：启动令牌从这个 DSH 进程自己的日志里取（logs/dsh.log，run.mjs 收尾时打码），换一次 cookie 后复用。
+ * 回 { get(path), post(path, body) }，各回 { status, body }。
+ * @param {any} h
+ */
+export function panelHttp(h) {
+  const g = /** @type {any} */ (globalThis)
+  const base = '/api/subscription'
+  const auth = async () => {
+    if (g.__h1Cookie === undefined) {
+      g.__h1Cookie = (async () => {
+        const log = readFileSync(join(h.layout.logs, 'dsh.log'), 'utf8')
+        const launch = /dsh web: (http:\/\/127\.0\.0\.1:\d+\/\?token=\S+)/.exec(log)?.[1]
+        if (launch === undefined) throw new Error('logs/dsh.log 里找不到 dsh web 地址')
+        const response = await fetch(launch, { redirect: 'manual' })
+        const setCookie = response.headers.get('set-cookie')
+        if (setCookie === null) throw new Error('换 cookie 失败：HTTP ' + response.status)
+        return { origin: new URL(launch).origin, cookie: setCookie.split(';', 1)[0] }
+      })()
+    }
+    return g.__h1Cookie
+  }
+  /** @param {string} method @param {string} path @param {unknown} [body] */
+  const call = async (method, path, body) => {
+    const a = await auth()
+    const response = await fetch(a.origin + base + path, {
+      method, headers: { cookie: a.cookie, origin: a.origin, ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+    const text = await response.text()
+    let parsed = null
+    try { parsed = JSON.parse(text) } catch { parsed = { nonJson: text.slice(0, 200) } }
+    return { status: response.status, body: parsed, raw: text }
+  }
+  return { get: (/** @type {string} */ path) => call('GET', path), post: (/** @type {string} */ path, /** @type {unknown} */ body) => call('POST', path, body ?? {}) }
+}
+
+/** 测试 home 里本模块的状态目录。 @param {any} h */
+export const stateDir = (h) => join(h.layout.home, 'state', 'forge-subscription')
+
+/** 状态目录里的一份 JSON（没有就是 null）。 @param {any} h @param {string} name */
+export function stateJson(h, name) {
+  const file = join(stateDir(h), name)
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+}
+
+/** accounts.json 的切号记录，序号从 from 起（给每行只看自己的那一段）。 @param {any} h @param {number} [from] */
+export function switchesSince(h, from = 0) {
+  const c = config()
+  const label = (/** @type {string} */ id) => Object.entries(c.accounts).find(([, a]) => /** @type {any} */ (a).accountId === id)?.[0] ?? id
+  const list = stateJson(h, 'accounts.json')?.switches ?? []
+  return list.slice(from).map((/** @type {any} */ s) => ({ by: s.by ?? null, reason: s.reason ?? null, from: s.from ? label(s.from) : null, to: s.to ? label(s.to) : null }))
+}
+
+/** 切号记录此刻有几条。 @param {any} h */
+export const switchCount = (h) => (stateJson(h, 'accounts.json')?.switches ?? []).length
+
+/** 这一家的冷却（账号换成标签）。 @param {any} h */
+export async function cooldownView(h) {
+  const c = config()
+  const label = (/** @type {string} */ id) => Object.entries(c.accounts).find(([, a]) => /** @type {any} */ (a).accountId === id)?.[0] ?? id
+  const list = await h.service('forgeSubscription').cooldowns()
+  return (Array.isArray(list) ? list : []).filter((/** @type {any} */ e) => e.provider === PROVIDER).map((/** @type {any} */ e) => ({ account: label(e.accountId), model: e.model ?? null, reason: e.reason ?? null, untilInMs: typeof e.untilMs === 'number' ? e.untilMs - Date.now() : null }))
+}
+
+/** 清掉这一家两个号的冷却（每行开头用，免得上一行留下的冷却挡路）。 @param {any} h */
+export async function clearCooldowns(h) {
+  const c = config()
+  const api = h.service('forgeSubscription')
+  for (const a of Object.values(c.accounts)) await api.clearCooldown({ provider: PROVIDER, accountId: /** @type {any} */ (a).accountId })
+}
+
+/** 盘点里这一家每个号的读数（标签 → 状态、来源、原因、窗口）。 @param {any} h */
+export async function readingsView(h) {
+  const c = config()
+  const inventory = await h.service('forgeSubscription').inventory()
+  const claude = (inventory?.providers ?? []).find((/** @type {any} */ x) => x.id === PROVIDER)
+  /** @type {Record<string, any>} */
+  const out = {}
+  for (const [label, a] of Object.entries(c.accounts)) {
+    const row = (claude?.accounts ?? []).find((/** @type {any} */ x) => x.accountId === /** @type {any} */ (a).accountId)
+    out[label] = row === undefined ? null : {
+      quotaErrorCode: row.quotaErrorCode ?? null, quotaSource: row.quotaSource ?? null, quotaError: row.quotaError ?? null, needsLogin: row.needsLogin === true,
+      windows: (Array.isArray(row.windows) ? row.windows : []).map((/** @type {any} */ w) => ({ kind: w.kind ?? null, scope: w.scope ?? null, usedPercent: w.usedPercent ?? null, resetsAt: w.resetsAt ?? null, status: w.status ?? null })),
+      checkedAt: row.checkedAt ?? row.quotaCheckedAt ?? null,
+    }
+  }
+  return out
+}
+
+/** 会话这一轮的结束（turn/end 的 reason）与其中的失败码。 @param {any} end */
+export function endView(end) {
+  const reason = end?.data?.reason ?? null
+  const code = reason?.error?.code ?? reason?.failure?.code ?? reason?.code ?? null
+  return { kind: reason?.kind ?? null, code, reason }
+}
+
+/** 本 DSH 进程里的 forge-claude 会话行（此刻表），账号换成标签。 @param {any} h */
+export async function servingView(h) {
+  const c = config()
+  const label = (/** @type {string} */ id) => Object.entries(c.accounts).find(([, a]) => /** @type {any} */ (a).accountId === id)?.[0] ?? id
+  const r = await panelHttp(h).get('/bridge/sessions')
+  return { status: r.status, scope: r.body?.scope ?? null, sessions: (r.body?.sessions ?? []).map((/** @type {any} */ s) => ({ sessionId: s.sessionId, account: label(s.accountId), model: s.model, state: s.state, lastRebuild: s.lastRebuild?.reason ?? null })) }
 }

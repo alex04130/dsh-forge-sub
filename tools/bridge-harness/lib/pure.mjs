@@ -134,16 +134,17 @@ export function dshItems(messages, toNative) {
  *   - 工具结果里面的提醒块与结果文字末尾多的一个 \n（4.x 一族，E2-4）；
  *   - 推理块；
  *   - 挂起中推的插话外面的包装话（EX E2-11：5.x 是一个文字块，4.x 在工具结果里面）：去掉包装还原成一项 user 文字，排在这条消息的工具结果之后
- *     （DSH 那边插话在结果之后），计进 midTurnWrapped。
+ *     （DSH 那边插话在结果之后），计进 midTurnWrapped；
+ *   - 种入重建时 CLI 把相连的 user 并成一条，前面各文字块末尾多的一个 \n（去掉后与 DSH 原文逐字相同的才算），计进 mergedNewlines。
  * @param {any} body
  * @param {Iterable<string>} [dshTexts] DSH 那边 user 文字的原文（dshItems 的 user-text）
- * @returns {{ items: WireItem[], cliAdded: { systemMessages: number, reminderBlocks: number, resultReminders: number, resultTrailingNewlines: number, thinkingBlocks: number, midTurnWrapped: number, midTurnInResult: number } }}
+ * @returns {{ items: WireItem[], cliAdded: { systemMessages: number, reminderBlocks: number, resultReminders: number, resultTrailingNewlines: number, thinkingBlocks: number, midTurnWrapped: number, midTurnInResult: number, mergedNewlines: number } }}
  */
 export function wireItems(body, dshTexts = []) {
   const known = new Set(dshTexts)
   /** @type {WireItem[]} */
   const items = []
-  const cliAdded = { systemMessages: 0, reminderBlocks: 0, resultReminders: 0, resultTrailingNewlines: 0, thinkingBlocks: 0, midTurnWrapped: 0, midTurnInResult: 0 }
+  const cliAdded = { systemMessages: 0, reminderBlocks: 0, resultReminders: 0, resultTrailingNewlines: 0, thinkingBlocks: 0, midTurnWrapped: 0, midTurnInResult: 0, mergedNewlines: 0 }
   for (const message of Array.isArray(body?.messages) ? body.messages : []) {
     if (message.role === 'system') { cliAdded.systemMessages += 1; continue }
     const blocks = typeof message.content === 'string' ? [{ type: 'text', text: message.content }] : Array.isArray(message.content) ? message.content : []
@@ -151,7 +152,10 @@ export function wireItems(body, dshTexts = []) {
     const wrapped = []
     for (const block of blocks) {
       if (block?.type === 'text') {
-        const text = String(block.text ?? '')
+        let text = String(block.text ?? '')
+        // 种入重建：CLI 把转写里相连的几条 user 并成一条，除最后一块外每个文字块末尾多一个 \n（H1b 在 2.1.332 上看到）。
+        // 只在去掉它正好是 DSH 的原文、带着它不是时去掉，计进 mergedNewlines。
+        if (message.role === 'user' && text.endsWith('\n') && !known.has(text) && known.has(text.slice(0, -1))) { text = text.slice(0, -1); cliAdded.mergedNewlines += 1 }
         const inner = message.role === 'user' && !known.has(text) ? unwrapMidTurn(text) : null
         if (inner !== null) { cliAdded.midTurnWrapped += 1; wrapped.push({ k: 'user-text', text: inner }); continue }
         if (text.startsWith(REMINDER_PREFIX) && !known.has(text)) { cliAdded.reminderBlocks += 1; continue }
@@ -253,4 +257,35 @@ export function gaps(times) {
   const out = []
   for (let i = 1; i < times.length; i++) out.push(/** @type {number} */ (times[i]) - /** @type {number} */ (times[i - 1]))
   return out
+}
+
+/**
+ * 证据里的路径：运行目录下的写成 <run>/…，沙箱自己的 /tmp 下的照写（沙箱的 tmpfs，不是宿主机的），别的只写 <other>；不是字符串的给 null。
+ * @param {string} runDir @param {unknown} p
+ */
+export function pathView(runDir, p) {
+  if (typeof p !== 'string') return null
+  if (p === runDir || p.startsWith(runDir + '/')) return '<run>' + p.slice(runDir.length)
+  if (p === '/tmp' || p.startsWith('/tmp/')) return p
+  return '<other>'
+}
+
+/**
+ * 桥的项目目录名（forge-bridge-p<进程号>-s<陈旧时限>-<随机>）里的主人进程号与陈旧时限；认不出的给 null。
+ * @param {unknown} dir
+ */
+export function instanceOfDir(dir) {
+  const m = /^forge-bridge-p(\d+)-s(\d+)-[A-Za-z0-9-]+$/.exec(String(dir))
+  return m === null ? null : { pid: Number(m[1]), staleMs: Number(m[2]) }
+}
+
+/**
+ * 一个进程算不算这次运行留下的：环境里带运行目录、工作目录或可执行文件在运行目录里，或者命令行带运行目录且在别的 PID 命名空间里（沙箱里的）。
+ * 只是命令行里提到运行目录、和 run.mjs 同一个 PID 命名空间的（宿主机上别人的 shell 在看这个目录）不算：收尾时不能杀它。
+ * @param {{ environ?: string, cmd?: string, cwd?: string, exe?: string, pidNs?: string | null }} p @param {string} runDir @param {string | null} ownPidNs
+ */
+export function isRunProcess(p, runDir, ownPidNs) {
+  const inRun = (/** @type {string | undefined} */ x) => typeof x === 'string' && (x === runDir || x.startsWith(runDir + '/'))
+  if ((p.environ ?? '').includes(`SEAMS_RUN_DIR=${runDir}\0`) || inRun(p.cwd) || inRun(p.exe)) return true
+  return (p.cmd ?? '').includes(runDir) && typeof p.pidNs === 'string' && p.pidNs !== ownPidNs
 }

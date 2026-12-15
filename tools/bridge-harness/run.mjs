@@ -3,7 +3,8 @@
 // 全在接缝小样的 bwrap 沙箱里（只有回环、临时 DSH home、编的凭据）。真二进制由产品代码自己起；这里在宿主机上从不起它、不 import 两个 SDK。
 //
 //   node run.mjs <行.mjs> [<行.mjs> …] --seams <接缝小样目录> [--port 3250] [--timeout 900] [--model claude-sonnet-5-5] [--account login|token]
-//                [--dsh-env '<JSON>'] [--decoys] [--label x] [--npm-cache <目录>] [--out <证据目录>] [--preflight-only]
+//                [--dsh-env '<JSON>'] [--decoys] [--title-llm] [--bridge-off] [--only-login] [--bridge-config '<JSON>'] [--profile-patch '<JSON 数组>']
+//                [--sdk-variant missing|mismatch] [--label x] [--npm-cache <目录>] [--out <证据目录>] [--preflight-only]
 //
 // 位置一律从参数或环境变量读，没有缺省：--seams 或 BRIDGE_HARNESS_SEAMS（接缝小样目录，用它的 lib/home.mjs）；运行目录的根是 SEAMS_SCRATCH_ROOT
 // （接缝库读它，这里要求显式设了）；--npm-cache 或 BRIDGE_HARNESS_NPM_CACHE（npm ci 的缓存，可选，不给就放在运行目录里）。副本的来源是本文件所在的
@@ -25,12 +26,12 @@
 //      --out 给了就把去掉布局与凭据值的小证据抄出去，抄完再搜一遍。
 // 退出码：全部 holds、没有残留、打码做到了 → 0；有 does-not-hold → 2；not-run、残留、打码没做到、隔离不成立 → 1；证据里搜出不该有的 → 65；参数错 → 64。
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
-import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, readlinkSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, readlinkSync, renameSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { createHash, randomBytes } from 'node:crypto'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { userInfo } from 'node:os'
-import { forbiddenIn, makeScrubber } from './lib/pure.mjs'
+import { forbiddenIn, isRunProcess, makeScrubber } from './lib/pure.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** 本组分到的端口（3260–3269 是核对的那一组的）：DSH 用 --port，假上游用下一个（在沙箱自己的网络命名空间里）。 */
@@ -42,6 +43,13 @@ const PROFILE = 'harness'
 const MODULE_PACKAGE = '@forge/subscription'
 const WANTED = Object.freeze({ agentSdk: '0.3.332', mcpSdk: '1.32.2' })
 /** --decoys 放进 DSH 进程环境的名字（S1，方案第 9 节补）：别家的 key、一个无关的名字；另一个槽的长期 token 引用名在运行时拼。 */
+/**
+ * --sdk-variant（第 21 行）：npm ci 之后在副本里造出「SDK 不在」（把 Agent SDK 的包目录挪到 node_modules 外面的旁边）或「版本不符」
+ * （把副本里 Agent SDK 的 package.json 声明的 claudeCodeVersion 改成别的），只动运行目录里的副本。
+ */
+const SDK_VARIANTS = ['missing', 'mismatch']
+/** 「版本不符」写进副本的那个 claudeCodeVersion。 */
+const MISMATCH_VERSION = '2.1.0-h1-mismatch'
 const DECOY_NAMES = ['KIMI_CODING_API_KEY', 'XAI_API_KEY', 'OPENCODE_API_KEY', 'DEEPSEEK_API_KEY', 'H1_UNRELATED_SETTING']
 
 /** @param {string} msg @returns {never} */
@@ -50,7 +58,7 @@ const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)
 
 function parseArgs(argv) {
   /** @type {any} */
-  const out = { rows: [], port: PORTS.first, timeoutSec: 900, model: 'claude-sonnet-5-5', account: 'login', dshEnv: {}, decoys: false, preflightOnly: false }
+  const out = { rows: [], port: PORTS.first, timeoutSec: 900, model: 'claude-sonnet-5-5', account: 'login', dshEnv: {}, decoys: false, titleLlm: false, bridgeOff: false, onlyLogin: false, bridgeConfig: {}, profilePatch: [], sdkVariant: null, preflightOnly: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     const next = () => { const v = argv[++i]; if (v === undefined) die(a + ' 要一个值'); return v }
@@ -61,6 +69,12 @@ function parseArgs(argv) {
     else if (a === '--account') out.account = next()
     else if (a === '--dsh-env') { try { out.dshEnv = JSON.parse(next()) } catch { die('--dsh-env 要一段 JSON 对象') } }
     else if (a === '--decoys') out.decoys = true
+    else if (a === '--title-llm') out.titleLlm = true
+    else if (a === '--bridge-off') out.bridgeOff = true
+    else if (a === '--only-login') out.onlyLogin = true
+    else if (a === '--bridge-config') { try { out.bridgeConfig = JSON.parse(next()) } catch { die('--bridge-config 要一段 JSON 对象') } }
+    else if (a === '--profile-patch') { try { out.profilePatch = JSON.parse(next()) } catch { die('--profile-patch 要一段 JSON 数组') } if (!Array.isArray(out.profilePatch)) die('--profile-patch 要一段 JSON 数组') }
+    else if (a === '--sdk-variant') { out.sdkVariant = next(); if (!SDK_VARIANTS.includes(out.sdkVariant)) die('--sdk-variant 只能是 ' + SDK_VARIANTS.join(' 或 ')) }
     else if (a === '--label') out.label = next()
     else if (a === '--npm-cache') out.npmCache = next()
     else if (a === '--out') out.out = next()
@@ -92,7 +106,7 @@ const accountIdFor = (provider, identity) => createHash('sha256').update(provide
  * （同 B/lib/e1-common.mjs 的 writeLoginAccount）；长期 token 型的槽是空目录，引用名照面板登录时的写法。
  * @param {string} stateDir
  */
-function writeAccounts(stateDir) {
+function writeAccounts(stateDir, onlyLogin = false) {
   const now = Date.now()
   const slots = { login: join(stateDir, 'accounts', 'claude', randomBytes(4).toString('hex')), token: join(stateDir, 'accounts', 'claude', randomBytes(4).toString('hex')) }
   const tokens = { login: 'sk-ant-oat01-h1fixture-login-' + randomBytes(18).toString('hex'), token: 'sk-ant-oat01-h1fixture-token-' + randomBytes(18).toString('hex') }
@@ -114,7 +128,8 @@ function writeAccounts(stateDir) {
     }
   }
   const accounts = [record('login', 'H1 登录型'), record('token', 'H1 长期 token 型')]
-  writeFileSync(join(stateDir, 'accounts.json'), JSON.stringify({ version: 1, accounts, removed: [], switches: [] }, null, 2) + '\n')
+  // --only-login：只登记登录型那一条（第 29 行看关着时不给唯一账号置顶，G5 只在只有一个启用账号时才置顶）
+  writeFileSync(join(stateDir, 'accounts.json'), JSON.stringify({ version: 1, accounts: onlyLogin ? accounts.slice(0, 1) : accounts, removed: [], switches: [] }, null, 2) + '\n')
   return {
     tokenRef,
     accounts: {
@@ -124,20 +139,28 @@ function writeAccounts(stateDir) {
   }
 }
 
-/** 和这次运行有关的进程：环境里带运行目录、命令行带运行目录、工作目录或可执行文件在运行目录里。只读本用户自己的进程。 @param {string} runDir */
+/**
+ * 和这次运行有关的进程（lib/pure.mjs 的 isRunProcess）：环境里带运行目录、工作目录或可执行文件在运行目录里，或命令行带运行目录且在沙箱的 PID 命名空间里。
+ * 宿主机上只是命令行提到运行目录的（别人的 shell）不算，收尾不杀它。只读本用户自己的进程。
+ * @param {string} runDir
+ */
 function processesOfRun(runDir) {
   const found = []
+  let ownPidNs = null
+  try { ownPidNs = readlinkSync('/proc/self/ns/pid') } catch { /* 读不到就只认环境、目录与可执行文件 */ }
   for (const name of readdirSync('/proc')) {
     if (!/^\d+$/.test(name) || Number(name) === process.pid) continue
     let cmd = ''
     let cwd = ''
     let exe = ''
     let environ = ''
+    let pidNs = null
     try { cmd = readFileSync(`/proc/${name}/cmdline`, 'utf8').replace(/\0/g, ' ').trim() } catch { continue }
     try { cwd = readlinkSync(`/proc/${name}/cwd`) } catch { /* 别人的 */ }
     try { exe = readlinkSync(`/proc/${name}/exe`) } catch { /* 别人的 */ }
     try { environ = readFileSync(`/proc/${name}/environ`, 'utf8') } catch { /* 别人的 */ }
-    if (environ.includes(`SEAMS_RUN_DIR=${runDir}\0`) || cmd.includes(runDir) || cwd.startsWith(runDir) || exe.startsWith(runDir)) {
+    try { pidNs = readlinkSync(`/proc/${name}/ns/pid`) } catch { /* 别人的 */ }
+    if (isRunProcess({ environ, cmd, cwd, exe, pidNs }, runDir, ownPidNs)) {
       found.push({ pid: Number(name), cmd: cmd.slice(0, 200), cwdInRun: cwd.startsWith(runDir), exeInRun: exe.startsWith(runDir) })
     }
   }
@@ -228,12 +251,18 @@ async function main() {
   const installed = npmCi(copyDir, runDir, resolve(opts.npmCache ?? process.env.BRIDGE_HARNESS_NPM_CACHE ?? join(runDir, 'tmp', 'npm-cache')))
   console.log(`副本：${copied.files} 个文件，提交 ${copied.commit.slice(0, 12)}${copied.dirtyFiles > 0 ? `（加上 ${copied.dirtyFiles} 处没提交的改动）` : ''}；装上 Agent SDK ${installed.agentSdk}、平台包 ${installed.platform}、MCP SDK ${installed.mcpSdk}`)
   if (installed.agentSdk !== WANTED.agentSdk || installed.platform !== WANTED.agentSdk || installed.mcpSdk !== WANTED.mcpSdk) die('副本里装上的版本不对：' + JSON.stringify(installed))
+  if (opts.sdkVariant === 'missing') renameSync(join(copyDir, 'node_modules', '@anthropic-ai', 'claude-agent-sdk'), join(copyDir, 'h1-hidden-agent-sdk'))
+  if (opts.sdkVariant === 'mismatch') {
+    const file = join(copyDir, 'node_modules', '@anthropic-ai', 'claude-agent-sdk', 'package.json')
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), claudeCodeVersion: MISMATCH_VERSION }, null, 2) + '\n')
+  }
+  if (opts.sdkVariant !== null) console.log(`副本里造出 SDK ${opts.sdkVariant === 'missing' ? '不在' : '版本不符（claudeCodeVersion ' + MISMATCH_VERSION + '）'}`)
 
   // 2. 夹具
   const tls = makeCa(join(runDir, 'ca'))
   const stateDir = join(layout.home, 'state', 'forge-subscription')
   mkdirSync(stateDir, { recursive: true })
-  const fixtures = writeAccounts(stateDir)
+  const fixtures = writeAccounts(stateDir, opts.onlyLogin)
   // 诱饵：值现编（不是令牌的样子），名字进配置给行看，值只进 DSH 的环境与证据的打码表
   const otherRef = 'FORGE_SUBSCRIPTION_CLAUDE_TOKEN_' + randomBytes(4).toString('hex').toUpperCase()
   /** @type {Record<string, string>} */
@@ -243,8 +272,13 @@ async function main() {
   createProfile(layout.home, PROFILE, {
     links: [{ name: MODULE_PACKAGE, path: copyDir }],
     patch: [
-      { id: 'forge-subscription', config: { bridge: { claude: { enabled: true } } } },
-      { id: 'session-title-llm', disabled: true },
+      // --bridge-off：照缺省不写 bridge 段（第 29 行看关着加载）
+      // --bridge-config：并进 bridge.claude 的别的键（窗口、闲置与挂起时限、进程上限；各行要短的时限）
+      ...(opts.bridgeOff ? [] : [{ id: 'forge-subscription', config: { bridge: { claude: { ...opts.bridgeConfig, enabled: true } } } }]),
+      // --title-llm：留着会话标题的模型请求（第 19 行看它起一次性进程）
+      ...(opts.titleLlm ? [] : [{ id: 'session-title-llm', disabled: true }]),
+      // --profile-patch：再追加的补丁行（第 11 行去掉 spill-policy：[{"id":"spill-policy","disabled":true}]）
+      ...opts.profilePatch,
     ],
   })
 
@@ -263,7 +297,8 @@ async function main() {
   const t0 = Date.now()
   const harnessConfig = {
     runDir, copyDir, resultsDir: layout.results, ownerHome: OWNER_HOME, ownerDshHome: OWNER_DSH_HOME, port: opts.port, upstreamPort, model: opts.model, account: opts.account,
-    tls, covers, accounts: fixtures.accounts, extraDshEnv: opts.dshEnv, decoys: Object.keys(decoys), t0, copied, installed,
+    tls, covers, accounts: fixtures.accounts, extraDshEnv: opts.dshEnv, decoys: Object.keys(decoys), t0, copied, installed, titleLlm: opts.titleLlm, bridgeOff: opts.bridgeOff, onlyLogin: opts.onlyLogin, bridgeConfig: opts.bridgeConfig,
+    profilePatch: opts.profilePatch, sdkVariant: opts.sdkVariant, mismatchVersion: MISMATCH_VERSION,
   }
   writeFileSync(configFile, JSON.stringify(harnessConfig, null, 2) + '\n')
   const env = dshEnv(layout, {
@@ -327,7 +362,7 @@ async function main() {
     : finishRun({ layout, port: opts.port, experiments: rows, command: `node run.mjs ${process.argv.slice(2).join(' ')}`, t0, stopReason, exited, leftovers, leftoversAfterKill, owner })
   for (const line of finished.lines) console.log(line)
   const harnessSummary = {
-    label, model: opts.model, account: opts.account, dshEnvNames: Object.keys(opts.dshEnv), decoyNames: Object.keys(decoys), port: opts.port, upstreamPort,
+    label, model: opts.model, account: opts.account, dshEnvNames: Object.keys(opts.dshEnv), decoyNames: Object.keys(decoys), titleLlm: opts.titleLlm, bridgeOff: opts.bridgeOff, onlyLogin: opts.onlyLogin, bridgeConfig: opts.bridgeConfig, profilePatch: opts.profilePatch, sdkVariant: opts.sdkVariant, port: opts.port, upstreamPort,
     copy: { commit: copied.commit, dirtyFiles: copied.dirtyFiles, files: copied.files }, installed,
     covers: covers.map((c) => `${c.label} (${c.kind})`), coversSkipped,
     preflight: preflight === null ? null : { ok: preflight.ok, passed: preflight.checks.filter((/** @type {any} */ c) => c.ok).length, total: preflight.checks.length },
