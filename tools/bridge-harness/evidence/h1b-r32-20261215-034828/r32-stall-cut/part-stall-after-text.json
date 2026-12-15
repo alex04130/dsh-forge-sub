@@ -1,0 +1,192 @@
+{
+  "end": {
+    "kind": "completed",
+    "code": null,
+    "reason": {
+      "kind": "completed"
+    }
+  },
+  "text": "H1 row 32 stall-after-text: answered after the retry.",
+  "dsh": [
+    {
+      "n": 3,
+      "t": 3902,
+      "chunks": [
+        "block-start",
+        "text-delta",
+        "block-end"
+      ],
+      "end": {
+        "t": 184197,
+        "kind": "threw",
+        "code": "STREAM_CLOSED",
+        "failureCode": "STREAM_CLOSED",
+        "message": "原生的流半截断了：采样在交出用量之前就结束了，已出的内容不完整"
+      }
+    },
+    {
+      "n": 4,
+      "t": 184731,
+      "chunks": [
+        "block-start",
+        "text-delta",
+        "block-end",
+        "usage",
+        "finish"
+      ],
+      "end": {
+        "t": 184997,
+        "kind": "done"
+      }
+    }
+  ],
+  "log": [
+    {
+      "seq": 69,
+      "stream": true,
+      "kind": "stall-after-text",
+      "at": 4155,
+      "closedAt": 184160,
+      "endedBy": "client-closed"
+    }
+  ],
+  "nonStreaming": [],
+  "spawns": [
+    {
+      "id": 5,
+      "t": 3912,
+      "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "mainPath": true,
+      "argCount": 16,
+      "argvHasToken": [],
+      "anthropicEnv": [],
+      "clientApp": "forge-subscription/0.1.0",
+      "oauthEnv": null,
+      "autoBackgroundTasks": null,
+      "proxySet": true,
+      "cwdInRun": true,
+      "cwd": "<run><home>/forge-subscription/runtime-cwd",
+      "envNames": [
+        "BUN_ENABLE_CRASH_REPORTING",
+        "CLAUDE_AGENT_SDK_CLIENT_APP",
+        "CLAUDE_AGENT_SDK_VERSION",
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+        "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+        "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+        "CLAUDE_CODE_PROJECT_DIR_NAME",
+        "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+        "CLAUDE_CONFIG_DIR",
+        "ENABLE_TOOL_SEARCH",
+        "HOME",
+        "HTTPS_PROXY",
+        "LANG",
+        "MAX_MCP_OUTPUT_TOKENS",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "TMPDIR"
+      ],
+      "stdinFrames": 3,
+      "stdoutFrames": 15,
+      "exit": {
+        "t": 184196,
+        "code": 1,
+        "signal": null
+      }
+    },
+    {
+      "id": 6,
+      "t": 184766,
+      "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "mainPath": true,
+      "argCount": 16,
+      "argvHasToken": [],
+      "anthropicEnv": [],
+      "clientApp": "forge-subscription/0.1.0",
+      "oauthEnv": null,
+      "autoBackgroundTasks": null,
+      "proxySet": true,
+      "cwdInRun": true,
+      "cwd": "<run><home>/forge-subscription/runtime-cwd",
+      "envNames": [
+        "BUN_ENABLE_CRASH_REPORTING",
+        "CLAUDE_AGENT_SDK_CLIENT_APP",
+        "CLAUDE_AGENT_SDK_VERSION",
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+        "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+        "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+        "CLAUDE_CODE_PROJECT_DIR_NAME",
+        "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+        "CLAUDE_CONFIG_DIR",
+        "ENABLE_TOOL_SEARCH",
+        "HOME",
+        "HTTPS_PROXY",
+        "LANG",
+        "MAX_MCP_OUTPUT_TOKENS",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "TMPDIR"
+      ],
+      "stdinFrames": 2,
+      "stdoutFrames": 14,
+      "exit": null
+    }
+  ],
+  "firstEndAfterUpstreamMs": 180042,
+  "firstSpawnStdoutTail": [
+    {
+      "t": 4127,
+      "type": "system",
+      "subtype": "init",
+      "tools": 31,
+      "model": "claude-sonnet-5-5",
+      "permissionMode": "default",
+      "sessionId": "5be80e16-b27f-4f99-a8ef-0e6dbf43f489",
+      "cwd": "<run><home>/forge-subscription/runtime-cwd"
+    },
+    {
+      "t": 4131,
+      "type": "system",
+      "subtype": "status"
+    },
+    {
+      "t": 184173,
+      "type": "assistant",
+      "subtype": null,
+      "error": "unknown",
+      "apiError": "stream_idle_timeout",
+      "rateLimitType": null,
+      "textHead": "API Error: Stream idle timeout - no chunks received",
+      "textHasEmail": false
+    },
+    {
+      "t": 184177,
+      "type": "control_response",
+      "subtype": null,
+      "response": "success",
+      "parked": null
+    },
+    {
+      "t": 184178,
+      "type": "result",
+      "subtype": "success",
+      "isError": true,
+      "terminalReason": "api_error",
+      "stopReason": "stop_sequence",
+      "apiError": "stream_idle_timeout",
+      "apiErrorStatus": null,
+      "textHead": "API Error: Stream idle timeout - no chunks received",
+      "textHasEmail": false
+    },
+    {
+      "t": 184180,
+      "type": "system",
+      "subtype": "session_state_changed"
+    }
+  ]
+}
