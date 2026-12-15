@@ -1,0 +1,341 @@
+{
+  "id": "r20-disposed",
+  "file": "<copy>/tools/bridge-harness/rows/r20-disposed.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:15:02.332Z",
+  "title": "第 20 行：session/disposed",
+  "item": null,
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:15:25.264Z",
+  "durationMs": 22932,
+  "checks": [
+    {
+      "name": "台子给的闲置回收时限短（--bridge-config idleMs ≤ 30000）",
+      "ok": true,
+      "details": {
+        "idleMs": 20000
+      }
+    },
+    {
+      "name": "spawn：子代理在 forge-claude 上答了，驻留结束时收到 session/disposed，桥关掉它的原生（进程在 10000 ms 内退出，没等闲置回收）",
+      "ok": true,
+      "details": {
+        "key": "spawn",
+        "parentEnd": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "child": true,
+        "disposedAt": 3620,
+        "childExit": {
+          "t": 3647,
+          "code": 0,
+          "signal": null
+        },
+        "closeAfterDisposedMs": 27,
+        "parentDisposed": false,
+        "childSpawn": {
+          "id": 4,
+          "t": 3354,
+          "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+          "mainPath": true,
+          "argCount": 16,
+          "argvHasToken": [],
+          "anthropicEnv": [],
+          "clientApp": "forge-subscription/0.1.0",
+          "oauthEnv": null,
+          "autoBackgroundTasks": null,
+          "proxySet": true,
+          "cwdInRun": true,
+          "cwd": "<run><home>/forge-subscription/runtime-cwd",
+          "envNames": [
+            "BUN_ENABLE_CRASH_REPORTING",
+            "CLAUDE_AGENT_SDK_CLIENT_APP",
+            "CLAUDE_AGENT_SDK_VERSION",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+            "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+            "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+            "CLAUDE_CODE_ENTRYPOINT",
+            "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+            "CLAUDE_CODE_PROJECT_DIR_NAME",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+            "CLAUDE_CONFIG_DIR",
+            "ENABLE_TOOL_SEARCH",
+            "HOME",
+            "HTTPS_PROXY",
+            "LANG",
+            "MAX_MCP_OUTPUT_TOKENS",
+            "NODE_EXTRA_CA_CERTS",
+            "NO_PROXY",
+            "PATH",
+            "TMPDIR"
+          ],
+          "stdinFrames": 2,
+          "stdoutFrames": 15,
+          "exit": {
+            "t": 3647,
+            "code": 0,
+            "signal": null
+          }
+        }
+      }
+    },
+    {
+      "name": "fork：子代理在 forge-claude 上答了，驻留结束时收到 session/disposed，桥关掉它的原生（进程在 10000 ms 内退出，没等闲置回收）",
+      "ok": true,
+      "details": {
+        "key": "fork",
+        "parentEnd": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "child": true,
+        "disposedAt": 4303,
+        "childExit": {
+          "t": 4331,
+          "code": 0,
+          "signal": null
+        },
+        "closeAfterDisposedMs": 28,
+        "parentDisposed": false,
+        "childSpawn": {
+          "id": 6,
+          "t": 4061,
+          "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+          "mainPath": true,
+          "argCount": 16,
+          "argvHasToken": [],
+          "anthropicEnv": [],
+          "clientApp": "forge-subscription/0.1.0",
+          "oauthEnv": null,
+          "autoBackgroundTasks": null,
+          "proxySet": true,
+          "cwdInRun": true,
+          "cwd": "<run><home>/forge-subscription/runtime-cwd",
+          "envNames": [
+            "BUN_ENABLE_CRASH_REPORTING",
+            "CLAUDE_AGENT_SDK_CLIENT_APP",
+            "CLAUDE_AGENT_SDK_VERSION",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+            "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+            "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+            "CLAUDE_CODE_ENTRYPOINT",
+            "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+            "CLAUDE_CODE_PROJECT_DIR_NAME",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+            "CLAUDE_CONFIG_DIR",
+            "ENABLE_TOOL_SEARCH",
+            "HOME",
+            "HTTPS_PROXY",
+            "LANG",
+            "MAX_MCP_OUTPUT_TOKENS",
+            "NODE_EXTRA_CA_CERTS",
+            "NO_PROXY",
+            "PATH",
+            "TMPDIR"
+          ],
+          "stdinFrames": 2,
+          "stdoutFrames": 15,
+          "exit": {
+            "t": 4331,
+            "code": 0,
+            "signal": null
+          }
+        }
+      }
+    },
+    {
+      "name": "ptc：子代理在 forge-claude 上答了，驻留结束时收到 session/disposed，桥关掉它的原生（进程在 10000 ms 内退出，没等闲置回收）",
+      "ok": true,
+      "details": {
+        "key": "ptc",
+        "parentEnd": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "child": true,
+        "disposedAt": 5080,
+        "childExit": {
+          "t": 5115,
+          "code": 0,
+          "signal": null
+        },
+        "closeAfterDisposedMs": 35,
+        "parentDisposed": false,
+        "childSpawn": {
+          "id": 8,
+          "t": 4793,
+          "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+          "mainPath": true,
+          "argCount": 16,
+          "argvHasToken": [],
+          "anthropicEnv": [],
+          "clientApp": "forge-subscription/0.1.0",
+          "oauthEnv": null,
+          "autoBackgroundTasks": null,
+          "proxySet": true,
+          "cwdInRun": true,
+          "cwd": "<run><home>/forge-subscription/runtime-cwd",
+          "envNames": [
+            "BUN_ENABLE_CRASH_REPORTING",
+            "CLAUDE_AGENT_SDK_CLIENT_APP",
+            "CLAUDE_AGENT_SDK_VERSION",
+            "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+            "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+            "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+            "CLAUDE_CODE_ENTRYPOINT",
+            "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+            "CLAUDE_CODE_PROJECT_DIR_NAME",
+            "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+            "CLAUDE_CONFIG_DIR",
+            "ENABLE_TOOL_SEARCH",
+            "HOME",
+            "HTTPS_PROXY",
+            "LANG",
+            "MAX_MCP_OUTPUT_TOKENS",
+            "NODE_EXTRA_CA_CERTS",
+            "NO_PROXY",
+            "PATH",
+            "TMPDIR"
+          ],
+          "stdinFrames": 2,
+          "stdoutFrames": 15,
+          "exit": {
+            "t": 5115,
+            "code": 0,
+            "signal": null
+          }
+        }
+      }
+    },
+    {
+      "name": "顶层会话：闲着 3 秒、归档之后都没收到 session/disposed，原生还活着",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "disposedWhileIdle": false,
+        "archived": "ok",
+        "disposedAfterArchive": false,
+        "aliveAfterArchive": true,
+        "reclaimedAfterMs": 20028,
+        "idleMs": 20000
+      }
+    },
+    {
+      "name": "顶层会话：原生靠闲置回收（闲置时限之后、时限加 30 秒之内进程退出）",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "disposedWhileIdle": false,
+        "archived": "ok",
+        "disposedAfterArchive": false,
+        "aliveAfterArchive": true,
+        "reclaimedAfterMs": 20028,
+        "idleMs": 20000
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r20-disposed/results.json",
+    "<run>/results/r20-disposed/spawns.json"
+  ],
+  "data": {
+    "results": [
+      {
+        "key": "spawn",
+        "parentEnd": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "child": true,
+        "disposedAt": 3620,
+        "childExit": {
+          "t": 3647,
+          "code": 0,
+          "signal": null
+        },
+        "closeAfterDisposedMs": 27,
+        "parentDisposed": false
+      },
+      {
+        "key": "fork",
+        "parentEnd": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "child": true,
+        "disposedAt": 4303,
+        "childExit": {
+          "t": 4331,
+          "code": 0,
+          "signal": null
+        },
+        "closeAfterDisposedMs": 28,
+        "parentDisposed": false
+      },
+      {
+        "key": "ptc",
+        "parentEnd": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "child": true,
+        "disposedAt": 5080,
+        "childExit": {
+          "t": 5115,
+          "code": 0,
+          "signal": null
+        },
+        "closeAfterDisposedMs": 35,
+        "parentDisposed": false
+      }
+    ],
+    "top": {
+      "end": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "disposedWhileIdle": false,
+      "archived": "ok",
+      "disposedAfterArchive": false,
+      "aliveAfterArchive": true,
+      "reclaimedAfterMs": 20028,
+      "idleMs": 20000
+    }
+  }
+}
