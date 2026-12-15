@@ -92,7 +92,8 @@ const CATALOG = [
  * 一套适配器：会话表、号池、运行时都是假的。
  * @param {import('node:test').TestContext} t
  * @param {{ driver?: RuntimeDriver, scripts?: ScriptStep[][][], turns?: ScriptStep[][], autoSwitch?: boolean, current?: string | null,
- *   pool?: (pool: MemoryRuntimePool) => any, catalog?: () => Promise<CatalogEntry[]>, contextWindows?: Record<string, number> }} [o]
+ *   pool?: (pool: MemoryRuntimePool) => any, catalog?: () => Promise<CatalogEntry[]>, contextWindows?: Record<string, number>,
+ *   caps?: { softCap: number, hardCap: number } }} [o]
  */
 function rig(t, o = {}) {
   let now = 1_000_000
@@ -108,7 +109,7 @@ function rig(t, o = {}) {
   const scripted = o.driver === undefined && o.scripts === undefined ? new ScriptedDriver({ turns: o.turns ?? [answer('好')] }) : null
   const multi = o.scripts === undefined ? null : multiDriver(o.scripts)
   const driver = o.driver ?? multi?.driver ?? /** @type {ScriptedDriver} */ (scripted)
-  const registry = new BridgeRegistry({ cleanupStepMs: 50 })
+  const registry = new BridgeRegistry({ cleanupStepMs: 50, ...o.caps })
   let nonces = 0
   const adapter = new BridgeAdapter({
     route: CLAUDE_ROUTE,
@@ -516,6 +517,31 @@ test('插件重载（G38）落在起原生的等待里（一次性 driver.oneSho
     assert.deepEqual(commits, [], path + '：重载之后不 commit')
   }
   assert.deepEqual(unhandled.map((reason) => String(/** @type {any} */ (reason)?.message ?? reason)), [])
+})
+
+test('插件重载（G38）落在排队等名额里：dispose 收掉在途的流放出的名额先叫醒了排着的主请求与一次性调用，它们不再起原生、以 TRANSPORT 结束，名额放回（H2）', async (t) => {
+  for (const path of /** @type {const} */ (['main', 'one-shot'])) {
+    const r = rig(t, { turns: [[{ type: 'block-start', block: 'text' }, { type: 'text', delta: '半' }, { pause: 'silent' }]], caps: { softCap: 1, hardCap: 1 } })
+    const holding = r.adapter.stream(mainRequest([user('u1', '你好')]))
+    assert.equal((await holding.next()).value?.type, 'block-start')
+    const held = holding.next().then((value) => ({ value, error: null }), (error) => ({ value: null, error }))
+    const request = path === 'main' ? mainRequest([user('u1', '你好')], { sessionId: 's2' }) : { sessionId: 's2', purpose: 'session-title', model: MODEL, messages: [user('u1', '你好')] }
+    const queued = r.adapter.stream(request)
+    const pending = queued.next().then((value) => ({ value, error: null }), (error) => ({ value: null, error }))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert.equal(r.sessions().length, 1, path + '：排着的还没起原生')
+    assert.equal(r.registry.processes, 1)
+    r.adapter.dispose()
+    const closing = r.registry.closeAll('reload')
+    const settled = await bounded(pending)
+    assert.notEqual(settled, '卡住', path)
+    assert.equal(/** @type {any} */ (settled).error?.code, 'TRANSPORT', path)
+    assert.equal((await bounded(held)) === '卡住', false, path)
+    await closing
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    assert.equal(r.sessions().length, 1, path + '：重载之后不再起原生')
+    assert.equal(r.registry.processes, 0, path + '：名额放回')
+  }
 })
 
 // ── 起原生与挂流之间的竞争 ──

@@ -651,6 +651,20 @@ test('起原生失败时放掉主名额；一次性名额放两次只算一次',
   assert.equal(registry.processes, 0)
 })
 
+test('closeAll 之后才起好的新原生（主名额在 closeAll 之前占到）：attach 以 TRANSPORT 拒绝，经泵关掉新原生、放掉名额（H2）', async (t) => {
+  const { registry } = setup(t)
+  const session = await registry.begin('s-a', ROUTE)
+  const slot = await registry.reserve({ kind: 'main', sessionId: 's-a' })
+  assert.equal(registry.processes, 1)
+  await registry.closeAll('reload')
+  const native = /** @type {ScriptedSession} */ (await new ScriptedDriver({ turns: [[{ pause: 'silent' }]] }).open(specOf(ACCOUNT_A)))
+  assert.throws(() => registry.attach(session, { native, slot, binding: { provider: 'claude', accountId: ACCOUNT_A, model: MODEL } }), { code: 'TRANSPORT' })
+  assert.equal(registry.processes, 0, '名额放掉')
+  await settle()
+  await settle()
+  assert.ok(native.interrupts >= 1 && native.closes >= 1, '新原生经泵中断、关掉')
+})
+
 test('closeAll：每个原生都同步发了 close，排着的以 TRANSPORT 拒绝，之后再要名额也是 TRANSPORT', async (t) => {
   const { registry } = setup(t, { hardCap: 2, softCap: 2 })
   const a = await streamingSession(registry, 's-a')

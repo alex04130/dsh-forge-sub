@@ -4,7 +4,7 @@
 //
 //   node run.mjs <行.mjs> [<行.mjs> …] --seams <接缝小样目录> [--port 3250] [--timeout 900] [--model claude-sonnet-5-5] [--account login|token]
 //                [--dsh-env '<JSON>'] [--decoys] [--title-llm] [--bridge-off] [--only-login] [--bridge-config '<JSON>'] [--profile-patch '<JSON 数组>']
-//                [--sdk-variant missing|mismatch] [--label x] [--npm-cache <目录>] [--out <证据目录>] [--preflight-only]
+//                [--sdk-variant missing|mismatch] [--row-config '<JSON>'] [--label x] [--npm-cache <目录>] [--out <证据目录>] [--preflight-only]
 //
 // 位置一律从参数或环境变量读，没有缺省：--seams 或 BRIDGE_HARNESS_SEAMS（接缝小样目录，用它的 lib/home.mjs）；运行目录的根是 SEAMS_SCRATCH_ROOT
 // （接缝库读它，这里要求显式设了）；--npm-cache 或 BRIDGE_HARNESS_NPM_CACHE（npm ci 的缓存，可选，不给就放在运行目录里）。副本的来源是本文件所在的
@@ -58,7 +58,7 @@ const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)
 
 function parseArgs(argv) {
   /** @type {any} */
-  const out = { rows: [], port: PORTS.first, timeoutSec: 900, model: 'claude-sonnet-5-5', account: 'login', dshEnv: {}, decoys: false, titleLlm: false, bridgeOff: false, onlyLogin: false, bridgeConfig: {}, profilePatch: [], sdkVariant: null, preflightOnly: false }
+  const out = { rows: [], port: PORTS.first, timeoutSec: 900, model: 'claude-sonnet-5-5', account: 'login', dshEnv: {}, decoys: false, titleLlm: false, bridgeOff: false, onlyLogin: false, bridgeConfig: {}, profilePatch: [], sdkVariant: null, rowConfig: {}, preflightOnly: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     const next = () => { const v = argv[++i]; if (v === undefined) die(a + ' 要一个值'); return v }
@@ -75,6 +75,7 @@ function parseArgs(argv) {
     else if (a === '--bridge-config') { try { out.bridgeConfig = JSON.parse(next()) } catch { die('--bridge-config 要一段 JSON 对象') } }
     else if (a === '--profile-patch') { try { out.profilePatch = JSON.parse(next()) } catch { die('--profile-patch 要一段 JSON 数组') } if (!Array.isArray(out.profilePatch)) die('--profile-patch 要一段 JSON 数组') }
     else if (a === '--sdk-variant') { out.sdkVariant = next(); if (!SDK_VARIANTS.includes(out.sdkVariant)) die('--sdk-variant 只能是 ' + SDK_VARIANTS.join(' 或 ')) }
+    else if (a === '--row-config') { try { out.rowConfig = JSON.parse(next()) } catch { die('--row-config 要一段 JSON 对象') } if (out.rowConfig === null || typeof out.rowConfig !== 'object' || Array.isArray(out.rowConfig)) die('--row-config 要一段 JSON 对象') }
     else if (a === '--label') out.label = next()
     else if (a === '--npm-cache') out.npmCache = next()
     else if (a === '--out') out.out = next()
@@ -299,6 +300,8 @@ async function main() {
     runDir, copyDir, resultsDir: layout.results, ownerHome: OWNER_HOME, ownerDshHome: OWNER_DSH_HOME, port: opts.port, upstreamPort, model: opts.model, account: opts.account,
     tls, covers, accounts: fixtures.accounts, extraDshEnv: opts.dshEnv, decoys: Object.keys(decoys), t0, copied, installed, titleLlm: opts.titleLlm, bridgeOff: opts.bridgeOff, onlyLogin: opts.onlyLogin, bridgeConfig: opts.bridgeConfig,
     profilePatch: opts.profilePatch, sdkVariant: opts.sdkVariant, mismatchVersion: MISMATCH_VERSION,
+    // --row-config：只给行自己读的参数（H2 压力行的次数、工人数、只跑哪几段），不进 profile
+    rowConfig: opts.rowConfig,
   }
   writeFileSync(configFile, JSON.stringify(harnessConfig, null, 2) + '\n')
   const env = dshEnv(layout, {
@@ -362,7 +365,7 @@ async function main() {
     : finishRun({ layout, port: opts.port, experiments: rows, command: `node run.mjs ${process.argv.slice(2).join(' ')}`, t0, stopReason, exited, leftovers, leftoversAfterKill, owner })
   for (const line of finished.lines) console.log(line)
   const harnessSummary = {
-    label, model: opts.model, account: opts.account, dshEnvNames: Object.keys(opts.dshEnv), decoyNames: Object.keys(decoys), titleLlm: opts.titleLlm, bridgeOff: opts.bridgeOff, onlyLogin: opts.onlyLogin, bridgeConfig: opts.bridgeConfig, profilePatch: opts.profilePatch, sdkVariant: opts.sdkVariant, port: opts.port, upstreamPort,
+    label, model: opts.model, account: opts.account, dshEnvNames: Object.keys(opts.dshEnv), decoyNames: Object.keys(decoys), titleLlm: opts.titleLlm, bridgeOff: opts.bridgeOff, onlyLogin: opts.onlyLogin, bridgeConfig: opts.bridgeConfig, profilePatch: opts.profilePatch, sdkVariant: opts.sdkVariant, rowConfig: opts.rowConfig, port: opts.port, upstreamPort,
     copy: { commit: copied.commit, dirtyFiles: copied.dirtyFiles, files: copied.files }, installed,
     covers: covers.map((c) => `${c.label} (${c.kind})`), coversSkipped,
     preflight: preflight === null ? null : { ok: preflight.ok, passed: preflight.checks.filter((/** @type {any} */ c) => c.ok).length, total: preflight.checks.length },

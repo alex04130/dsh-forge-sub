@@ -10,7 +10,7 @@ SEAMS_SCRATCH_ROOT=<磁盘上的目录> TMPDIR=<磁盘上的目录> \
   node tools/bridge-harness/run.mjs tools/bridge-harness/rows/r1-tools.mjs [更多行…] \
     --seams <接缝小样目录> [--port 3250] [--model claude-sonnet-5-5] [--account login|token] \
     [--dsh-env '{"CLAUDE_…":"…"}'] [--decoys] [--title-llm] [--bridge-off] [--only-login] [--bridge-config '<JSON>'] [--profile-patch '<JSON 数组>']
-    [--sdk-variant missing|mismatch] [--label x] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only]
+    [--sdk-variant missing|mismatch] [--label x] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only] [--row-config '<JSON>']
 ```
 
 H1b 加的开关（第 6–33 行用）：
@@ -20,6 +20,16 @@ H1b 加的开关（第 6–33 行用）：
 - `--sdk-variant`：`npm ci` 之后在副本里造出「SDK 不在」或「版本不符」（第 21 行），隔离证明照造出来的样子核。
 - 另起的 DSH（第 6、24、27、30 行）：同一个沙箱、同一个测试 home，跑 `rows/child/agent.mjs`，照主进程那一行给的计划做；假上游只在主进程里，另起的 DSH 经同一个 `HTTPS_PROXY` 用它。
 - 收尾查残留时，宿主机上只是命令行里提到运行目录的进程（别人的 shell）不算、不杀；沙箱里的进程照查照杀（`lib/pure.mjs` 的 `isRunProcess`）。
+
+H2 加的（MB §6.4 的压力与短浸泡）：
+
+- `--row-config '<JSON 对象>'`：原样交给各行（`config().rowConfig`），也记进 harness 摘要。
+- `rows/h2-stress.mjs`：经 DSH 真的 llm 服务，在一条只为这一行登记的测试路由上跑真的 `BridgeAdapter` 与 `BridgeRegistry`，
+  原生是计划里点名的脚本驱动假件（`tests/fakes/scripted-driver.js`），号池是内存号池，回收时限走可拨时钟。
+  缺省 5000 次请求（按 §6.4 的比例混合，种子固定，24 个并发工人），之后是专项 1–3、卡死专项（真起不理 SIGTERM 的子进程）与插件重载。
+  `rowConfig` 可给 `n`、`workers`、`batch`、`seed`，和 `only`（`mix`、`special1`、`special2`、`special3`、`stuck`、`reload` 里挑）。纯逻辑在 `lib/stress.mjs`，测试在 `tests/harness-stress.test.mjs`。
+- `rows/h2-soak.mjs`：真二进制对假上游的短浸泡，缺省 10 个会话 × 16 轮（12 轮纯文本、4 轮带一次 DSH 工具调用、各两次请求）= 200 次请求；
+  每 250 ms 与每轮答完时数沙箱里的 Claude Code 进程，最后重载插件，查子进程与桥的会话目录都清空。`rowConfig` 可给 `sessions`、`plain`、`tooled`。
 
 各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。
 端口只收 3250–3258。DSH 用给的那个端口，假上游用下一个端口（在沙箱自己的网络命名空间里）。

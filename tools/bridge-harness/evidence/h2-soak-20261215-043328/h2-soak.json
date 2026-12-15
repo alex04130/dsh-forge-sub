@@ -1,0 +1,99 @@
+{
+  "id": "h2-soak",
+  "file": "<copy>/tools/bridge-harness/rows/h2-soak.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T04:33:32.633Z",
+  "title": "H2：真二进制对假上游浸泡 200 次请求",
+  "item": null,
+  "verdict": "holds",
+  "reason": "5 条 check 全部通过",
+  "finishedAt": "2026-12-15T04:33:36.679Z",
+  "durationMs": 4046,
+  "checks": [
+    {
+      "name": "200 次请求：10 个会话的 160 轮都照剧本答完",
+      "ok": true,
+      "details": {
+        "turnsOk": 160,
+        "bad": []
+      }
+    },
+    {
+      "name": "DSH 交给桥恰好 200 次（每个会话 20 次），都以 done 结束",
+      "ok": true,
+      "details": {
+        "requests": 200,
+        "perSession": [
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20,
+          20
+        ],
+        "requestEnds": {
+          "done": 200
+        }
+      }
+    },
+    {
+      "name": "进程数从不超过硬上限 16（每 250 ms 数一次沙箱里的 Claude Code 进程）",
+      "ok": true,
+      "details": {
+        "maxMain": 10,
+        "maxAll": 11,
+        "hardCap": 16,
+        "samples": 177,
+        "maxRssMb": 2082
+      }
+    },
+    {
+      "name": "令牌不进命令行、子进程环境里没有 ANTHROPIC_*",
+      "ok": true,
+      "details": {
+        "main": 10,
+        "all": 12,
+        "exitedBeforeReload": 0,
+        "rebuilds": 0,
+        "argvWithToken": 0,
+        "anthropicEnv": 0
+      }
+    },
+    {
+      "name": "重载（closeAll）之后没有残留：CLI 进程都退了、forge-bridge- 目录里没有会话文件",
+      "ok": true,
+      "details": {
+        "beforeReload": {
+          "claude": 10,
+          "dirs": [
+            {
+              "account": "login",
+              "dir": "forge-bridge-p2-s2400000-3120d65f-4963-4480-804e-682afa35a09c",
+              "files": 10
+            }
+          ]
+        },
+        "after": {
+          "claude": 0,
+          "dirs": []
+        },
+        "goneAfterReloadMs": 108,
+        "filesGoneAfterReloadMs": 108
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/h2-soak/soak.json",
+    "<run>/results/h2-soak/spawns.json",
+    "<run>/results/h2-soak/process-samples.json"
+  ],
+  "data": {
+    "requests": 200,
+    "maxAll": 11
+  }
+}

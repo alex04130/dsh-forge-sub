@@ -1,0 +1,68 @@
+{
+  "sessions": 10,
+  "expected": 200,
+  "turns": 160,
+  "turnsOk": 160,
+  "bad": [],
+  "requests": 200,
+  "perSession": [
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20,
+    20
+  ],
+  "requestEnds": {
+    "done": 200
+  },
+  "upstreamMains": 200,
+  "echoes": 40,
+  "soakMs": 3857,
+  "turnMs": {
+    "p50": 159,
+    "max": 1213
+  },
+  "processes": {
+    "maxMain": 10,
+    "maxAll": 11,
+    "hardCap": 16,
+    "samples": 177,
+    "maxRssMb": 2082
+  },
+  "spawns": {
+    "main": 10,
+    "all": 12,
+    "exitedBeforeReload": 0,
+    "rebuilds": 0,
+    "argvWithToken": 0,
+    "anthropicEnv": 0
+  },
+  "firstRequestMs": {
+    "n": 10,
+    "min": 381,
+    "p50": 519,
+    "max": 735,
+    "baselineE2": "0.30–1.11 s（8 个并发）"
+  },
+  "beforeReload": {
+    "claude": 10,
+    "dirs": [
+      {
+        "account": "login",
+        "dir": "forge-bridge-p2-s2400000-3120d65f-4963-4480-804e-682afa35a09c",
+        "files": 10
+      }
+    ]
+  },
+  "after": {
+    "claude": 0,
+    "dirs": []
+  },
+  "goneAfterReloadMs": 108,
+  "filesGoneAfterReloadMs": 108
+}

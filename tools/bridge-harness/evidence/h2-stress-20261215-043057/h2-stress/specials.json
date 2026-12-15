@@ -1,0 +1,232 @@
+{
+  "one": {
+    "suspended": true,
+    "mainAlive": true,
+    "sameNative": true,
+    "continued": "stop",
+    "allDone": true,
+    "maxProcesses": 4,
+    "hardCap": 4,
+    "oneShots": 10,
+    "wallMs": 182,
+    "results": [
+      {
+        "end": "done",
+        "finish": "stop",
+        "text": true
+      },
+      {
+        "end": "done",
+        "finish": "stop",
+        "text": true
+      },
+      {
+        "end": "done",
+        "finish": "stop",
+        "text": true
+      },
+      {
+        "end": "done",
+        "finish": "stop",
+        "text": true
+      },
+      {
+        "end": "done",
+        "finish": "stop",
+        "text": true
+      },
+      {
+        "end": "done",
+        "finish": "stop",
+        "text": true
+      },
+      {
+        "end": "done",
+        "finish": "stop",
+        "text": true
+      },
+      {
+        "end": "done",
+        "finish": "stop",
+        "text": true
+      },
+      {
+        "end": "done",
+        "finish": "stop",
+        "text": true
+      },
+      {
+        "end": "done",
+        "finish": "stop",
+        "text": true
+      }
+    ],
+    "afterDrain": {
+      "processes": 0,
+      "live": 0,
+      "bindings": 0
+    }
+  },
+  "two": {
+    "mainsDone": true,
+    "titlesDone": true,
+    "titlesBeforeAdvance": true,
+    "advancedMs": 0,
+    "parentAlive": true,
+    "maxProcesses": 5,
+    "hardCap": 5,
+    "wallMs": 66,
+    "warnings": 0,
+    "afterDrain": {
+      "processes": 0,
+      "live": 0,
+      "bindings": 0
+    }
+  },
+  "three": {
+    "suspendedAll": true,
+    "full": 4,
+    "hardCap": 4,
+    "compactionDone": true,
+    "wallMs": 2,
+    "servedClosed": true,
+    "othersAlive": true,
+    "maxProcesses": 4,
+    "clockAdvanced": false,
+    "afterDrain": {
+      "processes": 0,
+      "live": 0,
+      "bindings": 0
+    }
+  },
+  "stuck": {
+    "cases": [
+      {
+        "name": "abort",
+        "signal": "SIGKILL",
+        "killMs": 2007,
+        "limitMs": 2500,
+        "consumerMs": 2002,
+        "gone": true
+      },
+      {
+        "name": "return-only",
+        "signal": "SIGKILL",
+        "killMs": 4008,
+        "limitMs": 4500,
+        "consumerMs": 4004,
+        "gone": true
+      },
+      {
+        "name": "preempt",
+        "signal": "SIGKILL",
+        "killMs": 2010,
+        "limitMs": 2500,
+        "consumerMs": 2010,
+        "gone": true
+      },
+      {
+        "name": "preempt-second-abort",
+        "signal": "SIGKILL",
+        "killMs": 2006,
+        "limitMs": 2500,
+        "consumerMs": 2002,
+        "gone": true
+      },
+      {
+        "name": "one-shot",
+        "signal": "SIGKILL",
+        "killMs": 2005,
+        "limitMs": 2500,
+        "consumerMs": 2002,
+        "gone": true,
+        "answered": "stop",
+        "doneAfter": true,
+        "slotFreed": true
+      }
+    ],
+    "forceKills": 5,
+    "reported": 5,
+    "afterAll": {
+      "processes": 0,
+      "live": 0,
+      "bindings": 0
+    }
+  },
+  "reload": {
+    "queuedWaiting": true,
+    "ends": [
+      {
+        "kind": "waiting",
+        "first": "finish:error:TRANSPORT",
+        "settledMs": 2,
+        "afterChunks": 0,
+        "afterEnd": "done"
+      },
+      {
+        "kind": "waiting",
+        "first": "finish:error:TRANSPORT",
+        "settledMs": 2,
+        "afterChunks": 0,
+        "afterEnd": "done"
+      },
+      {
+        "kind": "waiting",
+        "first": "finish:error:TRANSPORT",
+        "settledMs": 2,
+        "afterChunks": 0,
+        "afterEnd": "done"
+      },
+      {
+        "kind": "mid",
+        "first": "finish:error:TRANSPORT",
+        "settledMs": 2,
+        "afterChunks": 0,
+        "afterEnd": "done"
+      },
+      {
+        "kind": "mid",
+        "first": "finish:error:TRANSPORT",
+        "settledMs": 2,
+        "afterChunks": 0,
+        "afterEnd": "done"
+      },
+      {
+        "kind": "finish-given",
+        "first": "done",
+        "settledMs": 2,
+        "afterChunks": 0,
+        "afterEnd": "done"
+      },
+      {
+        "kind": "queued",
+        "first": "finish:error:TRANSPORT",
+        "settledMs": 2,
+        "afterChunks": 0,
+        "afterEnd": "done"
+      },
+      {
+        "kind": "queued",
+        "first": "finish:error:TRANSPORT",
+        "settledMs": 2,
+        "afterChunks": 0,
+        "afterEnd": "done"
+      }
+    ],
+    "late": {
+      "contentChunks": 0,
+      "finish": "error",
+      "code": "NO_ADAPTER"
+    },
+    "old": {
+      "opensAfterDispose": 0,
+      "processes": 0,
+      "live": 0,
+      "bindings": 0
+    },
+    "fresh": {
+      "finish": "stop",
+      "text": true
+    }
+  }
+}

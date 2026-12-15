@@ -1,0 +1,588 @@
+{
+  "id": "h2-stress",
+  "file": "<copy>/tools/bridge-harness/rows/h2-stress.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T04:31:01.643Z",
+  "title": "H2：经真 DSH 的 llm 包装层跑 MB §6.4 的 5000 次与各专项",
+  "item": null,
+  "verdict": "holds",
+  "reason": "18 条 check 全部通过",
+  "finishedAt": "2026-12-15T04:33:11.879Z",
+  "durationMs": 130236,
+  "checks": [
+    {
+      "name": "强制 GC 可用（v8 标志 --expose-gc 加 vm 取 gc）",
+      "ok": true
+    },
+    {
+      "name": "5000 次：5000 次都照各类的预期结束（5000 次成立），没有卡住的",
+      "ok": true,
+      "details": {
+        "byKind": {
+          "preAborted": {
+            "n": 250,
+            "ok": 250
+          },
+          "signalMid": {
+            "n": 375,
+            "ok": 375
+          },
+          "returnAbort": {
+            "n": 1000,
+            "ok": 1000
+          },
+          "finishInMailbox": {
+            "n": 250,
+            "ok": 250
+          },
+          "oneShot": {
+            "n": 500,
+            "ok": 500
+          },
+          "normal": {
+            "n": 500,
+            "ok": 500
+          },
+          "returnAfterFinish": {
+            "n": 500,
+            "ok": 500
+          },
+          "suspendAbandon": {
+            "n": 250,
+            "ok": 250
+          },
+          "signalWaiting": {
+            "n": 375,
+            "ok": 375
+          },
+          "rebuild": {
+            "n": 500,
+            "ok": 500
+          },
+          "returnOnly": {
+            "n": 500,
+            "ok": 500
+          }
+        },
+        "bad": {},
+        "stuck": 0
+      }
+    },
+    {
+      "name": "signal 取消后 10 ms 内中断被调，键当场放掉（取消与 return 加 abort、出过内容后取消、在 next() 上等着时取消、finish 在信箱里时取消）",
+      "ok": true,
+      "details": {
+        "interrupt": {
+          "n": 2000,
+          "max": 0.333,
+          "p50": 0.015,
+          "p99": 0.132,
+          "over": 0,
+          "limit": 10
+        },
+        "release": {
+          "n": 2000,
+          "max": 0.855,
+          "p50": 0.021,
+          "p99": 0.384,
+          "over": 0,
+          "limit": 10
+        },
+        "keyHeldAfterAbort": 0
+      }
+    },
+    {
+      "name": "只 return、原生沉默：停滞计时（2000 ms）加 1 s 内中断被调",
+      "ok": true,
+      "details": {
+        "n": 500,
+        "max": 2008.453,
+        "p50": 1999.122,
+        "p99": 2006.041,
+        "over": 0,
+        "limit": 3000
+      }
+    },
+    {
+      "name": "进来时 signal 已中止的：没选号、没起任何原生",
+      "ok": true,
+      "details": {
+        "preAbortedWork": 0
+      }
+    },
+    {
+      "name": "每个被丢弃的进行中回合都中断了；采样完但 finish 没被取走的，原生被关掉",
+      "ok": true,
+      "details": {
+        "notInterrupted": 0,
+        "finishInMailbox": {
+          "seen": 250,
+          "notClosed": 0
+        }
+      }
+    },
+    {
+      "name": "signal 上没有残留的监听",
+      "ok": true,
+      "details": {
+        "listenersLeft": 0
+      }
+    },
+    {
+      "name": "进程数从不超过硬上限 16（会话表的进程数：活原生 + 占着的名额）",
+      "ok": true,
+      "details": {
+        "maxProcesses": 16,
+        "stillClosingIncludedMax": 24
+      }
+    },
+    {
+      "name": "可拨时钟拨过回收时限后：名额、选号、此刻表、原生、会话表项、计时都归零",
+      "ok": true,
+      "details": {
+        "processes": 0,
+        "live": 0,
+        "bindings": 0,
+        "rows": 0,
+        "clockTimers": 0,
+        "notNone": 0
+      }
+    },
+    {
+      "name": "getActiveResourcesInfo 回到基线（每种取 5 次里最少的）",
+      "ok": true,
+      "details": {
+        "baseline": {
+          "TCPServerWrap": 1,
+          "FSEventWrap": 5,
+          "Timeout": 1
+        },
+        "final": {
+          "TCPServerWrap": 1,
+          "FSEventWrap": 5,
+          "Timeout": 1
+        },
+        "above": {}
+      }
+    },
+    {
+      "name": "强制 GC 后堆不随请求数增长（跑到 1000 次之后到最后，增量 ≤ 2097152 字节）",
+      "ok": true,
+      "details": {
+        "trend": {
+          "slope": 77.3,
+          "growth": 525288,
+          "samples": 17
+        },
+        "heap": [
+          {
+            "requests": 250,
+            "heapUsed": 271918808,
+            "processes": 4,
+            "live": 4
+          },
+          {
+            "requests": 500,
+            "heapUsed": 272032448,
+            "processes": 1,
+            "live": 1
+          },
+          {
+            "requests": 750,
+            "heapUsed": 272180000,
+            "processes": 4,
+            "live": 4
+          },
+          {
+            "requests": 1000,
+            "heapUsed": 272267152,
+            "processes": 2,
+            "live": 2
+          },
+          {
+            "requests": 1250,
+            "heapUsed": 272551984,
+            "processes": 3,
+            "live": 3
+          },
+          {
+            "requests": 1500,
+            "heapUsed": 272595800,
+            "processes": 4,
+            "live": 4
+          },
+          {
+            "requests": 1750,
+            "heapUsed": 272584512,
+            "processes": 2,
+            "live": 2
+          },
+          {
+            "requests": 2000,
+            "heapUsed": 272625464,
+            "processes": 1,
+            "live": 1
+          },
+          {
+            "requests": 2250,
+            "heapUsed": 272685408,
+            "processes": 5,
+            "live": 5
+          },
+          {
+            "requests": 2500,
+            "heapUsed": 272682352,
+            "processes": 4,
+            "live": 4
+          },
+          {
+            "requests": 2750,
+            "heapUsed": 272699688,
+            "processes": 1,
+            "live": 1
+          },
+          {
+            "requests": 3000,
+            "heapUsed": 272774664,
+            "processes": 1,
+            "live": 1
+          },
+          {
+            "requests": 3250,
+            "heapUsed": 272641152,
+            "processes": 0,
+            "live": 0
+          },
+          {
+            "requests": 3500,
+            "heapUsed": 272716440,
+            "processes": 3,
+            "live": 3
+          },
+          {
+            "requests": 3750,
+            "heapUsed": 272723576,
+            "processes": 3,
+            "live": 3
+          },
+          {
+            "requests": 4000,
+            "heapUsed": 272720696,
+            "processes": 2,
+            "live": 2
+          },
+          {
+            "requests": 4250,
+            "heapUsed": 272731816,
+            "processes": 2,
+            "live": 2
+          },
+          {
+            "requests": 4500,
+            "heapUsed": 272761424,
+            "processes": 2,
+            "live": 2
+          },
+          {
+            "requests": 4750,
+            "heapUsed": 272759128,
+            "processes": 3,
+            "live": 3
+          },
+          {
+            "requests": 5000,
+            "heapUsed": 272792440,
+            "processes": 1,
+            "live": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "专项 1：挂起的主会话上同时来 10 个 auto-review：都答完、主会话没被挤（之后照常续答）、进程数不超过硬上限 4",
+      "ok": true,
+      "details": {
+        "suspended": true,
+        "mainAlive": true,
+        "sameNative": true,
+        "continued": "stop",
+        "allDone": true,
+        "maxProcesses": 4,
+        "hardCap": 4,
+        "oneShots": 10,
+        "wallMs": 182,
+        "results": [
+          {
+            "end": "done",
+            "finish": "stop",
+            "text": true
+          },
+          {
+            "end": "done",
+            "finish": "stop",
+            "text": true
+          },
+          {
+            "end": "done",
+            "finish": "stop",
+            "text": true
+          },
+          {
+            "end": "done",
+            "finish": "stop",
+            "text": true
+          },
+          {
+            "end": "done",
+            "finish": "stop",
+            "text": true
+          },
+          {
+            "end": "done",
+            "finish": "stop",
+            "text": true
+          },
+          {
+            "end": "done",
+            "finish": "stop",
+            "text": true
+          },
+          {
+            "end": "done",
+            "finish": "stop",
+            "text": true
+          },
+          {
+            "end": "done",
+            "finish": "stop",
+            "text": true
+          },
+          {
+            "end": "done",
+            "finish": "stop",
+            "text": true
+          }
+        ],
+        "afterDrain": {
+          "processes": 0,
+          "live": 0,
+          "bindings": 0
+        }
+      }
+    },
+    {
+      "name": "专项 2：父会话挂在委派调用上时 4 个分叉子会话各带标题调用：父会话没被挤，子会话与标题都答完，排队的标题调用在 2 分钟（可拨时钟）内拿到名额，进程数不超过硬上限 5",
+      "ok": true,
+      "details": {
+        "mainsDone": true,
+        "titlesDone": true,
+        "titlesBeforeAdvance": true,
+        "advancedMs": 0,
+        "parentAlive": true,
+        "maxProcesses": 5,
+        "hardCap": 5,
+        "wallMs": 66,
+        "warnings": 0,
+        "afterDrain": {
+          "processes": 0,
+          "live": 0,
+          "bindings": 0
+        }
+      }
+    },
+    {
+      "name": "专项 3：硬上限被挂在委派调用上的会话占满时来一个摘要：当场关掉它所服务的会话、拿到名额答完（不拨钟），别的会话不动",
+      "ok": true,
+      "details": {
+        "suspendedAll": true,
+        "full": 4,
+        "hardCap": 4,
+        "compactionDone": true,
+        "wallMs": 2,
+        "servedClosed": true,
+        "othersAlive": true,
+        "maxProcesses": 4,
+        "clockAdvanced": false,
+        "afterDrain": {
+          "processes": 0,
+          "live": 0,
+          "bindings": 0
+        }
+      }
+    },
+    {
+      "name": "卡死专项：不理中断与关闭的子进程都在时限内被 SIGKILL（进程不在了），且有上报；名额放出",
+      "ok": true,
+      "details": {
+        "cases": [
+          {
+            "name": "abort",
+            "signal": "SIGKILL",
+            "killMs": 2007,
+            "limitMs": 2500,
+            "consumerMs": 2002,
+            "gone": true
+          },
+          {
+            "name": "return-only",
+            "signal": "SIGKILL",
+            "killMs": 4008,
+            "limitMs": 4500,
+            "consumerMs": 4004,
+            "gone": true
+          },
+          {
+            "name": "preempt",
+            "signal": "SIGKILL",
+            "killMs": 2010,
+            "limitMs": 2500,
+            "consumerMs": 2010,
+            "gone": true
+          },
+          {
+            "name": "preempt-second-abort",
+            "signal": "SIGKILL",
+            "killMs": 2006,
+            "limitMs": 2500,
+            "consumerMs": 2002,
+            "gone": true
+          },
+          {
+            "name": "one-shot",
+            "signal": "SIGKILL",
+            "killMs": 2005,
+            "limitMs": 2500,
+            "consumerMs": 2002,
+            "gone": true,
+            "answered": "stop",
+            "doneAfter": true,
+            "slotFreed": true
+          }
+        ],
+        "forceKills": 5,
+        "reported": 5,
+        "afterAll": {
+          "processes": 0,
+          "live": 0,
+          "bindings": 0
+        }
+      }
+    },
+    {
+      "name": "重载：在途的流（停在 next() 上 3、出过块没读完 2、等名额 2）都以 TRANSPORT 结束，已交出 finish 的是 done；之后旧对象一块都不再交出",
+      "ok": true,
+      "details": {
+        "queuedWaiting": true,
+        "ends": [
+          {
+            "kind": "waiting",
+            "first": "finish:error:TRANSPORT",
+            "settledMs": 2,
+            "afterChunks": 0,
+            "afterEnd": "done"
+          },
+          {
+            "kind": "waiting",
+            "first": "finish:error:TRANSPORT",
+            "settledMs": 2,
+            "afterChunks": 0,
+            "afterEnd": "done"
+          },
+          {
+            "kind": "waiting",
+            "first": "finish:error:TRANSPORT",
+            "settledMs": 2,
+            "afterChunks": 0,
+            "afterEnd": "done"
+          },
+          {
+            "kind": "mid",
+            "first": "finish:error:TRANSPORT",
+            "settledMs": 2,
+            "afterChunks": 0,
+            "afterEnd": "done"
+          },
+          {
+            "kind": "mid",
+            "first": "finish:error:TRANSPORT",
+            "settledMs": 2,
+            "afterChunks": 0,
+            "afterEnd": "done"
+          },
+          {
+            "kind": "finish-given",
+            "first": "done",
+            "settledMs": 2,
+            "afterChunks": 0,
+            "afterEnd": "done"
+          },
+          {
+            "kind": "queued",
+            "first": "finish:error:TRANSPORT",
+            "settledMs": 2,
+            "afterChunks": 0,
+            "afterEnd": "done"
+          },
+          {
+            "kind": "queued",
+            "first": "finish:error:TRANSPORT",
+            "settledMs": 2,
+            "afterChunks": 0,
+            "afterEnd": "done"
+          }
+        ],
+        "late": {
+          "contentChunks": 0,
+          "finish": "error",
+          "code": "NO_ADAPTER"
+        },
+        "old": {
+          "opensAfterDispose": 0,
+          "processes": 0,
+          "live": 0,
+          "bindings": 0
+        },
+        "fresh": {
+          "finish": "stop",
+          "text": true
+        }
+      }
+    },
+    {
+      "name": "重载：换上新对象后同一条路由照常答",
+      "ok": true,
+      "details": {
+        "finish": "stop",
+        "text": true
+      }
+    },
+    {
+      "name": "全部做完后 getActiveResourcesInfo 回到这一行开始时的基线",
+      "ok": true,
+      "details": {
+        "baseline0": {
+          "FSReqCallback": 0,
+          "FSReqPromise": 0,
+          "TCPServerWrap": 1,
+          "FSEventWrap": 5,
+          "Timeout": 1
+        },
+        "end": {
+          "TCPServerWrap": 1,
+          "FSEventWrap": 5,
+          "Timeout": 1
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/h2-stress/mix.json",
+    "<run>/results/h2-stress/mix-after-unregister.json",
+    "<run>/results/h2-stress/specials.json",
+    "<run>/results/h2-stress/end.json"
+  ],
+  "data": {
+    "wallMs": 129545
+  }
+}

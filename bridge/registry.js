@@ -435,10 +435,6 @@ export class BridgeRegistry {
    */
   attach(session, options = {}) {
     const { native, slot } = options
-    if (this.#closed) {
-      if (native !== undefined) void native.close().catch(() => {})
-      throw new BridgeStreamError('订阅桥已关闭', 'TRANSPORT')
-    }
     // 下面每一种拒绝都不收新原生：当场关掉它（它可能已经拿到第一条在跑）、放掉名额，不留没人读的子进程和占着的名额。
     /** @param {Error} error */
     const refuse = (error) => {
@@ -446,6 +442,8 @@ export class BridgeRegistry {
       slot?.release()
       return error
     }
+    // 会话表已关（插件收尾）之后才起好的新原生：同样经泵关掉、放掉它在 closeAll 之前占到的名额（H2 看到：不放，旧会话表的进程数一直多算）。
+    if (this.#closed) throw refuse(new BridgeStreamError('订阅桥已关闭', 'TRANSPORT'))
     // 起原生的等待里 DSH 发了 session/disposed：表项已删，挂上去就成了会话表、上限与 closeAll 都看不到的原生。
     if (this.#sessions.get(keyOf(session.sessionId, session.route)) !== session) throw refuse(new BridgeStreamError('这个会话已在 DSH 里释放', 'STREAM_CLOSED'))
     if (session.stream !== null) throw refuse(new Error('这个会话已经有流挂着（先 begin）'))

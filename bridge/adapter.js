@@ -366,6 +366,11 @@ class BridgeRun {
       // 先关旧原生（名额当场放出），再占名额起新的。
       void registry.close(session, 'rebuild:' + plan.reason)
       const slot = await registry.reserve({ kind: 'main', sessionId, ...(this.#signal === undefined ? {} : { signal: this.#signal }) })
+      // 排着等名额时插件重载了：dispose 收掉在途的流时放出的名额会先叫醒排着的（closeAll 随后才拒），这时不再起原生（H2 看到）。
+      if (adapter.disposed) {
+        slot.release()
+        throw adapter.reloadError()
+      }
       /** @type {NativeSession} */
       let native
       try {
@@ -435,6 +440,11 @@ class BridgeRun {
       kind: 'one-shot', ...(sessionId === undefined ? {} : { sessionId }), ...(purpose === undefined ? {} : { purpose }),
       ...(this.#signal === undefined ? {} : { signal: this.#signal }),
     })
+    // 同主路径：排着等名额时插件重载了，不再起临时进程。
+    if (adapter.disposed) {
+      slot.release()
+      throw adapter.reloadError()
+    }
     /** @type {NativeSession} */
     let native
     try {
