@@ -1,0 +1,789 @@
+{
+  "id": "r16-non-quota",
+  "file": "<copy>/tools/bridge-harness/rows/r16-non-quota.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:08:35.213Z",
+  "title": "第 16 行：非额度失败不换号、不冷却",
+  "item": null,
+  "verdict": "holds",
+  "reason": "29 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:35:27.606Z",
+  "durationMs": 1612393,
+  "checks": [
+    {
+      "name": "overage-in-use：不换号、不冷却（所有请求都在登录型上，当前号不动，没有切号记录，没有冷却）",
+      "ok": true,
+      "details": {
+        "key": "overage-in-use",
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "message": ""
+        },
+        "tookMs": 570,
+        "attempts": 1,
+        "spawns": 1,
+        "mains": 1,
+        "accounts": [
+          "login"
+        ],
+        "nonStreaming": 0,
+        "cooling": [],
+        "current": "login",
+        "switches": [],
+        "retriesPerSpawn": [
+          0
+        ],
+        "errorFrames": [],
+        "errorTextHasEmail": false,
+        "panel": {
+          "needsLogin": false,
+          "actions": [
+            "refresh",
+            "unpin",
+            "disable",
+            "rename",
+            "remove"
+          ],
+          "quotaError": "还没有读到过额度"
+        },
+        "overage": {
+          "using": true,
+          "at": 1797304115860,
+          "until": "2026-12-15T05:08:35.000Z"
+        },
+        "bridgeAuthLost": null
+      }
+    },
+    {
+      "name": "overage-in-use：照常答完，只写读数（overage 在用）",
+      "ok": true,
+      "details": {
+        "key": "overage-in-use",
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "message": ""
+        },
+        "tookMs": 570,
+        "attempts": 1,
+        "spawns": 1,
+        "mains": 1,
+        "accounts": [
+          "login"
+        ],
+        "nonStreaming": 0,
+        "cooling": [],
+        "current": "login",
+        "switches": [],
+        "retriesPerSpawn": [
+          0
+        ],
+        "errorFrames": [],
+        "errorTextHasEmail": false,
+        "panel": {
+          "needsLogin": false,
+          "actions": [
+            "refresh",
+            "unpin",
+            "disable",
+            "rename",
+            "remove"
+          ],
+          "quotaError": "还没有读到过额度"
+        },
+        "overage": {
+          "using": true,
+          "at": 1797304115860,
+          "until": "2026-12-15T05:08:35.000Z"
+        },
+        "bridgeAuthLost": null
+      }
+    },
+    {
+      "name": "overage-in-use：没有 stream:false 的请求",
+      "ok": true,
+      "details": {
+        "nonStreaming": 0
+      }
+    },
+    {
+      "name": "org-policy：不换号、不冷却（所有请求都在登录型上，当前号不动，没有切号记录，没有冷却）",
+      "ok": true,
+      "details": {
+        "key": "org-policy",
+        "end": {
+          "kind": "error",
+          "code": "UNKNOWN",
+          "message": "Claude 的组织策略不让用（不是额度）：This service is disabled for your org"
+        },
+        "tookMs": 410,
+        "attempts": 1,
+        "spawns": 1,
+        "mains": 1,
+        "accounts": [
+          "login"
+        ],
+        "nonStreaming": 0,
+        "cooling": [],
+        "current": "login",
+        "switches": [],
+        "retriesPerSpawn": [
+          0
+        ],
+        "errorFrames": [
+          {
+            "type": "assistant",
+            "error": "rate_limit",
+            "apiError": null,
+            "textHead": "This service is disabled for your org",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "This service is disabled for your org",
+            "textHasEmail": false
+          }
+        ],
+        "errorTextHasEmail": false,
+        "panel": {
+          "needsLogin": false,
+          "actions": [
+            "refresh",
+            "unpin",
+            "disable",
+            "rename",
+            "remove"
+          ],
+          "quotaError": "这个登录没有套餐额度可读（不是订阅登录，或登录缺少读取资料的权限）"
+        },
+        "overage": {
+          "using": false,
+          "at": 1797304116268
+        },
+        "bridgeAuthLost": null
+      }
+    },
+    {
+      "name": "org-policy：这一步以 UNKNOWN 结束",
+      "ok": true,
+      "details": {
+        "kind": "error",
+        "code": "UNKNOWN",
+        "message": "Claude 的组织策略不让用（不是额度）：This service is disabled for your org"
+      }
+    },
+    {
+      "name": "org-policy：DSH 交给桥 1 次（不重试），每次一次重建（每次一个新进程）",
+      "ok": true,
+      "details": {
+        "attempts": 1,
+        "spawns": 1
+      }
+    },
+    {
+      "name": "组织策略：UNKNOWN 带原文（「This service is disabled for your org」）",
+      "ok": true,
+      "details": {
+        "kind": "error",
+        "code": "UNKNOWN",
+        "message": "Claude 的组织策略不让用（不是额度）：This service is disabled for your org"
+      }
+    },
+    {
+      "name": "org-policy：没有 stream:false 的请求",
+      "ok": true,
+      "details": {
+        "nonStreaming": 0
+      }
+    },
+    {
+      "name": "401：不换号、不冷却（所有请求都在登录型上，当前号不动，没有切号记录，没有冷却）",
+      "ok": true,
+      "details": {
+        "key": "401",
+        "end": {
+          "kind": "error",
+          "code": "ACCOUNT_SIGN_IN_REQUIRED",
+          "message": "Claude 的登录失效了，要重新登录（authentication_failed）：Failed to authenticate. API Error: 401 Invalid bearer token"
+        },
+        "tookMs": 2015,
+        "attempts": 1,
+        "spawns": 1,
+        "mains": 2,
+        "accounts": [
+          "login"
+        ],
+        "nonStreaming": 0,
+        "cooling": [],
+        "current": "login",
+        "switches": [],
+        "retriesPerSpawn": [
+          2
+        ],
+        "errorFrames": [
+          {
+            "type": "assistant",
+            "error": "authentication_failed",
+            "apiError": null,
+            "textHead": "Failed to authenticate. API Error: 401 Invalid bearer token",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "Failed to authenticate. API Error: 401 Invalid bearer token",
+            "textHasEmail": false
+          }
+        ],
+        "errorTextHasEmail": false,
+        "panel": {
+          "needsLogin": true,
+          "actions": [
+            "refresh",
+            "unpin",
+            "disable",
+            "rename",
+            "remove"
+          ],
+          "quotaError": "登录失效，要重新登录（不冷却、不换号）"
+        },
+        "overage": {
+          "using": false,
+          "at": 1797304116268
+        },
+        "bridgeAuthLost": {
+          "at": 1797304118336,
+          "message": "登录失效，要重新登录（不冷却、不换号）"
+        }
+      }
+    },
+    {
+      "name": "401：这一步以 ACCOUNT_SIGN_IN_REQUIRED 结束",
+      "ok": true,
+      "details": {
+        "kind": "error",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "message": "Claude 的登录失效了，要重新登录（authentication_failed）：Failed to authenticate. API Error: 401 Invalid bearer token"
+      }
+    },
+    {
+      "name": "401：DSH 交给桥 1 次（不重试），每次一次重建（每次一个新进程）",
+      "ok": true,
+      "details": {
+        "attempts": 1,
+        "spawns": 1
+      }
+    },
+    {
+      "name": "401：面板标「重新登录」（盘点里这个号要重新登录，桥记了登录失效）",
+      "ok": true,
+      "details": {
+        "panel": {
+          "needsLogin": true,
+          "actions": [
+            "refresh",
+            "unpin",
+            "disable",
+            "rename",
+            "remove"
+          ],
+          "quotaError": "登录失效，要重新登录（不冷却、不换号）"
+        },
+        "bridgeAuthLost": {
+          "at": 1797304118336,
+          "message": "登录失效，要重新登录（不冷却、不换号）"
+        }
+      }
+    },
+    {
+      "name": "401：没有 stream:false 的请求",
+      "ok": true,
+      "details": {
+        "nonStreaming": 0
+      }
+    },
+    {
+      "name": "cut：不换号、不冷却（所有请求都在登录型上，当前号不动，没有切号记录，没有冷却）",
+      "ok": true,
+      "details": {
+        "key": "cut",
+        "end": {
+          "kind": "error",
+          "code": "STREAM_CLOSED",
+          "message": "原生的流半截断了：采样在交出用量之前就结束了，已出的内容不完整"
+        },
+        "tookMs": 2635,
+        "attempts": 3,
+        "spawns": 3,
+        "mains": 3,
+        "accounts": [
+          "login"
+        ],
+        "nonStreaming": 0,
+        "cooling": [],
+        "current": "login",
+        "switches": [],
+        "retriesPerSpawn": [
+          0,
+          0,
+          0
+        ],
+        "errorFrames": [
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": null,
+            "textHasEmail": null
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": null,
+            "textHasEmail": null
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": null,
+            "textHasEmail": null
+          }
+        ],
+        "errorTextHasEmail": false,
+        "panel": {
+          "needsLogin": true,
+          "actions": [
+            "refresh",
+            "unpin",
+            "disable",
+            "rename",
+            "remove"
+          ],
+          "quotaError": "登录失效，要重新登录（不冷却、不换号）"
+        },
+        "overage": {
+          "using": false,
+          "at": 1797304116268
+        },
+        "bridgeAuthLost": null
+      }
+    },
+    {
+      "name": "cut：这一步以 STREAM_CLOSED 结束",
+      "ok": true,
+      "details": {
+        "kind": "error",
+        "code": "STREAM_CLOSED",
+        "message": "原生的流半截断了：采样在交出用量之前就结束了，已出的内容不完整"
+      }
+    },
+    {
+      "name": "cut：DSH 交给桥 3 次（同一个号上重试，每步至多 3 次），每次一次重建（每次一个新进程）",
+      "ok": true,
+      "details": {
+        "attempts": 3,
+        "spawns": 3
+      }
+    },
+    {
+      "name": "cut：没有 stream:false 的请求",
+      "ok": true,
+      "details": {
+        "nonStreaming": 0
+      }
+    },
+    {
+      "name": "529：不换号、不冷却（所有请求都在登录型上，当前号不动，没有切号记录，没有冷却）",
+      "ok": true,
+      "details": {
+        "key": "529",
+        "end": {
+          "kind": "error",
+          "code": "SERVER",
+          "message": "Claude 上游出错或过载（server_error）：API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+        },
+        "tookMs": 535101,
+        "attempts": 3,
+        "spawns": 3,
+        "mains": 33,
+        "accounts": [
+          "login"
+        ],
+        "nonStreaming": 0,
+        "cooling": [],
+        "current": "login",
+        "switches": [],
+        "retriesPerSpawn": [
+          10,
+          10,
+          10
+        ],
+        "errorFrames": [
+          {
+            "type": "assistant",
+            "error": "server_error",
+            "apiError": null,
+            "textHead": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          },
+          {
+            "type": "assistant",
+            "error": "server_error",
+            "apiError": null,
+            "textHead": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          },
+          {
+            "type": "assistant",
+            "error": "server_error",
+            "apiError": null,
+            "textHead": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          }
+        ],
+        "errorTextHasEmail": false,
+        "panel": {
+          "needsLogin": true,
+          "actions": [
+            "refresh",
+            "unpin",
+            "disable",
+            "rename",
+            "remove"
+          ],
+          "quotaError": "登录失效，要重新登录（不冷却、不换号）"
+        },
+        "overage": {
+          "using": false,
+          "at": 1797304116268
+        },
+        "bridgeAuthLost": null
+      }
+    },
+    {
+      "name": "529：这一步以 SERVER 结束",
+      "ok": true,
+      "details": {
+        "kind": "error",
+        "code": "SERVER",
+        "message": "Claude 上游出错或过载（server_error）：API Error: 529 Overloaded. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+      }
+    },
+    {
+      "name": "529：DSH 交给桥 3 次（同一个号上重试，每步至多 3 次），每次一次重建（每次一个新进程）",
+      "ok": true,
+      "details": {
+        "attempts": 3,
+        "spawns": 3
+      }
+    },
+    {
+      "name": "529：没有 stream:false 的请求",
+      "ok": true,
+      "details": {
+        "nonStreaming": 0
+      }
+    },
+    {
+      "name": "500：不换号、不冷却（所有请求都在登录型上，当前号不动，没有切号记录，没有冷却）",
+      "ok": true,
+      "details": {
+        "key": "500",
+        "end": {
+          "kind": "error",
+          "code": "SERVER",
+          "message": "Claude 上游出错或过载（server_error）：API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+        },
+        "tookMs": 531128,
+        "attempts": 3,
+        "spawns": 3,
+        "mains": 33,
+        "accounts": [
+          "login"
+        ],
+        "nonStreaming": 0,
+        "cooling": [],
+        "current": "login",
+        "switches": [],
+        "retriesPerSpawn": [
+          10,
+          10,
+          10
+        ],
+        "errorFrames": [
+          {
+            "type": "assistant",
+            "error": "server_error",
+            "apiError": null,
+            "textHead": "API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          },
+          {
+            "type": "assistant",
+            "error": "server_error",
+            "apiError": null,
+            "textHead": "API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          },
+          {
+            "type": "assistant",
+            "error": "server_error",
+            "apiError": null,
+            "textHead": "API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com.",
+            "textHasEmail": false
+          }
+        ],
+        "errorTextHasEmail": false,
+        "panel": {
+          "needsLogin": false,
+          "actions": [
+            "refresh",
+            "unpin",
+            "disable",
+            "rename",
+            "remove"
+          ],
+          "quotaError": "这个登录没有套餐额度可读（不是订阅登录，或登录缺少读取资料的权限）"
+        },
+        "overage": {
+          "using": false,
+          "at": 1797304116268
+        },
+        "bridgeAuthLost": null
+      }
+    },
+    {
+      "name": "500：这一步以 SERVER 结束",
+      "ok": true,
+      "details": {
+        "kind": "error",
+        "code": "SERVER",
+        "message": "Claude 上游出错或过载（server_error）：API Error: 500 Internal server error. This is a server-side issue, usually temporary — try again in a moment. If it persists, check https://status.claude.com."
+      }
+    },
+    {
+      "name": "500：DSH 交给桥 3 次（同一个号上重试，每步至多 3 次），每次一次重建（每次一个新进程）",
+      "ok": true,
+      "details": {
+        "attempts": 3,
+        "spawns": 3
+      }
+    },
+    {
+      "name": "500：没有 stream:false 的请求",
+      "ok": true,
+      "details": {
+        "nonStreaming": 0
+      }
+    },
+    {
+      "name": "429-plain：不换号、不冷却（所有请求都在登录型上，当前号不动，没有切号记录，没有冷却）",
+      "ok": true,
+      "details": {
+        "key": "429-plain",
+        "end": {
+          "kind": "error",
+          "code": "RATE_LIMIT",
+          "message": "Claude 上游限流（不是额度）：API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later."
+        },
+        "tookMs": 540319,
+        "attempts": 3,
+        "spawns": 3,
+        "mains": 33,
+        "accounts": [
+          "login"
+        ],
+        "nonStreaming": 0,
+        "cooling": [],
+        "current": "login",
+        "switches": [],
+        "retriesPerSpawn": [
+          10,
+          10,
+          10
+        ],
+        "errorFrames": [
+          {
+            "type": "assistant",
+            "error": "rate_limit",
+            "apiError": null,
+            "textHead": "API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later.",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later.",
+            "textHasEmail": false
+          },
+          {
+            "type": "assistant",
+            "error": "rate_limit",
+            "apiError": null,
+            "textHead": "API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later.",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later.",
+            "textHasEmail": false
+          },
+          {
+            "type": "assistant",
+            "error": "rate_limit",
+            "apiError": null,
+            "textHead": "API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later.",
+            "textHasEmail": false
+          },
+          {
+            "type": "result",
+            "error": null,
+            "apiError": null,
+            "textHead": "API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later.",
+            "textHasEmail": false
+          }
+        ],
+        "errorTextHasEmail": false,
+        "panel": {
+          "needsLogin": false,
+          "actions": [
+            "refresh",
+            "unpin",
+            "disable",
+            "rename",
+            "remove"
+          ],
+          "quotaError": "这个登录没有套餐额度可读（不是订阅登录，或登录缺少读取资料的权限）"
+        },
+        "overage": {
+          "using": false,
+          "at": 1797304116268
+        },
+        "bridgeAuthLost": null
+      }
+    },
+    {
+      "name": "429-plain：这一步以 RATE_LIMIT 结束",
+      "ok": true,
+      "details": {
+        "kind": "error",
+        "code": "RATE_LIMIT",
+        "message": "Claude 上游限流（不是额度）：API Error: Server is temporarily limiting requests (not your usage limit) · Number of request tokens has exceeded your per-minute rate limit. Please try again later."
+      }
+    },
+    {
+      "name": "429-plain：DSH 交给桥 3 次（同一个号上重试，每步至多 3 次），每次一次重建（每次一个新进程）",
+      "ok": true,
+      "details": {
+        "attempts": 3,
+        "spawns": 3
+      }
+    },
+    {
+      "name": "429-plain：没有 stream:false 的请求",
+      "ok": true,
+      "details": {
+        "nonStreaming": 0
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r16-non-quota/case-overage-in-use.json",
+    "<run>/results/r16-non-quota/case-org-policy.json",
+    "<run>/results/r16-non-quota/case-401.json",
+    "<run>/results/r16-non-quota/case-cut.json",
+    "<run>/results/r16-non-quota/case-529.json",
+    "<run>/results/r16-non-quota/case-500.json",
+    "<run>/results/r16-non-quota/case-429-plain.json",
+    "<run>/results/r16-non-quota/summary.json"
+  ],
+  "data": [
+    {
+      "key": "overage-in-use",
+      "attempts": 1,
+      "tookMs": 570
+    },
+    {
+      "key": "org-policy",
+      "attempts": 1,
+      "tookMs": 410
+    },
+    {
+      "key": "401",
+      "attempts": 1,
+      "tookMs": 2015
+    },
+    {
+      "key": "cut",
+      "attempts": 3,
+      "tookMs": 2635
+    },
+    {
+      "key": "529",
+      "attempts": 3,
+      "tookMs": 535101
+    },
+    {
+      "key": "500",
+      "attempts": 3,
+      "tookMs": 531128
+    },
+    {
+      "key": "429-plain",
+      "attempts": 3,
+      "tookMs": 540319
+    }
+  ]
+}

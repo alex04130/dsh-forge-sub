@@ -1,0 +1,198 @@
+{
+  "key": "cut",
+  "end": {
+    "kind": "error",
+    "code": "STREAM_CLOSED",
+    "message": "原生的流半截断了：采样在交出用量之前就结束了，已出的内容不完整"
+  },
+  "tookMs": 2635,
+  "attempts": 3,
+  "spawns": 3,
+  "mains": 3,
+  "accounts": [
+    "login"
+  ],
+  "nonStreaming": 0,
+  "cooling": [],
+  "current": "login",
+  "switches": [],
+  "retriesPerSpawn": [
+    0,
+    0,
+    0
+  ],
+  "errorFrames": [
+    {
+      "type": "result",
+      "error": null,
+      "apiError": null,
+      "textHead": null,
+      "textHasEmail": null
+    },
+    {
+      "type": "result",
+      "error": null,
+      "apiError": null,
+      "textHead": null,
+      "textHasEmail": null
+    },
+    {
+      "type": "result",
+      "error": null,
+      "apiError": null,
+      "textHead": null,
+      "textHasEmail": null
+    }
+  ],
+  "errorTextHasEmail": false,
+  "panel": {
+    "needsLogin": true,
+    "actions": [
+      "refresh",
+      "unpin",
+      "disable",
+      "rename",
+      "remove"
+    ],
+    "quotaError": "登录失效，要重新登录（不冷却、不换号）"
+  },
+  "overage": {
+    "using": false,
+    "at": 1797304116268
+  },
+  "bridgeAuthLost": null,
+  "spawnBriefs": [
+    {
+      "id": 8,
+      "t": 5867,
+      "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "mainPath": true,
+      "argCount": 16,
+      "argvHasToken": [],
+      "anthropicEnv": [],
+      "clientApp": "forge-subscription/0.1.0",
+      "oauthEnv": null,
+      "autoBackgroundTasks": null,
+      "proxySet": true,
+      "cwdInRun": true,
+      "cwd": "<run><home>/forge-subscription/runtime-cwd",
+      "envNames": [
+        "BUN_ENABLE_CRASH_REPORTING",
+        "CLAUDE_AGENT_SDK_CLIENT_APP",
+        "CLAUDE_AGENT_SDK_VERSION",
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+        "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+        "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+        "CLAUDE_CODE_PROJECT_DIR_NAME",
+        "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+        "CLAUDE_CONFIG_DIR",
+        "ENABLE_TOOL_SEARCH",
+        "HOME",
+        "HTTPS_PROXY",
+        "LANG",
+        "MAX_MCP_OUTPUT_TOKENS",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "TMPDIR"
+      ],
+      "stdinFrames": 3,
+      "stdoutFrames": 17,
+      "exit": {
+        "t": 6244,
+        "code": 1,
+        "signal": null
+      }
+    },
+    {
+      "id": 9,
+      "t": 6778,
+      "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "mainPath": true,
+      "argCount": 16,
+      "argvHasToken": [],
+      "anthropicEnv": [],
+      "clientApp": "forge-subscription/0.1.0",
+      "oauthEnv": null,
+      "autoBackgroundTasks": null,
+      "proxySet": true,
+      "cwdInRun": true,
+      "cwd": "<run><home>/forge-subscription/runtime-cwd",
+      "envNames": [
+        "BUN_ENABLE_CRASH_REPORTING",
+        "CLAUDE_AGENT_SDK_CLIENT_APP",
+        "CLAUDE_AGENT_SDK_VERSION",
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+        "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+        "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+        "CLAUDE_CODE_PROJECT_DIR_NAME",
+        "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+        "CLAUDE_CONFIG_DIR",
+        "ENABLE_TOOL_SEARCH",
+        "HOME",
+        "HTTPS_PROXY",
+        "LANG",
+        "MAX_MCP_OUTPUT_TOKENS",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "TMPDIR"
+      ],
+      "stdinFrames": 3,
+      "stdoutFrames": 17,
+      "exit": {
+        "t": 7180,
+        "code": 1,
+        "signal": null
+      }
+    },
+    {
+      "id": 10,
+      "t": 8131,
+      "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "mainPath": true,
+      "argCount": 16,
+      "argvHasToken": [],
+      "anthropicEnv": [],
+      "clientApp": "forge-subscription/0.1.0",
+      "oauthEnv": null,
+      "autoBackgroundTasks": null,
+      "proxySet": true,
+      "cwdInRun": true,
+      "cwd": "<run><home>/forge-subscription/runtime-cwd",
+      "envNames": [
+        "BUN_ENABLE_CRASH_REPORTING",
+        "CLAUDE_AGENT_SDK_CLIENT_APP",
+        "CLAUDE_AGENT_SDK_VERSION",
+        "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+        "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+        "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+        "CLAUDE_CODE_ENTRYPOINT",
+        "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+        "CLAUDE_CODE_PROJECT_DIR_NAME",
+        "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+        "CLAUDE_CONFIG_DIR",
+        "ENABLE_TOOL_SEARCH",
+        "HOME",
+        "HTTPS_PROXY",
+        "LANG",
+        "MAX_MCP_OUTPUT_TOKENS",
+        "NODE_EXTRA_CA_CERTS",
+        "NO_PROXY",
+        "PATH",
+        "TMPDIR"
+      ],
+      "stdinFrames": 3,
+      "stdoutFrames": 17,
+      "exit": {
+        "t": 8445,
+        "code": 1,
+        "signal": null
+      }
+    }
+  ]
+}

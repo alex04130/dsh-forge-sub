@@ -1,0 +1,94 @@
+[
+  {
+    "key": "overage-in-use",
+    "end": "completed:null",
+    "attempts": 1,
+    "spawns": 1,
+    "mains": 1,
+    "tookMs": 570,
+    "retriesPerSpawn": [
+      0
+    ],
+    "errorTextHasEmail": false
+  },
+  {
+    "key": "org-policy",
+    "end": "error:UNKNOWN",
+    "attempts": 1,
+    "spawns": 1,
+    "mains": 1,
+    "tookMs": 410,
+    "retriesPerSpawn": [
+      0
+    ],
+    "errorTextHasEmail": false
+  },
+  {
+    "key": "401",
+    "end": "error:ACCOUNT_SIGN_IN_REQUIRED",
+    "attempts": 1,
+    "spawns": 1,
+    "mains": 2,
+    "tookMs": 2015,
+    "retriesPerSpawn": [
+      2
+    ],
+    "errorTextHasEmail": false
+  },
+  {
+    "key": "cut",
+    "end": "error:STREAM_CLOSED",
+    "attempts": 3,
+    "spawns": 3,
+    "mains": 3,
+    "tookMs": 2635,
+    "retriesPerSpawn": [
+      0,
+      0,
+      0
+    ],
+    "errorTextHasEmail": false
+  },
+  {
+    "key": "529",
+    "end": "error:SERVER",
+    "attempts": 3,
+    "spawns": 3,
+    "mains": 33,
+    "tookMs": 535101,
+    "retriesPerSpawn": [
+      10,
+      10,
+      10
+    ],
+    "errorTextHasEmail": false
+  },
+  {
+    "key": "500",
+    "end": "error:SERVER",
+    "attempts": 3,
+    "spawns": 3,
+    "mains": 33,
+    "tookMs": 531128,
+    "retriesPerSpawn": [
+      10,
+      10,
+      10
+    ],
+    "errorTextHasEmail": false
+  },
+  {
+    "key": "429-plain",
+    "end": "error:RATE_LIMIT",
+    "attempts": 3,
+    "spawns": 3,
+    "mains": 33,
+    "tookMs": 540319,
+    "retriesPerSpawn": [
+      10,
+      10,
+      10
+    ],
+    "errorTextHasEmail": false
+  }
+]
