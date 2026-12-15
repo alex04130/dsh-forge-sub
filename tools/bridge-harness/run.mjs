@@ -377,7 +377,8 @@ async function main() {
 
   if (opts.out !== undefined) {
     const scrub = makeScrubber([
-      [runDir, '<run>'], [copyDir, '<copy>'], [SCRATCH_ROOT, '<scratch>'], [repo, '<repo>'], [OWNER_HOME, '<home>'],
+      // 接缝小样目录在主人的 DSH 目录下：行抛错时的调用栈带着它（H1b 第 9 行第一次跑时证据搜查因此退出 65）
+      [runDir, '<run>'], [copyDir, '<copy>'], [SCRATCH_ROOT, '<scratch>'], [repo, '<repo>'], [resolve(seamsDir), '<seams>'], [OWNER_HOME, '<home>'],
       [fixtures.accounts.login.token, '<fixture-login-token>'], [fixtures.accounts.token.token, '<fixture-long-token>'],
       ...Object.values(decoys).map((value) => /** @type {[string, string]} */ ([value, '<decoy-value>'])),
     ])

@@ -1,0 +1,68 @@
+{
+  "waitStartAt": 3449,
+  "askedAt": 6490,
+  "waitEndAt": 18451,
+  "tSpawnAt": 18460,
+  "tFirstAt": 18693,
+  "pExitAt": 18492,
+  "tEnd": {
+    "kind": "completed",
+    "code": null,
+    "reason": {
+      "kind": "completed"
+    }
+  },
+  "pEnd": {
+    "kind": "completed",
+    "code": null,
+    "reason": {
+      "kind": "completed"
+    }
+  },
+  "pSpawns": 2,
+  "tSpawns": 1,
+  "slowCalls": [
+    {
+      "startedAt": 18464,
+      "endedAt": 33464
+    }
+  ],
+  "dispatch": [
+    {
+      "sessionId": "session-f98261f3-d96e-4350-b682-4ba89eb54d3d",
+      "type": "tool/ptc-dispatch-start",
+      "name": "wait_agent",
+      "subCallId": "toolu_h1_0001:ptc:1",
+      "t": 3449
+    },
+    {
+      "sessionId": "session-f98261f3-d96e-4350-b682-4ba89eb54d3d",
+      "type": "tool/ptc-dispatch",
+      "name": "wait_agent",
+      "subCallId": "toolu_h1_0001:ptc:1",
+      "t": 18451
+    },
+    {
+      "sessionId": "session-f98261f3-d96e-4350-b682-4ba89eb54d3d",
+      "type": "tool/ptc-dispatch-start",
+      "name": "h1_slow",
+      "subCallId": "toolu_h1_0001:ptc:2",
+      "t": 18464
+    },
+    {
+      "sessionId": "session-f98261f3-d96e-4350-b682-4ba89eb54d3d",
+      "type": "tool/ptc-dispatch",
+      "name": "h1_slow",
+      "subCallId": "toolu_h1_0001:ptc:2",
+      "t": 33465
+    }
+  ],
+  "pLastRebuild": "no-session/c-resume",
+  "tRequests": 1,
+  "tRequestEnds": [
+    {
+      "t": 18718,
+      "kind": "done"
+    }
+  ]
+}
