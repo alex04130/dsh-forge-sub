@@ -1,0 +1,86 @@
+{
+  "id": "r28-oidc-profile",
+  "file": "<copy>/tools/bridge-harness/rows/r28-oidc-profile.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:14:21.157Z",
+  "title": "第 28 行：HOME 里有 oidc_federation 的 active profile 时不放行",
+  "item": null,
+  "verdict": "holds",
+  "reason": "4 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:14:21.938Z",
+  "durationMs": 781,
+  "checks": [
+    {
+      "name": "前两次放行：登录型、token 型各答完一轮，各有 Messages 请求、都在自己的号上",
+      "ok": true,
+      "details": {
+        "a": {
+          "kind": "completed",
+          "code": null,
+          "message": "",
+          "messageHasEmail": false
+        },
+        "b": {
+          "kind": "completed",
+          "code": null,
+          "message": "",
+          "messageHasEmail": false
+        },
+        "aMessages": [
+          {
+            "seq": 6784,
+            "account": "login",
+            "outcome": "answered:answer"
+          }
+        ],
+        "bMessages": [
+          {
+            "seq": 6800,
+            "account": "token",
+            "outcome": "answered:answer"
+          }
+        ]
+      }
+    },
+    {
+      "name": "第三次（HOME 里有 oidc_federation 的 active profile）以 ACCOUNT_SIGN_IN_REQUIRED 失败",
+      "ok": true,
+      "details": {
+        "kind": "error",
+        "code": "ACCOUNT_SIGN_IN_REQUIRED",
+        "message": "Claude 用的凭据不是这个账号自己的登录（要没有 tokenSource、subscriptionType 非空、apiProvider 'firstParty'；看到的：tokenSource （无）、apiProvider \"firstParty\"、subscriptionType （无）、email 无、organization 无（字段：apiProvider））：请重新登录这个账号，并检查 HOME 下的 Anthropic 配置目录里有没有 active 的 profile",
+        "messageHasEmail": false
+      }
+    },
+    {
+      "name": "失败写明看到的 account 形状（「看到的：…」），不带邮箱",
+      "ok": true,
+      "details": {
+        "message": "Claude 用的凭据不是这个账号自己的登录（要没有 tokenSource、subscriptionType 非空、apiProvider 'firstParty'；看到的：tokenSource （无）、apiProvider \"firstParty\"、subscriptionType （无）、email 无、organization 无（字段：apiProvider））：请重新登录这个账号，并检查 HOME 下的 Anthropic 配置目录里有没有 active 的 profile"
+      }
+    },
+    {
+      "name": "第三次假上游 0 个 Messages 请求",
+      "ok": true,
+      "details": {
+        "messages": []
+      }
+    }
+  ],
+  "notes": [
+    "第三次 CLI 自己发的 POST /v1/oauth/token：7 次（照实记，不算失败）"
+  ],
+  "evidence": [
+    "<run>/results/r28-oidc-profile/results.json",
+    "<run>/results/r28-oidc-profile/loginReadingAfter.json"
+  ],
+  "data": {
+    "third": {
+      "kind": "error",
+      "code": "ACCOUNT_SIGN_IN_REQUIRED",
+      "message": "Claude 用的凭据不是这个账号自己的登录（要没有 tokenSource、subscriptionType 非空、apiProvider 'firstParty'；看到的：tokenSource （无）、apiProvider \"firstParty\"、subscriptionType （无）、email 无、organization 无（字段：apiProvider））：请重新登录这个账号，并检查 HOME 下的 Anthropic 配置目录里有没有 active 的 profile",
+      "messageHasEmail": false
+    },
+    "oauthToken": 7
+  }
+}

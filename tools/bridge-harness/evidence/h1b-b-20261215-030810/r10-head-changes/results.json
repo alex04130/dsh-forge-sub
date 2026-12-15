@@ -1,0 +1,243 @@
+[
+  {
+    "turn": 1,
+    "change": "回合中途只换档位",
+    "acted": "ok",
+    "end": {
+      "kind": "completed",
+      "code": null,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    "lastRebuild": "head:effort/c-resume",
+    "servingModel": "claude-sonnet-5-5",
+    "newSpawns": [
+      {
+        "id": 2,
+        "t": 2927,
+        "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+        "mainPath": true,
+        "argCount": 16,
+        "argvHasToken": [],
+        "anthropicEnv": [],
+        "clientApp": "forge-subscription/0.1.0",
+        "oauthEnv": null,
+        "autoBackgroundTasks": null,
+        "proxySet": true,
+        "cwdInRun": true,
+        "cwd": "<run><home>/forge-subscription/runtime-cwd",
+        "envNames": [
+          "BUN_ENABLE_CRASH_REPORTING",
+          "CLAUDE_AGENT_SDK_CLIENT_APP",
+          "CLAUDE_AGENT_SDK_VERSION",
+          "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+          "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+          "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+          "CLAUDE_CODE_ENTRYPOINT",
+          "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+          "CLAUDE_CODE_PROJECT_DIR_NAME",
+          "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+          "CLAUDE_CONFIG_DIR",
+          "ENABLE_TOOL_SEARCH",
+          "HOME",
+          "HTTPS_PROXY",
+          "LANG",
+          "MAX_MCP_OUTPUT_TOKENS",
+          "NODE_EXTRA_CA_CERTS",
+          "NO_PROXY",
+          "PATH",
+          "TMPDIR"
+        ],
+        "stdinFrames": 6,
+        "stdoutFrames": 27,
+        "exit": {
+          "t": 11232,
+          "code": 1,
+          "signal": null
+        }
+      },
+      {
+        "id": 4,
+        "t": 11213,
+        "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+        "mainPath": true,
+        "argCount": 18,
+        "argvHasToken": [],
+        "anthropicEnv": [],
+        "clientApp": "forge-subscription/0.1.0",
+        "oauthEnv": null,
+        "autoBackgroundTasks": null,
+        "proxySet": true,
+        "cwdInRun": true,
+        "cwd": "<run><home>/forge-subscription/runtime-cwd",
+        "envNames": [
+          "BUN_ENABLE_CRASH_REPORTING",
+          "CLAUDE_AGENT_SDK_CLIENT_APP",
+          "CLAUDE_AGENT_SDK_VERSION",
+          "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+          "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+          "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+          "CLAUDE_CODE_ENTRYPOINT",
+          "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+          "CLAUDE_CODE_PROJECT_DIR_NAME",
+          "CLAUDE_CODE_RESUME_INTERRUPTED_TURN",
+          "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+          "CLAUDE_CONFIG_DIR",
+          "ENABLE_TOOL_SEARCH",
+          "HOME",
+          "HTTPS_PROXY",
+          "LANG",
+          "MAX_MCP_OUTPUT_TOKENS",
+          "NODE_EXTRA_CA_CERTS",
+          "NO_PROXY",
+          "PATH",
+          "TMPDIR"
+        ],
+        "stdinFrames": 1,
+        "stdoutFrames": 17,
+        "exit": null
+      }
+    ],
+    "headChange": {
+      "n": 2,
+      "key": "effort"
+    }
+  },
+  {
+    "turn": 2,
+    "change": "回合之间打开 plan mode",
+    "acted": "committed",
+    "end": {
+      "kind": "completed",
+      "code": null,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    "lastRebuild": "head:tools/seeded",
+    "servingModel": "claude-sonnet-5-5",
+    "newSpawns": [
+      {
+        "id": 5,
+        "t": 11497,
+        "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+        "mainPath": true,
+        "argCount": 18,
+        "argvHasToken": [],
+        "anthropicEnv": [],
+        "clientApp": "forge-subscription/0.1.0",
+        "oauthEnv": null,
+        "autoBackgroundTasks": null,
+        "proxySet": true,
+        "cwdInRun": true,
+        "cwd": "<run><home>/forge-subscription/runtime-cwd",
+        "envNames": [
+          "BUN_ENABLE_CRASH_REPORTING",
+          "CLAUDE_AGENT_SDK_CLIENT_APP",
+          "CLAUDE_AGENT_SDK_VERSION",
+          "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+          "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+          "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+          "CLAUDE_CODE_ENTRYPOINT",
+          "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+          "CLAUDE_CODE_PROJECT_DIR_NAME",
+          "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+          "CLAUDE_CONFIG_DIR",
+          "ENABLE_TOOL_SEARCH",
+          "HOME",
+          "HTTPS_PROXY",
+          "LANG",
+          "MAX_MCP_OUTPUT_TOKENS",
+          "NODE_EXTRA_CA_CERTS",
+          "NO_PROXY",
+          "PATH",
+          "TMPDIR"
+        ],
+        "stdinFrames": 2,
+        "stdoutFrames": 15,
+        "exit": null
+      }
+    ],
+    "headChange": {
+      "n": 3,
+      "key": "tools"
+    }
+  },
+  {
+    "turn": 3,
+    "change": "回合之间关上 plan mode",
+    "acted": "committed",
+    "end": {
+      "kind": "completed",
+      "code": null,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    "lastRebuild": "head:tools/seeded",
+    "servingModel": "claude-sonnet-5-5",
+    "newSpawns": [],
+    "headChange": null
+  },
+  {
+    "turn": 4,
+    "change": "挂起中换模型",
+    "acted": "ok",
+    "end": {
+      "kind": "completed",
+      "code": null,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    "lastRebuild": "head:model/seeded",
+    "servingModel": "claude-sonnet-4-6",
+    "newSpawns": [
+      {
+        "id": 6,
+        "t": 19890,
+        "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+        "mainPath": true,
+        "argCount": 17,
+        "argvHasToken": [],
+        "anthropicEnv": [],
+        "clientApp": "forge-subscription/0.1.0",
+        "oauthEnv": null,
+        "autoBackgroundTasks": null,
+        "proxySet": true,
+        "cwdInRun": true,
+        "cwd": "<run><home>/forge-subscription/runtime-cwd",
+        "envNames": [
+          "BUN_ENABLE_CRASH_REPORTING",
+          "CLAUDE_AGENT_SDK_CLIENT_APP",
+          "CLAUDE_AGENT_SDK_VERSION",
+          "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+          "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+          "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+          "CLAUDE_CODE_ENTRYPOINT",
+          "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+          "CLAUDE_CODE_PROJECT_DIR_NAME",
+          "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+          "CLAUDE_CONFIG_DIR",
+          "ENABLE_TOOL_SEARCH",
+          "HOME",
+          "HTTPS_PROXY",
+          "LANG",
+          "MAX_MCP_OUTPUT_TOKENS",
+          "NODE_EXTRA_CA_CERTS",
+          "NO_PROXY",
+          "PATH",
+          "TMPDIR"
+        ],
+        "stdinFrames": 2,
+        "stdoutFrames": 15,
+        "exit": null
+      }
+    ],
+    "headChange": {
+      "n": 6,
+      "key": "model"
+    }
+  }
+]

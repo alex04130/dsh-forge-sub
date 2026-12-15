@@ -1,0 +1,185 @@
+{
+  "id": "r23-cwd-leak",
+  "file": "<copy>/tools/bridge-harness/rows/r23-cwd-leak.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:14:16.745Z",
+  "title": "第 23 行：会话工作目录里的东西不进请求（对照证明夹具有效）",
+  "item": null,
+  "verdict": "holds",
+  "reason": "7 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:14:21.157Z",
+  "durationMs": 4412,
+  "checks": [
+    {
+      "name": "产品：这一轮照常答完，起了一个主路径 CLI",
+      "ok": true,
+      "details": {
+        "end": "completed",
+        "spawns": [
+          {
+            "id": 16,
+            "t": 364484,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 2,
+            "stdoutFrames": 15,
+            "exit": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "G23 选的目录（runtime-cwd）是 CLI 的 cwd（起进程的 cwd 与 system/init 的 cwd），不是会话目录",
+      "ok": true,
+      "details": {
+        "spawnCwd": "<run><home>/forge-subscription/runtime-cwd",
+        "initCwds": [
+          "<run><home>/forge-subscription/runtime-cwd"
+        ]
+      }
+    },
+    {
+      "name": "产品：请求体里会话目录的路径只出现在 DSH 自己交来的内容里（次数不多于 DSH 请求里的）",
+      "ok": true,
+      "details": {
+        "wireCwdCount": 2,
+        "dshCwdCount": 4,
+        "productDirs": {
+          "sessionCwd": 1,
+          "runtimeCwd": 1
+        }
+      }
+    },
+    {
+      "name": "产品：每个 Messages 请求体里都没有 DSH 没交来的工作目录夹具文字（CLI 自己没读）",
+      "ok": true,
+      "details": {
+        "added": {},
+        "fromDsh": [
+          "cwdClaudeMd",
+          "cwdClaudeLocal",
+          "cwdAgentsMd"
+        ],
+        "hits": {
+          "cwdClaudeMd": [
+            6740
+          ],
+          "cwdClaudeLocal": [
+            6740
+          ],
+          "cwdAgentsMd": [
+            6740
+          ]
+        },
+        "requests": 1
+      }
+    },
+    {
+      "name": "产品：夹具里的钩子、MCP 服务器一个都没被执行（没有标志文件）",
+      "ok": true,
+      "details": {
+        "productFlags": []
+      }
+    },
+    {
+      "name": "产品：CLI 没有写 <工作目录>/.claude/settings.local.json、没有往 HOME 的 .config/git/ignore 加行，runtime-cwd 下也没有 .claude/settings.local.json",
+      "ok": true,
+      "details": {
+        "cwdWrites": {
+          "added": [],
+          "removed": [],
+          "changed": []
+        },
+        "runtimeWrites": {
+          "added": [],
+          "removed": [],
+          "changed": []
+        },
+        "gitIgnoreChanged": false
+      }
+    },
+    {
+      "name": "对照：跑完一轮，请求体里有 DSH 不读、只有 CLI 会读的夹具文字（.claude/CLAUDE.md 或 rules，夹具在这个目录上确实会被读到）",
+      "ok": true,
+      "details": {
+        "how": "result",
+        "requests": 1,
+        "hits": {
+          "cwdClaudeMd": [
+            6767
+          ],
+          "cwdDotClaudeMd": [
+            6767
+          ],
+          "cwdClaudeLocal": [
+            6767
+          ],
+          "cwdSettingsLang": [
+            6767
+          ],
+          "cwdHook": [
+            6767
+          ],
+          "cwdLocalHook": [
+            6767
+          ],
+          "cwdRule": [
+            6767
+          ]
+        },
+        "fromDsh": [
+          "cwdClaudeMd",
+          "cwdClaudeLocal",
+          "cwdAgentsMd"
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r23-cwd-leak/observations.json"
+  ],
+  "data": {
+    "productHits": 3,
+    "controlHits": [
+      "cwdClaudeMd",
+      "cwdDotClaudeMd",
+      "cwdClaudeLocal",
+      "cwdSettingsLang",
+      "cwdHook",
+      "cwdLocalHook",
+      "cwdRule"
+    ]
+  }
+}

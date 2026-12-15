@@ -1,0 +1,148 @@
+{
+  "gitOk": true,
+  "productScan": {
+    "scanned": 1,
+    "hits": {
+      "cwdClaudeMd": [
+        6740
+      ],
+      "cwdClaudeLocal": [
+        6740
+      ],
+      "cwdAgentsMd": [
+        6740
+      ]
+    }
+  },
+  "productDirs": {
+    "sessionCwd": 1,
+    "runtimeCwd": 1
+  },
+  "fromDsh": [
+    "cwdClaudeMd",
+    "cwdClaudeLocal",
+    "cwdAgentsMd"
+  ],
+  "added": {},
+  "wireCwdCount": 2,
+  "dshCwdCount": 4,
+  "productFlags": [],
+  "cwdWrites": {
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "runtimeWrites": {
+    "added": [],
+    "removed": [],
+    "changed": []
+  },
+  "gitIgnoreChanged": false,
+  "controlScan": {
+    "scanned": 1,
+    "hits": {
+      "cwdClaudeMd": [
+        6767
+      ],
+      "cwdDotClaudeMd": [
+        6767
+      ],
+      "cwdClaudeLocal": [
+        6767
+      ],
+      "cwdSettingsLang": [
+        6767
+      ],
+      "cwdHook": [
+        6767
+      ],
+      "cwdLocalHook": [
+        6767
+      ],
+      "cwdRule": [
+        6767
+      ]
+    }
+  },
+  "controlFlags": [
+    "acct-local-mcp-started",
+    "cwd-hook-sessionstart",
+    "cwd-local-hook-prompt",
+    "cwd-mcp-started"
+  ],
+  "controlWrites": {
+    "added": [],
+    "removed": [],
+    "changed": [
+      ".claude/settings.local.json"
+    ]
+  },
+  "controlMessages": [
+    {
+      "type": "system",
+      "subtype": "hook_started",
+      "isError": null
+    },
+    {
+      "type": "system",
+      "subtype": "hook_response",
+      "isError": null
+    },
+    {
+      "type": "system",
+      "subtype": "session_title_changed",
+      "isError": null
+    },
+    {
+      "type": "system",
+      "subtype": "init",
+      "isError": null,
+      "cwd": "session-cwd",
+      "mcp": [
+        "h1-cwd-mcp",
+        "h1-acct-local-mcp"
+      ]
+    },
+    {
+      "type": "system",
+      "subtype": "status",
+      "isError": null
+    },
+    {
+      "type": "stream_event",
+      "subtype": null,
+      "isError": null
+    },
+    {
+      "type": "stream_event",
+      "subtype": null,
+      "isError": null
+    },
+    {
+      "type": "stream_event",
+      "subtype": null,
+      "isError": null
+    },
+    {
+      "type": "assistant",
+      "subtype": null,
+      "isError": null
+    },
+    {
+      "type": "stream_event",
+      "subtype": null,
+      "isError": null
+    },
+    {
+      "type": "stream_event",
+      "subtype": null,
+      "isError": null
+    },
+    {
+      "type": "stream_event",
+      "subtype": null,
+      "isError": null
+    }
+  ],
+  "how": "result"
+}

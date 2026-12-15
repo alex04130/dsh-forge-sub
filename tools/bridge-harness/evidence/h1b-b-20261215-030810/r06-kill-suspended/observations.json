@@ -1,0 +1,137 @@
+{
+  "orphanMs": null,
+  "orphanWaitMs": 300000,
+  "orphans": [
+    {
+      "state": "R (running)",
+      "ppid": 1,
+      "stdin": "socket:"
+    }
+  ],
+  "killedAt": 25044,
+  "tail": [
+    {
+      "role": "assistant",
+      "kinds": [
+        "text",
+        "tool-call"
+      ],
+      "isError": false
+    },
+    {
+      "role": "tool",
+      "kinds": [
+        "text"
+      ],
+      "isError": true
+    },
+    {
+      "role": "user",
+      "kinds": [
+        "text"
+      ],
+      "isError": false
+    }
+  ],
+  "trailingContext": [
+    1
+  ],
+  "wireNrr": 1,
+  "cliAdded": {
+    "systemMessages": 2,
+    "reminderBlocks": 1,
+    "resultReminders": 0,
+    "resultTrailingNewlines": 0,
+    "thinkingBlocks": 0,
+    "midTurnWrapped": 0,
+    "midTurnInResult": 0,
+    "mergedNewlines": 3
+  },
+  "bSpawns": [
+    {
+      "id": 2,
+      "pid": 343,
+      "projectDir": "forge-bridge-p317-s2400000-44c929ed-8e4e-413e-90d1-e73a72943c6f",
+      "oauthEnv": null,
+      "argvHasToken": [],
+      "exit": null,
+      "alive": true,
+      "users": [
+        "H1 row 6 after the restart: say something.<system-reminder>\nThe following information describes your current session. It replaces earlier versions of this conte"
+      ],
+      "init": {
+        "t": 328257,
+        "type": "system",
+        "subtype": "init",
+        "tools": 31,
+        "model": "claude-sonnet-5-5",
+        "permissionMode": "default",
+        "sessionId": "7e84c087-a764-4088-9835-3d10c1c8c284",
+        "cwd": "<run><home>/forge-subscription/runtime-cwd"
+      }
+    }
+  ],
+  "aSpawns": [
+    {
+      "id": 1,
+      "pid": 182,
+      "projectDir": null,
+      "oauthEnv": null,
+      "argvHasToken": [],
+      "exit": {
+        "t": 23024,
+        "code": 0,
+        "signal": null
+      },
+      "alive": false,
+      "users": [],
+      "init": null
+    },
+    {
+      "id": 2,
+      "pid": 193,
+      "projectDir": "forge-bridge-p160-s2400000-8226dc3a-fcec-41ad-9fd8-0eb4edbaeff4",
+      "oauthEnv": null,
+      "argvHasToken": [],
+      "exit": null,
+      "alive": true,
+      "users": [
+        "H1 row 6 before the kill: pass the gate.<system-reminder>\nThe following information describes your current session:\n\nCurrent working directory: \"<home>/forg"
+      ],
+      "init": {
+        "t": 23271,
+        "type": "system",
+        "subtype": "init",
+        "tools": 32,
+        "model": "claude-sonnet-5-5",
+        "permissionMode": "default",
+        "sessionId": "7c723ea5-eaf1-4f77-9968-631fff83996e",
+        "cwd": "<run><home>/forge-subscription/runtime-cwd"
+      }
+    },
+    {
+      "id": 3,
+      "pid": 215,
+      "projectDir": null,
+      "oauthEnv": null,
+      "argvHasToken": [],
+      "exit": {
+        "t": 23613,
+        "code": 0,
+        "signal": null
+      },
+      "alive": false,
+      "users": [],
+      "init": null
+    }
+  ],
+  "gate": [
+    {
+      "n": 1,
+      "callId": "toolu_h1_0003",
+      "askedAt": 23340,
+      "decidedAt": null,
+      "outcome": null
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "r30-sigterm",
+  "file": "<copy>/tools/bridge-harness/rows/r30-sigterm.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:14:12.994Z",
+  "title": "第 30 行：对 DSH 发 SIGTERM，原生都收掉",
+  "item": null,
+  "verdict": "holds",
+  "reason": "3 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:14:16.744Z",
+  "durationMs": 3750,
+  "checks": [
+    {
+      "name": "甲有两个活着的原生（一个闲着、一个在采样中）",
+      "ok": true,
+      "details": {
+        "natives": 2,
+        "stallLog": [
+          {
+            "seq": 6708,
+            "stream": true,
+            "kind": "stall-after-text",
+            "at": 363534,
+            "closedAt": 364142,
+            "endedBy": "client-closed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DSH 体面退出（SIGTERM 之后退出码 0）",
+      "ok": true,
+      "details": {
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "exitMs": 129
+      }
+    },
+    {
+      "name": "之后 5 s 内沙箱里没有残留的 claude 进程",
+      "ok": true,
+      "details": {
+        "residue": [],
+        "perCli": [
+          {
+            "users": 1,
+            "afterTermMs": 129
+          },
+          {
+            "users": 1,
+            "afterTermMs": 129
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r30-sigterm/observations.json"
+  ],
+  "data": {
+    "exitMs": 129,
+    "perCli": [
+      {
+        "users": 1,
+        "afterTermMs": 129
+      },
+      {
+        "users": 1,
+        "afterTermMs": 129
+      }
+    ]
+  }
+}

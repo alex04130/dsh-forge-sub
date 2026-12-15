@@ -1,0 +1,193 @@
+{
+  "id": "r27-shared-account-dir",
+  "file": "<copy>/tools/bridge-harness/rows/r27-shared-account-dir.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:13:58.950Z",
+  "title": "第 27 行：两个 DSH 共用账号目录，一个重载插件",
+  "item": null,
+  "verdict": "holds",
+  "reason": "4 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:14:12.994Z",
+  "durationMs": 14044,
+  "checks": [
+    {
+      "name": "两边各答完一轮（主进程、甲各一个原生，转写各在自己实例的目录里）",
+      "ok": true,
+      "details": {
+        "main": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "a": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "mainDir": "forge-bridge-p2-s2400000-bb2d1672-4d27-4d14-8563-9122354714f2",
+        "aDir": "forge-bridge-p568-s2400000-f3a1f255-291c-4052-9b28-1bf0eaffd4c9",
+        "before": [
+          {
+            "account": "login",
+            "dir": "forge-bridge-p160-s2400000-8226dc3a-fcec-41ad-9fd8-0eb4edbaeff4",
+            "files": 1
+          },
+          {
+            "account": "login",
+            "dir": "forge-bridge-p2-s2400000-bb2d1672-4d27-4d14-8563-9122354714f2",
+            "files": 3
+          },
+          {
+            "account": "login",
+            "dir": "forge-bridge-p317-s2400000-44c929ed-8e4e-413e-90d1-e73a72943c6f",
+            "files": 1
+          },
+          {
+            "account": "login",
+            "dir": "forge-bridge-p568-s2400000-f3a1f255-291c-4052-9b28-1bf0eaffd4c9",
+            "files": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "甲重载之后：主进程的目录与文件都在（文件数不少于之前）",
+      "ok": true,
+      "details": {
+        "before": {
+          "account": "login",
+          "dir": "forge-bridge-p2-s2400000-bb2d1672-4d27-4d14-8563-9122354714f2",
+          "files": 3
+        },
+        "after": {
+          "account": "login",
+          "dir": "forge-bridge-p2-s2400000-bb2d1672-4d27-4d14-8563-9122354714f2",
+          "files": 3
+        }
+      }
+    },
+    {
+      "name": "甲在新实例上答完一轮（新实例 id、目录在）",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "aNewDir": "forge-bridge-p568-s2400000-378ab7f0-85e9-4749-9c54-96462d0f8673",
+        "dirsAfterA": [
+          {
+            "account": "login",
+            "dir": "forge-bridge-p160-s2400000-8226dc3a-fcec-41ad-9fd8-0eb4edbaeff4",
+            "files": 1
+          },
+          {
+            "account": "login",
+            "dir": "forge-bridge-p2-s2400000-bb2d1672-4d27-4d14-8563-9122354714f2",
+            "files": 3
+          },
+          {
+            "account": "login",
+            "dir": "forge-bridge-p317-s2400000-44c929ed-8e4e-413e-90d1-e73a72943c6f",
+            "files": 1
+          },
+          {
+            "account": "login",
+            "dir": "forge-bridge-p568-s2400000-378ab7f0-85e9-4749-9c54-96462d0f8673",
+            "files": 1
+          }
+        ],
+        "log": [
+          {
+            "t": 0,
+            "op": "prepare"
+          },
+          {
+            "t": 0,
+            "op": "open"
+          },
+          {
+            "t": 19,
+            "op": "say"
+          },
+          {
+            "t": 476,
+            "op": "state",
+            "name": "idle"
+          },
+          {
+            "t": 477,
+            "op": "await",
+            "name": "reload"
+          },
+          {
+            "t": 677,
+            "op": "awaited",
+            "name": "reload",
+            "signalled": true
+          },
+          {
+            "t": 677,
+            "op": "reload"
+          },
+          {
+            "t": 688,
+            "op": "reloaded",
+            "outcome": "ok"
+          },
+          {
+            "t": 688,
+            "op": "hold"
+          },
+          {
+            "t": 3688,
+            "op": "open"
+          },
+          {
+            "t": 3695,
+            "op": "say"
+          },
+          {
+            "t": 4117,
+            "op": "state",
+            "name": "after-reload"
+          }
+        ]
+      }
+    },
+    {
+      "name": "主进程重载之后：甲新实例的目录与文件都在",
+      "ok": true,
+      "details": {
+        "reloaded": "ok",
+        "before": {
+          "account": "login",
+          "dir": "forge-bridge-p568-s2400000-378ab7f0-85e9-4749-9c54-96462d0f8673",
+          "files": 1
+        },
+        "after": {
+          "account": "login",
+          "dir": "forge-bridge-p568-s2400000-378ab7f0-85e9-4749-9c54-96462d0f8673",
+          "files": 1
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r27-shared-account-dir/dirs.json"
+  ],
+  "data": {
+    "oldDirsGone": {
+      "aOld": true,
+      "mainOld": true
+    }
+  }
+}

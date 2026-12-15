@@ -1,0 +1,147 @@
+{
+  "id": "r06-kill-suspended",
+  "file": "<copy>/tools/bridge-harness/rows/r06-kill-suspended.mjs",
+  "process": "main",
+  "startedAt": "2026-12-15T03:08:32.671Z",
+  "title": "第 6 行：挂起中杀 DSH、冷启动、发消息",
+  "item": null,
+  "verdict": "holds",
+  "reason": "6 条 check 全部通过",
+  "finishedAt": "2026-12-15T03:13:41.323Z",
+  "durationMs": 308652,
+  "checks": [
+    {
+      "name": "甲挂在审批上时被 SIGKILL（甲起过一个主路径 CLI）",
+      "ok": true,
+      "details": {
+        "natives": 1,
+        "killed": {
+          "code": null,
+          "signal": "SIGKILL"
+        }
+      }
+    },
+    {
+      "name": "乙：这一轮照常答完",
+      "ok": true,
+      "details": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    },
+    {
+      "name": "乙：重建（乙起了一个新 CLI，DSH 交给桥一次）",
+      "ok": true,
+      "details": {
+        "bSpawns": 1,
+        "dsh": 1,
+        "mains": 1
+      }
+    },
+    {
+      "name": "尾部形状：…助手调用、错误收尾的工具结果、新的一句（DSH 附在后面的会话上下文不算）",
+      "ok": true,
+      "details": {
+        "tail": [
+          {
+            "role": "assistant",
+            "kinds": [
+              "text",
+              "tool-call"
+            ],
+            "isError": false
+          },
+          {
+            "role": "tool",
+            "kinds": [
+              "text"
+            ],
+            "isError": true
+          },
+          {
+            "role": "user",
+            "kinds": [
+              "text"
+            ],
+            "isError": false
+          }
+        ],
+        "trailingContext": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "线上逐项对得上（system、工具表、消息）",
+      "ok": true,
+      "details": {
+        "items": {
+          "dsh": 9,
+          "wire": 9,
+          "firstDifference": null
+        },
+        "cliAdded": {
+          "systemMessages": 2,
+          "reminderBlocks": 1,
+          "resultReminders": 0,
+          "resultTrailingNewlines": 0,
+          "thinkingBlocks": 0,
+          "midTurnWrapped": 0,
+          "midTurnInResult": 0,
+          "mergedNewlines": 3
+        },
+        "system": {
+          "wireBlocks": 3,
+          "equal": true,
+          "dshBytes": 5980,
+          "wireBytes": 5980,
+          "cliBlocks": [
+            "You are a Claude agent, built on Anthropic's Claude Agent SDK."
+          ]
+        },
+        "tools": {
+          "wireCount": 31,
+          "dshCount": 31,
+          "onlyDshTools": true,
+          "deferLoading": [],
+          "extra": [],
+          "missing": [],
+          "schemaMismatch": [],
+          "descriptionMismatch": [],
+          "keySets": [
+            "description,input_schema,name"
+          ],
+          "eagerAll": false,
+          "maxWireNameLength": 30
+        },
+        "model": {
+          "dsh": "claude-sonnet-5-5",
+          "wire": "claude-sonnet-5-5"
+        }
+      }
+    },
+    {
+      "name": "线上多一条 CLI 加的 NRR（DSH 那边没有）",
+      "ok": true,
+      "details": {
+        "wireNrr": 1,
+        "dshNrr": 0
+      }
+    }
+  ],
+  "notes": [
+    "被杀实例的 CLI 300 s 内没退（1 个还活着：[{\"state\":\"R (running)\",\"ppid\":1,\"stdin\":\"socket:\"}]）"
+  ],
+  "evidence": [
+    "<run>/results/r06-kill-suspended/observations.json",
+    "<run>/results/r06-kill-suspended/mains.json"
+  ],
+  "data": {
+    "orphanMs": null,
+    "orphansAlive": 1,
+    "wireNrr": 1
+  }
+}
