@@ -37,7 +37,7 @@ DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品
 - `rows/d03-load.mjs`：插件载入、`forgeSubscription` 服务与方法、Loader 那一行、四条路由在 llm 服务里登记、describe 的告警与 routeStatus、`/api/subscription/*` 各条路由的鉴权。
 - `rows/d03-routes.mjs`：四条路由的目录（照 DSH 设置控制器拼模型选择器的办法读）与各一次请求。Kimi、Grok、ChatGPT 的 https 地址由 `lib/d03.mjs` 包一层 `globalThis.fetch` 改指沙箱回环上的假厂商上游（DSH 端口 + 5），
   Grok、ChatGPT 各一个现编凭据包的原生号，Kimi 一把现编的 key；forge-claude 走台子原有的假 Messages 上游。
-- `rows/d03-panels.mjs`：要带 `--browser`（把主人缓存里的无头浏览器只读挂回沙箱）。面板与侧栏入口、Kimi 详情页与 API key 弹窗、浮动小人的气泡、模型选择器里列出的路由、浏览器控制台。
+- `rows/d03-panels.mjs`：要带 `--browser`（把主人缓存里的无头浏览器只读挂回沙箱）。面板与侧栏入口、Kimi 详情页与 API key 弹窗（US2：弹窗开着时背后的 `.fsub-scroll` 有 `inert` 属性、关掉后没有、焦点回到打开它的按钮）、浮动小人的气泡、模型选择器里列出的路由、浏览器控制台。
 - 三行一起跑时：`rows/d03-load.mjs rows/d03-routes.mjs rows/d03-panels.mjs --browser`。
 
 各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。

@@ -19,7 +19,7 @@ const variant = /^[a-z0-9-]+$/.test(process.env.PANEL_VARIANT ?? '') ? process.e
 const clientFile = variant !== null && process.env.PANEL_CLIENT ? process.env.PANEL_CLIENT : join(here, '..', '..', 'client', 'index.js')
 const outDir = variant === null ? join(here, 'out') : join(here, 'out', '_variants', variant)
 const { createRuntime, ORIGIN } = await import('./lib/env.mjs')
-const { checkDom, checkOverlay, checkStatic, createCascade, isAllowedUrl, floatStateOf, petPositionOf, bubblePlacementOf } = await import('./lib/rules.mjs')
+const { checkDom, checkOverlay, checkStatic, createCascade, entryRoots, isAllowedUrl, floatStateOf, petPositionOf, bubblePlacementOf } = await import('./lib/rules.mjs')
 const fixtures = await import('./fixtures/inventory.mjs')
 const { NATIVE_AUTHORIZE_URL, NATIVE_STATE, PASTE_MESSAGES, HINTS } = await import('./lib/host.mjs')
 
@@ -150,7 +150,7 @@ async function scenario(name, options, body) {
         app.panelMounted ? app.outline() : '（订阅页不在前台）',
         '',
         '## 浮动层（窗口 ' + app.viewport().width + '×' + app.viewport().height + '）',
-        !app.overlayMounted ? '（没有挂）' : app.overlay.children.length === 0 ? '（不画：订阅页在前台）' : app.overlayOutline(),
+        !app.overlayMounted ? '（没有挂）' : entryRoots(app.overlay).length === 0 ? '（不画：订阅页在前台）' : app.overlayOutline(),
         '',
         '## localStorage',
         FLOAT_KEY + ' = ' + (storage === null ? '（没有）' : storage),
@@ -1327,7 +1327,7 @@ await scenario('12-float-default', { inventory: fixtures.full() }, async (s) => 
   s.equal(mascot(app, 'whale').hit.getAttribute('aria-label'), '查看 DeepSeek 额度', '小人按钮的名字')
   s.equal(mascot(app, 'whale').image.style.transform, 'scaleX(1)', '在右半边不镜像')
   s.expect(app.o$('.sbh-bubble') === null, '没点之前没有气泡')
-  s.expect(app.overlay.firstElementChild.classList.contains('fsub-root'), '浮动层的根元素带 .fsub-root（拿得到令牌）')
+  s.expect(entryRoots(app.overlay).length === 1 && entryRoots(app.overlay)[0].classList.contains('fsub-root'), '浮动层的根元素带 .fsub-root（拿得到令牌）')
   await s.dump('缺省')
 
   // 待机动画：随机数固定为 0.5 时每 5 + 3 = 8 秒播一轮，一轮 3.84 秒，播完回到缩略图。
@@ -1541,7 +1541,8 @@ await scenario('12-float-page', { inventory: fixtures.full(), storage: preset({ 
 
   // 订阅页到前台：整层不画，气泡也收了。
   await app.mount()
-  s.expect(app.overlay.children.length === 0, '订阅页在前台时浮动层不画')
+  s.expect(entryRoots(app.overlay).length === 0, '订阅页在前台时浮动层不画')
+  s.expect(app.overlay.querySelectorAll(':scope > [data-slot-item]').length === 1, '浮动层不画时宿主给条目的 [data-slot-item] 行根还在（台子照 DSH 0.3 的 list slot 包这一层）')
   await s.dump('订阅页在前台')
   // 在页头的弹层里开关：位置不丢（原型里拖动后再点开关，位置会回到缺省）。
   await app.click(trigger())
@@ -1552,12 +1553,12 @@ await scenario('12-float-page', { inventory: fixtures.full(), storage: preset({ 
   await app.click(switches()[0])
   await app.click(switches()[0])
   s.equal(floatStore(), { enabled: ['kimi', 'gpt', 'whale'], pos: { whale: { x: 8, y: 292 } } }, '关掉再打开：位置仍然在，顺序排到最后')
-  s.expect(app.overlay.children.length === 0, '在弹层里开关时浮动层仍然不画')
+  s.expect(entryRoots(app.overlay).length === 0, '在弹层里开关时浮动层仍然不画')
   await s.dump('弹层里开关之后')
   await app.press('Escape')
   await s.exit()
   await s.openDetail('gpt')
-  s.expect(app.overlay.children.length === 0, '详情页同样算订阅页在前台')
+  s.expect(entryRoots(app.overlay).length === 0, '详情页同样算订阅页在前台')
   await app.press('Escape')
 
   // 离开订阅页：按存储重新画出来；气泡不会自己回来。

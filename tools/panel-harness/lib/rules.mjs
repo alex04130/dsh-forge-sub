@@ -1199,6 +1199,18 @@ function checkBubbleContent(bubble, id, inventory, problems) {
 }
 
 /**
+ * list 类 slot（shell.overlay）的出口里各个条目的根元素，取法与宿主一致：DSH 0.3 的渲染器给每个条目包一层
+ * display:contents 的 [data-slot-item] 行根，条目画的东西在行根里面（条目什么都不画时行根也在）；0.2 没有这一层，
+ * 条目画的东西直接挂在出口下。
+ * @param {Element} outlet
+ * @returns {Element[]}
+ */
+export function entryRoots(outlet) {
+  const rows = [...outlet.children].filter((child) => child.hasAttribute('data-slot-item'))
+  return rows.length === 0 ? [...outlet.children] : rows.flatMap((row) => [...row.children])
+}
+
+/**
  * @param {{ overlay: Element, mounted: boolean, panelMounted: boolean, inventory: any, storage: string | null, viewport: { width: number, height: number }, dictionaryKeys: string[], cascade?: ReturnType<typeof createCascade> }} input
  *   inventory：气泡里的内容要对照的盘点；null 表示这一步不对照（盘点还没到，或故意给了坏的）
  */
@@ -1206,9 +1218,10 @@ export function checkOverlay({ overlay, mounted, panelMounted, inventory, storag
   const problems = []
   if (!mounted) return overlay.children.length === 0 ? problems : ['浮动层没有挂，容器里却有东西']
   // 订阅页在前台：整层不画。
-  if (panelMounted) return overlay.children.length === 0 ? problems : ['订阅页在前台时浮动小人应当不画，实际画了 ' + overlay.querySelectorAll('.sbh-float').length + ' 个']
-  const root = overlay.firstElementChild
-  if (root === null || overlay.children.length !== 1 || !root.classList.contains('fsub-root')) return ['浮动层的根元素不是恰好一个 .fsub-root']
+  const roots = entryRoots(overlay)
+  if (panelMounted) return roots.length === 0 ? problems : ['订阅页在前台时浮动小人应当不画，实际画了 ' + overlay.querySelectorAll('.sbh-float').length + ' 个']
+  const root = roots.length === 1 ? roots[0] : null
+  if (root === null || !root.classList.contains('fsub-root')) return ['浮动层的根元素不是恰好一个 .fsub-root']
   checkSurface(root, dictionaryKeys, problems)
   if (cascade) checkCascade(root, cascade, problems)
 

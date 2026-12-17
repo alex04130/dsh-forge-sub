@@ -1,0 +1,237 @@
+{
+  "id": "d03-panels",
+  "file": "<copy>/tools/bridge-harness/rows/d03-panels.mjs",
+  "process": "main",
+  "startedAt": "2026-12-17T23:23:52.449Z",
+  "title": "dsh03：两个面板与模型选择器在浏览器里",
+  "item": null,
+  "verdict": "holds",
+  "reason": "12 条 check 全部通过",
+  "finishedAt": "2026-12-17T23:24:19.827Z",
+  "durationMs": 27378,
+  "checks": [
+    {
+      "name": "无头浏览器起得来",
+      "ok": true,
+      "details": {
+        "product": "HeadlessChrome/159.0.8154.6",
+        "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a"
+      }
+    },
+    {
+      "name": "DSH 网页载入了",
+      "ok": true,
+      "details": {}
+    },
+    {
+      "name": "window.__DSH_BOOT__ 里有本插件的条目",
+      "ok": true,
+      "details": {
+        "ours": [
+          {
+            "id": "@forge/subscription",
+            "url": "plugins/??@forge/subscription/client.js&rev=d75745a1efc0",
+            "rev": "d75745a1efc0",
+            "inject": [
+              "@deepseek-ai/dsh-client-ui-renderer",
+              "@deepseek-ai/dsh-client-locale",
+              "@deepseek-ai/dsh-client-ui-layout",
+              "@deepseek-ai/dsh-client-ui-sidebar"
+            ]
+          }
+        ],
+        "keys": [
+          "rev",
+          "release",
+          "entries",
+          "batches"
+        ]
+      }
+    },
+    {
+      "name": "侧栏入口「订阅与余额」/「Subscriptions & Balance」在（aria-label）",
+      "ok": true,
+      "details": {
+        "entry": {
+          "tag": "BUTTON",
+          "role": null,
+          "label": "Subscriptions & Balance",
+          "w": 258,
+          "h": 32
+        },
+        "sidebarLabels": [
+          "Plugins",
+          "Automation tasks",
+          "Unpin Automation tasks from sidebar",
+          "Subscriptions & Balance",
+          "Unpin Subscriptions & Balance from sidebar",
+          "More"
+        ]
+      }
+    },
+    {
+      "name": "点开后主区里画出 .fsub-root .p-page",
+      "ok": true,
+      "details": {}
+    },
+    {
+      "name": "面板画出了七个小人选项",
+      "ok": true,
+      "details": {
+        "choices": 7
+      }
+    },
+    {
+      "name": "面板的图片都载入了",
+      "ok": true,
+      "details": {
+        "images": [
+          {
+            "src": "http://127.0.0.1:3250/api/subscription/assets/thumb-char-whale.png",
+            "ok": true
+          },
+          {
+            "src": "http://127.0.0.1:3250/api/subscription/assets/thumb-char-kimi.png",
+            "ok": true
+          },
+          {
+            "src": "http://127.0.0.1:3250/api/subscription/assets/thumb-char-gpt.png",
+            "ok": true
+          },
+          {
+            "src": "http://127.0.0.1:3250/api/subscription/assets/thumb-char-xiaoke.png",
+            "ok": true
+          },
+          {
+            "src": "http://127.0.0.1:3250/api/subscription/assets/thumb-char-gemini.png",
+            "ok": true
+          },
+          {
+            "src": "http://127.0.0.1:3250/api/subscription/assets/thumb-char-fox.png",
+            "ok": true
+          },
+          {
+            "src": "http://127.0.0.1:3250/api/subscription/assets/thumb-char-grok.png",
+            "ok": true
+          },
+          {
+            "src": "http://127.0.0.1:3250/api/subscription/assets/idle-char-whale-512.webp",
+            "ok": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Kimi 详情页、API key 弹窗出来了，Esc 关掉",
+      "ok": true,
+      "details": {
+        "detail": true,
+        "modal": true,
+        "modalClosedByEsc": true,
+        "modalInfo": {
+          "modal": "true",
+          "text": "Kimi · API key\nSave\nCancel",
+          "focusInside": true
+        }
+      }
+    },
+    {
+      "name": "弹窗开着时 .fsub-scroll 有 inert 属性、弹窗不在其中，关掉后没有，焦点回到打开它的按钮",
+      "ok": true,
+      "details": {
+        "open": {
+          "scroll": true,
+          "attr": "inert",
+          "inertProp": true,
+          "dialogOutside": true,
+          "focusOnKeyButton": false,
+          "active": "INPUT"
+        },
+        "closed": {
+          "scroll": true,
+          "attr": null,
+          "inertProp": false,
+          "dialogOutside": null,
+          "focusOnKeyButton": true,
+          "active": "BUTTON[data-method=api-key]"
+        }
+      }
+    },
+    {
+      "name": "浮动小人在、点一下出气泡",
+      "ok": true,
+      "details": {
+        "pet": true,
+        "bubble": true
+      }
+    },
+    {
+      "name": "模型选择器打得开",
+      "ok": true,
+      "details": {
+        "triggerIndex": 5,
+        "triggers": [
+          {
+            "i": 0,
+            "label": "More",
+            "text": "More"
+          },
+          {
+            "i": 1,
+            "label": "Workspace actions for d03",
+            "text": ""
+          },
+          {
+            "i": 2,
+            "label": "Account menu",
+            "text": "More"
+          },
+          {
+            "i": 3,
+            "label": "Choose workspace",
+            "text": "d03"
+          },
+          {
+            "i": 4,
+            "label": null,
+            "text": "Standard mode"
+          },
+          {
+            "i": 5,
+            "label": "Select model, current Scripted (seams)",
+            "text": "Scripted (seams)"
+          }
+        ],
+        "sessionId": "session-41283d72-3f8c-4e02-8ec0-2418733ffe40"
+      }
+    },
+    {
+      "name": "浏览器控制台没有错误或异常",
+      "ok": true,
+      "details": {
+        "count": 0
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/d03-panels/boot.json",
+    "<run>/results/d03-panels/panel.json",
+    "<run>/results/d03-panels/overlay.json",
+    "<run>/results/d03-panels/deeper.json",
+    "<run>/results/d03-panels/menu-triggers.json",
+    "<run>/results/d03-panels/picker-pane.json",
+    "<run>/results/d03-panels/picker.json",
+    "<run>/results/d03-panels/picker-routes.json",
+    "<run>/results/d03-panels/console.json",
+    "<run>/results/d03-panels/network.json"
+  ],
+  "data": {
+    "panelOk": true,
+    "pickerProviders": [
+      "seams-fake",
+      "forge-claude"
+    ],
+    "cfg": 3250
+  }
+}

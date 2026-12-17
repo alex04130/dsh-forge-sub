@@ -127,7 +127,12 @@ const MUTATIONS = [
   },
   {
     name: 'modal-page-not-inert', rule: '弹窗开着时后面的页面不接收焦点', expect: 'inert',
-    from: "inert: dialog !== null ? '' : undefined", to: 'inert: undefined',
+    from: "inert: dialog !== null ? 'inert' : undefined", to: 'inert: undefined',
+  },
+  {
+    // React 19（DSH 0.3）把空字符串当 false，不写出属性；React 18 写出。两版都写出的是非空字符串。
+    name: 'modal-page-inert-empty-string', rule: 'inert 的写法两版 React 都写出属性', expect: 'inert',
+    from: "inert: dialog !== null ? 'inert' : undefined", to: "inert: dialog !== null ? '' : undefined",
   },
   {
     name: 'poll-interval', rule: '每 1.5 秒问一次状态', expect: '1.5 秒后问一次状态',
@@ -599,7 +604,7 @@ const MUTATIONS = [
   },
   {
     name: 'inert-in-effect', rule: '弹窗关掉后焦点回到打开它的按钮', expect: '弹窗关掉：焦点回到打开它的那个按钮',
-    edits: [{ from: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller, inert: dialog !== null ? \'\' : undefined },', to: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller },' }, { from: '      const view = lingering.value\n', to: '      useEffect(() => { if (scroller.current) scroller.current.toggleAttribute(\'inert\', dialog !== null) }, [dialog])\n      const view = lingering.value\n' }],
+    edits: [{ from: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller, inert: dialog !== null ? \'inert\' : undefined },', to: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller },' }, { from: '      const view = lingering.value\n', to: '      useEffect(() => { if (scroller.current) scroller.current.toggleAttribute(\'inert\', dialog !== null) }, [dialog])\n      const view = lingering.value\n' }],
   },
   {
     name: 'detail-focus-dropped', rule: '整页切换后焦点不落空', expect: '键盘打开详情页：焦点落在「‹ 返回」上',

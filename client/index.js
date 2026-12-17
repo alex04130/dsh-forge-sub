@@ -2011,7 +2011,7 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'fsub-root fsub-panel' },
         // 弹窗开着的时候，后面的页面不接收焦点和点击。写在渲染里而不是副作用里：弹窗关掉的同一次提交里先解除，
         // 弹窗层随后把焦点交还给页面上打开它的那个按钮时，按钮已经能获得焦点。
-        h('div', { className: 'fsub-scroll', ref: scroller, inert: dialog !== null ? '' : undefined },
+        h('div', { className: 'fsub-scroll', ref: scroller, inert: dialog !== null ? 'inert' : undefined },
           shown !== null
             ? h(DetailPage, {
               key: shown.id, t, series: shown, inventory, now, service, activity, switchLog, refreshing: work.refreshing, loadError, alerts: work.alerts, notice,

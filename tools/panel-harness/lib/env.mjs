@@ -73,8 +73,8 @@ function createClock(start) {
 }
 
 /**
- * @deepseek-ai/dsh-client-ui-primitives 的 useModalLayer / isBehindModal 的替身，照 DSH 0.2.3-alpha.2 的
- * packages/client/ui-primitives/src/useModalLayer.ts 逐条写：一个弹窗层栈；最上面那层独占 Esc（按住的重复只吞掉、不关）
+ * @deepseek-ai/dsh-client-ui-primitives 的 useModalLayer / isBehindModal 的替身，照 DSH 的 useModalLayer.ts 逐条写
+ * （0.2.3-alpha.2 在 packages/client/ui-primitives/src/ 下，0.3.0-rc.3 挪到了 packages/client/ui-primitives/src/client/ 下，内容一样）：一个弹窗层栈；最上面那层独占 Esc（按住的重复只吞掉、不关）
  * 与 Tab（在弹窗里循环）；Ctrl / Alt / Meta 组合与输入法组字不管；打开时焦点给 [data-modal-autofocus]、没有就给第一个
  * 可聚焦的；关掉时焦点还给打开前的那个元素（还在页面上的话）。focusWithoutRing 记一个 data-dsh-automatic-focus。
  */
@@ -296,7 +296,7 @@ export async function createRuntime(clientFile) {
     }
     module.apply(ctx)
 
-    // 像宿主渲染器那样挂：main 面板一个容器，shell.overlay 的条目一个容器（在面板之后，和宿主里的先后一样）。
+    // 像宿主渲染器那样挂：main 面板一个容器，shell.overlay 的条目一个容器（在面板之后，和宿主里的先后一样），条目外面一层行根。
     const hookName = (name) => 'use' + name[0].toUpperCase() + name.slice(1)
     const propsOf = (entry) => {
       const { hooks = {}, ...rest } = entry.spec.inject ? entry.spec.inject() : {}
@@ -319,7 +319,10 @@ export async function createRuntime(clientFile) {
     const mountOverlay = async () => {
       if (layer === null || overlayRoot !== null) return
       overlayRoot = createRoot(overlay)
-      await act(() => { overlayRoot.render(h(layer.Component, propsOf(layer))) })
+      // shell.overlay 是 list 类 slot：DSH 0.3 的渲染器给每个条目包一层 display:contents 的 [data-slot-item] 行根
+      // （条目不画东西时这一层也在），这里照着包；取条目的根要用 rules.mjs 的 entryRoots，与宿主一致。
+      const row = h('div', { 'data-plugin': '@forge/subscription', 'data-slot-item': '', style: { display: 'contents' } }, h(layer.Component, propsOf(layer)))
+      await act(() => { overlayRoot.render(row) })
     }
     const mount = async () => {
       await mountOverlay()

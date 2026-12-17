@@ -1,0 +1,33 @@
+{
+  "pickKimi": true,
+  "hero": true,
+  "detail": true,
+  "detailText": "‹ Back\nKimi\nUpdated 23:25:01\nRefresh\nAccounts: 0\nAdd API key\nNot connected",
+  "keyButton": true,
+  "modal": true,
+  "modalInfo": {
+    "modal": "true",
+    "text": "Kimi · API key\nSave\nCancel",
+    "focusInside": true
+  },
+  "inertOpen": {
+    "scroll": true,
+    "attr": null,
+    "inertProp": false,
+    "dialogOutside": true,
+    "focusOnKeyButton": false,
+    "active": "INPUT"
+  },
+  "modalClosedByEsc": true,
+  "inertClosed": {
+    "scroll": true,
+    "attr": null,
+    "inertProp": false,
+    "dialogOutside": null,
+    "focusOnKeyButton": true,
+    "active": "BUTTON[data-method=api-key]"
+  },
+  "pet": true,
+  "bubble": true,
+  "bubbleText": "Not connected\nOpenCode\nNot connected"
+}

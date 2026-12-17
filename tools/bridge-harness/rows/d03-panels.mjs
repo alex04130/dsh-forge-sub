@@ -3,6 +3,7 @@
 //   - 打开 DSH 网页（启动令牌换 cookie），语言设成 zh-CN；记下 window.__DSH_BOOT__ 里的条目（0.3 的指南要看它）与本插件的 client 脚本请求。
 //   - 侧栏入口「订阅与余额」（aria-label）在不在，点开，主区里 .fsub-root .p-page 出没出来；截图、读面板文字（邮箱打码）。
 //   - 浮动小人层（shell.overlay，.fsub-root 之外的那一层）在不在。
+//   - US2：API key 弹窗开着时，弹窗背后的 .fsub-scroll 有 inert 属性（弹窗不在其中），Esc 关掉后没有，焦点回到打开它的按钮。
 //   - 模型选择器：点开触发按钮（aria-haspopup=menu），读 [data-provider-id] 的路由 id 与菜单文字，截图。
 //   - 浏览器控制台的错误、异常与失败的请求，全部记下。
 import { config } from '../lib/inside.mjs'
@@ -83,12 +84,24 @@ export async function run(h) {
   deeper.modal = Boolean(await page.until('document.querySelector(".fsub-root .sbh-modal [role=dialog], .fsub-root [role=dialog]") !== null', 5000))
   await h.sleep(700)
   deeper.modalInfo = await page.evaluate(`(() => { const d = document.querySelector('.fsub-root [role=dialog]'); if (!d) return null; return { modal: d.getAttribute('aria-modal'), text: d.innerText.slice(0, 300), focusInside: d.contains(document.activeElement) } })()`)
+  // US2：弹窗背后的页面（.fsub-scroll）在真页面里有没有 inert 属性。React 19 把 inert: '' 当 false，不写出属性。
+  const inertOf = `(() => { const s = document.querySelector('.fsub-root .fsub-scroll'); const d = document.querySelector('.fsub-root [role=dialog]'); const a = document.activeElement; return {
+    scroll: s !== null, attr: s === null ? null : s.getAttribute('inert'), inertProp: s === null ? null : s.inert === true, dialogOutside: d === null ? null : s === null || !s.contains(d),
+    focusOnKeyButton: a !== null && a.matches('.p-quota-actions button[data-method="api-key"]'), active: a === null ? null : a.tagName + (a.getAttribute('data-method') ? '[data-method=' + a.getAttribute('data-method') + ']' : '') } })()`
+  deeper.inertOpen = await page.evaluate(inertOf)
   await page.shot('d03-modal')
   for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
   await h.sleep(800)
   deeper.modalClosedByEsc = await page.evaluate(`document.querySelector('.fsub-root [role=dialog]') === null`)
+  deeper.inertClosed = await page.evaluate(inertOf)
   h.check('Kimi 详情页、API key 弹窗出来了，Esc 关掉', deeper.detail && deeper.modal && deeper.modalClosedByEsc === true,
     { detail: deeper.detail, modal: deeper.modal, modalClosedByEsc: deeper.modalClosedByEsc, modalInfo: deeper.modalInfo })
+  const open = deeper.inertOpen ?? {}
+  const closed = deeper.inertClosed ?? {}
+  h.check('弹窗开着时 .fsub-scroll 有 inert 属性、弹窗不在其中，关掉后没有，焦点回到打开它的按钮',
+    deeper.modal && open.scroll === true && open.attr !== null && open.inertProp === true && open.dialogOutside === true &&
+    deeper.modalClosedByEsc === true && closed.scroll === true && closed.attr === null && closed.inertProp === false && closed.focusOnKeyButton === true,
+    { open: deeper.inertOpen, closed: deeper.inertClosed })
 
   // ── 模型选择器：建一个工作区里的会话（同 b2-browser-lib 的做法），载入前把它设成当前会话，再开一页 ──
   const ws = await lib.ensureWorkspace(h, h.layout.work, 'd03')
