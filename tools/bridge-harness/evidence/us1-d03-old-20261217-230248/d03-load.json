@@ -1,0 +1,446 @@
+{
+  "id": "d03-load",
+  "file": "<copy>/tools/bridge-harness/rows/d03-load.mjs",
+  "process": "main",
+  "startedAt": "2026-12-17T23:02:54.305Z",
+  "title": "dsh03：插件加载、服务、路由与鉴权",
+  "item": null,
+  "verdict": "holds",
+  "reason": "15 条 check 全部通过",
+  "finishedAt": "2026-12-17T23:02:55.021Z",
+  "durationMs": 716,
+  "checks": [
+    {
+      "name": "进程内服务 forgeSubscription 在",
+      "ok": true,
+      "details": {
+        "type": "object"
+      }
+    },
+    {
+      "name": "服务的方法与 API_METHODS 一致",
+      "ok": true,
+      "details": {
+        "methods": [
+          "accountAction",
+          "acquire",
+          "clearCooldown",
+          "commit",
+          "cooldowns",
+          "credentialsSet",
+          "credentialsUnset",
+          "currentAccount",
+          "describe",
+          "failAfterOutput",
+          "failBeforeOutput",
+          "inventory",
+          "isModelEnabled",
+          "loginCancel",
+          "loginStart",
+          "loginStatus",
+          "loginSubmit",
+          "models",
+          "refresh",
+          "release",
+          "reportFailure",
+          "sessionsByAccount",
+          "setAutoSwitch",
+          "setCurrent",
+          "setModel",
+          "setPolicy"
+        ],
+        "expected": [
+          "accountAction",
+          "acquire",
+          "clearCooldown",
+          "commit",
+          "cooldowns",
+          "credentialsSet",
+          "credentialsUnset",
+          "currentAccount",
+          "describe",
+          "failAfterOutput",
+          "failBeforeOutput",
+          "inventory",
+          "isModelEnabled",
+          "loginCancel",
+          "loginStart",
+          "loginStatus",
+          "loginSubmit",
+          "models",
+          "refresh",
+          "release",
+          "reportFailure",
+          "sessionsByAccount",
+          "setAutoSwitch",
+          "setCurrent",
+          "setModel",
+          "setPolicy"
+        ]
+      }
+    },
+    {
+      "name": "Loader 里有 @forge/subscription 那一行",
+      "ok": true,
+      "details": {
+        "keys": [
+          "loader",
+          "ctx",
+          "fiber",
+          "moduleNamespace",
+          "parent",
+          "options",
+          "subgroup",
+          "subtree",
+          "_initTask",
+          "getOuterStack"
+        ]
+      }
+    },
+    {
+      "name": "describe() 回来了（服务就绪）",
+      "ok": true,
+      "details": {
+        "ms": 0,
+        "error": null
+      }
+    },
+    {
+      "name": "forge-kimi 的内层载入自查过了（盘点里 kimi 的 routeStatus 是 available）",
+      "ok": true,
+      "details": {
+        "kimiRoute": {
+          "route": "forge-kimi",
+          "state": "available"
+        },
+        "inventoryError": null
+      }
+    },
+    {
+      "name": "forge-claude 的 SDK 载入过了（盘点里 claude 的 routeStatus 是 available）",
+      "ok": true,
+      "details": {
+        "claudeRoute": {
+          "route": "forge-claude",
+          "state": "available"
+        }
+      }
+    },
+    {
+      "name": "DSH 的路由表里有 forge-grok",
+      "ok": true,
+      "details": {
+        "name": "forge-grok"
+      }
+    },
+    {
+      "name": "DSH 的路由表里有 forge-chatgpt-codex",
+      "ok": true,
+      "details": {
+        "name": "forge-chatgpt"
+      }
+    },
+    {
+      "name": "DSH 的路由表里有 forge-kimi",
+      "ok": true,
+      "details": {
+        "name": "forge-kimi"
+      }
+    },
+    {
+      "name": "DSH 的路由表里有 forge-claude",
+      "ok": true,
+      "details": {
+        "name": "forge-claude"
+      }
+    },
+    {
+      "name": "日志里有 dsh web 地址",
+      "ok": true,
+      "details": {}
+    },
+    {
+      "name": "启动令牌换得到 cookie",
+      "ok": true,
+      "details": {
+        "status": 303
+      }
+    },
+    {
+      "name": "带鉴权的 GET 路由都回 200",
+      "ok": true,
+      "details": [
+        [
+          "/describe",
+          200
+        ],
+        [
+          "/inventory",
+          200
+        ],
+        [
+          "/models",
+          200
+        ],
+        [
+          "/switches",
+          200
+        ],
+        [
+          "/bridge/sessions",
+          200
+        ]
+      ]
+    },
+    {
+      "name": "带鉴权的 POST 路由都由本插件的处理函数答（JSON 正文带 ok 或错误码；不存在的供应商答 UNKNOWN_PROVIDER 之类）",
+      "ok": true,
+      "details": [
+        [
+          "/refresh",
+          404,
+          "UNKNOWN_PROVIDER"
+        ],
+        [
+          "/accounts/pin",
+          400,
+          "BAD_REQUEST"
+        ],
+        [
+          "/accounts/unpin",
+          400,
+          "BAD_REQUEST"
+        ],
+        [
+          "/accounts/rename",
+          400,
+          "BAD_REQUEST"
+        ],
+        [
+          "/accounts/disable",
+          400,
+          "BAD_REQUEST"
+        ],
+        [
+          "/accounts/enable",
+          400,
+          "BAD_REQUEST"
+        ],
+        [
+          "/accounts/relogin",
+          404,
+          "UNKNOWN_PROVIDER"
+        ],
+        [
+          "/accounts/remove",
+          400,
+          "BAD_REQUEST"
+        ],
+        [
+          "/providers/auto-switch",
+          404,
+          "UNKNOWN_PROVIDER"
+        ],
+        [
+          "/cooldown/clear",
+          400,
+          "BAD_REQUEST"
+        ],
+        [
+          "/models/policy",
+          200,
+          "ok"
+        ],
+        [
+          "/models/enable",
+          404,
+          "UNKNOWN_PROVIDER"
+        ],
+        [
+          "/models/disable",
+          404,
+          "UNKNOWN_PROVIDER"
+        ],
+        [
+          "/login/start",
+          404,
+          "UNKNOWN_PROVIDER"
+        ],
+        [
+          "/login/status",
+          404,
+          "NOT_FOUND"
+        ],
+        [
+          "/login/submit",
+          404,
+          "NOT_FOUND"
+        ],
+        [
+          "/login/cancel",
+          404,
+          "NOT_FOUND"
+        ],
+        [
+          "/credentials/set",
+          404,
+          "UNKNOWN_PROVIDER"
+        ],
+        [
+          "/credentials/unset",
+          400,
+          "BAD_REQUEST"
+        ],
+        [
+          "/pools/current",
+          404,
+          "UNKNOWN_PROVIDER"
+        ],
+        [
+          "/pools/set-current",
+          404,
+          "UNKNOWN_PROVIDER"
+        ],
+        [
+          "/pools/sessions",
+          404,
+          "UNKNOWN_PROVIDER"
+        ]
+      ]
+    },
+    {
+      "name": "不带 cookie 的每一条都被拒（401 或 403）",
+      "ok": true,
+      "details": [
+        [
+          "/describe",
+          401
+        ],
+        [
+          "/inventory",
+          401
+        ],
+        [
+          "/refresh",
+          401
+        ],
+        [
+          "/accounts/pin",
+          401
+        ],
+        [
+          "/accounts/unpin",
+          401
+        ],
+        [
+          "/accounts/rename",
+          401
+        ],
+        [
+          "/accounts/disable",
+          401
+        ],
+        [
+          "/accounts/enable",
+          401
+        ],
+        [
+          "/accounts/relogin",
+          401
+        ],
+        [
+          "/accounts/remove",
+          401
+        ],
+        [
+          "/providers/auto-switch",
+          401
+        ],
+        [
+          "/cooldown/clear",
+          401
+        ],
+        [
+          "/models/policy",
+          401
+        ],
+        [
+          "/models",
+          401
+        ],
+        [
+          "/models/enable",
+          401
+        ],
+        [
+          "/models/disable",
+          401
+        ],
+        [
+          "/login/start",
+          401
+        ],
+        [
+          "/login/status",
+          401
+        ],
+        [
+          "/login/submit",
+          401
+        ],
+        [
+          "/login/cancel",
+          401
+        ],
+        [
+          "/credentials/set",
+          401
+        ],
+        [
+          "/credentials/unset",
+          401
+        ],
+        [
+          "/pools/current",
+          401
+        ],
+        [
+          "/pools/set-current",
+          401
+        ],
+        [
+          "/pools/sessions",
+          401
+        ],
+        [
+          "/switches",
+          401
+        ],
+        [
+          "/bridge/sessions",
+          401
+        ],
+        [
+          "/assets/closed-char-fox.png",
+          401
+        ],
+        [
+          "/assets/closed-char-gemini.png",
+          401
+        ]
+      ]
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/d03-load/describe.json",
+    "<run>/results/d03-load/providers.json",
+    "<run>/results/d03-load/routes.json",
+    "<run>/results/d03-load/route-status-summary.json",
+    "<run>/results/d03-load/dsh-log.json"
+  ],
+  "data": {
+    "routes": 29,
+    "logLines": 1
+  }
+}

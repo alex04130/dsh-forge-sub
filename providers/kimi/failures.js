@@ -1,8 +1,9 @@
 // @ts-check
 // providers/kimi/failures：forge-kimi 认 DSH 的 pi 适配器交来的失败（kimi-key-route-plan 3.4、4.4）。纯函数，不碰网络，不碰号池。
 //
-// 只读 DSH 真交来的：finish{error} 里的 failure.message，外加只旁观的 fetch 看到的状态码与 retry-after（d-failure-surface：failure 只有
-// message 与 code，没有状态码字段、没有 retry-after）。message 是 pi-ai 拼的：「<状态码>: <正文 JSON 或 error 对象的 JSON>」、
+// 只读 DSH 真交来的：finish{error} 里的 failure.message，外加只旁观的 fetch 看到的状态码与 retry-after（d-failure-surface：0.2.3-alpha.2
+// 的 failure 只有 message 与 code，没有状态码字段、没有 retry-after；0.3 的多带可选的 status、providerRetryAfterMs、requestId，
+// 两版都要认，所以这里不读它们）。message 是 pi-ai 拼的：「<状态码>: <正文 JSON 或 error 对象的 JSON>」、
 // 「<状态码> <纯文字正文>」，200 之后在流里报的只剩原文。DSH 的 failure.code 不拿来认，只由路由原样交回 DSH：它分不出额度用尽
 // （429 额度是 RATE_LIMIT，403 额度是 AUTH，流里的额度是 PI_AI_ERROR）。
 //

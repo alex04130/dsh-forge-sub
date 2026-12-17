@@ -3,8 +3,12 @@
 // 内层藏在端口 KimiInner 后面：真实现经 DSH 自带的 pi 适配器发请求（providers/kimi/dsh-pi.js），假实现是 tests/fakes/scripted-kimi-inner.js 的
 // ScriptedKimiInner；两边跑同一份契约 tests/contracts/kimi-inner.contract.js，所以 node --test 从不需要 DSH 的包。
 
-/** DSH 的 pi 适配器在 finish{error} 里交来的失败：只有这两项（d-failure-surface）。 */
-export type InnerFailure = { message: string, code: string }
+/**
+ * DSH 的 pi 适配器在 finish{error} 里交来的失败。0.2.3-alpha.2 只有 message、code 两项（d-failure-surface）；0.3 的适配器照最后一个
+ * 回应补上可选的 status（失败回应的状态码）、providerRetryAfterMs（retry-after 换算的毫秒）、requestId（回应头里的请求号），
+ * 没有就不带这个键。本模块认失败只读 message（providers/kimi/failures.js），这三项只由载入自查第 6 条核形状。
+ */
+export type InnerFailure = { message: string, code: string, status?: number, providerRetryAfterMs?: number, requestId?: string }
 /** 内层交来的一块。形状归 DSH 管：本模块只看 type 与 finish 的 reason，块本身原样转交。 */
 export type InnerChunk = { type: string, reason?: { kind: string, failure?: InnerFailure }, [key: string]: unknown }
 /** 只旁观的 fetch 看到的一个回应。 */

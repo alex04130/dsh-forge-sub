@@ -1,0 +1,18 @@
+{
+  "authed": [
+    "GET 200 inventory",
+    "POST 404 UNKNOWN_PROVIDER",
+    "POST 400 BAD_REQUEST",
+    "POST 200 ok",
+    "POST 404 NOT_FOUND",
+    "GET 200 "
+  ],
+  "anonymous": [
+    401
+  ],
+  "noOrigin": [
+    404,
+    400,
+    200
+  ]
+}

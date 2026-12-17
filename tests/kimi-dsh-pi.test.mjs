@@ -1167,6 +1167,37 @@ test('自查判定：DSH 或 pi-ai 变了的几种——各自 { ok: false }，�
   }
 })
 
+test('自查判定第 6 条的 failure：恰好 code、message 两个键（0.2.3-alpha.2 的样子）与再带 status 429、providerRetryAfterMs 1000、requestId（0.3 的样子）都过；多一个不认识的键、三项的值或类型不对、code 或 message 不是字符串都不过', async () => {
+  /** @type {Array<[string, Record<string, unknown> | undefined]>} */
+  const pass = [
+    ['恰好两个键', undefined],
+    ['带这三个键', { status: 429, providerRetryAfterMs: 1000, requestId: 'req-self-check-1' }],
+    ['只带 status 与 providerRetryAfterMs（罐头应答没有请求号）', { status: 429, providerRetryAfterMs: 1000 }],
+  ]
+  for (const [label, failureFields] of pass) {
+    const { state, fake } = await judge(failureFields === undefined ? {} : { failureFields })
+    assert.equal(state.ok, true, label + '：' + (state.ok ? '' : state.reason))
+    assert.equal(fake.instances.length, 1, label)
+  }
+  /** @type {Array<[string, Record<string, unknown>, RegExp]>} */
+  const fail = [
+    ['带一个不认识的键', { retryable: true }, /不认识的键 retryable/],
+    ['带这三个键再加一个不认识的', { status: 429, providerRetryAfterMs: 1000, requestId: 'req-self-check-1', headers: {} }, /不认识的键 headers/],
+    ['status 不是 429', { status: 500 }, /status 是 500/],
+    ['status 是字符串', { status: '429' }, /status 是 "429"/],
+    ['providerRetryAfterMs 不是 1000', { providerRetryAfterMs: 1 }, /providerRetryAfterMs 是 1，/],
+    ['requestId 是空串', { requestId: '' }, /requestId 不是不空的字符串/],
+    ['requestId 不是字符串', { requestId: 7 }, /requestId 不是不空的字符串/],
+    ['code 不是字符串', { code: 429 }, /code、message 不在或不是字符串/],
+    ['message 不是字符串', { message: null }, /code、message 不在或不是字符串/],
+  ]
+  for (const [label, failureFields, reason] of fail) {
+    const { state } = await judge({ failureFields })
+    assert.equal(state.ok, false, label)
+    if (!state.ok) assert.match(state.reason, new RegExp('第 6 条（额度干跑）：.*' + reason.source), label + '：' + state.reason)
+  }
+})
+
 test('自查判定：超时（5 秒内没跑完）——{ ok: false }', async () => {
   const started = Date.now()
   // 第一个请求睡 6.5 秒：时限（5 秒）先到；之后自查在后台跑完，不再有人要它的结果

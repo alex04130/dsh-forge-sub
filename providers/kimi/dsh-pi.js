@@ -508,6 +508,31 @@ function checkShape(modules) {
 }
 
 /**
+ * 第 6 条交来的 failure 只能有这几个键：code、message 两版 DSH 都有；status、providerRetryAfterMs、requestId 是 DSH 0.3 的 pi 适配器
+ * 照最后一个回应补的（llm-pi-ai 的 responseFacts），0.2.3-alpha.2 不给。别的键一个也不放：这条就是为了看出 DSH 的内层换了形状。
+ */
+const QUOTA_FAILURE_KEYS = Object.freeze(['code', 'message', 'status', 'providerRetryAfterMs', 'requestId'])
+
+/**
+ * 载入自查第 6 条：额度干跑交来的 failure 的形状。code、message 要在且是字符串；新版补的三项给了就核：罐头应答是 429、retry-after 1，
+ * 所以 status 只能是 429、providerRetryAfterMs 只能是 1000，requestId 是不空的字符串（罐头应答不带请求号，给了也只核类型）。
+ * 对回 null，不对回一句原因。
+ * @param {unknown} failure
+ * @returns {string | null}
+ */
+function quotaFailureFault(failure) {
+  if (typeof failure !== 'object' || failure === null) return 'failure 不是对象'
+  const record = /** @type {Record<string, unknown>} */ (failure)
+  const unknown = Object.keys(record).filter((key) => !QUOTA_FAILURE_KEYS.includes(key))
+  if (unknown.length > 0) return 'failure 多出不认识的键 ' + unknown.join('、')
+  if (typeof record.code !== 'string' || typeof record.message !== 'string') return 'failure 的 code、message 不在或不是字符串'
+  if ('status' in record && record.status !== 429) return 'failure 的 status 是 ' + JSON.stringify(record.status) + '，应为 429'
+  if ('providerRetryAfterMs' in record && record.providerRetryAfterMs !== 1000) return 'failure 的 providerRetryAfterMs 是 ' + JSON.stringify(record.providerRetryAfterMs) + '，应为 1000'
+  if ('requestId' in record && (typeof record.requestId !== 'string' || record.requestId === '')) return 'failure 的 requestId 不是不空的字符串'
+  return null
+}
+
+/**
  * 载入自查第 5、6 条与 S2–S7：在一个临时的池内层上，用罐头 fetch（不联网）。过了回 null，不过回一句写明是哪一段的原因。
  * 整个过程只建一个实例；各段的拒绝计数要恰好等于这一段故意引出的。临时池的计数不并进正式内层。
  * @param {DshPiParts} parts @param {string} route
@@ -615,7 +640,9 @@ async function selfCheck(parts, route) {
       const [usage, finish] = result.chunks
       if (result.chunks.length !== 2 || usage?.type !== 'usage' || finish?.type !== 'finish' || finish.reason?.kind !== 'error') return '交来的是 ' + JSON.stringify(result.chunks)
       const failure = finish.reason.failure
-      if (failure === undefined || Object.keys(failure).sort().join(',') !== 'code,message') return 'failure 的键不是 message、code'
+      if (failure === undefined) return 'finish 里没有 failure'
+      const shape = quotaFailureFault(failure)
+      if (shape !== null) return shape
       if (result.observed.length !== 1 || result.observed[0]?.status !== 429 || result.observed[0]?.retryAfter !== '1') return '观察是 ' + JSON.stringify(result.observed)
       const verdict = classifyKimiFailure(failure, result.observed[0])
       if (verdict.kind !== 'quota') return '认不出额度用尽（' + failure.code + '：' + failure.message + '）'

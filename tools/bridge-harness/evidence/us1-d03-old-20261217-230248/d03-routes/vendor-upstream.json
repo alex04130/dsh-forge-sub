@@ -1,0 +1,685 @@
+{
+  "records": [
+    {
+      "n": 1,
+      "vendor": "kimi",
+      "method": "GET",
+      "path": "/coding/v1/usages",
+      "status": 200,
+      "answered": "json",
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        [
+          "host",
+          "127.0.0.1:3255"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "authorization",
+          "<48 chars, Bearer>"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "user-agent",
+          "node"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ]
+      ],
+      "bodyShape": null
+    },
+    {
+      "n": 2,
+      "vendor": "grok",
+      "method": "GET",
+      "path": "/v1/billing?format=credits",
+      "status": 200,
+      "answered": "json",
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        [
+          "host",
+          "127.0.0.1:3255"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "authorization",
+          "<149 chars, Bearer>"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "x-xai-token-auth",
+          "xai-grok-cli"
+        ],
+        [
+          "x-grok-client-version",
+          "1.0.92"
+        ],
+        [
+          "x-grok-client-mode",
+          "interactive"
+        ],
+        [
+          "user-agent",
+          "grok-shell/1.0.92 (linux; x86_64)"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ]
+      ],
+      "bodyShape": null
+    },
+    {
+      "n": 3,
+      "vendor": "chatgpt",
+      "method": "GET",
+      "path": "/backend-api/wham/usage",
+      "status": 200,
+      "answered": "json",
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        [
+          "host",
+          "127.0.0.1:3255"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "authorization",
+          "<210 chars, Bearer>"
+        ],
+        [
+          "chatgpt-account-id",
+          "acc-d03-0001"
+        ],
+        [
+          "originator",
+          "forge_subscription"
+        ],
+        [
+          "user-agent",
+          "forge_subscription/0.1.0 (linux 7.0.0-44-generic; x86_64)"
+        ],
+        [
+          "version",
+          "0.172.0"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ]
+      ],
+      "bodyShape": null
+    },
+    {
+      "n": 4,
+      "vendor": "grok",
+      "method": "GET",
+      "path": "/v1/models",
+      "status": 200,
+      "answered": "json",
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        [
+          "host",
+          "127.0.0.1:3255"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "authorization",
+          "<149 chars, Bearer>"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "x-xai-token-auth",
+          "xai-grok-cli"
+        ],
+        [
+          "x-grok-client-version",
+          "1.0.92"
+        ],
+        [
+          "x-grok-client-mode",
+          "interactive"
+        ],
+        [
+          "user-agent",
+          "grok-shell/1.0.92 (linux; x86_64)"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ]
+      ],
+      "bodyShape": null
+    },
+    {
+      "n": 5,
+      "vendor": "chatgpt",
+      "method": "GET",
+      "path": "/backend-api/codex/models?client_version=0.172.0",
+      "status": 200,
+      "answered": "json",
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        [
+          "host",
+          "127.0.0.1:3255"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "authorization",
+          "<210 chars, Bearer>"
+        ],
+        [
+          "chatgpt-account-id",
+          "acc-d03-0001"
+        ],
+        [
+          "originator",
+          "forge_subscription"
+        ],
+        [
+          "user-agent",
+          "forge_subscription/0.1.0 (linux 7.0.0-44-generic; x86_64)"
+        ],
+        [
+          "version",
+          "0.172.0"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ]
+      ],
+      "bodyShape": null
+    },
+    {
+      "n": 6,
+      "vendor": "kimi",
+      "method": "POST",
+      "path": "/coding/v1/chat/completions",
+      "status": 200,
+      "answered": "sse",
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        [
+          "host",
+          "127.0.0.1:3255"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "accept",
+          "application/json"
+        ],
+        [
+          "x-stainless-retry-count",
+          "0"
+        ],
+        [
+          "x-stainless-lang",
+          "js"
+        ],
+        [
+          "x-stainless-package-version",
+          "7.59.0"
+        ],
+        [
+          "x-stainless-os",
+          "Linux"
+        ],
+        [
+          "x-stainless-arch",
+          "x64"
+        ],
+        [
+          "x-stainless-runtime",
+          "node"
+        ],
+        [
+          "x-stainless-runtime-version",
+          "v24.22.3"
+        ],
+        [
+          "authorization",
+          "<48 chars, Bearer>"
+        ],
+        [
+          "user-agent",
+          "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/harness"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "41878"
+        ]
+      ],
+      "bodyShape": {
+        "keys": [
+          "max_tokens",
+          "messages",
+          "model",
+          "stream",
+          "stream_options",
+          "tools"
+        ],
+        "model": "k3",
+        "stream": true,
+        "messages": 5,
+        "input": null,
+        "tools": 31,
+        "toolNames": [
+          "ask_user_question",
+          "bash",
+          "cordis_inspect",
+          "create_goal",
+          "edit",
+          "get_goal",
+          "glob",
+          "grep",
+          "job_kill",
+          "job_list",
+          "job_output",
+          "list_agents",
+          "list_subagent_models",
+          "plugin_manager",
+          "present",
+          "read",
+          "read_image",
+          "schedule_create",
+          "schedule_edit",
+          "schedule_list",
+          "schedule_view",
+          "send_message",
+          "skill",
+          "subagent",
+          "subagent_fork",
+          "todo_write",
+          "update_goal",
+          "wait_agent",
+          "web_fetch",
+          "workflow",
+          "write"
+        ],
+        "roles": [
+          "system",
+          "user",
+          "user",
+          "user",
+          "user"
+        ],
+        "streamOptions": {
+          "include_usage": true
+        },
+        "reasoning": null,
+        "store": null,
+        "include": null,
+        "promptCacheKey": null,
+        "toolChoice": null,
+        "maxTokens": 1032932,
+        "thinking": null
+      }
+    },
+    {
+      "n": 7,
+      "vendor": "grok",
+      "method": "POST",
+      "path": "/v1/responses",
+      "status": 200,
+      "answered": "sse",
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        [
+          "host",
+          "127.0.0.1:3255"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "accept",
+          "text/event-stream"
+        ],
+        [
+          "authorization",
+          "<149 chars, Bearer>"
+        ],
+        [
+          "x-xai-token-auth",
+          "xai-grok-cli"
+        ],
+        [
+          "x-grok-client-version",
+          "1.0.92"
+        ],
+        [
+          "x-grok-client-identifier",
+          "grok-shell"
+        ],
+        [
+          "x-grok-client-mode",
+          "interactive"
+        ],
+        [
+          "x-grok-model-override",
+          "grok-4.6"
+        ],
+        [
+          "user-agent",
+          "grok-shell/1.0.92 (linux; x86_64)"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "41627"
+        ]
+      ],
+      "bodyShape": {
+        "keys": [
+          "include",
+          "input",
+          "max_output_tokens",
+          "model",
+          "prompt_cache_key",
+          "reasoning",
+          "store",
+          "stream",
+          "tool_choice",
+          "tools"
+        ],
+        "model": "grok-4.6",
+        "stream": true,
+        "messages": null,
+        "input": 5,
+        "tools": 31,
+        "toolNames": [
+          "ask_user_question",
+          "bash",
+          "cordis_inspect",
+          "create_goal",
+          "edit",
+          "get_goal",
+          "glob",
+          "grep",
+          "job_kill",
+          "job_list",
+          "job_output",
+          "list_agents",
+          "list_subagent_models",
+          "plugin_manager",
+          "present",
+          "read",
+          "read_image",
+          "schedule_create",
+          "schedule_edit",
+          "schedule_list",
+          "schedule_view",
+          "send_message",
+          "skill",
+          "subagent",
+          "subagent_fork",
+          "todo_write",
+          "update_goal",
+          "wait_agent",
+          "web_fetch",
+          "workflow",
+          "write"
+        ],
+        "roles": [
+          "system",
+          "user",
+          "user",
+          "user",
+          "user"
+        ],
+        "streamOptions": null,
+        "reasoning": {
+          "effort": "high",
+          "summary": "concise"
+        },
+        "store": false,
+        "include": [
+          "reasoning.encrypted_content"
+        ],
+        "promptCacheKey": "<set>",
+        "toolChoice": "auto",
+        "maxTokens": 64000,
+        "thinking": null
+      }
+    },
+    {
+      "n": 8,
+      "vendor": "chatgpt",
+      "method": "POST",
+      "path": "/backend-api/codex/responses",
+      "status": 200,
+      "answered": "sse",
+      "httpVersion": "1.1",
+      "rawHeaders": [
+        [
+          "host",
+          "127.0.0.1:3255"
+        ],
+        [
+          "connection",
+          "keep-alive"
+        ],
+        [
+          "content-type",
+          "application/json"
+        ],
+        [
+          "accept",
+          "text/event-stream"
+        ],
+        [
+          "authorization",
+          "<210 chars, Bearer>"
+        ],
+        [
+          "chatgpt-account-id",
+          "acc-d03-0001"
+        ],
+        [
+          "originator",
+          "forge_subscription"
+        ],
+        [
+          "user-agent",
+          "forge_subscription/0.1.0 (linux 7.0.0-44-generic; x86_64)"
+        ],
+        [
+          "version",
+          "0.172.0"
+        ],
+        [
+          "session-id",
+          "session-ddf00012-8de6-4b73-b37a-d6682c1acc3e"
+        ],
+        [
+          "thread-id",
+          "session-ddf00012-8de6-4b73-b37a-d6682c1acc3e"
+        ],
+        [
+          "x-client-request-id",
+          "session-ddf00012-8de6-4b73-b37a-d6682c1acc3e"
+        ],
+        [
+          "content-encoding",
+          "zstd"
+        ],
+        [
+          "accept-language",
+          "*"
+        ],
+        [
+          "sec-fetch-mode",
+          "cors"
+        ],
+        [
+          "accept-encoding",
+          "gzip, deflate"
+        ],
+        [
+          "content-length",
+          "13830"
+        ]
+      ],
+      "bodyShape": {
+        "keys": [
+          "include",
+          "input",
+          "model",
+          "parallel_tool_calls",
+          "prompt_cache_key",
+          "reasoning",
+          "store",
+          "stream",
+          "tool_choice"
+        ],
+        "model": "gpt-6.2-sol",
+        "stream": true,
+        "messages": null,
+        "input": 6,
+        "tools": null,
+        "toolNames": null,
+        "roles": [
+          "developer",
+          "developer",
+          "user",
+          "user",
+          "user",
+          "user"
+        ],
+        "streamOptions": null,
+        "reasoning": {
+          "effort": "low",
+          "summary": "auto",
+          "context": "all_turns"
+        },
+        "store": false,
+        "include": [
+          "reasoning.encrypted_content"
+        ],
+        "promptCacheKey": "<set>",
+        "toolChoice": "auto",
+        "maxTokens": null,
+        "thinking": null
+      }
+    }
+  ],
+  "redirected": {
+    "https://api.kimi.com/": 2,
+    "https://cli-chat-proxy.grok.com/": 3,
+    "https://chatgpt.com/": 3
+  },
+  "passedThrough": []
+}

@@ -32,6 +32,7 @@ import DSH_MODELS from '../fixtures/kimi/dsh-models.json' with { type: 'json' }
  *   retryOnce?: boolean,
  *   passFetch?: (url: string | URL | Request, init?: RequestInit) => Promise<Response>,
  *   hang?: number,
+ *   failureFields?: Record<string, unknown>,
  *   hooks?: { resolveModel?: () => Promise<void> | void },
  * }} FakeDshPiOptions
  *   坏变体：awaitBeforeKey resolveApiKey 之前多一个 await；keyTwice 在同一步里同步调两次 resolveApiKey；keyAtConstruction 构造时就要 key；
@@ -39,6 +40,8 @@ import DSH_MODELS from '../fixtures/kimi/dsh-models.json' with { type: 'json' }
  *   ignoreFetch 提供方不用 options.fetch（用 globalThis.fetch）；swapAuthorization 发请求时 authorization 换成这把 key；
  *   sharedPump 提供方共用一个泵（global：整个提供方一个；per-key：同一把 key 一个），第一个请求起一个长活的循环，之后的请求排队由它发；
  *   retryOnce 回非 2xx 时再发一次（像 SDK 重试）；passFetch DSH 在交给提供方的请求选项里放了它自己的这个 fetch；hang 提供方的第一个请求先睡这么多毫秒再发（载入自查的时限用；之后的不睡）。
+ *   failureFields：finish{error} 的 failure 在 message、code 之外再并进这几项（DSH 0.3 的 pi 适配器多带 status、providerRetryAfterMs、
+ *   requestId 的样子，或多一个不认识的键；载入自查第 6 条用）。
  *   hooks.resolveModel：resolveModel 在目录上下文里、回结果之前调它并等它（测试在那一刻的环境里探东西）。
  * @typedef {{ op: 'stream' | 'listModels' | 'resolveModel', run: <R>(fn: () => R) => R }} FakeFrame
  * @typedef {{ stream: number, resolveApiKey: number, listModels: number, resolveModel: number }} FakeCalls
@@ -307,9 +310,10 @@ function lazyEvents(model, setup) {
 /**
  * pi 的事件翻成 DSH 的块（L/llm-pi-ai/src/stream.ts 的 toStreamChunks 里文字与结束的几种）。
  * @param {AsyncIterable<PiEvent>} events @param {AbortSignal | undefined} callerSignal @param {string} model
+ * @param {Record<string, unknown>} [failureFields] 并进 finish{error} 的 failure 的几项（见 FakeDshPiOptions）
  * @returns {AsyncGenerator<InnerChunk>}
  */
-async function* toStreamChunks(events, callerSignal, model) {
+async function* toStreamChunks(events, callerSignal, model, failureFields = {}) {
   for await (const event of events) {
     switch (event.type) {
       case 'text_start':
@@ -333,7 +337,7 @@ async function* toStreamChunks(events, callerSignal, model) {
         yield { type: 'usage', usage: { ...ZERO_USAGE } }
         const aborted = callerSignal?.aborted === true || event.error.stopReason === 'aborted'
         const message = String(event.error.errorMessage ?? (aborted ? 'pi-ai stream aborted' : 'pi-ai stream error'))
-        yield { type: 'finish', reason: aborted ? { kind: 'aborted', failure: { message, code: 'ABORTED' } } : { kind: 'error', failure: { message, code: classify(message) } } }
+        yield { type: 'finish', reason: aborted ? { kind: 'aborted', failure: { message, code: 'ABORTED' } } : { kind: 'error', failure: { message, code: classify(message), ...failureFields } } }
         return
       }
       default:
@@ -438,7 +442,7 @@ export function createFakeDshPi(variant = {}) {
           apiKey, maxRetries: 0, headers: { 'user-agent': FAKE_UA }, signal: upstream,
           ...(variant.passFetch === undefined ? {} : { fetch: variant.passFetch }),
         })))
-        const iterator = toStreamChunks(events, callerSignal, model.id)[Symbol.asyncIterator]()
+        const iterator = toStreamChunks(events, callerSignal, model.id, variant.failureFields)[Symbol.asyncIterator]()
         let exhausted = false
         try {
           for (;;) {
