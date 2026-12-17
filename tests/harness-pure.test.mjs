@@ -5,7 +5,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  MID_TURN_WRAP, NATIVE_PREFIX, REMINDER_PREFIX, compareTools, dshItems, firstDifference, forbiddenIn, gaps, instanceOfDir, isRunProcess, makeScrubber, pathView, systemBlocks, unwrapMidTurn, wireItems,
+  MID_TURN_WRAP, NATIVE_PREFIX, REMINDER_PREFIX, compareTools, dshItems, firstDifference, forbiddenIn, gaps, instanceOfDir, isRunProcess, makeScrubber, pathView, portWindow, systemBlocks, unwrapMidTurn, wireItems,
 } from '../tools/bridge-harness/lib/pure.mjs'
 
 const toNative = (/** @type {string} */ name) => name.replace(/[^A-Za-z0-9_-]/g, '_')
@@ -212,4 +212,22 @@ test('运行留下的进程：环境、工作目录、可执行文件在运行�
   assert.equal(isRunProcess({ cmd: `ls ${run}`, pidNs: null }, run, own), false)
   // 前缀相同的别的运行目录不算
   assert.equal(isRunProcess({ cwd: '/r/run-10', environ: 'SEAMS_RUN_DIR=/r/run-10\0', pidNs: own }, run, own), false)
+})
+
+test('端口窗口：头-尾在接缝库的段之内、至少两个端口，--port 留出下一个给假上游；缺省窗口 3250-3259 收原来的 3250–3258', () => {
+  const allowed = { first: 3200, last: 3299 }
+  assert.deepEqual(portWindow('3200-3209', 3200, allowed), { first: 3200, last: 3209 })
+  assert.deepEqual(portWindow('3200-3209', 3208, allowed), { first: 3200, last: 3209 })
+  assert.deepEqual(portWindow('3250-3259', 3258, allowed), { first: 3250, last: 3259 })
+  // --port 是窗口的尾：没有给假上游的下一个端口
+  assert.equal(typeof portWindow('3200-3209', 3209, allowed), 'string')
+  assert.equal(typeof portWindow('3200-3209', 3199, allowed), 'string')
+  assert.equal(typeof portWindow('3200-3209', 3250, allowed), 'string')
+  // 出了接缝库的段、倒着写、只有一个端口、写法不对
+  assert.equal(typeof portWindow('3190-3209', 3200, allowed), 'string')
+  assert.equal(typeof portWindow('3290-3300', 3290, allowed), 'string')
+  assert.equal(typeof portWindow('3209-3200', 3200, allowed), 'string')
+  assert.equal(typeof portWindow('3200-3200', 3200, allowed), 'string')
+  assert.equal(typeof portWindow('3200', 3200, allowed), 'string')
+  assert.equal(typeof portWindow('a-b', 3200, allowed), 'string')
 })
