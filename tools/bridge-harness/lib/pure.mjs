@@ -289,3 +289,19 @@ export function isRunProcess(p, runDir, ownPidNs) {
   if ((p.environ ?? '').includes(`SEAMS_RUN_DIR=${runDir}\0`) || inRun(p.cwd) || inRun(p.exe)) return true
   return (p.cmd ?? '').includes(runDir) && typeof p.pidNs === 'string' && p.pidNs !== ownPidNs
 }
+
+/**
+ * 台子的端口窗口（--ports <头>-<尾>，C1 起可选）：DSH 用 --port，假上游用下一个，另起的 DSH 往上用到窗口的尾为止。
+ * 窗口要在接缝库收的段之内（接缝库的 PORT_RANGE），至少两个端口；--port 要留出下一个给假上游。不成立的给出错的说法（字符串），成立的给窗口。
+ * @param {string} text @param {number} port @param {{ first: number, last: number }} allowed
+ * @returns {{ first: number, last: number } | string}
+ */
+export function portWindow(text, port, allowed) {
+  const m = /^(\d{1,5})-(\d{1,5})$/.exec(String(text))
+  if (m === null) return `--ports 要写成 <头>-<尾>（如 3200-3209）：${text}`
+  const first = Number(m[1])
+  const last = Number(m[2])
+  if (!(first >= allowed.first && last <= allowed.last && last > first)) return `--ports 要在接缝库收的 ${allowed.first}–${allowed.last} 之内、至少两个端口：${text}`
+  if (!(Number.isInteger(port) && port >= first && port <= last - 1)) return `--port 只收 ${first}–${last - 1}（下一个端口给沙箱里的假上游）：${port}`
+  return { first, last }
+}

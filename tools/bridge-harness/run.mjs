@@ -2,7 +2,7 @@
 // 整机台子的 runner（claude-bridge 方案 4.6、H1a；宿主机上跑）：本模块的副本 + 真 DSH + 真 Claude Code 二进制 + 回环上的假 Messages 上游，
 // 全在接缝小样的 bwrap 沙箱里（只有回环、临时 DSH home、编的凭据）。真二进制由产品代码自己起；这里在宿主机上从不起它、不 import 两个 SDK。
 //
-//   node run.mjs <行.mjs> [<行.mjs> …] --seams <接缝小样目录> [--port 3250] [--timeout 900] [--model claude-sonnet-5-5] [--account login|token]
+//   node run.mjs <行.mjs> [<行.mjs> …] --seams <接缝小样目录> [--ports 3250-3259] [--port 3250] [--timeout 900] [--model claude-sonnet-5-5] [--account login|token]
 //                [--dsh-env '<JSON>'] [--decoys] [--title-llm] [--bridge-off] [--only-login] [--bridge-config '<JSON>'] [--profile-patch '<JSON 数组>']
 //                [--sdk-variant missing|mismatch] [--row-config '<JSON>'] [--label x] [--npm-cache <目录>] [--out <证据目录>] [--preflight-only]
 //
@@ -31,11 +31,14 @@ import { createHash, randomBytes } from 'node:crypto'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { userInfo } from 'node:os'
-import { forbiddenIn, isRunProcess, makeScrubber } from './lib/pure.mjs'
+import { forbiddenIn, isRunProcess, makeScrubber, portWindow } from './lib/pure.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-/** 本组分到的端口（3260–3269 是核对的那一组的）：DSH 用 --port，假上游用下一个（在沙箱自己的网络命名空间里）。 */
-const PORTS = Object.freeze({ first: 3250, last: 3258 })
+/**
+ * 缺省的端口窗口（不给 --ports 时；3260–3269 是核对的那一组的）：DSH 用 --port，假上游用下一个（在沙箱自己的网络命名空间里），另起的 DSH 往上用到窗口的尾。
+ * --ports <头>-<尾> 换一个窗口（C1），要在接缝库的 PORT_RANGE 之内（lib/pure.mjs 的 portWindow）。
+ */
+const DEFAULT_PORTS = '3250-3259'
 /** 主人 HOME 下要盖的目录（只盖存在的）：厂商的登录目录、Claude Code 自己的四个目录（纵深防御）、~/.local/bin 与 ~/node_modules（往上解析碰不到机器上的 SDK）。 */
 const COVER_DIRS = ['.claude', '.codex', '.gemini', '.config/anthropic', '.cache/claude', '.cache/claude-cli-nodejs', '.local/state/claude', '.local/share/claude', '.local/bin', 'node_modules']
 const COVER_FILES = ['.claude.json']
@@ -58,12 +61,13 @@ const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)
 
 function parseArgs(argv) {
   /** @type {any} */
-  const out = { rows: [], port: PORTS.first, timeoutSec: 900, model: 'claude-sonnet-5-5', account: 'login', dshEnv: {}, decoys: false, titleLlm: false, bridgeOff: false, onlyLogin: false, bridgeConfig: {}, profilePatch: [], sdkVariant: null, rowConfig: {}, preflightOnly: false }
+  const out = { rows: [], port: undefined, ports: DEFAULT_PORTS, timeoutSec: 900, model: 'claude-sonnet-5-5', account: 'login', dshEnv: {}, decoys: false, titleLlm: false, bridgeOff: false, onlyLogin: false, bridgeConfig: {}, profilePatch: [], sdkVariant: null, rowConfig: {}, preflightOnly: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     const next = () => { const v = argv[++i]; if (v === undefined) die(a + ' 要一个值'); return v }
     if (a === '--seams') out.seams = next()
     else if (a === '--port') out.port = Number(next())
+    else if (a === '--ports') out.ports = next()
     else if (a === '--timeout') out.timeoutSec = Number(next())
     else if (a === '--model') out.model = next()
     else if (a === '--account') out.account = next()
@@ -225,7 +229,6 @@ async function main() {
   if (opts.rows.length === 0 && !opts.preflightOnly) die('要给至少一个行文件（rows/r1-tools.mjs 一类），或 --preflight-only')
   const seamsDir = opts.seams ?? process.env.BRIDGE_HARNESS_SEAMS ?? die('没给接缝小样目录：--seams 或 BRIDGE_HARNESS_SEAMS')
   if (typeof process.env.SEAMS_SCRATCH_ROOT !== 'string' || process.env.SEAMS_SCRATCH_ROOT === '') die('要设 SEAMS_SCRATCH_ROOT（运行目录的根，放在磁盘上）')
-  if (!(opts.port >= PORTS.first && opts.port <= PORTS.last)) die(`--port 只收 ${PORTS.first}–${PORTS.last}（下一个端口给沙箱里的假上游）`)
   if (!['login', 'token'].includes(opts.account)) die('--account 只能是 login 或 token')
   for (const k of Object.keys(opts.dshEnv)) if (!/^CLAUDE_[A-Z0-9_]+$/.test(k)) die('--dsh-env 只收 CLAUDE_ 开头的变量（给第 2 行看白名单）：' + k)
   const rows = opts.rows.map((/** @type {string} */ r) => (isAbsolute(r) ? r : resolve(process.cwd(), r)))
@@ -234,7 +237,11 @@ async function main() {
   if (bwrapCheck.status !== 0) die('bwrap 起不来（没有它就没有网络隔离，不跑）')
 
   const seams = await import(pathToFileURL(join(resolve(seamsDir), 'lib', 'home.mjs')).href)
-  const { makeRunDir, createProfile, dshEnv, bwrapArgs, dshArgs, finishRun, DSH_BIN, OWNER_HOME, OWNER_DSH_HOME, SCRATCH_ROOT } = seams
+  const { makeRunDir, createProfile, dshEnv, bwrapArgs, dshArgs, finishRun, DSH_BIN, OWNER_HOME, OWNER_DSH_HOME, SCRATCH_ROOT, PORT_RANGE } = seams
+  // 端口窗口：缺省 3250-3259；--port 不给就是窗口的头
+  if (opts.port === undefined) opts.port = Number(String(opts.ports).split('-')[0])
+  const ports = portWindow(opts.ports, opts.port, PORT_RANGE ?? { first: 3200, last: 3299 })
+  if (typeof ports === 'string') die(ports)
   const repo = execFileSync('git', ['-C', HERE, 'rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim()
   if (repo === OWNER_DSH_HOME || repo.startsWith(OWNER_DSH_HOME + '/')) die('副本的来源不能是主人 DSH 目录下的仓库（那是主人日常 DSH 在用的那一份）')
 
@@ -297,7 +304,7 @@ async function main() {
   const configFile = join(runDir, 'harness-config.json')
   const t0 = Date.now()
   const harnessConfig = {
-    runDir, copyDir, resultsDir: layout.results, ownerHome: OWNER_HOME, ownerDshHome: OWNER_DSH_HOME, port: opts.port, upstreamPort, model: opts.model, account: opts.account,
+    runDir, copyDir, resultsDir: layout.results, ownerHome: OWNER_HOME, ownerDshHome: OWNER_DSH_HOME, port: opts.port, ports, upstreamPort, model: opts.model, account: opts.account,
     tls, covers, accounts: fixtures.accounts, extraDshEnv: opts.dshEnv, decoys: Object.keys(decoys), t0, copied, installed, titleLlm: opts.titleLlm, bridgeOff: opts.bridgeOff, onlyLogin: opts.onlyLogin, bridgeConfig: opts.bridgeConfig,
     profilePatch: opts.profilePatch, sdkVariant: opts.sdkVariant, mismatchVersion: MISMATCH_VERSION,
     // --row-config：只给行自己读的参数（H2 压力行的次数、工人数、只跑哪几段），不进 profile
@@ -365,7 +372,7 @@ async function main() {
     : finishRun({ layout, port: opts.port, experiments: rows, command: `node run.mjs ${process.argv.slice(2).join(' ')}`, t0, stopReason, exited, leftovers, leftoversAfterKill, owner })
   for (const line of finished.lines) console.log(line)
   const harnessSummary = {
-    label, model: opts.model, account: opts.account, dshEnvNames: Object.keys(opts.dshEnv), decoyNames: Object.keys(decoys), titleLlm: opts.titleLlm, bridgeOff: opts.bridgeOff, onlyLogin: opts.onlyLogin, bridgeConfig: opts.bridgeConfig, profilePatch: opts.profilePatch, sdkVariant: opts.sdkVariant, rowConfig: opts.rowConfig, port: opts.port, upstreamPort,
+    label, model: opts.model, account: opts.account, dshEnvNames: Object.keys(opts.dshEnv), decoyNames: Object.keys(decoys), titleLlm: opts.titleLlm, bridgeOff: opts.bridgeOff, onlyLogin: opts.onlyLogin, bridgeConfig: opts.bridgeConfig, profilePatch: opts.profilePatch, sdkVariant: opts.sdkVariant, rowConfig: opts.rowConfig, port: opts.port, ports, upstreamPort,
     copy: { commit: copied.commit, dirtyFiles: copied.dirtyFiles, files: copied.files }, installed,
     covers: covers.map((c) => `${c.label} (${c.kind})`), coversSkipped,
     preflight: preflight === null ? null : { ok: preflight.ok, passed: preflight.checks.filter((/** @type {any} */ c) => c.ok).length, total: preflight.checks.length },

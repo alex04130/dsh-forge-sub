@@ -8,7 +8,7 @@ H1a 搭好了台子，跑了第 1–5 行。S1 加了一行 `rows/s1-reading-env
 ```
 SEAMS_SCRATCH_ROOT=<磁盘上的目录> TMPDIR=<磁盘上的目录> \
   node tools/bridge-harness/run.mjs tools/bridge-harness/rows/r1-tools.mjs [更多行…] \
-    --seams <接缝小样目录> [--port 3250] [--model claude-sonnet-5-5] [--account login|token] \
+    --seams <接缝小样目录> [--ports 3250-3259] [--port 3250] [--model claude-sonnet-5-5] [--account login|token] \
     [--dsh-env '{"CLAUDE_…":"…"}'] [--decoys] [--title-llm] [--bridge-off] [--only-login] [--bridge-config '<JSON>'] [--profile-patch '<JSON 数组>']
     [--sdk-variant missing|mismatch] [--label x] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only] [--row-config '<JSON>']
 ```
@@ -32,7 +32,7 @@ H2 加的（MB §6.4 的压力与短浸泡）：
   每 250 ms 与每轮答完时数沙箱里的 Claude Code 进程，最后重载插件，查子进程与桥的会话目录都清空。`rowConfig` 可给 `sessions`、`plain`、`tooled`。
 
 各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。
-端口只收 3250–3258。DSH 用给的那个端口，假上游用下一个端口（在沙箱自己的网络命名空间里）。
+端口窗口用 `--ports <头>-<尾>` 选（C1 起；缺省 3250-3259，要在接缝库收的 3200–3299 之内）。DSH 用 `--port` 给的那个端口（不给就是窗口的头，最大是尾减一），假上游用下一个端口（在沙箱自己的网络命名空间里），另起的 DSH 往上用到窗口的尾。
 
 ## 一次运行
 

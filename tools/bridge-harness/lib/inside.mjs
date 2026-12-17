@@ -539,13 +539,13 @@ export function childProfile(h, name, claude = {}) {
 }
 
 /**
- * 另起一个 DSH，跑 rows/child/agent.mjs 照 plan 做。端口在主 DSH 的端口 +2 起往上（+1 是假上游），只用本组的 3250–3259。
+ * 另起一个 DSH，跑 rows/child/agent.mjs 照 plan 做。端口在主 DSH 的端口 +2 起往上（+1 是假上游），只用这次运行的端口窗口（run.mjs 的 --ports）。
  * @param {any} h @param {{ label: string, profile: string, offset: number, plan: any[] }} o
  */
 export async function startChild(h, o) {
   const c = config()
   const port = c.port + 1 + o.offset
-  if (o.offset < 1 || port > 3259) throw new Error('另起的 DSH 的端口出了本组的段：' + port)
+  if (o.offset < 1 || port > c.ports.last) throw new Error('另起的 DSH 的端口出了这次运行的端口窗口：' + port)
   return h.startProcess({ label: o.label, profile: o.profile, port, experiments: [childAgentPath()], env: { CHILD_PLAN: JSON.stringify(o.plan) }, timeoutMs: 90_000 })
 }
 
