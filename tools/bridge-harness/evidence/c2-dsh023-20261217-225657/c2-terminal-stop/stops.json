@@ -1,0 +1,1923 @@
+[
+  {
+    "n": 1,
+    "kind": "once",
+    "mode": "suspended",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 247,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 239,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 262,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 209,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 219,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 222,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-fe7d7aae-32dd-4b54-86ef-be61efed145e"
+  },
+  {
+    "n": 2,
+    "kind": "once",
+    "mode": "suspended",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 817,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 807,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 860,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [
+      {
+        "name": "?",
+        "claude": false,
+        "inDshGroup": true,
+        "goneMs": 0
+      }
+    ],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 771,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 785,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 790,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-25496a9f-dc43-491d-ad88-eba44ade88c8"
+  },
+  {
+    "n": 3,
+    "kind": "once",
+    "mode": "suspended",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 281,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 183,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 230,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 168,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 174,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 176,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-22a085c8-7139-4502-93b1-6b815711b171"
+  },
+  {
+    "n": 4,
+    "kind": "once",
+    "mode": "suspended",
+    "k": 4,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 549,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 476,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 487,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 445,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 458,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 462,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-dcd81884-b2a3-4fc0-8c6d-42d455d948aa"
+  },
+  {
+    "n": 5,
+    "kind": "once",
+    "mode": "suspended",
+    "k": 5,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 352,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 339,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 382,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 313,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 319,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 323,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-f8260fcf-23e8-42a1-997e-685c6f282321"
+  },
+  {
+    "n": 6,
+    "kind": "once",
+    "mode": "sampling",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 475,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 270,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 365,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 241,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 256,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 260,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-f0e277d7-5c73-4902-9ae7-c606034cc71f"
+  },
+  {
+    "n": 7,
+    "kind": "once",
+    "mode": "sampling",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 449,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 174,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 309,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 143,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 156,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 160,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-cb5baa12-d70c-428b-b7ae-a860a874c739"
+  },
+  {
+    "n": 8,
+    "kind": "once",
+    "mode": "sampling",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 285,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 255,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 286,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 231,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 237,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 240,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-1a79962a-d2b2-40e7-99c3-e61aa3f35508"
+  },
+  {
+    "n": 9,
+    "kind": "once",
+    "mode": "sampling",
+    "k": 4,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 621,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 240,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 471,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 211,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 222,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 227,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-2d8a5465-88cb-491c-b065-fa669fced588"
+  },
+  {
+    "n": 10,
+    "kind": "once",
+    "mode": "sampling",
+    "k": 5,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 705,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 116,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 584,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 101,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 107,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 110,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-8c9ca95c-efae-415b-b517-0bea1d0a153f"
+  },
+  {
+    "n": 11,
+    "kind": "once",
+    "mode": "idle",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 342,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 245,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 277,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 231,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 237,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 240,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-74b964c6-69ff-40f2-9101-4dae01b9c890"
+  },
+  {
+    "n": 12,
+    "kind": "once",
+    "mode": "idle",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 755,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 764,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 784,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 727,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 739,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 747,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-f59f4f0e-2deb-4bec-845a-b307ea1c0087"
+  },
+  {
+    "n": 13,
+    "kind": "once",
+    "mode": "idle",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 312,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 247,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 277,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 226,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 233,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 237,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-1ffe17c6-3c0d-4508-8188-f5a279609ef1"
+  },
+  {
+    "n": 14,
+    "kind": "once",
+    "mode": "idle",
+    "k": 4,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 383,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 315,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 370,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 271,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 305,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 309,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-a8c9941c-8dfd-4d8c-9102-611aab0b52e5"
+  },
+  {
+    "n": 15,
+    "kind": "once",
+    "mode": "idle",
+    "k": 5,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 437,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 332,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 353,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 309,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 317,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 320,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-f4105e2e-5fcf-432f-9a11-b3de6b27caa6"
+  },
+  {
+    "n": 16,
+    "kind": "twice",
+    "mode": "suspended",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 354,
+    "secondMs": 300,
+    "slowStartMs": 27,
+    "slowCleanupMs": 3000,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 333,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 364,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 317,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 327,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 329,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-0796858a-5254-48ce-b74e-6c48a4b5ccde"
+  },
+  {
+    "n": 17,
+    "kind": "twice",
+    "mode": "suspended",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 457,
+    "secondMs": 300,
+    "slowStartMs": 14,
+    "slowCleanupMs": 3000,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 394,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 468,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 361,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 378,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 380,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-4a516258-64db-4bb3-ab86-7e95abae4314"
+  },
+  {
+    "n": 18,
+    "kind": "twice",
+    "mode": "suspended",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 394,
+    "secondMs": 300,
+    "slowStartMs": 47,
+    "slowCleanupMs": 3000,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 355,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 407,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 327,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 336,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 343,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-d941bfcb-4d51-43f0-b554-22ef9c091e8c"
+  },
+  {
+    "n": 19,
+    "kind": "twice",
+    "mode": "sampling",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 345,
+    "secondMs": 300,
+    "slowStartMs": 37,
+    "slowCleanupMs": 3000,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 342,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 352,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 324,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 331,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 336,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-c0158b45-c4cc-418a-894d-8dc4e4ad7992"
+  },
+  {
+    "n": 20,
+    "kind": "twice",
+    "mode": "sampling",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 353,
+    "secondMs": 300,
+    "slowStartMs": 10,
+    "slowCleanupMs": 3000,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 330,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 361,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 317,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 322,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 325,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-da8f41f5-d37a-4ec7-8810-aa022adcc17d"
+  },
+  {
+    "n": 21,
+    "kind": "twice",
+    "mode": "sampling",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 331,
+    "secondMs": 300,
+    "slowStartMs": 10,
+    "slowCleanupMs": 3000,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 333,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 345,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 318,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 321,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 324,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-ae552ec5-a90d-494a-80fc-662f6507d1e2"
+  },
+  {
+    "n": 22,
+    "kind": "twice",
+    "mode": "idle",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 334,
+    "secondMs": 300,
+    "slowStartMs": 10,
+    "slowCleanupMs": 3000,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 320,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 341,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 310,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 314,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 317,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-7a292c80-2577-4031-8e0a-bfb0caa1bcb8"
+  },
+  {
+    "n": 23,
+    "kind": "twice",
+    "mode": "idle",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 356,
+    "secondMs": 300,
+    "slowStartMs": 10,
+    "slowCleanupMs": 3000,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 321,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 362,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 311,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 316,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 318,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-bc8073e6-e288-46cd-a65a-4b6d0723f8c4"
+  },
+  {
+    "n": 24,
+    "kind": "twice",
+    "mode": "idle",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 130,
+      "signal": null
+    },
+    "exitMs": 348,
+    "secondMs": 300,
+    "slowStartMs": 6,
+    "slowCleanupMs": 3000,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 342,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 352,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 324,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 331,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 334,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-9eb327fb-5825-479c-a3be-f288584a7bcf"
+  },
+  {
+    "n": 25,
+    "kind": "hup",
+    "mode": "suspended",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": null,
+      "signal": "SIGHUP"
+    },
+    "exitMs": 62,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 72,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 72,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [],
+    "sessionId": "session-3af5a5dd-6faf-42ac-a901-cbe6e7abf948"
+  },
+  {
+    "n": 26,
+    "kind": "hup",
+    "mode": "suspended",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": null,
+      "signal": "SIGHUP"
+    },
+    "exitMs": 27,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 31,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 31,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [],
+    "sessionId": "session-42a72f3c-db68-4229-8c6f-324f670f5a40"
+  },
+  {
+    "n": 27,
+    "kind": "hup",
+    "mode": "suspended",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": null,
+      "signal": "SIGHUP"
+    },
+    "exitMs": 36,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 40,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 50,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [],
+    "sessionId": "session-2b24c275-df02-4f67-a186-d5d4d15c962e"
+  },
+  {
+    "n": 28,
+    "kind": "hup",
+    "mode": "sampling",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": null,
+      "signal": "SIGHUP"
+    },
+    "exitMs": 38,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 42,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 42,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [],
+    "sessionId": "session-44bf14f3-d0e5-4e20-b0da-49af039cd78a"
+  },
+  {
+    "n": 29,
+    "kind": "hup",
+    "mode": "sampling",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": null,
+      "signal": "SIGHUP"
+    },
+    "exitMs": 42,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 51,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 51,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [],
+    "sessionId": "session-1f51e173-e72f-4303-8b50-d45bb5954282"
+  },
+  {
+    "n": 30,
+    "kind": "hup",
+    "mode": "sampling",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": null,
+      "signal": "SIGHUP"
+    },
+    "exitMs": 34,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 41,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 41,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [],
+    "sessionId": "session-34256eb6-59ef-43b0-a24d-446467604f93"
+  },
+  {
+    "n": 31,
+    "kind": "hup",
+    "mode": "idle",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": null,
+      "signal": "SIGHUP"
+    },
+    "exitMs": 37,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 40,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 51,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [],
+    "sessionId": "session-55d76f35-7960-4215-8b3c-f4e70b6a92ca"
+  },
+  {
+    "n": 32,
+    "kind": "hup",
+    "mode": "idle",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": null,
+      "signal": "SIGHUP"
+    },
+    "exitMs": 23,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 30,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 30,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [],
+    "sessionId": "session-b02057a9-3250-4051-bf56-c6dbe68bb3a5"
+  },
+  {
+    "n": 33,
+    "kind": "hup",
+    "mode": "idle",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": null,
+      "signal": "SIGHUP"
+    },
+    "exitMs": 45,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 51,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 51,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [],
+    "sessionId": "session-4d5c5cce-1b5f-4473-ae26-dde784268280"
+  },
+  {
+    "n": 34,
+    "kind": "reject",
+    "mode": "suspended",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 1,
+      "signal": null
+    },
+    "exitMs": 122,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 122,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 142,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 104,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 110,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 112,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-f5594098-01b9-4508-84d6-f975bf43198c"
+  },
+  {
+    "n": 35,
+    "kind": "reject",
+    "mode": "suspended",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 1,
+      "signal": null
+    },
+    "exitMs": 188,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 178,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 188,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 158,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 164,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 167,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-bafd76f9-21bb-4bc5-8501-5aa6137cbd68"
+  },
+  {
+    "n": 36,
+    "kind": "reject",
+    "mode": "suspended",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 1,
+      "signal": null
+    },
+    "exitMs": 272,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 262,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 302,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 242,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 248,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 250,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-8acaacd7-055f-4c8c-affb-e9cd54890bd9"
+  },
+  {
+    "n": 37,
+    "kind": "reject",
+    "mode": "sampling",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 1,
+      "signal": null
+    },
+    "exitMs": 845,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 151,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 682,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 125,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 132,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 137,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-d433cf9f-e585-4ab9-b74f-bd1293a2ad9f"
+  },
+  {
+    "n": 38,
+    "kind": "reject",
+    "mode": "sampling",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 1,
+      "signal": null
+    },
+    "exitMs": 236,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 112,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 184,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 92,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 100,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 103,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-4a2d2f28-2d2b-4810-ad91-4976b7cdec42"
+  },
+  {
+    "n": 39,
+    "kind": "reject",
+    "mode": "sampling",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 1,
+      "signal": null
+    },
+    "exitMs": 628,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 276,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 536,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 233,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 248,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 257,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-c15b328e-8276-461e-8970-74faeb148325"
+  },
+  {
+    "n": 40,
+    "kind": "reject",
+    "mode": "idle",
+    "k": 1,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 1,
+      "signal": null
+    },
+    "exitMs": 383,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 383,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 404,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 353,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 370,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 375,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-655e2e6a-7564-4787-ac05-0b9d03a580e5"
+  },
+  {
+    "n": 41,
+    "kind": "reject",
+    "mode": "idle",
+    "k": 2,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 1,
+      "signal": null
+    },
+    "exitMs": 273,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 304,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 354,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 286,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 291,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 295,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-242f2234-3a2d-45fe-ada4-b19677b251fc"
+  },
+  {
+    "n": 42,
+    "kind": "reject",
+    "mode": "idle",
+    "k": 3,
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 1,
+      "signal": null
+    },
+    "exitMs": 463,
+    "clis": 1,
+    "family": 1,
+    "descendants": 0,
+    "goneMs": 518,
+    "leftAfterWait": 0,
+    "leftAtEnd": 0,
+    "watchers": 1,
+    "watcherGoneMs": 549,
+    "sessions": {
+      "nativesOutsideDshSession": true,
+      "nativesInDshGroup": 0,
+      "watchersOutsideDshSession": true
+    },
+    "others": [],
+    "asksAfterSignal": 0,
+    "asksAfterSignalMs": [],
+    "otherRecordsAfterSignal": [
+      {
+        "dt": 492,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      },
+      {
+        "dt": 504,
+        "method": "CONNECT",
+        "path": null,
+        "outcome": "tunnel-opened"
+      },
+      {
+        "dt": 506,
+        "method": "POST",
+        "path": "/api/event_logging/v2/batch",
+        "outcome": "refused:not-messages"
+      }
+    ],
+    "sessionId": "session-10277dbe-1927-49b4-a9d2-f5e0cc8456c6"
+  }
+]

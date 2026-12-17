@@ -42,6 +42,20 @@ C1 加的（方案第 10 节，孤儿防护）：
 - 第 29 行加了「进程表里没有看守进程、此刻表不带 orphanGuard」，第 30 行加了「甲有一个看守进程、SIGTERM 之后在同一个窗口里退出」；
   `rows/h2-stress.mjs` 的 `rowConfig.withGuard: true` 先经 forge-claude 真答一轮（本进程的看守进程起来了）再取基线、跑各段，最后核看守进程还是那一个。
 
+C2 加的（方案第 10 节「补」，主人在终端里停 DSH）：
+
+- `rows/c2-terminal-stop.mjs`：一次运行里一个个另起 DSH，按 `rowConfig.parts` 停它——`once`（按一下 Ctrl+C）、`twice`（连按两下，第二下落在收尾里）、
+  `hup`（关终端）、`reject`（探针造一个没人接的 rejection）——各在三种时刻（挂起等工具结果、正在采样、闲着）。每次记 DSH 的退出码或信号与用时、
+  CLI 与后代全部消失用了多久、看守进程多久退出、DSH 别的子孙（盘点与读数起的 Claude 进程之类）、信号之后新开始的带暗号的 Messages 请求；
+  `once`、`twice` 每种时刻的第一个之后冷启动恢复那个会话说一句。`rowConfig` 可给 `parts`、`moments`、`once`（缺省 5）、`twice`、`hup`、`reject`（缺省各 3）、
+  `resume`、`slowCleanupMs`（缺省 3000）、`secondAfterMs`（缺省 300）、`goneWaitMs`。
+- 伪终端：`lib/inside.mjs` 的 `startTtyChild` 用 `python3 -I lib/pty-host.py` 在沙箱里开一个伪终端，摆成终端 → 交互 shell（作业控制）→ 前台作业 DSH；
+  DSH 的可执行文件、参数与环境照接缝库 `startProcess` 的做法（`run.mjs` 把 `--seams` 的目录写进配置的 `seamsDir`）。Ctrl+C 是往主端写 `^C`，由行规程发给
+  前台进程组；关终端是关掉主端，shell 那一层收到挂断的 SIGHUP、照 bash 的做法转发给作业。DSH 写到终端上的输出在 `logs/<label>.log`（带启动令牌，不进证据）。
+- `rows/child/agent.mjs` 加了两步：`slowCleanup {ms}`（探针作用域上挂一个慢收尾）与 `reject`；每份状态带这个进程里 DSH 的版本号。
+- 证据去布局：`SEAMS_DSH_BIN` 选了另装的 DSH 时，接缝库自检写下的入口与包目录里的安装前缀换成 `<dsh-prefix>`（`run.mjs` 的打码表）。
+- 第 5 条的对照（C1 之前的产品）：把 `2905ad9` 用 `git archive` 展开到临时目录，换上现在的 `tools/bridge-harness/`，`git init` 之后从那里跑 `parts: ["once"]`。
+
 各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。
 端口窗口用 `--ports <头>-<尾>` 选（C1 起；缺省 3250-3259，要在接缝库收的 3200–3299 之内）。DSH 用 `--port` 给的那个端口（不给就是窗口的头，最大是尾减一），假上游用下一个端口（在沙箱自己的网络命名空间里），另起的 DSH 往上用到窗口的尾。
 

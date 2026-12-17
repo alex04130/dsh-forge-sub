@@ -7,7 +7,7 @@
 //   - forge-claude 适配器的旁观：登记在 DSH llm 服务里的那个对象的 stream 包一层，记下 DSH 交来的请求（消息、工具、模型）与 signal 何时中止，原样交给产品。
 //   - 审批：登记一个经 DSH 真审批服务问人的工具 h1_gate，在 approval/request 瀑布最前面挂一个只答它的答复者（按实验给的计划挂多久、答什么）。
 import cp from 'node:child_process'
-import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSync, openSync, closeSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -547,6 +547,92 @@ export async function startChild(h, o) {
   const port = c.port + 1 + o.offset
   if (o.offset < 1 || port > c.ports.last) throw new Error('另起的 DSH 的端口出了这次运行的端口窗口：' + port)
   return h.startProcess({ label: o.label, profile: o.profile, port, experiments: [childAgentPath()], env: { CHILD_PLAN: JSON.stringify(o.plan) }, timeoutMs: 90_000 })
+}
+
+/** 伪终端那一层（lib/pty-host.py）的最长生命：到了它自己 SIGKILL DSH 的进程组。 */
+const TTY_MAX_MS = 900_000
+/** 等伪终端那一层回一条事件（发了 ^C、DSH 退出、自己退出）的上限。 */
+const TTY_EVENT_WAIT_MS = 30_000
+
+/**
+ * C2：像主人在终端里那样另起一个 DSH——伪终端上一层 shell（作业控制），DSH 是终端的前台进程组（lib/pty-host.py）。
+ * 环境、参数、结果目录照接缝库 startProcess 的做法（同一个 DSH 可执行文件与 dshArgs，从 --seams 给的接缝库取），跑 rows/child/agent.mjs 照 plan 做。
+ * 端口同 startChild。DSH 写到终端上的输出进 logs/<label>.log（带启动令牌，只留在运行目录里）。
+ * 回的句柄：pid（DSH）；intr()、intr2(间隔毫秒)、hup()（关终端）各等到「发出去了」的事件，回事件里的 Unix 毫秒时刻；
+ * exit（DSH 的退出码或信号与时刻）、done（伪终端那一层退出）两个 Promise；kill() 台子收尾用。
+ * @param {any} h @param {{ label: string, profile: string, offset: number, plan: any[] }} o
+ */
+export async function startTtyChild(h, o) {
+  const c = config()
+  const port = c.port + 1 + o.offset
+  if (o.offset < 1 || port > c.ports.last) throw new Error('另起的 DSH 的端口出了这次运行的端口窗口：' + port)
+  if (!/^[A-Za-z0-9_-]+$/.test(o.label)) throw new Error('label 只能用字母数字和 _-')
+  const seams = await import(pathToFileURL(join(c.seamsDir, 'lib', 'home.mjs')).href)
+  const resultsDir = join(h.layout.results, o.label)
+  mkdirSync(resultsDir, { recursive: true })
+  /** @type {Record<string, string | undefined>} */
+  const env = { ...process.env }
+  delete env.DSH_USER_AGENT_SUFFIX
+  Object.assign(env, { SEAMS_PROCESS_LABEL: o.label, SEAMS_RESULTS_DIR: resultsDir, SEAMS_EXPERIMENTS: childAgentPath(), SEAMS_EXIT_WHEN_DONE: '0', CHILD_PLAN: JSON.stringify(o.plan) })
+  const host = join(c.copyDir, 'tools', 'bridge-harness', 'lib', 'pty-host.py')
+  const errFd = openSync(join(h.layout.logs, `${o.label}.pty-host.log`), 'a')
+  const child = cp.spawn('python3', ['-I', host, join(h.layout.logs, `${o.label}.log`), String(TTY_MAX_MS), seams.DSH_BIN, ...seams.dshArgs(o.profile, port)], { env, stdio: ['pipe', 'pipe', errFd] })
+  closeSync(errFd)
+  /** @type {any[]} */
+  const events = []
+  /** @type {Array<{ test: (e: any) => boolean, resolve: (e: any) => void }>} */
+  const waiters = []
+  let buf = ''
+  child.stdout.on('data', (chunk) => {
+    buf += chunk.toString()
+    for (let i = buf.indexOf('\n'); i >= 0; i = buf.indexOf('\n')) {
+      const line = buf.slice(0, i)
+      buf = buf.slice(i + 1)
+      let e
+      try { e = JSON.parse(line) } catch { continue }
+      events.push(e)
+      for (const w of [...waiters]) if (w.test(e)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(e) }
+    }
+  })
+  const closed = new Promise((r) => child.on('close', r))
+  /** 等某一种事件（已经来过就直接回）；有上限，到了回 null。 @param {(e: any) => boolean} test @param {number} [ms] */
+  const waitEvent = (test, ms = TTY_EVENT_WAIT_MS) => {
+    const seen = events.find(test)
+    if (seen !== undefined) return Promise.resolve(seen)
+    return new Promise((resolve) => {
+      const w = { test, resolve }
+      waiters.push(w)
+      const timer = setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); resolve(null) }, ms)
+      timer.unref?.()
+      closed.then(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); resolve(events.find(test) ?? null) } })
+    })
+  }
+  const send = async (/** @type {string} */ line, /** @type {string} */ what) => {
+    const before = events.length
+    child.stdin.write(line + '\n')
+    const e = await waitEvent((x) => x.ev === 'sent' && x.what === what && events.indexOf(x) >= before)
+    if (e === null) throw new Error(`${o.label}：伪终端那一层没回「${what} 发出去了」`)
+    return /** @type {number[]} */ (e.at)
+  }
+  const started = await waitEvent((e) => e.ev === 'started' || e.ev === 'shell-error' || e.ev === 'done', 30_000)
+  if (started === null || started.ev !== 'started') throw new Error(`${o.label}：伪终端上的 DSH 没起来：${JSON.stringify(started)}`)
+  const ready = await waitEvent((e) => e.ev === 'ready' || e.ev === 'exit' || e.ev === 'done', 90_000)
+  if (ready === null || ready.ev !== 'ready') {
+    child.stdin.write('kill\n')
+    throw new Error(`${o.label}：伪终端上的 DSH 90 s 内没打印 web 地址：${JSON.stringify(ready)}`)
+  }
+  return {
+    label: o.label, pid: /** @type {number} */ (started.pid), shellPid: /** @type {number} */ (started.shell), events,
+    intr: () => send('intr', 'intr'),
+    intr2: (/** @type {number} */ gapMs) => send(`intr2 ${Math.max(0, Math.round(gapMs))}`, 'intr2'),
+    hup: () => send('hup', 'hup'),
+    /** DSH 的退出（伪终端那一层 waitpid 到的退出码或信号、Unix 毫秒）；等不到回 null。 @param {number} [ms] */
+    exit: (ms) => waitEvent((e) => e.ev === 'exit', ms),
+    /** 伪终端那一层退出（关终端之后）；等不到回 null。 @param {number} [ms] */
+    done: (ms) => waitEvent((e) => e.ev === 'done', ms),
+    kill: () => { try { child.stdin.write('kill\n') } catch { /* 已退 */ } },
+    closed,
+  }
 }
 
 /** 另起的 DSH 写的一份状态（procs/<label>-<name>.json）。没有就是 null。 @param {any} h @param {string} label @param {string} name */
