@@ -1,0 +1,76 @@
+{
+  "children": [
+    {
+      "key": "spawn",
+      "parentEnd": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "child": true,
+      "disposedAt": 3634,
+      "childExit": {
+        "t": 3676,
+        "code": 0,
+        "signal": null
+      },
+      "closeAfterDisposedMs": 42,
+      "parentDisposed": false
+    },
+    {
+      "key": "fork",
+      "parentEnd": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "child": true,
+      "disposedAt": 4258,
+      "childExit": {
+        "t": 4295,
+        "code": 0,
+        "signal": null
+      },
+      "closeAfterDisposedMs": 37,
+      "parentDisposed": false
+    },
+    {
+      "key": "ptc",
+      "parentEnd": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "child": true,
+      "disposedAt": 4963,
+      "childExit": {
+        "t": 4991,
+        "code": 0,
+        "signal": null
+      },
+      "closeAfterDisposedMs": 28,
+      "parentDisposed": false
+    }
+  ],
+  "top": {
+    "end": {
+      "kind": "completed",
+      "code": null,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    "disposedWhileIdle": false,
+    "archived": "ok",
+    "disposedAfterArchive": false,
+    "aliveAfterArchive": true,
+    "reclaimedAfterMs": 20017,
+    "idleMs": 20000
+  }
+}

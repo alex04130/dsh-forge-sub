@@ -23,7 +23,8 @@ import { performance } from 'node:perf_hooks'
 import { setImmediate as tick } from 'node:timers/promises'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
-import { config, moduleFile } from '../lib/inside.mjs'
+import { config, moduleFile, openSession, orphanWatchers, prepare, sayAndWait } from '../lib/inside.mjs'
+import { queue } from '../lib/upstream.mjs'
 import { ManualClock, distribution, heapTrend, minCounts, planStress, resourceCounts, resourcesAbove } from '../lib/stress.mjs'
 
 export const meta = { id: 'h2-stress', title: 'H2：经真 DSH 的 llm 包装层跑 MB §6.4 的 5000 次与各专项', timeoutMs: 2_400_000 }
@@ -803,6 +804,17 @@ export async function run(h) {
   }
   const gc = exposeGc()
   h.check('强制 GC 可用（v8 标志 --expose-gc 加 vm 取 gc）', gc !== null)
+  // C1（方案第 10 节第 4 条）：withGuard 时先经 forge-claude 真答一轮（真 CLI 对假上游），本进程的看守进程起来了，再取基线、跑各段
+  /** @type {any} */
+  let guard = null
+  if (rowConfig.withGuard === true) {
+    const p = await prepare(h)
+    p.up.script(queue([], { after: () => ({ text: 'H2 with the orphan guard: ok.', label: 'guard-warmup' }) }))
+    const sid = await openSession(h, config().model)
+    const turn = await sayAndWait(h, sid, 'H2 orphan guard warm-up: answer.')
+    guard = { turn: turn.end?.data?.reason?.kind ?? null, watchers: orphanWatchers(process.pid).map((w) => w.pid) }
+    h.check('withGuard：先经 forge-claude 答完一轮，本进程有且只有一个看守进程', guard.watchers.length === 1, guard)
+  }
   const baseline0 = { resources: await resources(), heap: await heapAfterGc(gc) }
   const t0 = performance.now()
 
@@ -934,5 +946,9 @@ export async function run(h) {
   const end = { resources: await resources(), heap: await heapAfterGc(gc), wallMs: Math.round(performance.now() - t0) }
   h.evidence('end', { baseline0, end, resourcesAboveBaseline0: resourcesAbove(baseline0.resources, end.resources) })
   if (want('mix') && only === null) h.check('全部做完后 getActiveResourcesInfo 回到这一行开始时的基线', Object.keys(resourcesAbove(baseline0.resources, end.resources)).length === 0, { baseline0: baseline0.resources, end: end.resources })
+  if (guard !== null) {
+    const now = orphanWatchers(process.pid).map((w) => w.pid)
+    h.check('withGuard：跑完各段，看守进程还是开头那一个（一直在）', now.length === 1 && now[0] === guard.watchers[0], { before: guard.watchers, after: now })
+  }
   return { wallMs: end.wallMs }
 }

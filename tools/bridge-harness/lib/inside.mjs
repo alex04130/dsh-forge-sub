@@ -590,6 +590,25 @@ export function claudeProcesses() {
   return out
 }
 
+/**
+ * 沙箱里此刻的看守进程（C1，命令行里有 bridge/orphan-watcher.js；僵尸不算）：pid、父进程号。给了 ppid 只要父进程是它的。
+ * @param {number} [ppid] @returns {Array<{ pid: number, ppid: number }>}
+ */
+export function orphanWatchers(ppid) {
+  const out = []
+  for (const name of readdirSync('/proc')) {
+    if (!/^\d+$/.test(name)) continue
+    try {
+      const stat = readFileSync(`/proc/${name}/stat`, 'utf8')
+      const f = stat.slice(stat.lastIndexOf(')') + 2).split(' ')
+      if (f[0] === 'Z' || !readFileSync(`/proc/${name}/cmdline`, 'utf8').includes('bridge/orphan-watcher.js')) continue
+      if (ppid !== undefined && Number(f[1]) !== ppid) continue
+      out.push({ pid: Number(name), ppid: Number(f[1]) })
+    } catch { /* 刚退 */ }
+  }
+  return out
+}
+
 /** 账号目录（两个槽）下 projects/ 里名字以 forge-bridge- 开头的目录，各带文件数。 @returns {Array<{ account: string, dir: string, files: number }>} */
 export function bridgeDirs() {
   const c = config()

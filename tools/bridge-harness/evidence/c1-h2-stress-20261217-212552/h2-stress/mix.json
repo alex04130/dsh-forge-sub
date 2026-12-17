@@ -1,0 +1,355 @@
+{
+  "n": 5000,
+  "workers": 24,
+  "batch": 250,
+  "seed": 20261215,
+  "wallMs": 110940,
+  "counts": {
+    "returnAbort": 1000,
+    "signalWaiting": 375,
+    "signalMid": 375,
+    "returnOnly": 500,
+    "preAborted": 250,
+    "finishInMailbox": 250,
+    "returnAfterFinish": 500,
+    "suspendAbandon": 250,
+    "rebuild": 500,
+    "oneShot": 500,
+    "normal": 500
+  },
+  "byKind": {
+    "preAborted": {
+      "n": 250,
+      "ok": 250
+    },
+    "signalMid": {
+      "n": 375,
+      "ok": 375
+    },
+    "returnAbort": {
+      "n": 1000,
+      "ok": 1000
+    },
+    "finishInMailbox": {
+      "n": 250,
+      "ok": 250
+    },
+    "oneShot": {
+      "n": 500,
+      "ok": 500
+    },
+    "normal": {
+      "n": 500,
+      "ok": 500
+    },
+    "returnAfterFinish": {
+      "n": 500,
+      "ok": 500
+    },
+    "suspendAbandon": {
+      "n": 250,
+      "ok": 250
+    },
+    "signalWaiting": {
+      "n": 375,
+      "ok": 375
+    },
+    "rebuild": {
+      "n": 500,
+      "ok": 500
+    },
+    "returnOnly": {
+      "n": 500,
+      "ok": 500
+    }
+  },
+  "bad": {},
+  "abortToInterruptMs": {
+    "n": 2000,
+    "max": 0.498,
+    "p50": 0.016,
+    "p99": 0.157,
+    "over": 0,
+    "limit": 10
+  },
+  "abortToReleaseMs": {
+    "n": 2000,
+    "max": 1.452,
+    "p50": 0.023,
+    "p99": 0.43,
+    "over": 0,
+    "limit": 10
+  },
+  "keyHeldAfterAbort": 0,
+  "returnToInterruptMs": {
+    "n": 500,
+    "max": 2002.493,
+    "p50": 1998.812,
+    "p99": 2001.202,
+    "over": 0,
+    "limit": 3000
+  },
+  "notInterrupted": 0,
+  "preAbortedWork": 0,
+  "finishInMailbox": {
+    "seen": 250,
+    "notClosed": 0
+  },
+  "listenersLeft": 0,
+  "stuck": 0,
+  "paths": {
+    "no-session": 1156,
+    "head:tools": 85,
+    "live": 9
+  },
+  "rebuildReasons": {
+    "no-session": 415,
+    "head:tools": 85
+  },
+  "suspendedThenEvicted": 13,
+  "sessions": 516,
+  "natives": {
+    "opened": 4319,
+    "oneShots": 513
+  },
+  "maxProcesses": 16,
+  "maxLive": 24,
+  "hardCap": 16,
+  "maxBeforeMain": {
+    "processes": 9,
+    "live": 10
+  },
+  "warm": {
+    "byKind": {
+      "preAborted": {
+        "n": 6,
+        "ok": 6
+      },
+      "returnAbort": {
+        "n": 26,
+        "ok": 26
+      },
+      "oneShot": {
+        "n": 13,
+        "ok": 13
+      },
+      "normal": {
+        "n": 15,
+        "ok": 15
+      },
+      "returnAfterFinish": {
+        "n": 13,
+        "ok": 13
+      },
+      "signalWaiting": {
+        "n": 10,
+        "ok": 10
+      },
+      "rebuild": {
+        "n": 13,
+        "ok": 13
+      },
+      "signalMid": {
+        "n": 9,
+        "ok": 9
+      },
+      "suspendAbandon": {
+        "n": 6,
+        "ok": 6
+      },
+      "finishInMailbox": {
+        "n": 6,
+        "ok": 6
+      },
+      "returnOnly": {
+        "n": 13,
+        "ok": 13
+      }
+    },
+    "stuck": 0
+  },
+  "baseline0": {
+    "resources": {
+      "TCPServerWrap": 2,
+      "FSEventWrap": 8,
+      "PipeWrap": 2,
+      "ProcessWrap": 1,
+      "TCPSocketWrap": 2,
+      "Timeout": 1
+    },
+    "heap": 274479216
+  },
+  "baseline": {
+    "resources": {
+      "TCPServerWrap": 2,
+      "FSEventWrap": 8,
+      "PipeWrap": 2,
+      "ProcessWrap": 1,
+      "TCPSocketWrap": 2,
+      "Timeout": 1
+    },
+    "heap": 276299864,
+    "liveAfterWarm": 0,
+    "processesAfterWarm": 0
+  },
+  "final": {
+    "resources": {
+      "TCPServerWrap": 2,
+      "FSEventWrap": 8,
+      "PipeWrap": 2,
+      "ProcessWrap": 1,
+      "Timeout": 1
+    },
+    "heap": 277621920
+  },
+  "resourcesAbove": {},
+  "heap": [
+    {
+      "requests": 250,
+      "heapUsed": 276673392,
+      "processes": 4,
+      "live": 4
+    },
+    {
+      "requests": 500,
+      "heapUsed": 276817608,
+      "processes": 1,
+      "live": 1
+    },
+    {
+      "requests": 750,
+      "heapUsed": 276989656,
+      "processes": 4,
+      "live": 4
+    },
+    {
+      "requests": 1000,
+      "heapUsed": 277024488,
+      "processes": 2,
+      "live": 2
+    },
+    {
+      "requests": 1250,
+      "heapUsed": 277454640,
+      "processes": 3,
+      "live": 3
+    },
+    {
+      "requests": 1500,
+      "heapUsed": 277517376,
+      "processes": 3,
+      "live": 3
+    },
+    {
+      "requests": 1750,
+      "heapUsed": 277559352,
+      "processes": 3,
+      "live": 3
+    },
+    {
+      "requests": 2000,
+      "heapUsed": 277525472,
+      "processes": 1,
+      "live": 1
+    },
+    {
+      "requests": 2250,
+      "heapUsed": 277575760,
+      "processes": 4,
+      "live": 4
+    },
+    {
+      "requests": 2500,
+      "heapUsed": 277623816,
+      "processes": 4,
+      "live": 4
+    },
+    {
+      "requests": 2750,
+      "heapUsed": 277626528,
+      "processes": 1,
+      "live": 1
+    },
+    {
+      "requests": 3000,
+      "heapUsed": 277641360,
+      "processes": 1,
+      "live": 1
+    },
+    {
+      "requests": 3250,
+      "heapUsed": 277586592,
+      "processes": 0,
+      "live": 0
+    },
+    {
+      "requests": 3500,
+      "heapUsed": 277681360,
+      "processes": 3,
+      "live": 3
+    },
+    {
+      "requests": 3750,
+      "heapUsed": 277676224,
+      "processes": 3,
+      "live": 3
+    },
+    {
+      "requests": 4000,
+      "heapUsed": 277683856,
+      "processes": 3,
+      "live": 3
+    },
+    {
+      "requests": 4250,
+      "heapUsed": 277668552,
+      "processes": 1,
+      "live": 1
+    },
+    {
+      "requests": 4500,
+      "heapUsed": 277742440,
+      "processes": 2,
+      "live": 2
+    },
+    {
+      "requests": 4750,
+      "heapUsed": 277698544,
+      "processes": 3,
+      "live": 3
+    },
+    {
+      "requests": 5000,
+      "heapUsed": 277721808,
+      "processes": 1,
+      "live": 1
+    }
+  ],
+  "heapTrendFromSecond": {
+    "slope": 99.9,
+    "growth": 697320,
+    "samples": 17
+  },
+  "beforeDrain": {
+    "processes": 1,
+    "live": 1,
+    "bindings": 0,
+    "clockTimers": 1
+  },
+  "registryEntries": {
+    "kept": 526,
+    "heapBefore": 277621920,
+    "heapAfterDisposed": 277512136,
+    "freed": 109784
+  },
+  "afterDrain": {
+    "processes": 0,
+    "live": 0,
+    "bindings": 0,
+    "rows": 0,
+    "clockTimers": 0,
+    "notNone": 0
+  },
+  "warnings": 0,
+  "warningSamples": []
+}

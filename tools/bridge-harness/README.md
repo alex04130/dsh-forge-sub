@@ -31,6 +31,16 @@ H2 加的（MB §6.4 的压力与短浸泡）：
 - `rows/h2-soak.mjs`：真二进制对假上游的短浸泡，缺省 10 个会话 × 16 轮（12 轮纯文本、4 轮带一次 DSH 工具调用、各两次请求）= 200 次请求；
   每 250 ms 与每轮答完时数沙箱里的 Claude Code 进程，最后重载插件，查子进程与桥的会话目录都清空。`rowConfig` 可给 `sessions`、`plain`、`tooled`。
 
+C1 加的（方案第 10 节，孤儿防护）：
+
+- `--ports <头>-<尾>`：端口窗口（见下）。C1 的各次运行用 3200–3209。
+- `rows/c1-orphan-kill.mjs`：一次运行里一个个另起 DSH（共用一个端口），在四种时刻强杀它——原生挂起着等工具结果、CLI 正在采样、原生闲着、
+  一直回工具调用（被杀之后假上游一直回调用）——再加「DSH 活着时杀掉看守进程、再起一个原生，然后强杀 DSH」。每次记 SIGKILL 到 CLI 与后代全部消失的
+  毫秒数、之后新开始的带暗号的 Messages 请求数、别的记录各是什么、看守进程多久退出；第一次 suspended 被杀之后再冷启动恢复那个会话说一句（第 3 条）。
+  `rowConfig` 可给 `moments`、`kills`（每种时刻几次，缺省 10）、`loopKills`、`rewatch`、`resume`、`goneWaitMs`。
+- 第 29 行加了「进程表里没有看守进程、此刻表不带 orphanGuard」，第 30 行加了「甲有一个看守进程、SIGTERM 之后在同一个窗口里退出」；
+  `rows/h2-stress.mjs` 的 `rowConfig.withGuard: true` 先经 forge-claude 真答一轮（本进程的看守进程起来了）再取基线、跑各段，最后核看守进程还是那一个。
+
 各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。
 端口窗口用 `--ports <头>-<尾>` 选（C1 起；缺省 3250-3259，要在接缝库收的 3200–3299 之内）。DSH 用 `--port` 给的那个端口（不给就是窗口的头，最大是尾减一），假上游用下一个端口（在沙箱自己的网络命名空间里），另起的 DSH 往上用到窗口的尾。
 

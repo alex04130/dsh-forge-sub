@@ -1,0 +1,25 @@
+{
+  "baseline0": {
+    "resources": {
+      "TCPServerWrap": 2,
+      "FSEventWrap": 8,
+      "PipeWrap": 2,
+      "ProcessWrap": 1,
+      "TCPSocketWrap": 2,
+      "Timeout": 1
+    },
+    "heap": 274479216
+  },
+  "end": {
+    "resources": {
+      "TCPServerWrap": 2,
+      "FSEventWrap": 8,
+      "PipeWrap": 2,
+      "ProcessWrap": 1,
+      "Timeout": 1
+    },
+    "heap": 276884536,
+    "wallMs": 129796
+  },
+  "resourcesAboveBaseline0": {}
+}

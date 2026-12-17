@@ -4,6 +4,7 @@
 //   - 从发出 SIGKILL 到这个实例的 CLI 与它的后代（SIGKILL 前从 /proc 记下的子孙与同一进程组的）全部消失用了多久（要求 1 s 之内）；
 //   - 假上游在 SIGKILL 之后新开始的、带这一次暗号的 Messages 请求有几个（目标 0）；同一段时间里假上游别的记录（CONNECT 之类）另数；
 //   - 看守进程（命令行里有 bridge/orphan-watcher.js、父进程是这个 DSH）在不在、多久退出。
+// （C1 第三个提交起另记 SIGKILL 的时刻与之后别的记录各是什么：第一次在改之前跑时只记了个数。）
 // 时刻（第 10 节第 1、2、5 条）：
 //   suspended：原生挂起着等工具结果（模型调 h1_gate，审批一直挂着）；被杀之后孤儿再来问，假上游回一句话收尾（同第 6 行）。
 //   sampling：CLI 正在采样（假上游回第一段文字后停住 STALL_MS，再收尾）。
@@ -182,7 +183,10 @@ export async function run(h) {
     await h.sleep(mode === 'loop' ? LOOP_WATCH_MS : AFTER_GONE_WATCH_MS)
     const asks = [...(tags.get(tag)?.asks ?? []), ...(tags.get(second)?.asks ?? [])].filter((t) => t >= killedAt)
     const loopAsksLastHalf = mode === 'loop' ? asks.filter((t) => t >= killedAt + LOOP_WATCH_MS / 2).length : null
-    const otherRecords = p.up.records.slice(recordsBefore).filter((/** @type {any} */ r) => r.t >= killedAt && !(r.path?.startsWith('/v1/messages'))).length
+    // 别的记录（CONNECT、遥测、引导一类，不是 Messages）：方法、去掉查询串的路径、结局、离 SIGKILL 多久
+    const others = p.up.records.slice(recordsBefore).filter((/** @type {any} */ r) => r.t >= killedAt && !(r.path?.startsWith('/v1/messages')))
+      .map((/** @type {any} */ r) => ({ dt: r.t - killedAt, method: r.method, path: r.path === null || r.path === undefined ? null : String(r.path).split('?')[0], outcome: r.outcome }))
+    const otherRecords = others.length
     const stillLeft = family.filter((x) => stillThere(x))
     reap(stillLeft)
     reap(watchers)
@@ -191,7 +195,7 @@ export async function run(h) {
       n, mode, k, killedSignal: killed?.signal ?? null, clis: roots.length, family: family.length,
       descendants: family.filter((x) => !x.root).length,
       goneMs, leftAfterWait: left.length, leftAtEnd: stillLeft.length,
-      asksAfterKill: asks.length, asksAfterKillMs: asks.map((t) => t - killedAt), loopAsksLastHalf, otherRecordsAfterKill: otherRecords,
+      killedAt, asksAfterKill: asks.length, asksAfterKillMs: asks.map((t) => t - killedAt), loopAsksLastHalf, otherRecordsAfterKill: otherRecords, othersAfterKill: others,
       watchers: watchers.length, watcherGoneMs: watchers.length === 0 ? null : Math.max(...watchers.map((w) => watchersGoneAt.get(w.pid) ?? -1)),
       ...(watcherKill === null ? {} : { watcherKill: { killedOld: watcherKill.before.length, oldGone: watcherKill.gone, newWatcher: watcherKill.after.length === 1 && !watcherKill.before.includes(watcherKill.after[0]), firstCliStillListed: watcherKill.firstCli.every((/** @type {number} */ pid) => roots.includes(pid)) } }),
       sessionId: ready.sessions.s,
