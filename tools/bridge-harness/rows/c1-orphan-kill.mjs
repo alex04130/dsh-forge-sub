@@ -33,6 +33,8 @@ const LOOP_WATCH_MS = 10_000
 /** 被杀之后再看这么久，数假上游新开始的请求（消失之后也接着数一会儿）。 */
 const AFTER_GONE_WATCH_MS = 2_000
 const WATCHER_SCRIPT = 'bridge/orphan-watcher.js'
+/** 台子收尾时等最后一个体面停的 DSH 留下的 CLI 与看守进程退出的窗口（同第 30 行的 5 s：宽限 2 s 加余量）。 */
+const SETTLE_WINDOW_MS = 5_000
 const NRR = 'No response requested.'
 
 /** /proc/<pid>/stat 里 ) 之后的字段：[状态, 父进程, 进程组, …]。读不到给 null。 @param {number} pid */
@@ -256,8 +258,14 @@ export async function run(h) {
   if (after !== null) {
     h.check('第 3 条：强杀之后冷启动、恢复会话说一句：这一轮答完，起了一个新 CLI，线上多一条 NRR', after.ends?.kind === 'completed' && after.newClis === 1 && after.mains === 1 && after.wireNrr === 1, after)
   }
-  const leftovers = { clis: claudeProcesses().length, watchers: allWatchers().length }
-  h.check('台子收尾：沙箱里没有留下本行的 CLI 与看守进程', leftovers.clis === 0 && leftovers.watchers === 0, leftovers)
+  // 台子收尾：最后一个 DSH（第 3 条的 c1resume，体面停的）退了之后，它的看守进程还在宽限里等 CLI 自己退（宽限 2 s、每 50 ms 看一次），
+  // 刚 stop 完就读进程表会读到它。照第 30 行的窗口等它们退（有上限），记下等了多久；窗口过了还在的才算留下，再由台子收掉。
+  const settleAt = p.now()
+  const settled = await until(() => claudeProcesses().length === 0 && allWatchers().length === 0, { timeoutMs: SETTLE_WINDOW_MS, intervalMs: 20, what: '收尾时的 CLI 与看守进程退出' })
+    .then(() => p.now() - settleAt, () => null)
+  const leftovers = { clis: claudeProcesses().length, watchers: allWatchers().length, settledMs: settled, windowMs: SETTLE_WINDOW_MS }
+  h.check(`台子收尾：${SETTLE_WINDOW_MS / 1000} s 内沙箱里没有留下本行的 CLI 与看守进程`, settled !== null && leftovers.clis === 0 && leftovers.watchers === 0, leftovers)
+  reap(allWatchers())
   h.evidence('kills', results)
   h.evidence('summary', { summary, after, stallLog: stallLog.length })
   return { summary, after }

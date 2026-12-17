@@ -38,6 +38,7 @@ C1 加的（方案第 10 节，孤儿防护）：
   一直回工具调用（被杀之后假上游一直回调用）——再加「DSH 活着时杀掉看守进程、再起一个原生，然后强杀 DSH」。每次记 SIGKILL 到 CLI 与后代全部消失的
   毫秒数、之后新开始的带暗号的 Messages 请求数、别的记录各是什么、看守进程多久退出；第一次 suspended 被杀之后再冷启动恢复那个会话说一句（第 3 条）。
   `rowConfig` 可给 `moments`、`kills`（每种时刻几次，缺省 10）、`loopKills`、`rewatch`、`resume`、`goneWaitMs`。
+  最后的「台子收尾」在 5 s 窗口里等沙箱里的 CLI 与看守进程退完（同第 30 行；体面停的最后一个 DSH 的看守进程还在 2 s 宽限里），记下等了多久。
 - 第 29 行加了「进程表里没有看守进程、此刻表不带 orphanGuard」，第 30 行加了「甲有一个看守进程、SIGTERM 之后在同一个窗口里退出」；
   `rows/h2-stress.mjs` 的 `rowConfig.withGuard: true` 先经 forge-claude 真答一轮（本进程的看守进程起来了）再取基线、跑各段，最后核看守进程还是那一个。
 

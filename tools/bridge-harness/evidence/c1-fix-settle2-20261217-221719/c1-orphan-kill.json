@@ -1,0 +1,119 @@
+{
+  "id": "c1-orphan-kill",
+  "file": "<copy>/tools/bridge-harness/rows/c1-orphan-kill.mjs",
+  "process": "main",
+  "startedAt": "2026-12-17T22:17:29.078Z",
+  "title": "C1：强杀 DSH 后它起的 CLI 连同后代立刻被收掉",
+  "item": null,
+  "verdict": "holds",
+  "reason": "5 条 check 全部通过",
+  "finishedAt": "2026-12-17T22:17:40.480Z",
+  "durationMs": 11402,
+  "checks": [
+    {
+      "name": "第 1 条（suspended）：1 次强杀，每次 CLI 与后代在 1000 ms 内全部消失（最大 29 ms）",
+      "ok": true,
+      "details": {
+        "kills": 1,
+        "maxGoneMs": 29,
+        "goneMs": [
+          29
+        ],
+        "asksAfterKill": [
+          0
+        ],
+        "totalAsksAfterKill": 0,
+        "descendants": [
+          0
+        ],
+        "watchers": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "第 1 条（suspended）：强杀之后假上游没有新开始的请求（共 0 个）",
+      "ok": true,
+      "details": [
+        0
+      ]
+    },
+    {
+      "name": "看守进程：每个被杀的 DSH 都有且只有一个，收完之后自己退出（1 s 内）",
+      "ok": true,
+      "details": [
+        {
+          "n": 1,
+          "watchers": 1,
+          "watcherGoneMs": 39
+        }
+      ]
+    },
+    {
+      "name": "第 3 条：强杀之后冷启动、恢复会话说一句：这一轮答完，起了一个新 CLI，线上多一条 NRR",
+      "ok": true,
+      "details": {
+        "ends": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "newClis": 1,
+        "mains": 1,
+        "wireNrr": 1
+      }
+    },
+    {
+      "name": "台子收尾：5 s 内沙箱里没有留下本行的 CLI 与看守进程",
+      "ok": true,
+      "details": {
+        "clis": 0,
+        "watchers": 0,
+        "settledMs": 42,
+        "windowMs": 5000
+      }
+    }
+  ],
+  "notes": [
+    "#1 suspended：CLI 1 个、后代 0 个；SIGKILL 后 29 ms 全部消失；之后新开始的请求 0 个；看守进程 1 个（39 ms 后退出）"
+  ],
+  "evidence": [
+    "<run>/results/c1-orphan-kill/kills.json",
+    "<run>/results/c1-orphan-kill/summary.json"
+  ],
+  "data": {
+    "summary": {
+      "suspended": {
+        "kills": 1,
+        "maxGoneMs": 29,
+        "goneMs": [
+          29
+        ],
+        "asksAfterKill": [
+          0
+        ],
+        "totalAsksAfterKill": 0,
+        "descendants": [
+          0
+        ],
+        "watchers": [
+          1
+        ]
+      }
+    },
+    "after": {
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 1
+    }
+  }
+}

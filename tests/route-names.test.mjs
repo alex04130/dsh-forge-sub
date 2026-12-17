@@ -2,9 +2,10 @@
 // 本模块的每条路由都叫 forge-<系列>，规则只在 core/ids.js 的 routeDisplayName 一处。路由 id 不变；面板上的池名、页名也不变。
 // 订阅桥的 forge-claude（B11）：bridge.claude.enabled 开着才登记（缺省关时没有），SDK 载不到也照样登记、不列模型、写明原因；
 // 起插件入口时开着桥一律交假的 SDK 加载器（守门的规矩 2a），这里从不载入官方 SDK、不起任何 claude 进程。
+// 孤儿防护的接线那一条起一个假 CLI（node 空等 0.3 s 自己退出）与插件的看守进程，收尾时杀掉还在的。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -450,6 +451,62 @@ test('订阅桥开着：第一次起原生之前没刷过任何读数，CLI 的�
   assert.equal(seen.length > 0, true, '请求没走到 query：' + String(failure?.code) + ' ' + String(failure?.message))
   assert.equal(seen[0]?.cwd, join(stateDir, 'runtime-cwd'))
   assert.equal(seen[0]?.present, true, '起原生时 CLI 的工作目录还不存在')
+})
+
+test('订阅桥开着、插件层的孤儿防护接线（C1，方案第 10 节）：经插件起的 CLI 交给了看守进程（此刻表 orphanGuard 变 active）；插件收尾发了体面收尾，看守进程随后自己退出（回 idle）', async (t) => {
+  const { apply } = await import('../plugin.js')
+  const { dir, cleanups } = await sandboxFor(t, 'bridge-orphan')
+  const isolated = isolateRuntimes(dir)
+  cleanups.push(() => isolated.restore())
+  const { stateDir } = await seedClaudeSlot(dir)
+  const accounts = JSON.parse(await readFile(join(stateDir, 'accounts.json'), 'utf8'))
+  accounts.accounts[0].pinned = true
+  await writeFile(join(stateDir, 'accounts.json'), JSON.stringify(accounts))
+  /** 假 SDK 的 query 经驱动的 spawnClaudeCodeProcess 起的假 CLI（node 空等 0.3 s 自己退出，不是任何厂商的东西；驱动关会话时等它退）。 @type {number[]} */
+  const clis = []
+  // 收尾：杀掉假 CLI 与本进程起的看守进程（还在的，连进程组），不留进程。
+  cleanups.push(() => {
+    const watchers = process.platform !== 'linux' ? [] : readdirSync('/proc').filter((name) => /^\d+$/.test(name)).map(Number).filter((pid) => {
+      try {
+        const text = readFileSync(`/proc/${pid}/stat`, 'utf8')
+        return Number(text.slice(text.lastIndexOf(')') + 2).split(' ')[1]) === process.pid && readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('orphan-watcher.js')
+      } catch { return false }
+    })
+    for (const pid of [...clis, ...watchers]) {
+      try { process.kill(-pid, 'SIGKILL') } catch { /* 不是组长 */ }
+      try { process.kill(pid, 'SIGKILL') } catch { /* 已退 */ }
+    }
+  })
+  const sdk = {
+    query: (/** @type {any} */ input) => {
+      const child = input.options.spawnClaudeCodeProcess({ command: process.execPath, args: ['-e', 'setTimeout(() => {}, 300)'], cwd: input.options.cwd, env: {}, signal: new AbortController().signal })
+      if (typeof child.pid === 'number') clis.push(child.pid)
+      throw new Error('探针：起了假 CLI，不起 query')
+    },
+    mcp: { Server: FakeMcpServer, ListToolsRequestSchema: FAKE_LIST_TOOLS, CallToolRequestSchema: FAKE_CALL_TOOL }, claudeCodeVersion: '2.1.332',
+  }
+  /** @type {Map<string, (request: Request) => Promise<Response>>} */
+  const routes = new Map()
+  const connection = { fetch: { register: (/** @type {any} */ spec) => { for (const method of spec.methods) routes.set(method + ' ' + spec.path, spec.fetch); return () => {} } } }
+  const { ctx, registered, disposers } = pluginCtx({ connection })
+  cleanups.push(async () => { for (const dispose of disposers.splice(0).reverse()) await dispose() })
+  apply(ctx, { stateDir, commands: isolated.commands, bridge: { claude: { enabled: true } } }, { loadClaudeSdk: async () => /** @type {any} */ (sdk) })
+  const handler = routes.get('GET /api/subscription/bridge/sessions')
+  assert.ok(handler, 'GET /api/subscription/bridge/sessions 没有登记')
+  const guardState = async () => (await (await handler(new Request('http://127.0.0.1/api/subscription/bridge/sessions'))).json()).orphanGuard
+  assert.equal(await guardState(), 'idle', '加载时不起看守进程')
+  const claude = /** @type {{ routes: string[], adapter: any }} */ (registered.find((entry) => entry.routes.includes('forge-claude')))
+  const stream = claude.adapter.stream({ sessionId: 's-orphan', model: 'claude-sonnet-5-5', messages: [{ role: 'user', content: [{ type: 'text', text: '你好' }] }] })
+  const failure = await stream.next().then(() => null, (error) => error)
+  assert.ok(clis.length > 0, '请求没走到 spawnClaudeCodeProcess：' + String(failure?.code) + ' ' + String(failure?.message))
+  // 插件把防护交给了驱动：起 CLI 之前起了看守进程。
+  assert.equal(await guardState(), 'active', '经插件起的 CLI 没有交给看守进程（ClaudeDriver 的 orphanGuard 没接上）')
+  // 假 CLI 这时已自己退了（同原生 close 之后 CLI 自己退）：收尾时看守进程手上没有要等的，收到体面收尾就当场退出。
+  // 插件收尾（插件重载，本进程还活着、管道没断）：插件的 effect 告诉看守进程体面收尾，它随后自己退出，此刻表回 idle。
+  for (const dispose of disposers.splice(0).reverse()) await dispose()
+  let state = await guardState()
+  for (let i = 0; i < 100 && state !== 'idle'; i += 1) { await new Promise((resolve) => setTimeout(resolve, 50)); state = await guardState() }
+  assert.equal(state, 'idle', '插件收尾之后看守进程 5 s 内没退（收尾没发体面收尾）')
 })
 
 test('订阅桥开着、回收时限配得极大（当「永不回收」用）：插件照样加载，四条路由都登记；超出计时器上限的按上限算并告警', async (t) => {

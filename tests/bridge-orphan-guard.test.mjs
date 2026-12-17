@@ -445,7 +445,9 @@ test(`防护：体面收尾发 graceful（缺省 ${DEFAULT_GRACE_MS} ms），之
   const s = fakeWatcherSpawn()
   const guard = createOrphanGuard({ spawn: s.spawn, parentEnv: HOSTILE, platform: 'linux', electron: false })
   guard.shutdown()
-  assert.equal(s.calls.length, 0, '没起过就不起')
+  guard.beforeSpawn()
+  assert.equal(s.calls.length, 0, '没起过就不起，收尾之后也不起')
+  assert.deepEqual(guard.status(), { state: 'idle' })
   const g2 = createOrphanGuard({ spawn: s.spawn, parentEnv: HOSTILE, platform: 'linux', electron: false })
   g2.beforeSpawn()
   const cli = fakeCli(31)
@@ -459,6 +461,11 @@ test(`防护：体面收尾发 graceful（缺省 ${DEFAULT_GRACE_MS} ms），之
   assert.deepEqual(/** @type {any} */ (s.calls[0]).lines, [{ op: 'register', pid: 31 }, { op: 'graceful', ms: DEFAULT_GRACE_MS }])
   const only = /** @type {any} */ (s.calls[0])
   only.child.emit('exit', 0, null)
+  assert.deepEqual(g2.status(), { state: 'idle' })
+  // 看守进程宽限走完退了之后（插件重载时旧实例上还有晚到的起 CLI）：也不再起一个没人收尾的看守进程
+  g2.beforeSpawn()
+  g2.track(fakeCli(33))
+  assert.equal(s.calls.length, 1, '收尾之后看守进程退了，晚到的起 CLI 又起了一个')
   assert.deepEqual(g2.status(), { state: 'idle' })
 })
 
