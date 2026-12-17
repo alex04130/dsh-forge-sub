@@ -1,0 +1,210 @@
+{
+  "summary": {
+    "suspended": {
+      "kills": 10,
+      "maxGoneMs": 2164,
+      "goneMs": [
+        2105,
+        2098,
+        2097,
+        2093,
+        2083,
+        2093,
+        2133,
+        2126,
+        2108,
+        2164
+      ],
+      "asksAfterKill": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "totalAsksAfterKill": 10,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "watchers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "sampling": {
+      "kills": 10,
+      "maxGoneMs": 7712,
+      "goneMs": [
+        7570,
+        7699,
+        7500,
+        7533,
+        7532,
+        7591,
+        7528,
+        7712,
+        7569,
+        7509
+      ],
+      "asksAfterKill": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsksAfterKill": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "watchers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "idle": {
+      "kills": 10,
+      "maxGoneMs": 96,
+      "goneMs": [
+        96,
+        65,
+        57,
+        91,
+        78,
+        70,
+        56,
+        75,
+        74,
+        45
+      ],
+      "asksAfterKill": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsksAfterKill": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "watchers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "loop": {
+      "kills": 1,
+      "maxGoneMs": null,
+      "goneMs": [
+        null
+      ],
+      "asksAfterKill": [
+        1348
+      ],
+      "totalAsksAfterKill": 1348,
+      "descendants": [
+        0
+      ],
+      "watchers": [
+        0
+      ]
+    },
+    "rewatch": {
+      "kills": 1,
+      "maxGoneMs": 2411,
+      "goneMs": [
+        2411
+      ],
+      "asksAfterKill": [
+        1
+      ],
+      "totalAsksAfterKill": 1,
+      "descendants": [
+        0
+      ],
+      "watchers": [
+        0
+      ]
+    }
+  },
+  "after": {
+    "ends": {
+      "kind": "completed",
+      "code": null,
+      "reason": {
+        "kind": "completed"
+      }
+    },
+    "newClis": 1,
+    "mains": 1,
+    "wireNrr": 1
+  },
+  "stallLog": 10
+}
