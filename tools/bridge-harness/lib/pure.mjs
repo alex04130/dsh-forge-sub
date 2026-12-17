@@ -84,8 +84,9 @@ export function forbiddenIn(text, needles = []) {
  * @typedef {{ k: 'user-text', text: string }
  *   | { k: 'assistant-text', text: string }
  *   | { k: 'call', id: string, name: string, input: unknown }
- *   | { k: 'result', id: string, text: string, isError: boolean }} WireItem
- *   两边都摊成这一串比：user 的文字、助手的文字、调用、结果。
+ *   | { k: 'result', id: string, text: string, isError: boolean }
+ *   | { k: 'system-text', text: string }} WireItem
+ *   两边都摊成这一串比：user 的文字、助手的文字、调用、结果。system-text 只在线上那一边有：CLI 放进 role:'system' 消息里的 DSH 原文（见 wireItems）。
  */
 
 /** @param {unknown} raw */
@@ -128,7 +129,10 @@ export function dshItems(messages, toNative) {
 
 /**
  * 假上游收到的 Messages 请求体 → 摊成的一串，另交 CLI 自己加的东西（对的时候预期它们）：
- *   - role:'system' 的消息（5.x 一族装环境、模型名、日期）；
+ *   - role:'system' 的消息（5.x 一族装环境、模型名、日期）。不整条跳过（UT4）：DSH 0.3 给时间读数套了 <system-reminder> 外框，
+ *     Claude Code 2.1.332 把挂起中推进来的这条放成工具结果之后单独一条 role:'system' 消息，外面照样是插话的包装话。
+ *     system 消息里包着插话的文字块去掉包装还原成一项 system-text（计进 midTurnWrapped 与 midTurnInSystem），与 DSH 原文逐字相同的文字块也是一项 system-text；
+ *     一项都没有的 system 消息才算 CLI 自己的，计进 systemMessages。还原成 system-text 而不是 user-text：它在线上的角色变了，逐项比时照实对不上；
  *   - 以 <system-reminder> 开头的文字块（4.x 一族的第一条 user；5.x 一族也有一块）。DSH 自己的上下文也以 <system-reminder> 开头（会话说明、技能表），
  *     所以与 dshTexts 里某一段逐字相同的照常算一项，只有对不上的才算 CLI 加的；
  *   - 工具结果里面的提醒块与结果文字末尾多的一个 \n（4.x 一族，E2-4）；
@@ -138,16 +142,27 @@ export function dshItems(messages, toNative) {
  *   - 种入重建时 CLI 把相连的 user 并成一条，前面各文字块末尾多的一个 \n（去掉后与 DSH 原文逐字相同的才算），计进 mergedNewlines。
  * @param {any} body
  * @param {Iterable<string>} [dshTexts] DSH 那边 user 文字的原文（dshItems 的 user-text）
- * @returns {{ items: WireItem[], cliAdded: { systemMessages: number, reminderBlocks: number, resultReminders: number, resultTrailingNewlines: number, thinkingBlocks: number, midTurnWrapped: number, midTurnInResult: number, mergedNewlines: number } }}
+ * @returns {{ items: WireItem[], cliAdded: { systemMessages: number, reminderBlocks: number, resultReminders: number, resultTrailingNewlines: number, thinkingBlocks: number, midTurnWrapped: number, midTurnInResult: number, midTurnInSystem: number, mergedNewlines: number } }}
  */
 export function wireItems(body, dshTexts = []) {
   const known = new Set(dshTexts)
   /** @type {WireItem[]} */
   const items = []
-  const cliAdded = { systemMessages: 0, reminderBlocks: 0, resultReminders: 0, resultTrailingNewlines: 0, thinkingBlocks: 0, midTurnWrapped: 0, midTurnInResult: 0, mergedNewlines: 0 }
+  const cliAdded = { systemMessages: 0, reminderBlocks: 0, resultReminders: 0, resultTrailingNewlines: 0, thinkingBlocks: 0, midTurnWrapped: 0, midTurnInResult: 0, midTurnInSystem: 0, mergedNewlines: 0 }
   for (const message of Array.isArray(body?.messages) ? body.messages : []) {
-    if (message.role === 'system') { cliAdded.systemMessages += 1; continue }
     const blocks = typeof message.content === 'string' ? [{ type: 'text', text: message.content }] : Array.isArray(message.content) ? message.content : []
+    if (message.role === 'system') {
+      let carried = 0
+      for (const block of blocks) {
+        if (block?.type !== 'text') continue
+        const text = String(block.text ?? '')
+        const inner = unwrapMidTurn(text)
+        if (inner !== null) { cliAdded.midTurnWrapped += 1; cliAdded.midTurnInSystem += 1; carried += 1; items.push({ k: 'system-text', text: inner }) }
+        else if (known.has(text)) { carried += 1; items.push({ k: 'system-text', text }) }
+      }
+      if (carried === 0) cliAdded.systemMessages += 1
+      continue
+    }
     /** @type {WireItem[]} 这条消息里包过的插话：放到这条消息的末尾 */
     const wrapped = []
     for (const block of blocks) {
@@ -184,6 +199,18 @@ export function wireItems(body, dshTexts = []) {
     items.push(...wrapped)
   }
   return { items, cliAdded }
+}
+
+/**
+ * 挂起中推给原生的那条读数在 stdin 记录里是哪一帧（UT4，第 2 行用）：按 DSH 那边的读数原文找，不按 `Time sampled` 的开头找——
+ * DSH 0.3 给时间读数套了 <system-reminder> 外框（升级指南叫读取方按 source.kind 认读数），原文取自 source.kind 是 time-context 的消息，两版都对得上。
+ * stdin 的 user 帧只记文字的前 max 个字（lib/inside.mjs 的 stdinFrame 是 160），一次推几项时各项首尾相接：帧以读数原文的前 max 个字开头就算。
+ * @param {readonly any[]} frames stdin 的帧（type、text、priority…） @param {readonly string[]} readings 读数原文 @param {number} [max]
+ * @returns {any | null}
+ */
+export function pushedReading(frames, readings, max = 160) {
+  const heads = readings.filter((r) => typeof r === 'string' && r !== '').map((r) => r.slice(0, max))
+  return frames.find((f) => f?.type === 'user' && typeof f.text === 'string' && heads.some((head) => f.text.startsWith(head))) ?? null
 }
 
 /**

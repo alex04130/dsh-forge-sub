@@ -1,11 +1,11 @@
 // 整机台子（claude-bridge 方案 4.6、H1a）的纯函数：tools/bridge-harness/lib/pure.mjs。不起进程、不碰文件、不连网。
 // 台子各行靠这些函数判「对得上」：去布局与搜查管证据干不干净，dshItems / wireItems / compareTools 管 DSH 交给桥的请求与假上游收到的请求怎样比。
 // 线上请求体照 2.1.332 上真看到的形状写（5.x：role:'system' 消息、一块 CLI 的提醒；4.x：第一条 user 与工具结果里的提醒、结果末尾的 \n、
-// 套在提醒里的插话包装话）。
+// 套在提醒里的插话包装话；DSH 0.3 上带外框的时间读数被 CLI 放成工具结果之后单独一条 role:'system' 消息，外面照样是包装话）。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  MID_TURN_WRAP, NATIVE_PREFIX, REMINDER_PREFIX, compareTools, dshItems, firstDifference, forbiddenIn, gaps, instanceOfDir, isRunProcess, makeScrubber, pathView, portWindow, systemBlocks, unwrapMidTurn, wireItems,
+  MID_TURN_WRAP, NATIVE_PREFIX, REMINDER_PREFIX, compareTools, dshItems, firstDifference, forbiddenIn, gaps, instanceOfDir, isRunProcess, makeScrubber, pathView, portWindow, pushedReading, systemBlocks, unwrapMidTurn, wireItems,
 } from '../tools/bridge-harness/lib/pure.mjs'
 
 const toNative = (/** @type {string} */ name) => name.replace(/[^A-Za-z0-9_-]/g, '_')
@@ -99,7 +99,7 @@ test('4.x 形状：工具结果里的提醒块去掉，结果文字末尾的 \\n
     { k: 'result', id: 't1', text: 'one', isError: false },
     { k: 'result', id: 't2', text: 'two\n', isError: true },
   ])
-  assert.deepEqual({ ...out.cliAdded }, { systemMessages: 0, reminderBlocks: 0, resultReminders: 1, resultTrailingNewlines: 1, thinkingBlocks: 1, midTurnWrapped: 0, midTurnInResult: 0, mergedNewlines: 0 })
+  assert.deepEqual({ ...out.cliAdded }, { systemMessages: 0, reminderBlocks: 0, resultReminders: 1, resultTrailingNewlines: 1, thinkingBlocks: 1, midTurnWrapped: 0, midTurnInResult: 0, midTurnInSystem: 0, mergedNewlines: 0 })
 })
 
 test('插话的包装话：5.x 的文字块与 4.x 工具结果里套着提醒的那块都还原成原文，排在这条消息的结果之后', () => {
@@ -113,6 +113,59 @@ test('插话的包装话：5.x 的文字块与 4.x 工具结果里套着提醒�
   assert.deepEqual(four.items, [{ k: 'result', id: 't1', text: 'ok', isError: false }, { k: 'user-text', text: 'blue' }])
   assert.equal(four.cliAdded.midTurnInResult, 1)
   assert.equal(four.cliAdded.resultTrailingNewlines, 1)
+})
+
+// DSH 0.3 的时间读数（套了外框）与 0.2.3 的（没套），照两版第 2 行线上真看到的样子写
+const reading = 'Time sampled while preparing turn 1, step 2: 2026-12-17T21:17:38+00:00[UTC]\nBrowser time zone for this request: unavailable. Ask the user to clarify otherwise-unqualified dates and times.\nElapsed since the preceding step context: 12m 0s.'
+const framedReading = `${REMINDER_PREFIX}\n${reading}\n</system-reminder>`
+
+test('system 消息不整条跳过：里面包着插话的块还原成一项 system-text（照实和 DSH 的 user 文字对不上），与 DSH 原文相同的块也算一项，一项都没有的才算 CLI 的', () => {
+  const body = { messages: [
+    { role: 'system', content: [{ type: 'text', text: '# Environment' }] },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'gate passed' }] }] },
+    { role: 'system', content: [{ type: 'text', text: wrapped(framedReading), cache_control: { type: 'ephemeral', ttl: '1h' } }] },
+  ] }
+  const out = wireItems(body, [framedReading])
+  assert.deepEqual(out.items, [{ k: 'result', id: 't1', text: 'gate passed', isError: false }, { k: 'system-text', text: framedReading }])
+  assert.equal(out.cliAdded.systemMessages, 1)
+  assert.equal(out.cliAdded.midTurnWrapped, 1)
+  assert.equal(out.cliAdded.midTurnInSystem, 1)
+  assert.equal(out.cliAdded.midTurnInResult, 0)
+  // DSH 那边读数是 user：逐项比在这一项上对不上（角色变了，台子不替它抹平）
+  const expected = [{ k: 'result', id: 't1', text: 'gate passed', isError: false }, { k: 'user-text', text: framedReading }]
+  assert.deepEqual(firstDifference(expected, out.items), { index: 1, expected: expected[1], actual: out.items[1] })
+  // 没包装、与 DSH 原文逐字相同的块也是一项；对不上的照旧算 CLI 的
+  const plain = wireItems({ messages: [{ role: 'system', content: [{ type: 'text', text: framedReading }] }, { role: 'system', content: 'other' }] }, [framedReading])
+  assert.deepEqual(plain.items, [{ k: 'system-text', text: framedReading }])
+  assert.equal(plain.cliAdded.systemMessages, 1)
+  assert.equal(plain.cliAdded.midTurnWrapped, 0)
+  // 0.2.3 的样子不变：插话在交结果的那条 user 里，还原成 user 文字
+  const old = wireItems({ messages: [{ role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'gate passed' }] }, { type: 'text', text: wrapped(reading) }] }] }, [reading])
+  assert.deepEqual(old.items, [{ k: 'result', id: 't1', text: 'gate passed', isError: false }, { k: 'user-text', text: reading }])
+  assert.equal(old.cliAdded.midTurnInSystem, 0)
+})
+
+test('找推给原生的读数：按 DSH 的读数原文找，带外框的（DSH 0.3）与不带的（0.2.3）都找得到；stdin 只记前 160 个字，一次推几项时以读数开头也算', () => {
+  const frame = (/** @type {string} */ text, priority = 'next') => ({ type: 'user', priority, text: text.slice(0, 160) })
+  const start = frame('H1 row 2: pass the gate, it takes a while.Time sampled while preparing turn 1, step 1: …', 'none')
+  for (const r of [reading, framedReading]) {
+    const pushed = frame(r)
+    assert.equal(pushedReading([start, pushed], [r]), pushed)
+    // 一次推了读数和别的：读数在前
+    const joined = frame(r + 'and more')
+    assert.equal(pushedReading([start, joined], [r]), joined)
+  }
+  // 短于 160 个字的读数：帧以它开头（一次推了读数和别的）
+  assert.deepEqual(pushedReading([frame('short reading')], ['short reading']), frame('short reading'))
+  assert.deepEqual(pushedReading([frame('short reading and more')], ['short reading']), frame('short reading and more'))
+  // 别的读数、只对上一半、不是 user 帧、没有读数：都不算
+  assert.equal(pushedReading([start, frame(reading)], [framedReading]), null)
+  assert.equal(pushedReading([frame(framedReading.slice(0, 100))], [framedReading]), null)
+  assert.equal(pushedReading([{ type: 'control_request', text: reading }], [reading]), null)
+  assert.equal(pushedReading([start, frame(reading)], []), null)
+  assert.equal(pushedReading([start, frame(reading)], ['']), null)
+  // 旧的找法（开头是 Time sampled）在带外框的读数上找不到：这一条就是为它改的
+  assert.equal([frame(framedReading)].find((f) => /^Time sampled while preparing turn \d+, step 2:/.test(f.text)), undefined)
 })
 
 test('种入重建：CLI 把相连的 user 并成一条，前面各块末尾多的 \\n 去掉后与 DSH 原文相同才算它加的', () => {

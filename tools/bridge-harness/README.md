@@ -79,3 +79,7 @@ DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品
 - 线上的工具只有 `name`、`description`、`input_schema` 三个键。两族都没有 `eager_input_streaming`（方案原以为 CLI 会加它）。`input_schema` 与说明都逐字相同。
 - DSH 自己的上下文（会话说明、技能表）也以 `<system-reminder>` 开头。比的时候，只有对不上 DSH 原文的提醒块才算 CLI 加的。
 - 4.x 一族在工具结果里，把插话的包装话再套一层 `<system-reminder>`。
+- DSH 0.3 给时间读数套了 `<system-reminder>` 外框。挂起中推进来的这条读数，2.1.332 不再放进交结果的那条 user 消息，而是在工具结果之后另起一条 `role:'system'` 消息，外面照样是插话的包装话。
+  所以 `wireItems` 不再整条跳过 system 消息（UT4）：里面包着插话的块还原成一项 `system-text`，与 DSH 原文逐字相同的块也算一项，一项都没有的才算 CLI 自己的。
+  DSH 那边读数是 user 文字，逐项比在这一项上照实对不上；两版各该是什么样由第 2 行按 DSH 版本定（US3）。
+  第 2 行找推给原生的读数，按 DSH 尾部那条 `source.kind` 是 time-context 的读数原文找（`pushedReading`），不再按 `Time sampled` 的开头找。

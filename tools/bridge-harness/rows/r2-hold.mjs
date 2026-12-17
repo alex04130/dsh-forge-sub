@@ -1,7 +1,7 @@
 // 第 2 行（方案 4.6）：审批挂 12 分钟再批。模型调 h1_gate（经 DSH 真审批服务问人），答复者挂 12 分钟后批；之后一句话收尾。只跑一次（实打实 12 分钟）。
 // 预期：尾部多一条时间读数（standard 预设的 time-context，缺省每 10 分钟一条）、走 continue；挂起中上游 0 个 Messages 请求，
 // CLI 每 30 s 一条 tool_progress（E3）。CLAUDE_AUTO_BACKGROUND_TASKS 由 run.mjs 的 --dsh-env 放进 DSH 进程的环境：白名单不让它进子进程。
-import { NATIVE_PREFIX, gaps } from '../lib/pure.mjs'
+import { NATIVE_PREFIX, REMINDER_PREFIX, gaps, pushedReading } from '../lib/pure.mjs'
 import { queue } from '../lib/upstream.mjs'
 import { compareStep, installGate, mainSpawns, openSession, prepare, product, saveRequests, sayAndWait, spawnBrief, GATE_TOOL } from '../lib/inside.mjs'
 
@@ -53,9 +53,13 @@ export async function run(h) {
   h.check('交结果那一步的尾部多一条时间读数（工具结果之后）', dsh.length === 2 && timeReadings(dsh[1]) === timeReadings(dsh[0]) + 1 && tail.some((/** @type {any} */ m) => m.source?.kind === TIME_KIND),
     { readings: dsh.map(timeReadings), tail: tail.map((/** @type {any} */ m) => ({ role: m.role, kind: m.source?.kind ?? null })) })
 
+  // 找推送按 DSH 尾部那条读数的原文（UT4）：DSH 0.3 的读数带 <system-reminder> 外框，不再以 `Time sampled` 开头
   const users = main[0]?.stdin.filter((/** @type {any} */ f) => f.type === 'user') ?? []
-  const pushed = users.find((/** @type {any} */ f) => /^Time sampled while preparing turn \d+, step 2:/.test(f.text))
-  h.check('时间读数推给同一个原生、priority:\'next\'', pushed?.priority === 'next', { users: users.map((/** @type {any} */ u) => ({ t: u.t, priority: u.priority, head: u.text.slice(0, 48) })) })
+  const readings = tail.filter((/** @type {any} */ m) => m.source?.kind === TIME_KIND)
+    .map((/** @type {any} */ m) => (Array.isArray(m.content) ? m.content : []).filter((/** @type {any} */ b) => b?.type === 'text').map((/** @type {any} */ b) => String(b.text ?? '')).join(''))
+  const pushed = pushedReading(users, readings)
+  h.check('时间读数推给同一个原生、priority:\'next\'', pushed?.priority === 'next',
+    { found: pushed !== null, framed: readings.map((r) => r.startsWith(REMINDER_PREFIX)), users: users.map((/** @type {any} */ u) => ({ t: u.t, priority: u.priority, head: u.text.slice(0, 48) })) })
 
   const step2 = dsh[1] !== undefined && mains[1] !== undefined ? compareStep(prod, dsh[1], p.body(mains[1])) : null
   h.evidence('step2', step2)
