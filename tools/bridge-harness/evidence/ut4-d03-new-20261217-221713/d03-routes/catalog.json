@@ -1,0 +1,120 @@
+{
+  "forge-kimi": {
+    "route": "forge-kimi",
+    "registered": true,
+    "name": "forge-kimi",
+    "models": []
+  },
+  "forge-grok": {
+    "route": "forge-grok",
+    "registered": true,
+    "name": "forge-grok",
+    "models": [
+      {
+        "id": "grok-4.6",
+        "name": "Grok 4.6",
+        "badge": null,
+        "reasoning": {
+          "efforts": [
+            "high",
+            "low"
+          ],
+          "defaultEffort": "high"
+        },
+        "resolveError": null
+      }
+    ]
+  },
+  "forge-chatgpt-codex": {
+    "route": "forge-chatgpt-codex",
+    "registered": true,
+    "name": "forge-chatgpt",
+    "models": [
+      {
+        "id": "gpt-6.2-sol",
+        "name": "GPT-6.2-Sol",
+        "badge": null,
+        "reasoning": {
+          "efforts": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "defaultEffort": "low"
+        },
+        "resolveError": null
+      }
+    ]
+  },
+  "forge-claude": {
+    "route": "forge-claude",
+    "registered": true,
+    "name": "forge-claude",
+    "models": [
+      {
+        "id": "claude-opus-5-5",
+        "name": "Opus",
+        "badge": null,
+        "reasoning": {
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": null
+        },
+        "resolveError": null
+      },
+      {
+        "id": "claude-fable-5-2",
+        "name": "Fable",
+        "badge": null,
+        "reasoning": {
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": null
+        },
+        "resolveError": null
+      },
+      {
+        "id": "claude-sonnet-5-5",
+        "name": "Sonnet",
+        "badge": null,
+        "reasoning": {
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": null
+        },
+        "resolveError": null
+      },
+      {
+        "id": "claude-haiku-5-5",
+        "name": "Haiku",
+        "badge": null,
+        "reasoning": {
+          "efforts": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "defaultEffort": null
+        },
+        "resolveError": null
+      }
+    ]
+  }
+}

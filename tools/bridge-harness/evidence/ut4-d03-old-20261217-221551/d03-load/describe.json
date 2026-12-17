@@ -1,0 +1,97 @@
+{
+  "name": "@forge/subscription",
+  "version": "0.1.0",
+  "stateDir": "<run><home>/forge-subscription",
+  "accountsDir": "<run><home>/forge-subscription/accounts",
+  "providers": [
+    {
+      "id": "claude",
+      "name": "Claude",
+      "kind": "runtime",
+      "capabilities": {
+        "quota": "live",
+        "models": true,
+        "stream": false,
+        "steer": false,
+        "resume": false
+      },
+      "autoSwitch": false
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "kind": "runtime",
+      "capabilities": {
+        "quota": "live",
+        "models": true,
+        "stream": true,
+        "steer": false,
+        "resume": false
+      },
+      "autoSwitch": false
+    },
+    {
+      "id": "agy",
+      "name": "Antigravity",
+      "kind": "runtime",
+      "capabilities": {
+        "quota": "live",
+        "models": true,
+        "stream": false,
+        "steer": false,
+        "resume": false
+      },
+      "autoSwitch": false
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "kind": "key",
+      "capabilities": {
+        "quota": "live"
+      },
+      "autoSwitch": false
+    },
+    {
+      "id": "kimi",
+      "name": "Kimi",
+      "kind": "key",
+      "capabilities": {
+        "quota": "live"
+      },
+      "autoSwitch": false
+    },
+    {
+      "id": "grok",
+      "name": "Grok",
+      "kind": "key",
+      "capabilities": {
+        "quota": "live",
+        "models": true,
+        "stream": true,
+        "steer": false,
+        "resume": false
+      },
+      "autoSwitch": false
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "kind": "key",
+      "capabilities": {
+        "quota": "live"
+      },
+      "autoSwitch": false
+    }
+  ],
+  "accountActions": [
+    "pin",
+    "unpin",
+    "rename",
+    "disable",
+    "enable",
+    "relogin",
+    "remove"
+  ],
+  "warnings": []
+}

@@ -4,7 +4,7 @@
 //
 //   node run.mjs <行.mjs> [<行.mjs> …] --seams <接缝小样目录> [--ports 3250-3259] [--port 3250] [--timeout 900] [--model claude-sonnet-5-5] [--account login|token]
 //                [--dsh-env '<JSON>'] [--decoys] [--title-llm] [--bridge-off] [--only-login] [--bridge-config '<JSON>'] [--profile-patch '<JSON 数组>']
-//                [--sdk-variant missing|mismatch] [--row-config '<JSON>'] [--label x] [--npm-cache <目录>] [--out <证据目录>] [--preflight-only]
+//                [--sdk-variant missing|mismatch] [--row-config '<JSON>'] [--label x] [--npm-cache <目录>] [--out <证据目录>] [--preflight-only] [--browser]
 //
 // 位置一律从参数或环境变量读，没有缺省：--seams 或 BRIDGE_HARNESS_SEAMS（接缝小样目录，用它的 lib/home.mjs）；运行目录的根是 SEAMS_SCRATCH_ROOT
 // （接缝库读它，这里要求显式设了）；--npm-cache 或 BRIDGE_HARNESS_NPM_CACHE（npm ci 的缓存，可选，不给就放在运行目录里）。副本的来源是本文件所在的
@@ -61,7 +61,7 @@ const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms)
 
 function parseArgs(argv) {
   /** @type {any} */
-  const out = { rows: [], port: undefined, ports: DEFAULT_PORTS, timeoutSec: 900, model: 'claude-sonnet-5-5', account: 'login', dshEnv: {}, decoys: false, titleLlm: false, bridgeOff: false, onlyLogin: false, bridgeConfig: {}, profilePatch: [], sdkVariant: null, rowConfig: {}, preflightOnly: false }
+  const out = { rows: [], port: undefined, ports: DEFAULT_PORTS, timeoutSec: 900, model: 'claude-sonnet-5-5', account: 'login', dshEnv: {}, decoys: false, titleLlm: false, bridgeOff: false, onlyLogin: false, bridgeConfig: {}, profilePatch: [], sdkVariant: null, rowConfig: {}, preflightOnly: false, browser: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     const next = () => { const v = argv[++i]; if (v === undefined) die(a + ' 要一个值'); return v }
@@ -84,6 +84,8 @@ function parseArgs(argv) {
     else if (a === '--npm-cache') out.npmCache = next()
     else if (a === '--out') out.out = next()
     else if (a === '--preflight-only') out.preflightOnly = true
+    // 把主人缓存里的无头浏览器只读挂回沙箱（同接缝小样 b2-browser-lib 的 BROWSER_SANDBOX；d03-panels 要它，UT4 收编）
+    else if (a === '--browser') out.browser = true
     else if (a.startsWith('--')) die('不认识的参数：' + a)
     else out.rows.push(a)
   }
@@ -323,7 +325,9 @@ async function main() {
     SEAMS_EXPERIMENTS: rows.map((r) => join(copyDir, 'tools', 'bridge-harness', 'rows', basename(r))).join('\n'),
     SEAMS_EXIT_WHEN_DONE: '1',
   })
-  const sandbox = { tmpfs: ['/tmp', ...covers.filter((c) => c.kind === 'dir').map((c) => c.path)], files: covers.filter((c) => c.kind === 'file').map((c) => c.path) }
+  const shots = join(OWNER_HOME, '.cache', 'forge-panel-shots')
+  if (opts.browser && !existsSync(shots)) die('--browser：没有 ' + shots)
+  const sandbox = { tmpfs: ['/tmp', ...covers.filter((c) => c.kind === 'dir').map((c) => c.path)], files: covers.filter((c) => c.kind === 'file').map((c) => c.path), ...(opts.browser ? { roBind: [shots] } : {}) }
   const preflightScript = join(copyDir, 'tools', 'bridge-harness', 'lib', 'preflight.mjs')
   // 同一个沙箱里先证隔离，成立才 exec DSH（--preflight-only 时只证隔离）
   const inner = opts.preflightOnly

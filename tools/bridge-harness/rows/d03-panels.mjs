@@ -1,0 +1,153 @@
+// d03 行（DSH 0.3 升级的核对，UT4 从试探分支收编；新旧两个二进制都跑）：浏览器半部在这个 DSH 上载不载、画不画。要带 --browser 起（无头浏览器只读挂回沙箱）。
+// 浏览器由这一行在 DSH 进程里起（接缝小样 b2-browser-lib 的 launchBrowser，直接走 CDP），和 DSH 在同一个无网络沙箱里，只连得到这个 DSH。
+//   - 打开 DSH 网页（启动令牌换 cookie），语言设成 zh-CN；记下 window.__DSH_BOOT__ 里的条目（0.3 的指南要看它）与本插件的 client 脚本请求。
+//   - 侧栏入口「订阅与余额」（aria-label）在不在，点开，主区里 .fsub-root .p-page 出没出来；截图、读面板文字（邮箱打码）。
+//   - 浮动小人层（shell.overlay，.fsub-root 之外的那一层）在不在。
+//   - 模型选择器：点开触发按钮（aria-haspopup=menu），读 [data-provider-id] 的路由 id 与菜单文字，截图。
+//   - 浏览器控制台的错误、异常与失败的请求，全部记下。
+import { config } from '../lib/inside.mjs'
+
+export const meta = { id: 'd03-panels', title: 'dsh03：两个面板与模型选择器在浏览器里', timeoutMs: 240_000 }
+
+const mask = (/** @type {string} */ s) => String(s).replace(/[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+)/g, '***@$1').replace(/token=[^&\s"']*/g, 'token=…')
+
+/** @param {any} h */
+export async function run(h) {
+  const lib = await h.importFromPlugin('../experiments/b2-browser-lib.mjs')
+  let browser
+  try { browser = await lib.launchBrowser(h, { width: 1440, height: 900 }) } catch (error) {
+    h.check('无头浏览器起得来（要 --browser）', false, { error: String(/** @type {any} */ (error)?.message ?? error).slice(0, 400) })
+    return {}
+  }
+  h.check('无头浏览器起得来', true, browser.version)
+  const page = await browser.newPage({ online: 'override', name: 'panel' })
+  await page.send('Emulation.setLocaleOverride', { locale: 'zh-CN' }).catch(() => {})
+  await page.navigate(lib.dshWebUrl(h))
+  const mounted = await page.until('document.readyState === "complete" && document.body && document.body.innerText.length > 20', 30_000)
+  h.check('DSH 网页载入了', Boolean(mounted), {})
+  await h.sleep(4000)
+  for (let i = 0; i < 4; i++) {
+    const closed = await page.evaluate(`(() => {
+      const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => /^(继续|关闭|知道了|跳过|Continue|Close|Got it|Skip)$/.test((x.getAttribute('aria-label') || x.textContent || '').trim()))
+      if (!b) return false; b.click(); return true })()`)
+    if (closed !== true) break
+    await h.sleep(600)
+  }
+  const boot = await page.evaluate(`(() => { const b = window.__DSH_BOOT__; if (!b) return null; const entries = Array.isArray(b.entries) ? b.entries : []; return {
+    keys: Object.keys(b).slice(0, 30), entryCount: entries.length,
+    ours: entries.filter((e) => JSON.stringify(e).includes('forge/subscription')).map((e) => JSON.parse(JSON.stringify(e))),
+    immediately: entries.filter((e) => e && e.immediately === true).map((e) => e.name || e.id || null),
+    names: entries.map((e) => (e && (e.name || e.id)) || null).slice(0, 400) } })()`)
+  h.evidence('boot', boot)
+  h.check('window.__DSH_BOOT__ 里有本插件的条目', Array.isArray(boot?.ours) && boot.ours.length > 0, { ours: boot?.ours ?? null, keys: boot?.keys ?? null })
+  await page.shot('d03-home')
+
+  // ── 「订阅与余额」：侧栏入口与主区 ──
+  const LABEL_SEL = '[aria-label="订阅与余额"],[aria-label="Subscriptions & Balance"]'
+  const entry = await page.evaluate(`(() => { const b = document.querySelector('${LABEL_SEL}'); if (!b) return null; const r = b.getBoundingClientRect(); return { tag: b.tagName, role: b.getAttribute('role'), label: b.getAttribute('aria-label'), w: r.width, h: r.height } })()`)
+  h.check('侧栏入口「订阅与余额」/「Subscriptions & Balance」在（aria-label）', entry !== null && entry.w > 0, { entry, sidebarLabels: await page.evaluate(`[...document.querySelectorAll('nav [aria-label], aside [aria-label]')].map((e) => e.getAttribute('aria-label')).slice(0, 60)`) })
+  let panelOk = false
+  if (entry !== null) {
+    await page.evaluate(`document.querySelector('${LABEL_SEL}').click()`)
+    panelOk = Boolean(await page.until('document.querySelector(".fsub-root .p-page") !== null', 15_000))
+    await h.sleep(3500)
+  }
+  h.check('点开后主区里画出 .fsub-root .p-page', panelOk, {})
+  const panel = await page.evaluate(`(() => { const r = document.querySelector('.fsub-root.fsub-panel') || document.querySelector('.fsub-root'); if (!r) return null; const box = r.getBoundingClientRect(); return {
+    text: r.innerText.slice(0, 1500), choices: r.querySelectorAll('.p-choice').length, images: [...r.querySelectorAll('img')].map((i) => ({ src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 })).slice(0, 12),
+    box: { w: box.width, h: box.height }, buttons: [...r.querySelectorAll('button')].map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 24)).slice(0, 40) } })()`)
+  h.evidence('panel', panel === null ? null : { ...panel, text: mask(panel.text) })
+  h.check('面板画出了七个小人选项', panel?.choices === 7, { choices: panel?.choices ?? null })
+  h.check('面板的图片都载入了', Array.isArray(panel?.images) && panel.images.length > 0 && panel.images.every((/** @type {any} */ i) => i.ok), { images: panel?.images ?? null })
+  await page.shot('d03-panel')
+  const overlay = await page.evaluate(`document.querySelectorAll('.fsub-root').length`)
+  h.evidence('overlay', { fsubRoots: overlay })
+
+  // ── 再往里点：Kimi 的详情页、API key 弹窗（useModalLayer）与 Esc、浮动小人的气泡（指针事件） ──
+  const center = async (/** @type {string} */ sel) => page.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
+  const tap = async (/** @type {string} */ sel) => {
+    const p = await center(sel)
+    if (p === null) return false
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: 1 })
+    return true
+  }
+  const deeper = /** @type {Record<string, any>} */ ({})
+  deeper.pickKimi = await tap('.fsub-root .p-choice:nth-child(2)')
+  await h.sleep(900)
+  deeper.hero = await tap('.fsub-root .p-hero')
+  deeper.detail = Boolean(await page.until('document.querySelector(".fsub-root .p-quota-actions") !== null', 8000))
+  await h.sleep(1200)
+  deeper.detailText = mask(String(await page.evaluate(`(document.querySelector('.fsub-root.fsub-panel') || {}).innerText || ''`)).slice(0, 1200))
+  await page.shot('d03-detail-kimi')
+  deeper.keyButton = await tap('.fsub-root .p-quota-actions button[data-method="api-key"]')
+  deeper.modal = Boolean(await page.until('document.querySelector(".fsub-root .sbh-modal [role=dialog], .fsub-root [role=dialog]") !== null', 5000))
+  await h.sleep(700)
+  deeper.modalInfo = await page.evaluate(`(() => { const d = document.querySelector('.fsub-root [role=dialog]'); if (!d) return null; return { modal: d.getAttribute('aria-modal'), text: d.innerText.slice(0, 300), focusInside: d.contains(document.activeElement) } })()`)
+  await page.shot('d03-modal')
+  for (const type of ['keyDown', 'keyUp']) await page.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await h.sleep(800)
+  deeper.modalClosedByEsc = await page.evaluate(`document.querySelector('.fsub-root [role=dialog]') === null`)
+  h.check('Kimi 详情页、API key 弹窗出来了，Esc 关掉', deeper.detail && deeper.modal && deeper.modalClosedByEsc === true,
+    { detail: deeper.detail, modal: deeper.modal, modalClosedByEsc: deeper.modalClosedByEsc, modalInfo: deeper.modalInfo })
+
+  // ── 模型选择器：建一个工作区里的会话（同 b2-browser-lib 的做法），载入前把它设成当前会话，再开一页 ──
+  const ws = await lib.ensureWorkspace(h, h.layout.work, 'd03')
+  const created = await lib.createInWorkspace(h, ws.id)
+  const sessionId = created?.sessionId ?? created?.id ?? null
+  const seed = `try { if (location.origin.startsWith('http')) localStorage.setItem('dsh.sessions.current', ${JSON.stringify(JSON.stringify({ sessionId }))}) } catch {}`
+  const page2 = await browser.newPage({ online: 'override', name: 'picker', initScripts: [seed] })
+  await page2.navigate(lib.dshWebUrl(h))
+  await page2.until('document.readyState === "complete" && document.body && document.body.innerText.length > 20', 30_000)
+  await h.sleep(5000)
+  await page2.until('[...document.querySelectorAll(\'button[aria-haspopup="menu"]\')].some((b) => /model|模型/i.test(b.getAttribute("aria-label") || ""))', 15_000)
+  // 浮动小人（面板打开时不画，所以在这一页上点）：指针按下、松开，等气泡
+  {
+    const p = await page2.evaluate(`(() => { const e = document.querySelector('.sbh-pet-hit'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
+    deeper.pet = p !== null
+    if (p !== null) for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page2.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: 1 })
+    deeper.bubble = Boolean(await page2.until('document.querySelector(".sbh-bubble") !== null', 5000))
+    await h.sleep(900)
+    deeper.bubbleText = mask(String(await page2.evaluate(`(document.querySelector('.sbh-bubble') || {}).innerText || ''`)).slice(0, 600))
+    await page2.shot('d03-bubble')
+    h.evidence('deeper', deeper)
+    h.check('浮动小人在、点一下出气泡', deeper.pet && deeper.bubble, { pet: deeper.pet, bubble: deeper.bubble })
+    for (const type of ['keyDown', 'keyUp']) await page2.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+    await h.sleep(600)
+  }
+  const triggers = await page2.evaluate(`[...document.querySelectorAll('button[aria-haspopup="menu"]')].map((b, i) => ({ i, label: b.getAttribute('aria-label'), text: (b.textContent || '').trim().slice(0, 60) }))`)
+  h.evidence('menu-triggers', triggers)
+  let picker = null
+  const idx = Array.isArray(triggers) ? triggers.findIndex((/** @type {any} */ t) => /model|模型/i.test(String(t.label ?? ''))) : -1
+  if (idx >= 0) {
+    await page2.evaluate(`document.querySelectorAll('button[aria-haspopup="menu"]')[${idx}].click()`)
+    await page2.until('document.querySelector("[data-model-menu]") !== null', 8000)
+    await h.sleep(2500)
+    // 第一层只有「Model」「Agent teamwork」两行（data-model-menu-pane）：点「Model」那一行进模型列表
+    const pane = await page2.evaluate(`(() => { const b = [...document.querySelectorAll('[data-model-menu] button[role="menuitem"]')].find((x) => /model|模型/i.test(x.textContent || '')); if (!b) return null; b.click(); return (b.textContent || '').trim().slice(0, 60) })()`)
+    await page2.until('document.querySelector("[data-model-menu] [data-provider-id]") !== null', 8000)
+    await h.sleep(1500)
+    h.evidence('picker-pane', { clicked: pane })
+    picker = await page2.evaluate(`(() => { const m = document.querySelector('[data-model-menu]'); if (!m) return null; return {
+      providers: [...new Set([...m.querySelectorAll('[data-provider-id]')].map((e) => e.getAttribute('data-provider-id')))],
+      models: [...m.querySelectorAll('[data-provider-id]')].map((e) => e.getAttribute('data-provider-id') + '/' + e.getAttribute('data-model-id')).slice(0, 80),
+      text: m.innerText.slice(0, 2000) } })()`)
+    await page2.shot('d03-picker')
+  }
+  h.evidence('picker', picker)
+  const routes = ['forge-kimi', 'forge-grok', 'forge-chatgpt-codex', 'forge-claude']
+  h.check('模型选择器打得开', picker !== null, { triggerIndex: idx, triggers, sessionId })
+  h.evidence('picker-routes', { listed: routes.filter((r) => picker?.providers?.includes(r)), missing: routes.filter((r) => !picker?.providers?.includes(r)) })
+
+  // ── 控制台与网络 ──
+  const consoleAll = [...page.consoleLog.map((/** @type {any} */ x) => ({ page: 'panel', ...x })), ...page2.consoleLog.map((/** @type {any} */ x) => ({ page: 'picker', ...x }))]
+  const problems = consoleAll.filter((/** @type {any} */ x) => ['error', 'exception', 'log-error', 'warning', 'log-warning', 'assert'].includes(x.level))
+  const failed = [...page.net, ...page2.net].filter((/** @type {any} */ x) => x.failed !== undefined || (typeof x.status === 'number' && x.status >= 400))
+  const ours = page.net.filter((/** @type {any} */ x) => typeof x.url === 'string' && /forge|subscription/.test(x.url))
+  h.evidence('console', { problems: problems.map((/** @type {any} */ x) => ({ ...x, text: mask(x.text) })), all: consoleAll.length })
+  h.evidence('network', { failed, ours, plugins: lib.pluginRequests(page).slice(0, 80) })
+  h.check('浏览器控制台没有错误或异常', problems.filter((/** @type {any} */ x) => ['error', 'exception', 'log-error'].includes(x.level)).length === 0, { count: problems.length })
+  await page.close()
+  await page2.close()
+  await browser.close()
+  return { panelOk, pickerProviders: picker?.providers ?? null, cfg: config().port }
+}

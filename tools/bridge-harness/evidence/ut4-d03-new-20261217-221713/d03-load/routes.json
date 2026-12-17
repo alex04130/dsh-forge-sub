@@ -1,0 +1,517 @@
+[
+  {
+    "method": "GET",
+    "path": "/describe",
+    "authed": {
+      "status": 200,
+      "code": "inventory",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": null
+  },
+  {
+    "method": "GET",
+    "path": "/inventory",
+    "authed": {
+      "status": 200,
+      "code": "inventory",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": null
+  },
+  {
+    "method": "POST",
+    "path": "/refresh",
+    "authed": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/accounts/pin",
+    "authed": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/accounts/unpin",
+    "authed": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/accounts/rename",
+    "authed": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/accounts/disable",
+    "authed": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/accounts/enable",
+    "authed": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/accounts/relogin",
+    "authed": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/accounts/remove",
+    "authed": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/providers/auto-switch",
+    "authed": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/cooldown/clear",
+    "authed": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/models/policy",
+    "authed": {
+      "status": 200,
+      "code": "ok",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 200,
+      "code": "ok",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/models",
+    "authed": {
+      "status": 200,
+      "code": "inventory",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": null
+  },
+  {
+    "method": "POST",
+    "path": "/models/enable",
+    "authed": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/models/disable",
+    "authed": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login/start",
+    "authed": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login/status",
+    "authed": {
+      "status": 404,
+      "code": "NOT_FOUND",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "NOT_FOUND",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login/submit",
+    "authed": {
+      "status": 404,
+      "code": "NOT_FOUND",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "NOT_FOUND",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/login/cancel",
+    "authed": {
+      "status": 404,
+      "code": "NOT_FOUND",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "NOT_FOUND",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/credentials/set",
+    "authed": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/credentials/unset",
+    "authed": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 400,
+      "code": "BAD_REQUEST",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/pools/current",
+    "authed": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/pools/set-current",
+    "authed": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/pools/sessions",
+    "authed": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": {
+      "status": 404,
+      "code": "UNKNOWN_PROVIDER",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/switches",
+    "authed": {
+      "status": 200,
+      "code": null,
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": null
+  },
+  {
+    "method": "GET",
+    "path": "/bridge/sessions",
+    "authed": {
+      "status": 200,
+      "code": null,
+      "contentType": "application/json"
+    },
+    "anonymous": {
+      "status": 401,
+      "code": "<non-json>",
+      "contentType": null
+    },
+    "noOrigin": null
+  },
+  {
+    "method": "GET",
+    "path": "/assets/closed-char-fox.png",
+    "authed": {
+      "status": 200,
+      "contentType": "image/png"
+    },
+    "anonymous": {
+      "status": 401
+    }
+  },
+  {
+    "method": "GET",
+    "path": "/assets/closed-char-gemini.png",
+    "authed": {
+      "status": 200,
+      "contentType": "image/png"
+    },
+    "anonymous": {
+      "status": 401
+    }
+  }
+]

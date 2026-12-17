@@ -10,7 +10,7 @@ SEAMS_SCRATCH_ROOT=<磁盘上的目录> TMPDIR=<磁盘上的目录> \
   node tools/bridge-harness/run.mjs tools/bridge-harness/rows/r1-tools.mjs [更多行…] \
     --seams <接缝小样目录> [--ports 3250-3259] [--port 3250] [--model claude-sonnet-5-5] [--account login|token] \
     [--dsh-env '{"CLAUDE_…":"…"}'] [--decoys] [--title-llm] [--bridge-off] [--only-login] [--bridge-config '<JSON>'] [--profile-patch '<JSON 数组>']
-    [--sdk-variant missing|mismatch] [--label x] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only] [--row-config '<JSON>']
+    [--sdk-variant missing|mismatch] [--label x] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only] [--row-config '<JSON>'] [--browser]
 ```
 
 H1b 加的开关（第 6–33 行用）：
@@ -30,6 +30,15 @@ H2 加的（MB §6.4 的压力与短浸泡）：
   `rowConfig` 可给 `n`、`workers`、`batch`、`seed`，和 `only`（`mix`、`special1`、`special2`、`special3`、`stuck`、`reload` 里挑）。纯逻辑在 `lib/stress.mjs`，测试在 `tests/harness-stress.test.mjs`。
 - `rows/h2-soak.mjs`：真二进制对假上游的短浸泡，缺省 10 个会话 × 16 轮（12 轮纯文本、4 轮带一次 DSH 工具调用、各两次请求）= 200 次请求；
   每 250 ms 与每轮答完时数沙箱里的 Claude Code 进程，最后重载插件，查子进程与桥的会话目录都清空。`rowConfig` 可给 `sessions`、`plain`、`tooled`。
+
+DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品试探提交）：
+
+- 用哪个 DSH：接缝库的 `SEAMS_DSH_BIN`（绝对路径；不给就是机器上装的那个）。每次运行的输出里「进程里的 DSH=」那一行是真跑的版本。
+- `rows/d03-load.mjs`：插件载入、`forgeSubscription` 服务与方法、Loader 那一行、四条路由在 llm 服务里登记、describe 的告警与 routeStatus、`/api/subscription/*` 各条路由的鉴权。
+- `rows/d03-routes.mjs`：四条路由的目录（照 DSH 设置控制器拼模型选择器的办法读）与各一次请求。Kimi、Grok、ChatGPT 的 https 地址由 `lib/d03.mjs` 包一层 `globalThis.fetch` 改指沙箱回环上的假厂商上游（DSH 端口 + 5），
+  Grok、ChatGPT 各一个现编凭据包的原生号，Kimi 一把现编的 key；forge-claude 走台子原有的假 Messages 上游。
+- `rows/d03-panels.mjs`：要带 `--browser`（把主人缓存里的无头浏览器只读挂回沙箱）。面板与侧栏入口、Kimi 详情页与 API key 弹窗、浮动小人的气泡、模型选择器里列出的路由、浏览器控制台。
+- 三行一起跑时：`rows/d03-load.mjs rows/d03-routes.mjs rows/d03-panels.mjs --browser`。
 
 各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。
 端口窗口用 `--ports <头>-<尾>` 选（C1 起；缺省 3250-3259，要在接缝库收的 3200–3299 之内）。DSH 用 `--port` 给的那个端口（不给就是窗口的头，最大是尾减一），假上游用下一个端口（在沙箱自己的网络命名空间里），另起的 DSH 往上用到窗口的尾。

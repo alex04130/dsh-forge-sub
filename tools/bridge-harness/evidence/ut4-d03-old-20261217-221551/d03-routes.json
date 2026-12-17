@@ -1,0 +1,178 @@
+{
+  "id": "d03-routes",
+  "file": "<copy>/tools/bridge-harness/rows/d03-routes.mjs",
+  "process": "main",
+  "startedAt": "2026-12-17T22:15:57.611Z",
+  "title": "dsh03：四条模型路由的目录与一次请求",
+  "item": null,
+  "verdict": "holds",
+  "reason": "14 条 check 全部通过",
+  "finishedAt": "2026-12-17T22:15:58.656Z",
+  "durationMs": 1045,
+  "checks": [
+    {
+      "name": "Kimi：credentialsSet 放进一把现编的 key",
+      "ok": true,
+      "details": {
+        "ok": true,
+        "keys": [
+          "ok",
+          "accountId",
+          "inventory"
+        ]
+      }
+    },
+    {
+      "name": "Grok、ChatGPT：夹具号写进 DSH 凭据库与 accounts.json，插件重载",
+      "ok": true,
+      "details": {
+        "grok": {
+          "accountId": "aacac674b74f",
+          "tokenRef": "<FORGE_SUBSCRIPTION_GROK_slot>"
+        },
+        "chatgpt": {
+          "accountId": "94a41f382751",
+          "tokenRef": "<FORGE_SUBSCRIPTION_CHATGPT_slot>"
+        }
+      }
+    },
+    {
+      "name": "目录：forge-kimi 登记着、列得出模型",
+      "ok": true,
+      "details": {
+        "name": "forge-kimi",
+        "models": [
+          "k3",
+          "k3-256k",
+          "k3.1-pro",
+          "k3.1-pro-highspeed",
+          "kimi-for-coding",
+          "kimi-for-coding-highspeed"
+        ],
+        "failure": null
+      }
+    },
+    {
+      "name": "目录：forge-grok 登记着、列得出模型",
+      "ok": true,
+      "details": {
+        "name": "forge-grok",
+        "models": [
+          "grok-4.6"
+        ],
+        "failure": null
+      }
+    },
+    {
+      "name": "目录：forge-chatgpt-codex 登记着、列得出模型",
+      "ok": true,
+      "details": {
+        "name": "forge-chatgpt",
+        "models": [
+          "gpt-6.2-sol"
+        ],
+        "failure": null
+      }
+    },
+    {
+      "name": "目录：forge-claude 登记着、列得出模型",
+      "ok": true,
+      "details": {
+        "name": "forge-claude",
+        "models": [
+          "claude-opus-5-5",
+          "claude-fable-5-2",
+          "claude-sonnet-5-5",
+          "claude-haiku-5-5"
+        ],
+        "failure": null
+      }
+    },
+    {
+      "name": "请求：forge-kimi 一次请求答回来（回答是假上游的那句）",
+      "ok": true,
+      "details": {
+        "text": "d03 kimi ok",
+        "reasonKind": "completed",
+        "failure": null,
+        "error": null
+      }
+    },
+    {
+      "name": "请求：forge-kimi 在假上游上恰好一次推理 POST",
+      "ok": true,
+      "details": {
+        "posts": [
+          "/coding/v1/chat/completions"
+        ]
+      }
+    },
+    {
+      "name": "请求：forge-grok 一次请求答回来（回答是假上游的那句）",
+      "ok": true,
+      "details": {
+        "text": "d03 grok ok",
+        "reasonKind": "completed",
+        "failure": null,
+        "error": null
+      }
+    },
+    {
+      "name": "请求：forge-grok 在假上游上恰好一次推理 POST",
+      "ok": true,
+      "details": {
+        "posts": [
+          "/v1/responses"
+        ]
+      }
+    },
+    {
+      "name": "请求：forge-chatgpt-codex 一次请求答回来（回答是假上游的那句）",
+      "ok": true,
+      "details": {
+        "text": "d03 chatgpt ok",
+        "reasonKind": "completed",
+        "failure": null,
+        "error": null
+      }
+    },
+    {
+      "name": "请求：forge-chatgpt-codex 在假上游上恰好一次推理 POST",
+      "ok": true,
+      "details": {
+        "posts": [
+          "/backend-api/codex/responses"
+        ]
+      }
+    },
+    {
+      "name": "请求：forge-claude 一次请求答回来（台子的假上游缺省答 ok）",
+      "ok": true,
+      "details": {
+        "text": "ok",
+        "reasonKind": "completed",
+        "error": null
+      }
+    },
+    {
+      "name": "Kimi 的推理请求只带一个 User-Agent，且是 DSH 的（deepseek-harness/…）",
+      "ok": true,
+      "details": {
+        "userAgent": [
+          "deepseek-harness/0.2.3-alpha.2 (+https://github.com/deepseek-ai/deepseek-harness) dsh-profile/harness"
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/d03-routes/inventory-brief.json",
+    "<run>/results/d03-routes/catalog.json",
+    "<run>/results/d03-routes/turns.json",
+    "<run>/results/d03-routes/vendor-upstream.json",
+    "<run>/results/d03-routes/describe-after.json"
+  ],
+  "data": {
+    "routes": 4
+  }
+}

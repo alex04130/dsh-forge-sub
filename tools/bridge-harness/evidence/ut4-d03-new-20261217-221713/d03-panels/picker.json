@@ -1,0 +1,19 @@
+{
+  "providers": [
+    "seams-fake",
+    "forge-grok",
+    "forge-chatgpt-codex",
+    "forge-claude"
+  ],
+  "models": [
+    "seams-fake/scripted",
+    "seams-fake/echo",
+    "forge-grok/grok-4.6",
+    "forge-chatgpt-codex/gpt-6.2-sol",
+    "forge-claude/claude-opus-5-5",
+    "forge-claude/claude-fable-5-2",
+    "forge-claude/claude-sonnet-5-5",
+    "forge-claude/claude-haiku-5-5"
+  ],
+  "text": "Seams fake (scripted)\nScripted (seams)\nEcho (seams)\nforge-grok\nGrok 4.6\nforge-chatgpt\nGPT-6.2-Sol\nforge-claude\nOpus\nFable\nSonnet\nHaiku"
+}
