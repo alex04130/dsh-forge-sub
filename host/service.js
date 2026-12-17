@@ -85,6 +85,7 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *   ownRoutes?: readonly string[],
  *   bridgeClaudeEnabled?: () => boolean,
  *   servingSessions?: () => ReadonlyArray<import('../types/runtime-pool.js').ServingRow>,
+ *   orphanGuard?: () => { state: 'idle' | 'active' | 'unavailable', reason?: string },
  *   env?: Record<string, string | undefined>,
  *   home?: string,
  * }} deps  accountsDir：面板登录时为每个新账号建目录的地方（各家官方工具把自己的登录状态存在里面）。
@@ -101,6 +102,7 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *           bridgeClaudeEnabled：桥（forge-claude）开没开（配置的 bridge.claude.enabled，B11 接上；不给是关）。关着时服务不为 claude 置顶，
  *           也不因额度事件写读数、刷新读数。
  *           servingSessions：桥的此刻表（本进程的 BridgeRegistry 给的 ServingRow，B11 接上）；panel.servingSessions() 只交它给的行。不给是空表。
+ *           orphanGuard：桥的孤儿防护的状态（C1；只在桥开着时给），此刻表的回答带上 orphanGuard（与不可用时的 orphanGuardReason）。
  *           env、home：claude 缺省槽的目录照 claudeDefaultConfigDir 解析（同盘点）；不给是本进程的环境与家目录。
  */
 export function createService(deps) {
@@ -1791,13 +1793,16 @@ export function createService(deps) {
   })
 
   /**
-   * 桥的此刻表（G29）：只交注入的读取函数给的本进程桥的行（kind 'bridge'），带 scope 'this-process'。只经面板路由，不进 API_METHODS。
+   * 桥的此刻表（G29）：只交注入的读取函数给的本进程桥的行（kind 'bridge'），带 scope 'this-process'；桥开着时再带 orphanGuard（C1）。只经面板路由，不进 API_METHODS。
    * 这一轮偏离 02:137：02 的 servingSessions 还要 kind 'request' 的行与别的进程的，这一轮都没有。
    */
   function servingSessions() {
     const rows = typeof deps.servingSessions === 'function' ? deps.servingSessions() : []
     const sessions = (Array.isArray(rows) ? rows : []).filter((row) => row !== null && typeof row === 'object' && row.kind === 'bridge').map((row) => ({ ...row }))
-    return { scope: 'this-process', sessions }
+    // C1：桥开着时带上孤儿防护的状态（idle：还没起过 CLI；active；unavailable 带原因，不装作有）。
+    const guard = typeof deps.orphanGuard === 'function' ? deps.orphanGuard() : null
+    if (guard === null) return { scope: 'this-process', sessions }
+    return { scope: 'this-process', sessions, orphanGuard: guard.state, ...(typeof guard.reason === 'string' ? { orphanGuardReason: guard.reason } : {}) }
   }
 
   // ── leader 的切号接口 ──────────────────────────────────────────────────────

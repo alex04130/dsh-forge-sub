@@ -247,9 +247,9 @@ test('插件：面板路由 GET /bridge/sessions 登记在 /api/subscription 下
   // 官方 runtime 一个账号也没盘点到：没有起任何官方 CLI。
   assert.deepEqual(runtimeAccountsOf(await off.services.forgeSubscription.inventory()), [])
 
-  // 桥开着（SDK 载不到也一样，这条测试不载官方 SDK）、还没有会话：空表。
+  // 桥开着（SDK 载不到也一样，这条测试不载官方 SDK）、还没有会话：空表；带上孤儿防护的状态 idle（C1：加载时不起看守进程）。
   const on = load(join(dir, 'on'), true)
-  assert.deepEqual(await on.get(), empty)
+  assert.deepEqual(await on.get(), { status: 200, body: { ...empty.body, orphanGuard: 'idle' } })
   // 会话表此刻有两行（替换 rows 的返回，不起原生）：两行原样经服务、路由交出去。
   const rows = [
     { sessionId: 's1', route: 'forge-claude', provider: 'claude', pool: null, model: 'claude-sonnet-5-5', accountId: 'aaaaaaaaaaaa', kind: 'bridge', state: 'streaming', since: 1 },
@@ -259,7 +259,7 @@ test('插件：面板路由 GET /bridge/sessions 登记在 /api/subscription 下
   const original = proto.rows
   proto.rows = () => rows.map((row) => ({ ...row }))
   cleanups.push(() => { proto.rows = original })
-  assert.deepEqual(await on.get(), { status: 200, body: { scope: 'this-process', sessions: rows } })
+  assert.deepEqual(await on.get(), { status: 200, body: { scope: 'this-process', sessions: rows, orphanGuard: 'idle' } })
 })
 
 test('订阅桥开着、插件层的两处接线（G38、B10）：当前号经 setCurrent 变了，插件的会话表关掉旧号上闲着的原生、新号上的不动；收尾（插件重载）关掉表里全部原生', async (t) => {

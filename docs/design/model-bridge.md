@@ -834,6 +834,10 @@ service 补 `observeQuota({provider, accountId, windows, at})`，走 `fetchOne` 
   - 30 分钟也在 Claude 的 1 小时缓存期之内。
   - 原生在 30 分钟前自己断了（`Lu` 上限、codex 未知的时限）：MCP 处理函数收到 abort，或 item 变成 failed → `dead`，按 J 处理。
 - **插件销毁或宿主退出：** 依次关闭全部原生，作废全部 pending。
+- **宿主没来得及收尾就死了（SIGKILL、崩溃；C1，方案第 10 节）：** 收尾跑不到，Claude 的 CLI 不跟着退（stdin 到头后等着的调用以「Stream closed」失败，它带着失败的结果接着向上游发请求）。
+  所以桥在本进程第一次起 CLI 之前起一个看守进程（`bridge/orphan-watcher.js`，标准输入是宿主攥着的一根管道），把每个 CLI 登记给它；管道到头而没收到体面收尾的话，
+  它立刻把登记的、还活着的 CLI 连同后代 SIGKILL（POSIX 上 CLI 自领进程组、对整组发；Windows 上 `taskkill /T /F`），Linux 上动手前核对启动时刻防误杀。
+  体面收尾（SIGTERM、插件重载）照旧关原生，只多告诉看守进程宽限 2 s，到点还在的才杀。看守进程起不来时路由照常工作，此刻表的 `orphanGuard` 写 `unavailable` 与原因。
 - **不落盘：** 重启后没有什么要恢复的。
 
 ### 6.2 流的收尾：显式迭代器（对照 Grok 复盘）
