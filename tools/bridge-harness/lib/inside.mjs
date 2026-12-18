@@ -7,12 +7,12 @@
 //   - forge-claude 适配器的旁观：登记在 DSH llm 服务里的那个对象的 stream 包一层，记下 DSH 交来的请求（消息、工具、模型）与 signal 何时中止，原样交给产品。
 //   - 审批：登记一个经 DSH 真审批服务问人的工具 h1_gate，在 approval/request 瀑布最前面挂一个只答它的答复者（按实验给的计划挂多久、答什么）。
 import cp from 'node:child_process'
-import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
-import { join, relative } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { createUpstream, userTexts } from './upstream.mjs'
-import { compareTools, dshItems, firstDifference, instanceOfDir, pathView as pureView, systemBlocks, wireItems } from './pure.mjs'
+import { compareTools, dshItems, firstDifference, instanceOfDir, pathView as pureView, placeReadings, systemBlocks, wireItems } from './pure.mjs'
 
 /** 本模块的路由与那一家。 */
 export const ROUTE = 'forge-claude'
@@ -429,13 +429,36 @@ export async function product() {
 }
 
 /**
- * DSH 交给桥的一次请求与它引出的那一次 Messages 请求逐项对：消息（去掉头部 system 后照桥的投法摊开）、system（去掉 system[0] 的归属块）、工具表。
- * @param {Awaited<ReturnType<typeof product>>} prod @param {any} dshReq adapterTap 的一条 @param {any} wireBody 假上游收到的请求体
+ * 这个进程里跑的是哪个 DSH（US3，第 2 行按版本定期望）：入口脚本（process.argv[1] 的真实路径）往上找 @deepseek-ai/dsh 的包清单，读它的版本；
+ * 与接缝库自检里「进程里的 DSH=」同一个读法。只读包清单。找不到回 null。
+ * @returns {string | null}
  */
-export function compareStep(prod, dshReq, wireBody) {
+export function runningDshVersion() {
+  try {
+    let dir = dirname(realpathSync(process.argv[1] ?? ''))
+    for (let i = 0; i < 4; i++) {
+      const manifest = join(dir, 'package.json')
+      if (existsSync(manifest)) {
+        const pkg = JSON.parse(readFileSync(manifest, 'utf8'))
+        if (pkg.name === '@deepseek-ai/dsh') return typeof pkg.version === 'string' ? pkg.version : null
+      }
+      dir = dirname(dir)
+    }
+  } catch { /* 认不出就是 null */ }
+  return null
+}
+
+/**
+ * DSH 交给桥的一次请求与它引出的那一次 Messages 请求逐项对：消息（去掉头部 system 后照桥的投法摊开）、system（去掉 system[0] 的归属块）、工具表。
+ * options.readings / readingKind（US3）：DSH 那边这几条读数的 user 文字在期望里换成 readingKind（读数在线上成了 system 消息的那一版给 'system-text'）。
+ * @param {Awaited<ReturnType<typeof product>>} prod @param {any} dshReq adapterTap 的一条 @param {any} wireBody 假上游收到的请求体
+ * @param {{ readings?: readonly string[], readingKind?: 'user-text' | 'system-text' }} [options]
+ */
+export function compareStep(prod, dshReq, wireBody, options = {}) {
   const split = prod.splitRequest({ messages: dshReq.messages, tools: dshReq.tools, model: dshReq.model, effort: undefined, accountId: 'h1' })
-  const expected = dshItems(split.body, prod.toNative)
-  const wire = wireItems(wireBody, expected.filter((item) => item.k === 'user-text').map((item) => /** @type {{ text: string }} */ (item).text))
+  const items = dshItems(split.body, prod.toNative)
+  const expected = options.readingKind === undefined ? items : placeReadings(items, options.readings ?? [], options.readingKind)
+  const wire = wireItems(wireBody, items.filter((item) => item.k === 'user-text').map((item) => /** @type {{ text: string }} */ (item).text))
   const sys = systemBlocks(wireBody)
   const tools = compareTools(dshReq.tools, wireBody?.tools, prod.toNative)
   return {

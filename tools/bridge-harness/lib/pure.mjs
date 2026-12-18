@@ -213,6 +213,102 @@ export function pushedReading(frames, readings, max = 160) {
   return frames.find((f) => f?.type === 'user' && typeof f.text === 'string' && heads.some((head) => f.text.startsWith(head))) ?? null
 }
 
+// ── 时间读数在哪个 DSH 版本上长什么样、Claude Code 把它放在哪（US3） ─────────────────
+
+/** DSH 从这一版起给 time-context 读数套 <system-reminder> 外框（提交「fix(time-context): wrap the time reading in <system-reminder>」，第一个带它的标签）。 */
+export const READING_FRAMED_SINCE = '0.2.3-alpha.3'
+
+/**
+ * semver 先后（只认 主.次.修[-预发布]，构建元数据不认）：a 在前回负数、相同回 0、在后回正数；认不出的回 null。
+ * 预发布按点分的各段比：都是数字按数比，否则按字串比，数字段排在字串段之前；带预发布的排在不带的之前。
+ * @param {unknown} a @param {unknown} b
+ * @returns {number | null}
+ */
+export function compareVersions(a, b) {
+  const parse = (/** @type {unknown} */ v) => {
+    const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(v ?? ''))
+    return m === null ? null : { core: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] === undefined ? [] : m[4].split('.') }
+  }
+  const x = parse(a)
+  const y = parse(b)
+  if (x === null || y === null) return null
+  for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return /** @type {number} */ (x.core[i]) - /** @type {number} */ (y.core[i])
+  if (x.pre.length === 0 || y.pre.length === 0) return (x.pre.length === 0 ? 1 : 0) - (y.pre.length === 0 ? 1 : 0)
+  for (let i = 0; i < Math.max(x.pre.length, y.pre.length); i++) {
+    const p = x.pre[i]
+    const q = y.pre[i]
+    if (p === undefined || q === undefined) return p === undefined ? -1 : 1
+    if (p === q) continue
+    const pn = /^\d+$/.test(p)
+    const qn = /^\d+$/.test(q)
+    if (pn && qn) return Number(p) - Number(q)
+    if (pn !== qn) return pn ? -1 : 1
+    return p < q ? -1 : 1
+  }
+  return 0
+}
+
+/**
+ * 这一版 DSH 上，挂起中推给原生的时间读数在 Claude Code（2.1.332）交结果的那次请求里该在哪（第 2 行的期望）：
+ *   - 0.2.3-alpha.2 及以前：读数不带外框，CLI 把它当插话包上包装话、作一个文字块放进交结果的那条 user 消息（工具结果之后）；
+ *   - 0.2.3-alpha.3 起（含 0.3）：读数带 <system-reminder> 外框，CLI 把它（照样包着包装话）放成工具结果之后单独一条 role:'system' 消息。
+ * 外框是 DSH 加的、位置是 CLI 定的，产品都不动（主人的缺省：接受新位置，不剥外框）。版本认不出回 null。
+ * @param {unknown} version DSH 包的版本
+ * @returns {{ framed: boolean, role: 'user' | 'system', k: 'user-text' | 'system-text' } | null}
+ */
+export function readingPlacement(version) {
+  const c = compareVersions(version, READING_FRAMED_SINCE)
+  if (c === null) return null
+  return c >= 0 ? { framed: true, role: 'system', k: 'system-text' } : { framed: false, role: 'user', k: 'user-text' }
+}
+
+/**
+ * DSH 那边摊开的一串里，文字是给的读数的 user-text 换成 k（读数在线上成了 system 时，逐项比照这一版该有的样子比）；别的原样。
+ * @param {readonly WireItem[]} items @param {readonly string[]} texts @param {'user-text' | 'system-text'} k
+ * @returns {WireItem[]}
+ */
+export function placeReadings(items, texts, k) {
+  const set = new Set(texts)
+  return items.map((item) => (item.k === 'user-text' && set.has(item.text) ? { k, text: item.text } : item))
+}
+
+/**
+ * 线上请求体里这条读数在哪：找文字块（含工具结果里面的）里包着它原文的那条消息。回那条消息的位置与角色、交结果的那条消息的位置
+ * （最后一条带 tool_result 的）、读数在不在那条消息里、那条消息里有几个文字块、读数原文（连同外框）在不在、在它之前有没有工具结果块；找不到回 null。
+ * @param {any} body @param {string} reading DSH 那边的读数原文
+ */
+export function readingOnWire(body, reading) {
+  const messages = Array.isArray(body?.messages) ? body.messages : []
+  const blocksOf = (/** @type {any} */ m) => (typeof m?.content === 'string' ? [{ type: 'text', text: m.content }] : Array.isArray(m?.content) ? m.content : [])
+  const textsOf = (/** @type {any} */ block) => block?.type === 'text' ? [String(block.text ?? '')]
+    : block?.type === 'tool_result' ? (typeof block.content === 'string' ? [block.content] : Array.isArray(block.content) ? block.content.map((/** @type {any} */ p) => String(p?.text ?? '')) : []) : []
+  const resultAt = messages.findLastIndex((/** @type {any} */ m) => blocksOf(m).some((/** @type {any} */ b) => b?.type === 'tool_result'))
+  const at = typeof reading === 'string' && reading !== '' ? messages.findIndex((/** @type {any} */ m) => blocksOf(m).some((/** @type {any} */ b) => textsOf(b).some((t) => t.includes(reading)))) : -1
+  if (at < 0) return null
+  const blocks = blocksOf(messages[at])
+  const blockAt = blocks.findIndex((/** @type {any} */ b) => textsOf(b).some((t) => t.includes(reading)))
+  return {
+    index: at,
+    role: String(messages[at].role),
+    resultIndex: resultAt,
+    textBlocks: blocks.filter((/** @type {any} */ b) => b?.type === 'text').length,
+    inResultBlock: blocks[blockAt]?.type === 'tool_result',
+    afterResultBlock: blocks.slice(0, blockAt).some((/** @type {any} */ b) => b?.type === 'tool_result'),
+    framed: reading.startsWith(REMINDER_PREFIX),
+  }
+}
+
+/**
+ * 第 2 行的「读数在线上的位置照这一版」：带外框的（0.3）是工具结果之后紧跟着的单独一条 system 消息、只这一块；不带的（0.2.3）是交结果那条 user 消息里
+ * 工具结果之后的一个文字块。读数原文（readingOnWire 按原文找到的，带外框就连外框）在线上就是模型那一次读得到它。
+ * @param {ReturnType<typeof readingOnWire>} where @param {ReturnType<typeof readingPlacement>} placement
+ */
+export function readingWhereExpected(where, placement) {
+  if (where === null || placement === null || where.framed !== placement.framed || where.inResultBlock) return false
+  if (placement.role === 'system') return where.role === 'system' && where.resultIndex >= 0 && where.index === where.resultIndex + 1 && where.textBlocks === 1
+  return where.role === 'user' && where.index === where.resultIndex && where.afterResultBlock
+}
+
 /**
  * 两串逐项比（深比较）：回第一处对不上的位置与两边的那一项，全对上是 null。
  * @param {readonly WireItem[]} expected @param {readonly WireItem[]} actual

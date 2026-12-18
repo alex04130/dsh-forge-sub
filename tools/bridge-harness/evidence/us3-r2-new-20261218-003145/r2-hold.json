@@ -1,0 +1,305 @@
+{
+  "id": "r2-hold",
+  "file": "<copy>/tools/bridge-harness/rows/r2-hold.mjs",
+  "process": "main",
+  "startedAt": "2026-12-18T00:31:50.080Z",
+  "title": "第 2 行：审批挂 12 分钟再批",
+  "item": null,
+  "verdict": "holds",
+  "reason": "9 条 check 全部通过",
+  "finishedAt": "2026-12-18T00:43:50.958Z",
+  "durationMs": 720878,
+  "checks": [
+    {
+      "name": "这一轮正常结束，助手的话对上剧本",
+      "ok": true,
+      "details": {
+        "reason": {
+          "kind": "completed"
+        },
+        "text": "Asking for approval.\nH1 row 2 done."
+      }
+    },
+    {
+      "name": "审批问了一次、挂满 12 分钟后批了",
+      "ok": true,
+      "details": {
+        "gate": [
+          {
+            "n": 1,
+            "callId": "toolu_h1_0001",
+            "askedAt": 2208,
+            "decidedAt": 722208,
+            "outcome": "allowed-once"
+          }
+        ]
+      }
+    },
+    {
+      "name": "挂起中上游 0 个 Messages 请求",
+      "ok": true,
+      "details": {
+        "during": []
+      }
+    },
+    {
+      "name": "挂起中 CLI 每 30 s 一条 tool_progress",
+      "ok": true,
+      "details": {
+        "count": 24,
+        "atLeast": 22,
+        "gapsMs": {
+          "min": 29994,
+          "max": 30005
+        },
+        "firstAfterAskMs": 30006,
+        "lastElapsed": 720
+      }
+    },
+    {
+      "name": "CLAUDE_AUTO_BACKGROUND_TASKS 在 DSH 进程的环境里，白名单不让它进主路径子进程",
+      "ok": true,
+      "details": {
+        "inDshProcess": "1",
+        "inChildren": [
+          null
+        ]
+      }
+    },
+    {
+      "name": "continue：一个主路径进程、两次 Messages 主循环请求、同一个 CLI 会话，第二次在批了之后",
+      "ok": true,
+      "details": {
+        "spawns": [
+          {
+            "id": 1,
+            "t": 1569,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": false,
+            "argCount": 9,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 1,
+            "stdoutFrames": 1,
+            "exit": {
+              "t": 1995,
+              "code": 0,
+              "signal": null
+            }
+          },
+          {
+            "id": 2,
+            "t": 1966,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 5,
+            "stdoutFrames": 55,
+            "exit": null
+          },
+          {
+            "id": 3,
+            "t": 2217,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": false,
+            "argCount": 9,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 2,
+            "stdoutFrames": 2,
+            "exit": {
+              "t": 2408,
+              "code": 0,
+              "signal": null
+            }
+          }
+        ],
+        "mains": [
+          {
+            "seq": 27,
+            "t": 2186,
+            "account": "login",
+            "outcome": "answered:gate"
+          },
+          {
+            "seq": 60,
+            "t": 722281,
+            "account": "login",
+            "outcome": "answered:end"
+          }
+        ],
+        "distinctSessionHeaders": 1
+      }
+    },
+    {
+      "name": "交结果那一步的尾部多一条时间读数（工具结果之后）",
+      "ok": true,
+      "details": {
+        "readings": [
+          1,
+          2
+        ],
+        "tail": [
+          {
+            "role": "user",
+            "kind": "time-context"
+          }
+        ]
+      }
+    },
+    {
+      "name": "时间读数推给同一个原生、priority:'next'，带不带外框照这一版 DSH",
+      "ok": true,
+      "details": {
+        "found": true,
+        "dshVersion": "0.3.0-rc.3",
+        "placement": {
+          "framed": true,
+          "role": "system",
+          "k": "system-text"
+        },
+        "framed": [
+          true
+        ],
+        "users": [
+          {
+            "t": 2130,
+            "priority": null,
+            "head": "H1 row 2: pass the gate, it takes a while.<syste"
+          },
+          {
+            "t": 722228,
+            "priority": "next",
+            "head": "<system-reminder>\nTime sampled while preparing t"
+          }
+        ]
+      }
+    },
+    {
+      "name": "交结果的那次请求与 DSH 的请求逐项对上，时间读数在这一版该在的地方（0.2.3-alpha.2：交结果那条 user 里的插话；0.3：结果之后单独一条 system 消息，原文连外框）",
+      "ok": true,
+      "details": {
+        "dshVersion": "0.3.0-rc.3",
+        "placement": {
+          "framed": true,
+          "role": "system",
+          "k": "system-text"
+        },
+        "items": {
+          "dsh": 8,
+          "wire": 8,
+          "firstDifference": null
+        },
+        "cliAdded": {
+          "systemMessages": 1,
+          "reminderBlocks": 1,
+          "resultReminders": 0,
+          "resultTrailingNewlines": 0,
+          "thinkingBlocks": 0,
+          "midTurnWrapped": 1,
+          "midTurnInResult": 0,
+          "midTurnInSystem": 1,
+          "mergedNewlines": 0
+        },
+        "readingOnWire": {
+          "index": 4,
+          "role": "system",
+          "resultIndex": 3,
+          "textBlocks": 1,
+          "inResultBlock": false,
+          "afterResultBlock": false,
+          "framed": true
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r2-hold/step2.json",
+    "<run>/results/r2-hold/spawns.json"
+  ],
+  "data": {
+    "gate": [
+      {
+        "n": 1,
+        "callId": "toolu_h1_0001",
+        "askedAt": 2208,
+        "decidedAt": 722208,
+        "outcome": "allowed-once"
+      }
+    ],
+    "progress": 24
+  }
+}

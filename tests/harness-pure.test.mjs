@@ -5,7 +5,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  MID_TURN_WRAP, NATIVE_PREFIX, REMINDER_PREFIX, compareTools, dshItems, firstDifference, forbiddenIn, gaps, instanceOfDir, isRunProcess, makeScrubber, pathView, portWindow, pushedReading, systemBlocks, unwrapMidTurn, wireItems,
+  MID_TURN_WRAP, NATIVE_PREFIX, READING_FRAMED_SINCE, REMINDER_PREFIX, compareTools, compareVersions, dshItems, firstDifference, forbiddenIn, gaps, instanceOfDir, isRunProcess, makeScrubber, pathView,
+  placeReadings, portWindow, pushedReading, readingOnWire, readingPlacement, readingWhereExpected, systemBlocks, unwrapMidTurn, wireItems,
 } from '../tools/bridge-harness/lib/pure.mjs'
 
 const toNative = (/** @type {string} */ name) => name.replace(/[^A-Za-z0-9_-]/g, '_')
@@ -166,6 +167,87 @@ test('找推给原生的读数：按 DSH 的读数原文找，带外框的（DSH
   assert.equal(pushedReading([start, frame(reading)], ['']), null)
   // 旧的找法（开头是 Time sampled）在带外框的读数上找不到：这一条就是为它改的
   assert.equal([frame(framedReading)].find((f) => /^Time sampled while preparing turn \d+, step 2:/.test(f.text)), undefined)
+})
+
+test('读数的位置按 DSH 版本：0.2.3-alpha.2 及以前不带外框、在 user 里；0.2.3-alpha.3 起（含 0.3 的各个 rc）带外框、成 system；版本认不出给 null', () => {
+  const user = { framed: false, role: 'user', k: 'user-text' }
+  const system = { framed: true, role: 'system', k: 'system-text' }
+  assert.equal(READING_FRAMED_SINCE, '0.2.3-alpha.3')
+  for (const v of ['0.2.3-alpha.2', '0.2.3-alpha.1', '0.2.2', '0.1.9', 'v0.2.3-alpha.2']) assert.deepEqual(readingPlacement(v), user, v)
+  for (const v of ['0.2.3-alpha.3', '0.2.3-alpha.4', '0.2.3-alpha.10', '0.2.3-beta.1', '0.2.3', '0.3.0-alpha.1', '0.3.0-rc.3', '0.3.0', '1.0.0']) assert.deepEqual(readingPlacement(v), system, v)
+  for (const v of [null, undefined, '', 'x', '0.3', '0.3.0-']) assert.equal(readingPlacement(v), null, String(v))
+  // semver 的先后：预发布排在正式版之前，数字段按数比、排在字串段之前，段少的在前
+  assert.ok(/** @type {number} */ (compareVersions('0.2.3-alpha.9', '0.2.3-alpha.10')) < 0)
+  assert.ok(/** @type {number} */ (compareVersions('0.3.0-rc.3', '0.3.0')) < 0)
+  assert.ok(/** @type {number} */ (compareVersions('1.0.0-1', '1.0.0-alpha')) < 0)
+  assert.ok(/** @type {number} */ (compareVersions('1.0.0-alpha', '1.0.0-alpha.1')) < 0)
+  assert.ok(/** @type {number} */ (compareVersions('0.10.0', '0.9.9')) > 0)
+  assert.equal(compareVersions('0.3.0-rc.3', '0.3.0-rc.3'), 0)
+})
+
+test('读数在线上的位置：0.3 是工具结果之后紧跟着的单独一条 system 消息、原文连外框；0.2.3 是交结果那条 user 里结果之后的插话；剥了外框、挪了位置、角色不对都不算', () => {
+  const resultMsg = { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'gate passed' }] }] }
+  const head = [{ role: 'system', content: [{ type: 'text', text: '# Environment' }] }, { role: 'user', content: [{ type: 'text', text: 'go' }] }, { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: 'mcp__dsh__h1_gate', input: {} }] }]
+  const sysMsg = (/** @type {string} */ text) => ({ role: 'system', content: [{ type: 'text', text: wrapped(text), cache_control: { type: 'ephemeral', ttl: '1h' } }] })
+  const fresh = { messages: [...head, resultMsg, sysMsg(framedReading)] }
+  const old = { messages: [...head, { role: 'user', content: [...resultMsg.content, { type: 'text', text: wrapped(reading) }] }] }
+  const v03 = readingPlacement('0.3.0-rc.3')
+  const v023 = readingPlacement('0.2.3-alpha.2')
+  assert.deepEqual(readingOnWire(fresh, framedReading), { index: 4, role: 'system', resultIndex: 3, textBlocks: 1, inResultBlock: false, afterResultBlock: false, framed: true })
+  assert.equal(readingWhereExpected(readingOnWire(fresh, framedReading), v03), true)
+  assert.deepEqual(readingOnWire(old, reading), { index: 3, role: 'user', resultIndex: 3, textBlocks: 1, inResultBlock: false, afterResultBlock: true, framed: false })
+  assert.equal(readingWhereExpected(readingOnWire(old, reading), v023), true)
+  // 版本与样子对不上：两边互换都不算
+  assert.equal(readingWhereExpected(readingOnWire(fresh, framedReading), v023), false)
+  assert.equal(readingWhereExpected(readingOnWire(old, reading), v03), false)
+  // 剥了外框（线上只剩里面的文字）：按 DSH 原文找不到，模型读不到原文就不算
+  const stripped = { messages: [...head, resultMsg, sysMsg(reading)] }
+  assert.equal(readingOnWire(stripped, framedReading), null)
+  assert.equal(readingWhereExpected(readingOnWire(stripped, framedReading), v03), false)
+  // DSH 交来的读数没带外框、版本却是 0.3（或反过来）：样子与版本对不上，不算
+  assert.equal(readingWhereExpected(readingOnWire({ messages: [...head, resultMsg, sysMsg(reading)] }, reading), v03), false)
+  // 0.3：不紧跟结果、和别的块挤在一条里、落在 user 里，都不算
+  assert.equal(readingWhereExpected(readingOnWire({ messages: [...head, resultMsg, { role: 'system', content: 'other' }, sysMsg(framedReading)] }, framedReading), v03), false)
+  assert.equal(readingWhereExpected(readingOnWire({ messages: [...head, resultMsg, { role: 'system', content: [{ type: 'text', text: 'x' }, ...sysMsg(framedReading).content] }] }, framedReading), v03), false)
+  assert.equal(readingWhereExpected(readingOnWire({ messages: [...head, resultMsg, { role: 'user', content: [{ type: 'text', text: wrapped(framedReading) }] }] }, framedReading), v03), false)
+  // 0.2.3：插话在结果之前、在工具结果里面、在另一条 user 里，都不算
+  assert.equal(readingWhereExpected(readingOnWire({ messages: [...head, { role: 'user', content: [{ type: 'text', text: wrapped(reading) }, ...resultMsg.content] }] }, reading), v023), false)
+  assert.equal(readingWhereExpected(readingOnWire({ messages: [...head, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'gate passed' }, { type: 'text', text: wrapped(reading) }] }] }] }, reading), v023), false)
+  assert.equal(readingWhereExpected(readingOnWire({ messages: [...head, resultMsg, { role: 'user', content: [{ type: 'text', text: wrapped(reading) }] }] }, reading), v023), false)
+  // 0.2.3：插话在前面一步交结果的那条 user 里（后面还有交结果的消息）、在第二个工具结果里面，都不算
+  const earlier = { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't0', content: 'x' }, { type: 'text', text: wrapped(reading) }] }
+  assert.equal(readingWhereExpected(readingOnWire({ messages: [...head, earlier, { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: 'n', input: {} }] }, resultMsg] }, reading), v023), false)
+  assert.equal(readingWhereExpected(readingOnWire({ messages: [...head, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't0', content: 'x' }, { type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: wrapped(reading) }] }] }] }, reading), v023), false)
+  // 找不到、版本认不出：不算
+  assert.equal(readingOnWire(fresh, ''), null)
+  assert.equal(readingWhereExpected(readingOnWire(fresh, framedReading), null), false)
+})
+
+test('逐项比按版本：0.3 上 DSH 的读数 user 文字换成 system-text 就与线上逐项对上，别的项不动；0.2.3 上照原样对上', () => {
+  const dsh = dshItems([
+    { role: 'user', content: [{ type: 'text', text: 'go' }] },
+    { role: 'assistant', content: [{ type: 'tool-call', id: 't1', name: 'h1_gate', arguments: '{}' }] },
+    { role: 'tool', toolCallId: 't1', content: [{ type: 'text', text: 'gate passed' }] },
+    { role: 'user', content: [{ type: 'text', text: framedReading }], source: { kind: 'time-context' } },
+  ], toNative)
+  const wireBody = { messages: [
+    { role: 'system', content: [{ type: 'text', text: '# Environment' }] },
+    { role: 'user', content: [{ type: 'text', text: 'go' }] },
+    { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: NATIVE_PREFIX + 'h1_gate', input: {} }] },
+    { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: 'gate passed' }] }] },
+    { role: 'system', content: [{ type: 'text', text: wrapped(framedReading) }] },
+  ] }
+  const wire = wireItems(wireBody, ['go', framedReading])
+  const placed = placeReadings(dsh, [framedReading], 'system-text')
+  assert.deepEqual(placed.slice(0, 3), dsh.slice(0, 3))
+  assert.deepEqual(placed[3], { k: 'system-text', text: framedReading })
+  assert.equal(firstDifference(placed, wire.items), null)
+  // 不换照旧对不上（台子不替它抹平：只有按版本定了期望才换）
+  assert.equal(firstDifference(dsh, wire.items)?.index, 3)
+  // 只换给的读数：同样文字的 assistant-text、别的 user 文字不动
+  assert.deepEqual(placeReadings([{ k: 'user-text', text: 'go' }, { k: 'assistant-text', text: framedReading }], [framedReading], 'system-text'), [{ k: 'user-text', text: 'go' }, { k: 'assistant-text', text: framedReading }])
+  // 0.2.3：换成 user-text 等于不换
+  assert.deepEqual(placeReadings(dsh, [framedReading], 'user-text'), dsh)
 })
 
 test('种入重建：CLI 把相连的 user 并成一条，前面各块末尾多的 \\n 去掉后与 DSH 原文相同才算它加的', () => {

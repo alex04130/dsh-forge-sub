@@ -202,7 +202,7 @@ v1 的规则 7「R 为空就报错，不重跑」删掉。原因：本设计的�
 
 **DSH 执行工具（桥不参与）**
 
-DSH 记 a1、审批、执行、记 t1。可能几秒，也可能几小时。等审批超过 10 分钟时，下一步请求会多一条时间读数 user 消息（事实表 §1.4）。
+DSH 记 a1、审批、执行、记 t1。可能几秒，也可能几小时。等审批超过 10 分钟时，下一步请求会多一条时间读数 user 消息（事实表 §1.4）。读数在两版 DSH 上长得不一样：0.2.3-alpha.2 是不带外框的「Time sampled while preparing turn …」；0.2.3-alpha.3 起（含 0.3）DSH 给它套了 `<system-reminder>` 外框（`time-context/src/index.ts:220`），读取方按 `source.kind` 认它。桥不剥外框、不改写，原文照推。
 
 **请求 2（step 2）**
 
@@ -211,6 +211,7 @@ DSH 记 a1、审批、执行、记 t1。可能几秒，也可能几小时。等�
 - **选号：** `acquireRuntime({…, prefer:A})` 仍给 A（见 D5）。
 - **对账：** a1 认领 n1，R = [t1, time] → continue。
 - **投递：** 挂信箱 → 推 time（`priority:'next'`）→ 把 t1 交给挂着的 MCP 调用（`isError` 原样对应）。
+- **线上（Claude Code 2.1.332）：** 推进去的 time 被 CLI 当插话包上包装话（EX E2-11）。DSH 0.2.3-alpha.2：作一个文字块放进交结果的那条 user 消息、在工具结果之后；DSH 0.3：读数带外框，CLI 把它放成工具结果之后单独一条 `role:'system'` 消息，内容连外框。两种都在交结果的那一次请求里，模型读得到；位置是 CLI 定的，桥照接受（整机台子第 2 行按 DSH 版本核这两种）。
 - **原生继续：** 输出 reasoning、text、`usage`，然后 `finish {stop}`，状态变成 `idle`。
 
 **请求 3（turn 2）**
@@ -224,7 +225,7 @@ DSH 记 a1、审批、执行、记 t1。可能几秒，也可能几小时。等�
 | DSH 侧发生的事 | 请求的尾部 | 计划 | Claude 原生加的行 |
 |---|---|---|---|
 | 正常续步 | `…a_N, t_N…` | continue | 无 |
-| 续步 + 时间读数、用户引导、工具 `additionalContexts`、运行时上下文、system 增量 | `…t_N, system?, user…` | Claude：continue（先投 system/user 再交结果）；ChatGPT：rebuild | 无 |
+| 续步 + 时间读数、用户引导、工具 `additionalContexts`、运行时上下文、system 增量 | `…t_N, system?, user…` | Claude：continue（先投 system/user 再交结果；时间读数在线上的位置：DSH 0.2.3-alpha.2 是交结果那条 user 里的插话，DSH 0.3 带外框、是结果之后单独一条 system 消息，见 2.4）；ChatGPT：rebuild | 无 |
 | 回合中途的压力越线，只裁剪（4.2） | 前缀里已投递的 tool 结果 id 不变、内容变短；尾部多半只到 `t_N` | rebuild | 多半续跑话；尾部偶有时间读数 user 时 NRR |
 | 回合中途的摘要 | 新头部 system + 摘要 user（新 id）+ 保留尾部 + `a_N, t_N…`，之后通常是重新放入的运行时上下文 user（`runtime-context.ts:57-66`、`agent.ts:465-467`） | rebuild（头部变了） | 多半 NRR；没有那条 user 时续跑话 |
 | `CONTEXT_WINDOW_EXCEEDED` 后 compaction-basic 重试（事实表 §4） | retain 0 的摘要 + 最后一组平衡的调用和结果 + 通常一条运行时上下文 user | rebuild | 多半 NRR |
@@ -1028,7 +1029,7 @@ function bridgeStream(session, options) {
 缺省用 haiku/low；第 1、7 项另在 sonnet、opus 上用 DSH 缺省档位各跑一次。
 
 1. 多轮带工具调用；
-2. 审批挂 12 分钟再批准：尾部带时间读数，走 continue；
+2. 审批挂 12 分钟再批准：尾部带时间读数，走 continue；读数照推给同一个原生（`priority:'next'`），线上在交结果的那一次请求里：DSH 0.2.3-alpha.2 在那条 user 消息里，DSH 0.3 是结果之后单独一条带外框的 system 消息（不剥外框）；
 3. 挂起期间插话；
 4. 流式中途停止；
 5. 审批中停止，然后发新消息；

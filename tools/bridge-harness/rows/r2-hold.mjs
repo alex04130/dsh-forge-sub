@@ -1,9 +1,11 @@
 // 第 2 行（方案 4.6）：审批挂 12 分钟再批。模型调 h1_gate（经 DSH 真审批服务问人），答复者挂 12 分钟后批；之后一句话收尾。只跑一次（实打实 12 分钟）。
 // 预期：尾部多一条时间读数（standard 预设的 time-context，缺省每 10 分钟一条）、走 continue；挂起中上游 0 个 Messages 请求，
 // CLI 每 30 s 一条 tool_progress（E3）。CLAUDE_AUTO_BACKGROUND_TASKS 由 run.mjs 的 --dsh-env 放进 DSH 进程的环境：白名单不让它进子进程。
-import { NATIVE_PREFIX, REMINDER_PREFIX, gaps, pushedReading } from '../lib/pure.mjs'
+// 读数在线上的位置照这一版 DSH（US3，lib/pure.mjs 的 readingPlacement）：0.2.3-alpha.2 的读数不带外框，CLI 把它当插话放进交结果的那条 user 消息；
+// 0.2.3-alpha.3 起（含 0.3）DSH 给读数套了 <system-reminder> 外框，CLI 把它放成工具结果之后单独一条 role:'system' 消息。外框产品不剥、位置产品不改。
+import { NATIVE_PREFIX, REMINDER_PREFIX, gaps, pushedReading, readingOnWire, readingPlacement, readingWhereExpected } from '../lib/pure.mjs'
 import { queue } from '../lib/upstream.mjs'
-import { compareStep, installGate, mainSpawns, openSession, prepare, product, saveRequests, sayAndWait, spawnBrief, GATE_TOOL } from '../lib/inside.mjs'
+import { compareStep, installGate, mainSpawns, openSession, prepare, product, runningDshVersion, saveRequests, sayAndWait, spawnBrief, GATE_TOOL } from '../lib/inside.mjs'
 
 export const meta = { id: 'r2-hold', title: '第 2 行：审批挂 12 分钟再批', timeoutMs: 16 * 60_000 }
 
@@ -58,12 +60,19 @@ export async function run(h) {
   const readings = tail.filter((/** @type {any} */ m) => m.source?.kind === TIME_KIND)
     .map((/** @type {any} */ m) => (Array.isArray(m.content) ? m.content : []).filter((/** @type {any} */ b) => b?.type === 'text').map((/** @type {any} */ b) => String(b.text ?? '')).join(''))
   const pushed = pushedReading(users, readings)
-  h.check('时间读数推给同一个原生、priority:\'next\'', pushed?.priority === 'next',
-    { found: pushed !== null, framed: readings.map((r) => r.startsWith(REMINDER_PREFIX)), users: users.map((/** @type {any} */ u) => ({ t: u.t, priority: u.priority, head: u.text.slice(0, 48) })) })
+  const dshVersion = runningDshVersion()
+  const placement = readingPlacement(dshVersion)
+  h.check('时间读数推给同一个原生、priority:\'next\'，带不带外框照这一版 DSH', pushed?.priority === 'next' && placement !== null && readings.length > 0 && readings.every((r) => r.startsWith(REMINDER_PREFIX) === placement.framed),
+    { found: pushed !== null, dshVersion, placement, framed: readings.map((r) => r.startsWith(REMINDER_PREFIX)), users: users.map((/** @type {any} */ u) => ({ t: u.t, priority: u.priority, head: u.text.slice(0, 48) })) })
 
-  const step2 = dsh[1] !== undefined && mains[1] !== undefined ? compareStep(prod, dsh[1], p.body(mains[1])) : null
-  h.evidence('step2', step2)
-  h.check('交结果的那次请求与 DSH 的请求逐项对上（时间读数被 CLI 当插话包着，去掉包装后在结果之后）', step2 !== null && step2.items.firstDifference === null && step2.cliAdded.midTurnWrapped === 1, { items: step2?.items, cliAdded: step2?.cliAdded })
+  const body2 = mains[1] !== undefined ? p.body(mains[1]) : null
+  const step2 = dsh[1] !== undefined && body2 !== null ? compareStep(prod, dsh[1], body2, { readings, readingKind: placement?.k ?? 'user-text' }) : null
+  const where = body2 === null || readings.length !== 1 ? null : readingOnWire(body2, /** @type {string} */ (readings[0]))
+  h.evidence('step2', step2 === null ? null : { ...step2, dshVersion, placement, readingOnWire: where })
+  const inSystem = placement?.role === 'system' ? 1 : 0
+  h.check('交结果的那次请求与 DSH 的请求逐项对上，时间读数在这一版该在的地方（0.2.3-alpha.2：交结果那条 user 里的插话；0.3：结果之后单独一条 system 消息，原文连外框）',
+    step2 !== null && step2.items.firstDifference === null && step2.cliAdded.midTurnWrapped === 1 && step2.cliAdded.midTurnInSystem === inSystem && readingWhereExpected(where, placement),
+    { dshVersion, placement, items: step2?.items, cliAdded: step2?.cliAdded, readingOnWire: where })
   h.evidence('spawns', spawns.map(spawnBrief))
   return { gate: gate.log, progress: progress.length }
 }

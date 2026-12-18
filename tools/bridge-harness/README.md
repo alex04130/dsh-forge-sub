@@ -82,4 +82,8 @@ DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品
 - DSH 0.3 给时间读数套了 `<system-reminder>` 外框。挂起中推进来的这条读数，2.1.332 不再放进交结果的那条 user 消息，而是在工具结果之后另起一条 `role:'system'` 消息，外面照样是插话的包装话。
   所以 `wireItems` 不再整条跳过 system 消息（UT4）：里面包着插话的块还原成一项 `system-text`，与 DSH 原文逐字相同的块也算一项，一项都没有的才算 CLI 自己的。
   DSH 那边读数是 user 文字，逐项比在这一项上照实对不上；两版各该是什么样由第 2 行按 DSH 版本定（US3）。
+  US3：第 2 行读进程里 DSH 包的版本（`lib/inside.mjs` 的 `runningDshVersion`，与自检的「进程里的 DSH=」同一个读法），
+  `lib/pure.mjs` 的 `readingPlacement` 给出这一版的期望：0.2.3-alpha.3 起读数带外框、在工具结果之后紧跟着单独一条 system 消息（只这一块）；
+  更早的不带外框、是交结果那条 user 消息里工具结果之后的插话。逐项比时只在带外框的那一版把读数那项换成 `system-text`（`placeReadings`），
+  再核读数原文（连外框）在线上该在的地方（`readingOnWire`、`readingWhereExpected`）。版本认不出就不成立。外框不剥。
   第 2 行找推给原生的读数，按 DSH 尾部那条 `source.kind` 是 time-context 的读数原文找（`pushedReading`），不再按 `Time sampled` 的开头找。
