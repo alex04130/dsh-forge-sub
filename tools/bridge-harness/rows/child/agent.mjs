@@ -13,10 +13,12 @@
 //   hold {ms}          停一会儿（有上限）
 //   slowCleanup {ms}   C2：在探针的作用域上挂一个慢的收尾（DSH 卸应用树时它等这么久；开始时写 procs/<label>-slow-start），让「连按两下」的第二下一定落在收尾里
 //   reject             C2：写一份状态 rejecting（带时刻），然后造一个没人接的 rejection（DSH 的 installFailLoud 接手）
+//   pipeTap            C2b：看守进程管道的旁观（lib/inside.mjs 的 watcherPipeTap），每行当场追加到 procs/<label>-watcher-pipe.jsonl；
+//                      再记这个进程停的时候做了什么（processTap：收到的 SIGINT、'exit' 事件、给子进程的 kill），当场追加到 procs/<label>-process.jsonl
 // 每份状态带这个进程里跑的 DSH 的版本（入口往上找 @deepseek-ai/dsh 的 package.json；只出版本号）。
 import { dirname, join } from 'node:path'
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
-import { adapterTap, alive, config, endView, installGate, moduleEntry, openSession, prepare, reloadModule, spawnTap, until } from '../../lib/inside.mjs'
+import { adapterTap, alive, processTap, watcherPipeTap, config, endView, installGate, moduleEntry, openSession, prepare, reloadModule, spawnTap, until } from '../../lib/inside.mjs'
 
 export const meta = { id: 'child-agent', title: '另起的 DSH：照 CHILD_PLAN 做', timeoutMs: 1_500_000 }
 
@@ -103,6 +105,9 @@ export async function run(h) {
         writeFileSync(join(h.layout.procs, `${label}-slow-start`), String(Date.now()))
         return new Promise((resolve) => setTimeout(resolve, ms))
       }, 'C2: slow cleanup')
+    } else if (step.op === 'pipeTap') {
+      watcherPipeTap(join(h.layout.procs, `${label}-watcher-pipe.jsonl`))
+      processTap(join(h.layout.procs, `${label}-process.jsonl`))
     } else if (step.op === 'reject') {
       write('rejecting')
       setTimeout(() => { void Promise.reject(new Error('C2: probe-made uncaught rejection')) }, 0)

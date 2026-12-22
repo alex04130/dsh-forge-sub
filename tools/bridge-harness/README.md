@@ -44,7 +44,7 @@ C1 加的（方案第 10 节，孤儿防护）：
 
 C2 加的（方案第 10 节「补」，主人在终端里停 DSH）：
 
-- `rows/c2-terminal-stop.mjs`：一次运行里一个个另起 DSH，按 `rowConfig.parts` 停它——`once`（按一下 Ctrl+C）、`twice`（连按两下，第二下落在收尾里）、
+- `rows/c2-terminal-stop.mjs`：一次运行里一个个另起 DSH，按 `rowConfig.parts` 停它——`once`（按一下 Ctrl+C）、`twice`（连按两下，第二下落在收尾里）、`twice0`（C2b，见下）、
   `hup`（关终端）、`reject`（探针造一个没人接的 rejection）——各在三种时刻（挂起等工具结果、正在采样、闲着）。每次记 DSH 的退出码或信号与用时、
   CLI 与后代全部消失用了多久、看守进程多久退出、DSH 别的子孙（盘点与读数起的 Claude 进程之类）、信号之后新开始的带暗号的 Messages 请求；
   `once`、`twice` 每种时刻的第一个之后冷启动恢复那个会话说一句。`rowConfig` 可给 `parts`、`moments`、`once`（缺省 5）、`twice`、`hup`、`reject`（缺省各 3）、
@@ -54,6 +54,21 @@ C2 加的（方案第 10 节「补」，主人在终端里停 DSH）：
   前台进程组；关终端是关掉主端，shell 那一层收到挂断的 SIGHUP、照 bash 的做法转发给作业。DSH 写到终端上的输出在 `logs/<label>.log`（带启动令牌，不进证据）。
 - `rows/child/agent.mjs` 加了两步：`slowCleanup {ms}`（探针作用域上挂一个慢收尾）与 `reject`；每份状态带这个进程里 DSH 的版本号。
 - 证据去布局：`SEAMS_DSH_BIN` 选了另装的 DSH 时，接缝库自检写下的入口与包目录里的安装前缀换成 `<dsh-prefix>`（`run.mjs` 的打码表）。
+- C2b（方案第 10 节「补二」）：`once`、`twice`、`twice0`、`reject` 各加一条「停之前记下的 CLI 都不在 DSH 的进程组里、在 DSH 的会话之外」。
+  新的一种 `twice0`：连按两下、两下在同一毫秒里发出（`rowConfig.twice0GapMs` 缺省 0；`twice0` 是每种时刻几次，缺省 5），不挂慢收尾，强退有机会赶在插件的
+  收尾之前。每次照实记（`stops.json`）：`sigintsMs`（DSH 收到的 SIGINT；挨得太近时内核会把两下并成一个，那一次就只是体面收尾）、`gracefulMs`（体面收尾离第一下
+  多久发给看守进程，没发出是 null）、`exitEventMs`、`exitMs`、`watcherGoneMs`、`goneMs`、`asksAfterSignal`、每个 CLI 是怎么没的（`cliHow`）与这一次的路（`path`）：
+  `graceful`（体面收尾已经发出）；没发出时 `eof`（看守进程因管道到头 SIGKILL 的）、`exit-hook`（SDK 挂在 process `exit` 上的钩子给 CLI 发了 SIGTERM，强退走的是
+  `process.exit`，这个钩子照样跑）、`closed`（DSH 的 `exit` 之前插件的收尾已经关掉了它）。体面收尾没发出的那几次要求每个 CLI 都有人收、1 s 之内消失。
+  另核一条「看守进程离开时 CLI 与后代都已在死」（`cliAliveAfterWatcher`）。看守进程不理管道到头时，CLI 多半仍被 SDK 的 exit 钩子收掉，只看消失分不出来；这一条也只在
+  CLI 还没来得及照 SIGTERM 退、看守进程就先走了的那几次会红。
+  2026-12-22 的读数（证据 `c2b-*-20261222-*`；同一毫秒两下，强退赶在体面收尾之前的次数）：0.2.3-alpha.2 上 15 次里 10 次（exit-hook 9、eof 1），0.3.0-rc.3 上 15 次里
+  8 次（exit-hook 5、eof 3）；CLI 与后代最长 241 / 224 ms 消失，之后新开始的请求 0 个。改坏（只在草稿副本里）：CLI 不自领进程组，四段的那一条在两版上都全红；
+  看守进程不理管道到头，0.3 上赶在前头的 14 次里 5 次红（其中 4 次 CLI 拖到约 2.1 s 才没），0.2.3 上 15 次一次没红——那一版 DSH 退得慢些，exit 钩子的 SIGTERM
+  每次都先收完。所以这处改坏在 0.2.3 上靠「关终端」那一段与离线测试分辨，不靠 `twice0`。
+- C2b 要的记录：`rows/child/agent.mjs` 的新一步 `pipeTap`（`lib/inside.mjs` 的 `watcherPipeTap` 在 `net.Socket` 的 write 上认看守进程管道的四种行，`processTap` 记
+  SIGINT、`exit` 事件与给子进程的 kill；都当场同步落盘，强退也留得下）；`lib/pty-host.py` 当子孙收养者（`PR_SET_CHILD_SUBREAPER`），DSH 先死时过继来的 CLI 与
+  看守进程由它收尸，报 `reaped` 事件（退出码或信号）。
 - 第 5 条的对照（C1 之前的产品）：把 `2905ad9` 用 `git archive` 展开到临时目录，换上现在的 `tools/bridge-harness/`，`git init` 之后从那里跑 `parts: ["once"]`。
 
 各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。

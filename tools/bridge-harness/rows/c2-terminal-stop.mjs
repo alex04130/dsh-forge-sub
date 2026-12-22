@@ -15,11 +15,28 @@
 //   twice   连按两下，第二下落在收尾还没完的时候：探针挂一个 slowCleanupMs 的慢收尾，第二下在第一下之后 secondAfterMs 毫秒。
 //           要求：DSH 被强退（慢收尾开始了、DSH 在第二下之后、慢收尾结束之前退出）；CLI 与后代照样在宽限加 1 s 之内消失；之后冷启动照常。
 //   hup     关终端：DSH 不收尾直接死（SIGHUP）；CLI 与后代 1 s 之内消失；看守进程不在终端的会话里，没有跟着终端一起死，是它收掉的 CLI。
+//   twice0  （C2b，第 10 节「补二」第 2 条）连按两下，两下在同一毫秒里发出（伪终端那一层两次写 ^C 之间不睡），不挂慢收尾：强退有机会赶在插件的收尾之前。
+//           每次照实记是哪条路收掉 CLI 的：插件的收尾已经把体面收尾发给看守进程（path graceful），还是没发出就被强退、看守进程因管道到头动手（path eof）。
+//           判断靠两份记录：DSH 里看守进程管道的旁观（每行当场落盘，强退也留得下）；伪终端那一层当收养者，CLI 过继过来时收尸报出的退出状态。
+//           DSH 里另记停的时候做了什么（lib/inside.mjs 的 processTap）：收到了几个 SIGINT（两下挨得太近时内核把还没递出去的第二个并进第一个，
+//           DSH 只走体面收尾）、'exit' 事件的时刻、给 CLI 的 kill。
+//           twice0GapMs 可以把两下拉开几毫秒（不是同一毫秒了，照实标出），看强退赶在收尾之前时是哪条路。
+//           体面收尾没发出时再照每个 CLI 是怎么没的分：看守进程因管道到头动手（path eof，CLI 死于 SIGKILL）；SDK 挂在 process 'exit' 上的 killAll
+//           给它发了 SIGTERM（path exit-hook：强退走的是 process.exit，这个钩子照样跑）；'exit' 之前插件收尾里的会话表已经关掉了它（path closed）。
+//           要求同 twice 的消失、请求、看守进程三条与退出码 130；另外凡是体面收尾没发出的那几次：每个 CLI 都有人收（自己退的不算），
+//           CLI 与后代在信号之后 1 s 之内消失（同关终端），看守进程在 DSH 的 'exit' 之后才退。一次也没赶上就照实写「没赶上」与次数。
+//           另外每一次都核：看守进程离开时 CLI 与后代都已在死（C1 的设计：看守进程要么等它们退完，要么先 SIGKILL 整组再退）。
+//           「在死」= 不在了、僵尸、正在退出（stat 的 PF_EXITING），或 SIGKILL 已经挂上（status 的 SigPnd/ShdPnd：kill 当场就挂上，
+//           早于它真退出——一个 200 MB 的 CLI 被 SIGKILL 之后到变僵尸可以晚过看守进程退出 30 ms，只看消失会误判）。
+//           每轮先看看守进程、再看 CLI：看守进程已经走了而 CLI 还没在死，就记下（cliAliveAfterWatcher）。看守进程不理管道到头时，
+//           SDK 的 exit 钩子发的 SIGTERM 没赶在 DSH 死之前收掉的那个 CLI 就会这样。
 //   reject  未捕获的 rejection：DSH 退出码 1；CLI 与后代消失（宽限加 1 s 之内）。
+// once、twice、twice0、reject 另各核一条（C2b，「补二」第 1 条）：停之前记下的 CLI 都不在 DSH 的进程组里、在 DSH 的会话之外（C1 让 CLI 自领进程组）。
+//   C1 之前的代码上这一条照预期不成立（对照只记不求）。
 // 在 C1 之前的代码上（第 5 条，只作对照）只跑 once：那时 CLI 在 DSH 的进程组里，自己也收到 SIGINT；各项照实记，不要求成立。
 // 每次的上限：消失等 goneWaitMs；到了还在的照实记下，再由台子收掉（整组 SIGKILL），不留进程。
-// rowConfig：parts（缺省 ['once','twice','hup','reject']）、moments（缺省三种）、once（每种时刻几次，缺省 5）、twice、hup、reject（缺省各 3）、
-//   resume（缺省 true）、slowCleanupMs（缺省 3000）、secondAfterMs（缺省 300）、goneWaitMs（缺省 20000）。
+// rowConfig：parts（缺省 ['once','twice','twice0','hup','reject']）、moments（缺省三种）、once（每种时刻几次，缺省 5）、twice0（缺省 5）、twice、hup、reject（缺省各 3）、
+//   resume（缺省 true）、slowCleanupMs（缺省 3000）、secondAfterMs（缺省 300）、twice0GapMs（twice0 两下之间，缺省 0）、goneWaitMs（缺省 20000）。
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { NATIVE_PREFIX } from '../lib/pure.mjs'
@@ -84,6 +101,29 @@ function familyOf(t, roots) {
 /** 这个进程还在（同一个启动时刻、不是僵尸）。 @param {{ pid: number, start: string }} x */
 const stillThere = (x) => { const st = statOf(x.pid); return st !== null && st.start === x.start && st.state !== 'Z' }
 
+/** stat 的 flags 里「正在退出」那一位（include/linux/sched.h）。 */
+const PF_EXITING = 0x4
+/** SIGKILL（9）在挂起信号掩码里的那一位。 */
+const SIGKILL_BIT = 1n << 8n
+
+/**
+ * 这个进程在死了：不在了（或 pid 换了人）、僵尸、正在退出，或 SIGKILL 已经挂上（kill 当场挂上，不等它被调度）。
+ * @param {{ pid: number, start: string }} x
+ */
+function dying(x) {
+  try {
+    const text = readFileSync(`/proc/${x.pid}/stat`, 'utf8')
+    const f = text.slice(text.lastIndexOf(')') + 2).split(' ')
+    if (f[19] !== x.start || f[0] === 'Z' || f[0] === 'X' || (Number(f[6]) & PF_EXITING) !== 0) return true
+    const status = readFileSync(`/proc/${x.pid}/status`, 'utf8')
+    for (const key of ['SigPnd', 'ShdPnd']) {
+      const m = new RegExp(`^${key}:\\s*([0-9a-f]+)`, 'm').exec(status)
+      if (m !== null && (BigInt('0x' + m[1]) & SIGKILL_BIT) !== 0n) return true
+    }
+    return false
+  } catch { return true }
+}
+
 /** 台子收尾：还在的整组 SIGKILL（不留进程）。 @param {Array<{ pid: number, start: string }>} xs */
 function reap(xs) {
   for (const x of xs) {
@@ -102,13 +142,14 @@ const maxOrNull = (xs) => (xs.length === 0 ? null : Math.max(...xs))
 /** @param {any} h */
 export async function run(h) {
   const rc = config().rowConfig ?? {}
-  const parts = /** @type {string[]} */ (rc.parts ?? ['once', 'twice', 'hup', 'reject'])
+  const parts = /** @type {string[]} */ (rc.parts ?? ['once', 'twice', 'twice0', 'hup', 'reject'])
   const moments = /** @type {string[]} */ (rc.moments ?? ['suspended', 'sampling', 'idle'])
   /** @type {Record<string, number>} */
-  const counts = { once: Number(rc.once ?? 5), twice: Number(rc.twice ?? 3), hup: Number(rc.hup ?? 3), reject: Number(rc.reject ?? 3) }
+  const counts = { once: Number(rc.once ?? 5), twice: Number(rc.twice ?? 3), twice0: Number(rc.twice0 ?? 5), hup: Number(rc.hup ?? 3), reject: Number(rc.reject ?? 3) }
   const resume = rc.resume !== false
   const slowCleanupMs = Number(rc.slowCleanupMs ?? 3_000)
   const secondAfterMs = Number(rc.secondAfterMs ?? 300)
+  const twice0GapMs = Number(rc.twice0GapMs ?? 0)
   const goneWaitMs = Number(rc.goneWaitMs ?? DEFAULT_GONE_WAIT_MS)
   const t0 = config().t0
   await clearCooldowns(h)
@@ -157,7 +198,7 @@ export async function run(h) {
     tags.set(tag, { mode, stopped: false, asks: [] })
     const say = mode === 'idle' ? { wait: 'turn' } : mode === 'sampling' ? { wait: 'stream' } : { wait: 'gate' }
     const plan = [
-      { op: 'prepare' }, { op: 'gate' }, { op: 'open', as: 's' }, { op: 'say', as: 's', text: tag + ': go.', ...say }, { op: 'hold', ms: mode === 'sampling' ? 300 : 1_000 },
+      { op: 'prepare' }, { op: 'pipeTap' }, { op: 'gate' }, { op: 'open', as: 's' }, { op: 'say', as: 's', text: tag + ': go.', ...say }, { op: 'hold', ms: mode === 'sampling' ? 300 : 1_000 },
       ...(kind === 'twice' ? [{ op: 'slowCleanup', ms: slowCleanupMs }] : []),
       { op: 'state', name: 'ready' },
       ...(kind === 'reject' ? [{ op: 'await', name: 'reject', maxMs: 600_000 }, { op: 'reject' }] : []),
@@ -187,6 +228,7 @@ export async function run(h) {
     let sentAt = []
     if (tty !== null && kind === 'once') sentAt = await tty.intr()
     else if (tty !== null && kind === 'twice') sentAt = await tty.intr2(secondAfterMs)
+    else if (tty !== null && kind === 'twice0') sentAt = await tty.intr2(twice0GapMs)
     else if (tty !== null && kind === 'hup') sentAt = await tty.hup()
     else signalChild(h, label, 'reject')
     // 消失：每 10 ms 看一次，有上限（时刻先记成 Unix 毫秒，知道信号时刻之后再换算）
@@ -197,8 +239,14 @@ export async function run(h) {
     /** @type {Map<number, number>} */
     const othersGoneAt = new Map()
     let dshGoneAt = /** @type {number | null} */ (null)
+    /** 看守进程都走了之后还没在死的 CLI 与后代（pid → 第一次看到的时刻）。 @type {Map<number, number>} */
+    const aliveAfterWatcher = new Map()
     await until(() => {
       const at = Date.now()
+      // 先看看守进程、再看 CLI：反过来会把「看 CLI 时还活着、看看守进程之前刚挨了 SIGKILL」误记成看守进程先走
+      if (watchers.length > 0 && watchers.every((w) => watchersGoneAt.has(w.pid) || !stillThere(w))) {
+        for (const x of family) if (!aliveAfterWatcher.has(x.pid) && !dying(x)) aliveAfterWatcher.set(x.pid, at)
+      }
       for (const x of family) if (!goneAt.has(x.pid) && !stillThere(x)) goneAt.set(x.pid, at)
       for (const w of watchers) if (!watchersGoneAt.has(w.pid) && !stillThere(w)) watchersGoneAt.set(w.pid, at)
       for (const o of others) if (!othersGoneAt.has(o.pid) && !stillThere(o)) othersGoneAt.set(o.pid, at)
@@ -228,14 +276,54 @@ export async function run(h) {
     }
     const stillLeft = [...family, ...others, ...watchers].filter((x) => stillThere(x))
     reap(stillLeft)
+    // 看守进程的管道（DSH 里的旁观落的盘）：信号之后的行；体面收尾发出的时刻
+    const pipeFile = join(h.layout.procs, `${label}-watcher-pipe.jsonl`)
+    const pipe = existsSync(pipeFile) ? readFileSync(pipeFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+    const graceful = pipe.find((x) => x.op === 'graceful') ?? null
+    const gracefulMs = graceful === null ? null : rel(graceful.t)
+    // 过继给伪终端那一层、由它收尸的进程（DSH 先死了的那些）：退出码或信号
+    const reaped = tty === null ? null : new Map(tty.events.filter((e) => e.ev === 'reaped').map((e) => [e.pid, { code: e.code, signal: e.signal }]))
+    const exitOf = (/** @type {number} */ pid) => (reaped === null ? null : reaped.get(pid) ?? 'reaped-by-dsh-or-later')
+    // DSH 的进程停的时候做了什么（DSH 里的旁观当场落的盘）：收到的 SIGINT、'exit' 事件、给子进程的 kill
+    const procFile = join(h.layout.procs, `${label}-process.jsonl`)
+    const proc = existsSync(procFile) ? readFileSync(procFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
+    const sigints = proc.filter((x) => x.ev === 'sigint').map((x) => rel(x.t))
+    const exitEvent = proc.find((x) => x.ev === 'exit') ?? null
+    const exitEventMs = exitEvent === null ? null : rel(exitEvent.t)
+    // 每个 CLI 是怎么没的：
+    //   watcher    死于 SIGKILL（伪终端那一层收尸读到的），DSH 没给它发过 SIGKILL：看守进程动的手
+    //   dsh-kill   DSH 给它发过 SIGKILL（产品收尾卡死时的强杀）
+    //   exit-hook  DSH 在 'exit' 事件之后给它发了 kill：SDK 挂在 process 'exit' 上的 killAll（强退的 process.exit 也触发它）
+    //   closed     'exit' 之前 DSH 给它发过 kill，或 'exit' 之前就没了：插件收尾里会话表关掉的（SDK 的 close）
+    //   none       都不是：DSH 退了之后它自己退的，没人收它
+    const cliHow = roots.map((pid) => {
+      const e = exitOf(pid)
+      const kills = proc.filter((x) => x.ev === 'kill' && x.pid === pid)
+      if (e !== null && typeof e === 'object' && e.signal === 'SIGKILL') return kills.some((x) => x.signal === 'SIGKILL') ? 'dsh-kill' : 'watcher'
+      if (exitEvent !== null && kills.some((x) => x.t >= exitEvent.t)) return 'exit-hook'
+      // 插件收尾里 SDK 的 close 给它发过 kill（SDK 的 exit 钩子就跳过它），或 'exit' 之前就没了
+      if (kills.length > 0) return 'closed'
+      const at = goneAt.get(pid)
+      if (at !== undefined && (exitEvent === null || at <= exitEvent.t)) return 'closed'
+      return 'none'
+    })
+    const cliKillsMs = roots.map((pid) => proc.filter((x) => x.ev === 'kill' && x.pid === pid).map((x) => ({ ms: rel(x.t), signal: x.signal })))
+    // 这一次是哪条路：体面收尾发出了（graceful）；没发出时照 CLI 是怎么没的：eof（看守进程因管道到头收的）、exit-hook、closed
+    const path = tty === null ? null : graceful !== null ? 'graceful' : cliHow.includes('watcher') ? 'eof' : cliHow.includes('exit-hook') ? 'exit-hook' : 'closed'
     const goneMs = family.length === 0 || left.length > 0 ? null : Math.max(...family.map((x) => /** @type {number} */ (rel(goneAt.get(x.pid)))))
     const row = {
       n, kind, mode, k, dshVersion: ready.dshVersion,
       exit: exit === null ? null : { code: exit.code ?? null, signal: exit.signal ?? null }, exitMs: exit === null ? null : rel(exit.at),
       ...(kind === 'twice' ? { secondMs: sentAt.length > 1 ? sentAt[1] - sentAt[0] : null, slowStartMs: rel(slowStart), slowCleanupMs } : {}),
+      ...(kind === 'twice0' ? { secondMs: sentAt.length > 1 ? sentAt[1] - sentAt[0] : null } : {}),
+      // C2b：是哪条路收掉的 CLI；体面收尾离信号多久发出（没发出是 null）；各 CLI 与看守进程的退出状态（伪终端那一层收尸时读到的）
+      path, gracefulMs, pipeOps: pipe.map((x) => x.op), sigintsMs: sigints,
+      exitEventMs, cliExits: roots.map((pid) => exitOf(pid)), cliHow, cliKillsMs, watcherExits: watchers.map((w) => exitOf(w.pid)),
       clis: roots.length, family: family.length, descendants: family.filter((x) => !x.root).length,
       goneMs, leftAfterWait: left.length, leftAtEnd: stillLeft.length,
       watchers: watchers.length, watcherGoneMs: maxOrNull(watchers.map((w) => rel(watchersGoneAt.get(w.pid)) ?? -1)),
+      // C2b：看守进程走了之后还没在死的 CLI 与后代（第一次看到的时刻，离信号多少毫秒）
+      cliAliveAfterWatcher: [...aliveAfterWatcher.values()].map((at) => rel(at)),
       // 会话：终端的信号只打到 DSH 那个会话里的前台进程组
       sessions: { nativesOutsideDshSession: family.filter((x) => x.root).every((x) => x.sid !== dsh.sid), nativesInDshGroup: family.filter((x) => x.root && x.pgrp === dsh.pgrp).length,
         watchersOutsideDshSession: watchers.every((w) => w.sid !== dsh.sid) },
@@ -245,7 +333,7 @@ export async function run(h) {
       sessionId: ready.sessions.s,
     }
     results.push(row)
-    h.note(`#${n} ${kind}/${mode}：DSH ${row.exit === null ? '没等到退出' : row.exit.signal ?? `退出码 ${row.exit.code}`}（${row.exitMs} ms）；CLI ${row.clis} 个、后代 ${row.descendants} 个，${goneMs === null ? `${goneWaitMs} ms 内没全部消失（还剩 ${left.length}）` : `${goneMs} ms 全部消失`}；`
+    h.note(`#${n} ${kind}/${mode}：DSH ${row.exit === null ? '没等到退出' : row.exit.signal ?? `退出码 ${row.exit.code}`}（${row.exitMs} ms）；${path === null ? '' : `收到 SIGINT ${sigints.length} 个，路 ${path}（体面收尾 ${gracefulMs} ms），CLI 退出 ${JSON.stringify(row.cliExits)}；`}CLI ${row.clis} 个、后代 ${row.descendants} 个，${goneMs === null ? `${goneWaitMs} ms 内没全部消失（还剩 ${left.length}）` : `${goneMs} ms 全部消失`}；`
       + `看守进程 ${row.watchers} 个${row.watcherGoneMs === null ? '' : `（${row.watcherGoneMs} ms 后退出）`}；之后新开始的请求 ${asks.length} 个；别的子孙 ${others.length} 个`)
     return row
   }
@@ -256,11 +344,11 @@ export async function run(h) {
     for (const tty of ttys) tty.kill()
   }
 
-  // 停过之后冷启动、恢复会话说一句：once 与 twice 每种时刻的第一个
+  // 停过之后冷启动、恢复会话说一句：once、twice 与 twice0 每种时刻的第一个
   /** @type {any[]} */
   const after = []
   if (resume) {
-    for (const kind of ['once', 'twice']) for (const mode of moments) {
+    for (const kind of ['once', 'twice', 'twice0']) for (const mode of moments) {
       const victim = results.find((r) => r.kind === kind && r.mode === mode) ?? null
       if (victim === null) continue
       const label = `c2r${after.length + 1}`
@@ -286,7 +374,9 @@ export async function run(h) {
     if (rs.length === 0) continue
     summary[`${kind}/${mode}`] = { stops: rs.length, exits: rs.map((r) => r.exit), exitMs: rs.map((r) => r.exitMs), maxGoneMs: maxGone(rs), goneMs: rs.map((r) => r.goneMs),
       watcherGoneMs: rs.map((r) => r.watcherGoneMs), asksAfterSignal: rs.map((r) => r.asksAfterSignal), totalAsks: rs.reduce((a, r) => a + r.asksAfterSignal, 0),
-      descendants: rs.map((r) => r.descendants), others: rs.map((r) => r.others.length) }
+      descendants: rs.map((r) => r.descendants), others: rs.map((r) => r.others.length),
+      paths: rs.map((r) => r.path), sigints: rs.map((r) => r.sigintsMs.length), gracefulMs: rs.map((r) => r.gracefulMs), cliExits: rs.map((r) => r.cliExits),
+      cliAliveAfterWatcher: rs.map((r) => r.cliAliveAfterWatcher.length) }
   }
   const limitOf = (/** @type {string} */ kind) => (kind === 'hup' ? HUP_LIMIT_MS : GRACEFUL_LIMIT_MS)
   for (const kind of parts) for (const mode of moments) {
@@ -298,6 +388,26 @@ export async function run(h) {
     h.check(`${kind}/${mode}：信号之后假上游没有新开始的请求（共 ${sm.totalAsks} 个）`, sm.totalAsks === 0, sm.asksAfterSignal)
     h.check(`${kind}/${mode}：每次有且只有一个看守进程，在同一个上限内退出`, rs.every((r) => r.watchers === 1 && r.watcherGoneMs !== null && r.watcherGoneMs >= 0 && r.watcherGoneMs <= limit), sm.watcherGoneMs)
     if (kind === 'once') h.check(`once/${mode}：按一下 Ctrl+C，DSH 退出码 130`, rs.every((r) => r.exit?.code === 130), sm.exits)
+    if (kind === 'once' || kind === 'twice' || kind === 'twice0' || kind === 'reject') {
+      h.check(`${kind}/${mode}：停之前记下的 CLI 都不在 DSH 的进程组里、在 DSH 的会话之外（CLI 自领进程组）`,
+        rs.every((r) => r.clis >= 1 && r.sessions.nativesInDshGroup === 0 && r.sessions.nativesOutsideDshSession), rs.map((r) => r.sessions))
+    }
+    if (kind === 'twice0') {
+      // 两次写 ^C 之间不睡也可能跨过毫秒的边界：差 1 ms 算同一毫秒
+      h.check(`twice0/${mode}：两下相隔 ${twice0GapMs} ms 发出（差不过 1 ms），DSH 退出码 130`, rs.every((r) => r.exit?.code === 130 && r.secondMs !== null && r.secondMs <= twice0GapMs + 1),
+        rs.map((r) => ({ exit: r.exit, secondMs: r.secondMs, sigintsMs: r.sigintsMs })))
+      const beat = rs.filter((r) => r.gracefulMs === null)
+      const byPath = (/** @type {string} */ x) => beat.filter((r) => r.path === x).length
+      h.check(`twice0/${mode}：强退赶在体面收尾之前的 ${beat.length} 次（共 ${rs.length} 次${beat.length === 0 ? '，没赶上' : `：看守进程收的 ${byPath('eof')} 次、SDK 的 exit 钩子收的 ${byPath('exit-hook')} 次、插件已关掉的 ${byPath('closed')} 次`}），`
+        + `每个 CLI 都有人收（看守进程、SDK 的 exit 钩子或插件的收尾，没有自己退的），CLI 与后代 ${HUP_LIMIT_MS} ms 内消失，看守进程在 DSH 的 'exit' 之后才退`,
+        beat.every((r) => r.cliHow.every((/** @type {string} */ x) => x !== 'none') && r.goneMs !== null && r.goneMs <= HUP_LIMIT_MS
+          && r.watcherGoneMs !== null && r.exitEventMs !== null && r.watcherGoneMs >= r.exitEventMs),
+        rs.map((r) => ({ n: r.n, path: r.path, sigintsMs: r.sigintsMs, gracefulMs: r.gracefulMs, exitEventMs: r.exitEventMs, exitMs: r.exitMs, watcherGoneMs: r.watcherGoneMs, goneMs: r.goneMs,
+          cliExits: r.cliExits, cliHow: r.cliHow, cliKillsMs: r.cliKillsMs })))
+      h.check(`twice0/${mode}：每次看守进程离开时 CLI 与后代都已在死（不在了、僵尸、正在退出或 SIGKILL 已挂上；看守进程不丢下活着的 CLI）`,
+        rs.every((r) => r.cliAliveAfterWatcher.length === 0),
+        rs.map((r) => ({ n: r.n, path: r.path, cliAliveAfterWatcher: r.cliAliveAfterWatcher, watcherGoneMs: r.watcherGoneMs, goneMs: r.goneMs, cliExits: r.cliExits })))
+    }
     if (kind === 'twice') {
       h.check(`twice/${mode}：第二下落在收尾里，DSH 被强退（慢收尾开始了；DSH 在第二下之后、慢收尾结束之前退出；退出码 130）`,
         rs.every((r) => r.exit?.code === 130 && r.slowStartMs !== null && r.secondMs !== null && r.slowStartMs <= r.secondMs && r.exitMs !== null && r.exitMs >= r.secondMs && r.exitMs < r.slowStartMs + slowCleanupMs),
@@ -326,6 +436,6 @@ export async function run(h) {
   h.check(`台子收尾：${SETTLE_WINDOW_MS / 1000} s 内沙箱里没有留下本行的 CLI 与看守进程`, settled !== null && leftovers.clis === 0 && leftovers.watchers === 0, leftovers)
   reap(allWatchers())
   h.evidence('stops', results)
-  h.evidence('summary', { versions, summary, after, stallLog: stallLog.length, config: { parts, moments, counts, slowCleanupMs, secondAfterMs, goneWaitMs } })
+  h.evidence('summary', { versions, summary, after, stallLog: stallLog.length, config: { parts, moments, counts, slowCleanupMs, secondAfterMs, twice0GapMs, goneWaitMs } })
   return { versions, summary, after }
 }

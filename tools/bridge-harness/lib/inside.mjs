@@ -7,7 +7,8 @@
 //   - forge-claude 适配器的旁观：登记在 DSH llm 服务里的那个对象的 stream 包一层，记下 DSH 交来的请求（消息、工具、模型）与 signal 何时中止，原样交给产品。
 //   - 审批：登记一个经 DSH 真审批服务问人的工具 h1_gate，在 approval/request 瀑布最前面挂一个只答它的答复者（按实验给的计划挂多久、答什么）。
 import cp from 'node:child_process'
-import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSync, openSync, closeSync } from 'node:fs'
+import net from 'node:net'
+import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSync, openSync, closeSync, appendFileSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -188,6 +189,58 @@ export function spawnTap() {
   syncBuiltinESMExports()
   g.__h1SpawnTap = tap
   return tap
+}
+
+/** 看守进程管道上的一行（bridge/orphan-watcher.js 文件头的四种）。 */
+const WATCHER_LINE = /^\{"op":"(register|unregister|graceful|config)"/
+
+/**
+ * C2b：看守进程管道的旁观（一个进程一次）。孤儿防护在插件加载时就拿走了 spawn（createOrphanGuard 的 options.spawn ?? nodeSpawn），
+ * spawn 那一层的旁观看不到它；这里在 net.Socket 的 write 上包一层（子进程的管道就是 net.Socket），只认看守进程的那四种行，
+ * 每行当场同步追加到 file（一行 JSON：Unix 毫秒 t 与那一行的 op、ms）——DSH 被强退时进程里的东西都没了，落了盘的还在。
+ * 别的写原样交过去，只多一次字符串前缀的比较。
+ * @param {string} file
+ */
+export function watcherPipeTap(file) {
+  const g = /** @type {any} */ (globalThis)
+  if (g.__c2bPipeTap === true) return
+  g.__c2bPipeTap = true
+  const proto = /** @type {any} */ (net.Socket.prototype)
+  const write = proto.write
+  proto.write = function (/** @type {any} */ chunk, /** @type {any[]} */ ...rest) {
+    if (typeof chunk === 'string' && WATCHER_LINE.test(chunk)) {
+      try {
+        const m = JSON.parse(chunk)
+        appendFileSync(file, JSON.stringify({ t: Date.now(), op: m.op, ...(m.ms === undefined ? {} : { ms: m.ms }) }) + '\n')
+      } catch { /* 旁观出错不碍事 */ }
+    }
+    return write.call(this, chunk, ...rest)
+  }
+}
+
+/**
+ * C2b：这个进程在停的时候做了什么（一个进程一次），每件事当场同步追加到 file（一行 JSON，t 是 Unix 毫秒）：
+ *   {ev:'sigint'}             收到一个 SIGINT（prependListener 排在 DSH 自己的处理之前：第二下时 DSH 当场 process.exit，排在后面就记不上）
+ *   {ev:'exit'}               process 的 'exit' 事件（同样排在最前，早于 SDK 挂在 'exit' 上的 killAll）
+ *   {ev:'kill', pid, signal}  ChildProcess 的 kill（SDK 关 CLI、SDK 的 exit 钩子给 CLI 发 SIGTERM、产品的强杀都走这里）
+ * DSH 已经接着 SIGINT，多一个监听不改信号的处置；'exit' 的监听只记一行。别的照原样交过去。
+ * @param {string} file
+ */
+export function processTap(file) {
+  const g = /** @type {any} */ (globalThis)
+  if (g.__c2bProcessTap === true) return
+  g.__c2bProcessTap = true
+  const put = (/** @type {Record<string, unknown>} */ x) => {
+    try { appendFileSync(file, JSON.stringify({ t: Date.now(), ...x }) + '\n') } catch { /* 旁观出错不碍事 */ }
+  }
+  process.prependListener('SIGINT', () => put({ ev: 'sigint' }))
+  process.prependListener('exit', () => put({ ev: 'exit' }))
+  const proto = /** @type {any} */ (cp.ChildProcess.prototype)
+  const kill = proto.kill
+  proto.kill = function (/** @type {any[]} */ ...args) {
+    put({ ev: 'kill', pid: this.pid ?? null, signal: args[0] ?? 'SIGTERM' })
+    return kill.apply(this, args)
+  }
 }
 
 // ── forge-claude 适配器的旁观 ──────────────────────────────────────────────

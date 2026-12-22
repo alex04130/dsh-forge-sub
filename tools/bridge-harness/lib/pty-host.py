@@ -15,8 +15,12 @@
 # 标准输出上一行一个 JSON 事件：started（DSH 的 pid）、ready（DSH 打印了 web 地址；地址本身不出，里面有启动令牌）、
 #   sent（发了什么、何时）、hup-forwarded、exit（退出码或信号、何时）、done。时刻都是 Unix 毫秒。
 # 有上限：整个生命不超过给的毫秒数，到了就 SIGKILL DSH 的进程组与 shell 这一层。
+# C2b：本进程是「子孙收养者」（PR_SET_CHILD_SUBREAPER）：DSH 先死时它的子进程（CLI、看守进程）过继到这里，由这里收尸，
+#   每收一个报一条 reaped（pid、退出码或信号、何时）——CLI 是被 SIGKILL 的（看守进程动的手）还是自己退的，只有收尸的人知道。
+#   真终端里这些孤儿也是过继给一个收养者（会话管理器或 init），这里只是把收养者放在能报出退出状态的地方。
 #
 # 用法：python3 -I pty-host.py <日志文件> <最长毫秒> <DSH 可执行文件> [参数…]
+import ctypes
 import fcntl
 import json
 import os
@@ -51,6 +55,40 @@ def status_of(status):
     if os.WIFSIGNALED(status):
         return {'code': None, 'signal': signal.Signals(os.WTERMSIG(status)).name}
     return {'code': None, 'signal': None}
+
+
+PR_SET_CHILD_SUBREAPER = 36
+
+
+def become_subreaper():
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        return libc.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) == 0
+    except (OSError, AttributeError):
+        return False
+
+
+def reap_orphans(shell):
+    # 收过继来的子进程（不碰 shell 这一层：它的退出状态由最后的 waitpid 取）；不等
+    me = str(os.getpid())
+    try:
+        names = os.listdir('/proc')
+    except OSError:
+        return
+    for name in names:
+        if not name.isdigit() or int(name) == shell:
+            continue
+        try:
+            with open('/proc/' + name + '/stat', 'rb') as f:
+                text = f.read()
+            fields = text[text.rindex(b')') + 2:].split(b' ')
+            if fields[1].decode() != me:
+                continue
+            got, status = os.waitpid(int(name), os.WNOHANG)
+        except (OSError, ValueError, IndexError):
+            continue
+        if got != 0:
+            put(1, {'ev': 'reaped', 'pid': got, **status_of(status), 'at': now_ms()})
 
 
 def shell_layer(slave, argv, report, max_ms):
@@ -115,6 +153,7 @@ def main():
     log_path = sys.argv[1]
     max_ms = int(sys.argv[2])
     argv = sys.argv[3:]
+    subreaper = become_subreaper()
     master, slave = os.openpty()
     rd, wr = os.pipe()
     shell = os.fork()
@@ -188,6 +227,7 @@ def main():
         if state['stdin']:
             fds.append(0)
         ready, _, _ = select.select(fds, [], [], 0.25)
+        reap_orphans(shell)
         if master in ready and state['master']:
             try:
                 data = os.read(master, 65536)
@@ -225,8 +265,10 @@ def main():
                     continue
                 if ev.get('ev') == 'started':
                     state['pid'] = ev.get('pid')
+                    ev['subreaper'] = subreaper
                 put(1, ev)
     _, status = os.waitpid(shell, 0)
+    reap_orphans(shell)
     put(1, {'ev': 'done', 'shell': status_of(status), 'killed': state['killed'], 'at': now_ms()})
 
 
