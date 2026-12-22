@@ -198,7 +198,7 @@ const WATCHER_LINE = /^\{"op":"(register|unregister|graceful|config)"/
  * C2b：看守进程管道的旁观（一个进程一次）。孤儿防护在插件加载时就拿走了 spawn（createOrphanGuard 的 options.spawn ?? nodeSpawn），
  * spawn 那一层的旁观看不到它；这里在 net.Socket 的 write 上包一层（子进程的管道就是 net.Socket），只认看守进程的那四种行，
  * 每行当场同步追加到 file（一行 JSON：Unix 毫秒 t 与那一行的 op、ms）——DSH 被强退时进程里的东西都没了，落了盘的还在。
- * 别的写原样交过去，只多一次字符串前缀的比较。
+ * 别的写原样交过去，只多一次字符串前缀的比较。那根管道顺手记下，registerDecoy 要用。
  * @param {string} file
  */
 export function watcherPipeTap(file) {
@@ -211,11 +211,34 @@ export function watcherPipeTap(file) {
     if (typeof chunk === 'string' && WATCHER_LINE.test(chunk)) {
       try {
         const m = JSON.parse(chunk)
+        g.__c2bWatcherPipe = { write: (/** @type {string} */ line) => write.call(this, line) }
+        // 体面收尾：诱饵先自己退，看守进程不用为它等满宽限
+        if (m.op === 'graceful' && g.__c2bDecoy !== undefined) try { process.kill(-g.__c2bDecoy, 'SIGTERM') } catch { /* 已经没了 */ }
         appendFileSync(file, JSON.stringify({ t: Date.now(), op: m.op, ...(m.ms === undefined ? {} : { ms: m.ms }) }) + '\n')
       } catch { /* 旁观出错不碍事 */ }
     }
     return write.call(this, chunk, ...rest)
   }
+}
+
+/** 诱饵自己退的上限（台子没收到它时也不留进程）。 */
+const DECOY_MAX_MS = 900_000
+
+/**
+ * C2b：诱饵。起一个什么都不做、自领进程组的进程，经产品的那根管道照 CLI 的写法登记给看守进程（要先装 watcherPipeTap，且看守进程已经起来）。
+ * SDK 不认识它，它的 exit 钩子不会收它：体面收尾没发出就被强退时，只有看守进程因管道到头动手才会 SIGKILL 它，
+ * 所以看守进程理不理管道到头，每一次都看得出来，不看 SDK 的 exit 钩子先没先收掉 CLI。体面收尾发出时由旁观让它先退（SIGTERM）。
+ * @returns {number} 诱饵的 pid
+ */
+export function registerDecoy() {
+  const g = /** @type {any} */ (globalThis)
+  if (g.__c2bWatcherPipe === undefined) throw new Error('还没见过看守进程的管道：先 pipeTap，再起 CLI')
+  const child = cp.spawn(process.execPath, ['-e', `setTimeout(() => {}, ${DECOY_MAX_MS})`], { detached: true, stdio: 'ignore', env: {} })
+  if (child.pid === undefined) throw new Error('诱饵起不来')
+  child.unref()
+  g.__c2bDecoy = child.pid
+  g.__c2bWatcherPipe.write(JSON.stringify({ op: 'register', pid: child.pid }) + '\n')
+  return child.pid
 }
 
 /**

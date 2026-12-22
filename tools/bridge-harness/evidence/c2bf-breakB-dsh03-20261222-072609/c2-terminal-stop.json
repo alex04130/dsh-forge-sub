@@ -1,0 +1,1988 @@
+{
+  "id": "c2-terminal-stop",
+  "file": "<copy>/tools/bridge-harness/rows/c2-terminal-stop.mjs",
+  "process": "main",
+  "startedAt": "2026-12-22T07:26:13.939Z",
+  "title": "C2：在终端里停 DSH（Ctrl+C 一下、两下、关终端、未捕获的 rejection）",
+  "item": null,
+  "verdict": "does-not-hold",
+  "reason": "不通过：twice0/suspended：强退赶在体面收尾之前的 4 次，登记给看守进程的诱饵每次都被它在 1000 ms 内 SIGKILL（看守进程理管道到头）；twice0/suspended：强退赶在体面收尾之前的 4 次（共 5 次：看守进程收的 0 次、SDK 的 exit 钩子收的 4 次、插件已关掉的 0 次），每个 CLI 都有人收（看守进程、SDK 的 exit 钩子或插件的收尾，没有自己退的），CLI 与后代 1000 ms 内消失，看守进程在 DSH 的 'exit' 之后才退；twice0/suspended：每次看守进程离开时 CLI 与后代都已在死（不在了、僵尸、正在退出或 SIGKILL 已挂上；看守进程不丢下活着的 CLI）；twice0/sampling：强退赶在体面收尾之前的 5 次，登记给看守进程的诱饵每次都被它在 1000 ms 内 SIGKILL（看守进程理管道到头）；twice0/sampling：每次看守进程离开时 CLI 与后代都已在死（不在了、僵尸、正在退出或 SIGKILL 已挂上；看守进程不丢下活着的 CLI）",
+  "finishedAt": "2026-12-22T07:27:45.466Z",
+  "durationMs": 91527,
+  "checks": [
+    {
+      "name": "twice0/suspended：5 次，每次 CLI 与后代在 3000 ms 内全部消失（最大 2090 ms）",
+      "ok": true,
+      "details": [
+        2065,
+        2056,
+        2090,
+        62,
+        113
+      ]
+    },
+    {
+      "name": "twice0/suspended：信号之后假上游没有新开始的请求（共 0 个）",
+      "ok": true,
+      "details": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "twice0/suspended：每次有且只有一个看守进程，在同一个上限内退出",
+      "ok": true,
+      "details": [
+        42,
+        42,
+        61,
+        62,
+        144
+      ]
+    },
+    {
+      "name": "twice0/suspended：停之前记下的 CLI 都不在 DSH 的进程组里、在 DSH 的会话之外（CLI 自领进程组）",
+      "ok": true,
+      "details": [
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        }
+      ]
+    },
+    {
+      "name": "twice0/suspended：连按两下，DSH 退出码 130",
+      "ok": true,
+      "details": [
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            15
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            15
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            27
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            1,
+            26
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/suspended：5 次里 5 次两下在同一毫秒里（相差不过 1 ms），至少一次；其中强退赶在体面收尾之前 4 次",
+      "ok": true,
+      "details": [
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            15
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            15
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            27
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            1,
+            26
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/suspended：强退赶在体面收尾之前的 4 次，登记给看守进程的诱饵每次都被它在 1000 ms 内 SIGKILL（看守进程理管道到头）",
+      "ok": false,
+      "details": [
+        {
+          "n": 1,
+          "path": "exit-hook",
+          "gracefulMs": null,
+          "decoy": {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 42
+        },
+        {
+          "n": 2,
+          "path": "exit-hook",
+          "gracefulMs": null,
+          "decoy": {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 42
+        },
+        {
+          "n": 3,
+          "path": "exit-hook",
+          "gracefulMs": null,
+          "decoy": {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 61
+        },
+        {
+          "n": 4,
+          "path": "exit-hook",
+          "gracefulMs": null,
+          "decoy": {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 62
+        },
+        {
+          "n": 5,
+          "path": "graceful",
+          "gracefulMs": 83,
+          "decoy": {
+            "goneMs": 93,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 144
+        }
+      ]
+    },
+    {
+      "name": "twice0/suspended：强退赶在体面收尾之前的 4 次（共 5 次：看守进程收的 0 次、SDK 的 exit 钩子收的 4 次、插件已关掉的 0 次），每个 CLI 都有人收（看守进程、SDK 的 exit 钩子或插件的收尾，没有自己退的），CLI 与后代 1000 ms 内消失，看守进程在 DSH 的 'exit' 之后才退",
+      "ok": false,
+      "details": [
+        {
+          "n": 1,
+          "path": "exit-hook",
+          "sigintsMs": [
+            0,
+            15
+          ],
+          "gracefulMs": null,
+          "exitEventMs": 15,
+          "exitMs": 34,
+          "watcherGoneMs": 42,
+          "goneMs": 2065,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 15,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 2,
+          "path": "exit-hook",
+          "sigintsMs": [
+            0,
+            15
+          ],
+          "gracefulMs": null,
+          "exitEventMs": 15,
+          "exitMs": 36,
+          "watcherGoneMs": 42,
+          "goneMs": 2056,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 15,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 3,
+          "path": "exit-hook",
+          "sigintsMs": [
+            0,
+            27
+          ],
+          "gracefulMs": null,
+          "exitEventMs": 27,
+          "exitMs": 55,
+          "watcherGoneMs": 61,
+          "goneMs": 2090,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 27,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 4,
+          "path": "exit-hook",
+          "sigintsMs": [
+            1,
+            26
+          ],
+          "gracefulMs": null,
+          "exitEventMs": 26,
+          "exitMs": 55,
+          "watcherGoneMs": 62,
+          "goneMs": 62,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 26,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 5,
+          "path": "graceful",
+          "sigintsMs": [
+            1
+          ],
+          "gracefulMs": 83,
+          "exitEventMs": 98,
+          "exitMs": 122,
+          "watcherGoneMs": 144,
+          "goneMs": 113,
+          "cliExits": [
+            {
+              "code": 1,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 98,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/suspended：每次看守进程离开时 CLI 与后代都已在死（不在了、僵尸、正在退出或 SIGKILL 已挂上；看守进程不丢下活着的 CLI）",
+      "ok": false,
+      "details": [
+        {
+          "n": 1,
+          "path": "exit-hook",
+          "cliAliveAfterWatcher": [
+            42
+          ],
+          "watcherGoneMs": 42,
+          "goneMs": 2065,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 2,
+          "path": "exit-hook",
+          "cliAliveAfterWatcher": [
+            42
+          ],
+          "watcherGoneMs": 42,
+          "goneMs": 2056,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 3,
+          "path": "exit-hook",
+          "cliAliveAfterWatcher": [
+            61
+          ],
+          "watcherGoneMs": 61,
+          "goneMs": 2090,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "path": "exit-hook",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 62,
+          "goneMs": 62,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "path": "graceful",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 144,
+          "goneMs": 113,
+          "cliExits": [
+            {
+              "code": 1,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/sampling：5 次，每次 CLI 与后代在 3000 ms 内全部消失（最大 64 ms）",
+      "ok": true,
+      "details": [
+        41,
+        62,
+        50,
+        64,
+        61
+      ]
+    },
+    {
+      "name": "twice0/sampling：信号之后假上游没有新开始的请求（共 0 个）",
+      "ok": true,
+      "details": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "twice0/sampling：每次有且只有一个看守进程，在同一个上限内退出",
+      "ok": true,
+      "details": [
+        41,
+        62,
+        50,
+        64,
+        51
+      ]
+    },
+    {
+      "name": "twice0/sampling：停之前记下的 CLI 都不在 DSH 的进程组里、在 DSH 的会话之外（CLI 自领进程组）",
+      "ok": true,
+      "details": [
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        }
+      ]
+    },
+    {
+      "name": "twice0/sampling：连按两下，DSH 退出码 130",
+      "ok": true,
+      "details": [
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            16
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            28
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            17
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            1,
+            32
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 1,
+          "sameMs": true,
+          "sigintsMs": [
+            1,
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/sampling：5 次里 5 次两下在同一毫秒里（相差不过 1 ms），至少一次；其中强退赶在体面收尾之前 5 次",
+      "ok": true,
+      "details": [
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            16
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            28
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            17
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            1,
+            32
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 1,
+          "sameMs": true,
+          "sigintsMs": [
+            1,
+            14
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/sampling：强退赶在体面收尾之前的 5 次，登记给看守进程的诱饵每次都被它在 1000 ms 内 SIGKILL（看守进程理管道到头）",
+      "ok": false,
+      "details": [
+        {
+          "n": 6,
+          "path": "exit-hook",
+          "gracefulMs": null,
+          "decoy": {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 41
+        },
+        {
+          "n": 7,
+          "path": "exit-hook",
+          "gracefulMs": null,
+          "decoy": {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 62
+        },
+        {
+          "n": 8,
+          "path": "exit-hook",
+          "gracefulMs": null,
+          "decoy": {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 50
+        },
+        {
+          "n": 9,
+          "path": "exit-hook",
+          "gracefulMs": null,
+          "decoy": {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 64
+        },
+        {
+          "n": 10,
+          "path": "exit-hook",
+          "gracefulMs": null,
+          "decoy": {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 51
+        }
+      ]
+    },
+    {
+      "name": "twice0/sampling：强退赶在体面收尾之前的 5 次（共 5 次：看守进程收的 0 次、SDK 的 exit 钩子收的 5 次、插件已关掉的 0 次），每个 CLI 都有人收（看守进程、SDK 的 exit 钩子或插件的收尾，没有自己退的），CLI 与后代 1000 ms 内消失，看守进程在 DSH 的 'exit' 之后才退",
+      "ok": true,
+      "details": [
+        {
+          "n": 6,
+          "path": "exit-hook",
+          "sigintsMs": [
+            0,
+            16
+          ],
+          "gracefulMs": null,
+          "exitEventMs": 16,
+          "exitMs": 34,
+          "watcherGoneMs": 41,
+          "goneMs": 41,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 16,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 7,
+          "path": "exit-hook",
+          "sigintsMs": [
+            0,
+            28
+          ],
+          "gracefulMs": null,
+          "exitEventMs": 28,
+          "exitMs": 51,
+          "watcherGoneMs": 62,
+          "goneMs": 62,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 28,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 8,
+          "path": "exit-hook",
+          "sigintsMs": [
+            0,
+            17
+          ],
+          "gracefulMs": null,
+          "exitEventMs": 17,
+          "exitMs": 41,
+          "watcherGoneMs": 50,
+          "goneMs": 50,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 17,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 9,
+          "path": "exit-hook",
+          "sigintsMs": [
+            1,
+            32
+          ],
+          "gracefulMs": null,
+          "exitEventMs": 32,
+          "exitMs": 56,
+          "watcherGoneMs": 64,
+          "goneMs": 64,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 32,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 10,
+          "path": "exit-hook",
+          "sigintsMs": [
+            1,
+            14
+          ],
+          "gracefulMs": null,
+          "exitEventMs": 15,
+          "exitMs": 39,
+          "watcherGoneMs": 51,
+          "goneMs": 61,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 15,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/sampling：每次看守进程离开时 CLI 与后代都已在死（不在了、僵尸、正在退出或 SIGKILL 已挂上；看守进程不丢下活着的 CLI）",
+      "ok": false,
+      "details": [
+        {
+          "n": 6,
+          "path": "exit-hook",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 41,
+          "goneMs": 41,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 7,
+          "path": "exit-hook",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 62,
+          "goneMs": 62,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 8,
+          "path": "exit-hook",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 50,
+          "goneMs": 50,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 9,
+          "path": "exit-hook",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 64,
+          "goneMs": 64,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 10,
+          "path": "exit-hook",
+          "cliAliveAfterWatcher": [
+            51
+          ],
+          "watcherGoneMs": 51,
+          "goneMs": 61,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/idle：5 次，每次 CLI 与后代在 3000 ms 内全部消失（最大 143 ms）",
+      "ok": true,
+      "details": [
+        133,
+        122,
+        143,
+        122,
+        122
+      ]
+    },
+    {
+      "name": "twice0/idle：信号之后假上游没有新开始的请求（共 0 个）",
+      "ok": true,
+      "details": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "twice0/idle：每次有且只有一个看守进程，在同一个上限内退出",
+      "ok": true,
+      "details": [
+        153,
+        132,
+        154,
+        132,
+        142
+      ]
+    },
+    {
+      "name": "twice0/idle：停之前记下的 CLI 都不在 DSH 的进程组里、在 DSH 的会话之外（CLI 自领进程组）",
+      "ok": true,
+      "details": [
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        },
+        {
+          "nativesOutsideDshSession": true,
+          "nativesInDshGroup": 0,
+          "watchersOutsideDshSession": true
+        }
+      ]
+    },
+    {
+      "name": "twice0/idle：连按两下，DSH 退出码 130",
+      "ok": true,
+      "details": [
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            84
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            1,
+            96
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/idle：5 次里 5 次两下在同一毫秒里（相差不过 1 ms），至少一次；其中强退赶在体面收尾之前 0 次",
+      "ok": true,
+      "details": [
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            0,
+            84
+          ]
+        },
+        {
+          "exit": {
+            "code": 130,
+            "signal": null
+          },
+          "secondMs": 0,
+          "sameMs": true,
+          "sigintsMs": [
+            1,
+            96
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/idle：强退赶在体面收尾之前的 0 次，登记给看守进程的诱饵每次都被它在 1000 ms 内 SIGKILL（看守进程理管道到头）",
+      "ok": true,
+      "details": [
+        {
+          "n": 11,
+          "path": "graceful",
+          "gracefulMs": 92,
+          "decoy": {
+            "goneMs": 103,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 153
+        },
+        {
+          "n": 12,
+          "path": "graceful",
+          "gracefulMs": 74,
+          "decoy": {
+            "goneMs": 80,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 132
+        },
+        {
+          "n": 13,
+          "path": "graceful",
+          "gracefulMs": 93,
+          "decoy": {
+            "goneMs": 103,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          "watcherGoneMs": 154
+        },
+        {
+          "n": 14,
+          "path": "graceful",
+          "gracefulMs": 72,
+          "decoy": {
+            "goneMs": 81,
+            "exit": {
+              "code": null,
+              "signal": "SIGTERM"
+            }
+          },
+          "watcherGoneMs": 132
+        },
+        {
+          "n": 15,
+          "path": "graceful",
+          "gracefulMs": 83,
+          "decoy": {
+            "goneMs": 92,
+            "exit": {
+              "code": null,
+              "signal": "SIGTERM"
+            }
+          },
+          "watcherGoneMs": 142
+        }
+      ]
+    },
+    {
+      "name": "twice0/idle：强退赶在体面收尾之前的 0 次（共 5 次，没赶上），每个 CLI 都有人收（看守进程、SDK 的 exit 钩子或插件的收尾，没有自己退的），CLI 与后代 1000 ms 内消失，看守进程在 DSH 的 'exit' 之后才退",
+      "ok": true,
+      "details": [
+        {
+          "n": 11,
+          "path": "graceful",
+          "sigintsMs": [
+            0
+          ],
+          "gracefulMs": 92,
+          "exitEventMs": 106,
+          "exitMs": 128,
+          "watcherGoneMs": 153,
+          "goneMs": 133,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 106,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 12,
+          "path": "graceful",
+          "sigintsMs": [
+            0
+          ],
+          "gracefulMs": 74,
+          "exitEventMs": 87,
+          "exitMs": 108,
+          "watcherGoneMs": 132,
+          "goneMs": 122,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 87,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 13,
+          "path": "graceful",
+          "sigintsMs": [
+            0
+          ],
+          "gracefulMs": 93,
+          "exitEventMs": 107,
+          "exitMs": 124,
+          "watcherGoneMs": 154,
+          "goneMs": 143,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 107,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 14,
+          "path": "graceful",
+          "sigintsMs": [
+            0,
+            84
+          ],
+          "gracefulMs": 72,
+          "exitEventMs": 84,
+          "exitMs": 108,
+          "watcherGoneMs": 132,
+          "goneMs": 122,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 85,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        },
+        {
+          "n": 15,
+          "path": "graceful",
+          "sigintsMs": [
+            1,
+            96
+          ],
+          "gracefulMs": 83,
+          "exitEventMs": 96,
+          "exitMs": 115,
+          "watcherGoneMs": 142,
+          "goneMs": 122,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          "cliHow": [
+            "exit-hook"
+          ],
+          "cliKillsMs": [
+            [
+              {
+                "ms": 96,
+                "signal": "SIGTERM"
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twice0/idle：每次看守进程离开时 CLI 与后代都已在死（不在了、僵尸、正在退出或 SIGKILL 已挂上；看守进程不丢下活着的 CLI）",
+      "ok": true,
+      "details": [
+        {
+          "n": 11,
+          "path": "graceful",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 153,
+          "goneMs": 133,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 12,
+          "path": "graceful",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 132,
+          "goneMs": 122,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 13,
+          "path": "graceful",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 154,
+          "goneMs": 143,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 14,
+          "path": "graceful",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 132,
+          "goneMs": 122,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        },
+        {
+          "n": 15,
+          "path": "graceful",
+          "cliAliveAfterWatcher": [],
+          "watcherGoneMs": 142,
+          "goneMs": 122,
+          "cliExits": [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "伪终端上与另起的 DSH 都是同一个版本",
+      "ok": true,
+      "details": [
+        "0.3.0-rc.3"
+      ]
+    },
+    {
+      "name": "台子收尾：5 s 内沙箱里没有留下本行的 CLI 与看守进程",
+      "ok": true,
+      "details": {
+        "clis": 0,
+        "watchers": 0,
+        "settledMs": 0,
+        "windowMs": 5000
+      }
+    }
+  ],
+  "notes": [
+    "#1 twice0/suspended：DSH 退出码 130（34 ms）；收到 SIGINT 2 个，路 exit-hook（体面收尾 null ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，2065 ms 全部消失；看守进程 1 个（42 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#2 twice0/suspended：DSH 退出码 130（36 ms）；收到 SIGINT 2 个，路 exit-hook（体面收尾 null ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，2056 ms 全部消失；看守进程 1 个（42 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#3 twice0/suspended：DSH 退出码 130（55 ms）；收到 SIGINT 2 个，路 exit-hook（体面收尾 null ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，2090 ms 全部消失；看守进程 1 个（61 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#4 twice0/suspended：DSH 退出码 130（55 ms）；收到 SIGINT 2 个，路 exit-hook（体面收尾 null ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，62 ms 全部消失；看守进程 1 个（62 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#5 twice0/suspended：DSH 退出码 130（122 ms）；收到 SIGINT 1 个，路 graceful（体面收尾 83 ms），CLI 退出 [{\"code\":1,\"signal\":null}]；CLI 1 个、后代 0 个，113 ms 全部消失；看守进程 1 个（144 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#6 twice0/sampling：DSH 退出码 130（34 ms）；收到 SIGINT 2 个，路 exit-hook（体面收尾 null ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，41 ms 全部消失；看守进程 1 个（41 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#7 twice0/sampling：DSH 退出码 130（51 ms）；收到 SIGINT 2 个，路 exit-hook（体面收尾 null ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，62 ms 全部消失；看守进程 1 个（62 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#8 twice0/sampling：DSH 退出码 130（41 ms）；收到 SIGINT 2 个，路 exit-hook（体面收尾 null ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，50 ms 全部消失；看守进程 1 个（50 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#9 twice0/sampling：DSH 退出码 130（56 ms）；收到 SIGINT 2 个，路 exit-hook（体面收尾 null ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，64 ms 全部消失；看守进程 1 个（64 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#10 twice0/sampling：DSH 退出码 130（39 ms）；收到 SIGINT 2 个，路 exit-hook（体面收尾 null ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，61 ms 全部消失；看守进程 1 个（51 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#11 twice0/idle：DSH 退出码 130（128 ms）；收到 SIGINT 1 个，路 graceful（体面收尾 92 ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，133 ms 全部消失；看守进程 1 个（153 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#12 twice0/idle：DSH 退出码 130（108 ms）；收到 SIGINT 1 个，路 graceful（体面收尾 74 ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，122 ms 全部消失；看守进程 1 个（132 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#13 twice0/idle：DSH 退出码 130（124 ms）；收到 SIGINT 1 个，路 graceful（体面收尾 93 ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，143 ms 全部消失；看守进程 1 个（154 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#14 twice0/idle：DSH 退出码 130（108 ms）；收到 SIGINT 2 个，路 graceful（体面收尾 72 ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，122 ms 全部消失；看守进程 1 个（132 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个",
+    "#15 twice0/idle：DSH 退出码 130（115 ms）；收到 SIGINT 2 个，路 graceful（体面收尾 83 ms），CLI 退出 [{\"code\":143,\"signal\":null}]；CLI 1 个、后代 0 个，122 ms 全部消失；看守进程 1 个（142 ms 后退出）；之后新开始的请求 0 个；别的子孙 0 个"
+  ],
+  "evidence": [
+    "<run>/results/c2-terminal-stop/stops.json",
+    "<run>/results/c2-terminal-stop/summary.json"
+  ],
+  "data": {
+    "versions": [
+      "0.3.0-rc.3"
+    ],
+    "summary": {
+      "twice0/suspended": {
+        "stops": 5,
+        "exits": [
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          }
+        ],
+        "exitMs": [
+          34,
+          36,
+          55,
+          55,
+          122
+        ],
+        "maxGoneMs": 2090,
+        "goneMs": [
+          2065,
+          2056,
+          2090,
+          62,
+          113
+        ],
+        "watcherGoneMs": [
+          42,
+          42,
+          61,
+          62,
+          144
+        ],
+        "asksAfterSignal": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totalAsks": 0,
+        "descendants": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "others": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "paths": [
+          "exit-hook",
+          "exit-hook",
+          "exit-hook",
+          "exit-hook",
+          "graceful"
+        ],
+        "sigints": [
+          2,
+          2,
+          2,
+          2,
+          1
+        ],
+        "gracefulMs": [
+          null,
+          null,
+          null,
+          null,
+          83
+        ],
+        "cliExits": [
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 1,
+              "signal": null
+            }
+          ]
+        ],
+        "cliAliveAfterWatcher": [
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "secondMs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "sameMs": 5,
+        "beatSameMs": 4,
+        "beat": 4,
+        "decoys": [
+          {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": 93,
+            "exit": "reaped-by-dsh-or-later"
+          }
+        ]
+      },
+      "twice0/sampling": {
+        "stops": 5,
+        "exits": [
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          }
+        ],
+        "exitMs": [
+          34,
+          51,
+          41,
+          56,
+          39
+        ],
+        "maxGoneMs": 64,
+        "goneMs": [
+          41,
+          62,
+          50,
+          64,
+          61
+        ],
+        "watcherGoneMs": [
+          41,
+          62,
+          50,
+          64,
+          51
+        ],
+        "asksAfterSignal": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totalAsks": 0,
+        "descendants": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "others": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "paths": [
+          "exit-hook",
+          "exit-hook",
+          "exit-hook",
+          "exit-hook",
+          "exit-hook"
+        ],
+        "sigints": [
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "gracefulMs": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "cliExits": [
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        ],
+        "cliAliveAfterWatcher": [
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "secondMs": [
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "sameMs": 5,
+        "beatSameMs": 5,
+        "beat": 5,
+        "decoys": [
+          {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": null,
+            "exit": "reaped-by-dsh-or-later"
+          }
+        ]
+      },
+      "twice0/idle": {
+        "stops": 5,
+        "exits": [
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          }
+        ],
+        "exitMs": [
+          128,
+          108,
+          124,
+          108,
+          115
+        ],
+        "maxGoneMs": 143,
+        "goneMs": [
+          133,
+          122,
+          143,
+          122,
+          122
+        ],
+        "watcherGoneMs": [
+          153,
+          132,
+          154,
+          132,
+          142
+        ],
+        "asksAfterSignal": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totalAsks": 0,
+        "descendants": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "others": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "paths": [
+          "graceful",
+          "graceful",
+          "graceful",
+          "graceful",
+          "graceful"
+        ],
+        "sigints": [
+          1,
+          1,
+          1,
+          2,
+          2
+        ],
+        "gracefulMs": [
+          92,
+          74,
+          93,
+          72,
+          83
+        ],
+        "cliExits": [
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ],
+          [
+            {
+              "code": 143,
+              "signal": null
+            }
+          ]
+        ],
+        "cliAliveAfterWatcher": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "secondMs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "sameMs": 5,
+        "beatSameMs": 0,
+        "beat": 0,
+        "decoys": [
+          {
+            "goneMs": 103,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": 80,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": 103,
+            "exit": "reaped-by-dsh-or-later"
+          },
+          {
+            "goneMs": 81,
+            "exit": {
+              "code": null,
+              "signal": "SIGTERM"
+            }
+          },
+          {
+            "goneMs": 92,
+            "exit": {
+              "code": null,
+              "signal": "SIGTERM"
+            }
+          }
+        ]
+      }
+    },
+    "after": []
+  }
+}

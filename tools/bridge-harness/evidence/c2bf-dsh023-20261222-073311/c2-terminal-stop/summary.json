@@ -1,0 +1,1808 @@
+{
+  "versions": [
+    "0.2.3-alpha.2"
+  ],
+  "summary": {
+    "once/suspended": {
+      "stops": 5,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        232,
+        241,
+        303,
+        269,
+        266
+      ],
+      "maxGoneMs": 310,
+      "goneMs": [
+        166,
+        237,
+        310,
+        225,
+        247
+      ],
+      "watcherGoneMs": [
+        209,
+        278,
+        341,
+        266,
+        278
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "graceful",
+        "graceful",
+        "graceful",
+        "graceful",
+        "graceful"
+      ],
+      "sigints": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "gracefulMs": [
+        97,
+        167,
+        232,
+        158,
+        170
+      ],
+      "cliExits": [
+        [
+          {
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 1,
+            "signal": null
+          }
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "once/sampling": {
+      "stops": 5,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        178,
+        234,
+        140,
+        174,
+        237
+      ],
+      "maxGoneMs": 98,
+      "goneMs": [
+        81,
+        98,
+        62,
+        84,
+        72
+      ],
+      "watcherGoneMs": [
+        122,
+        179,
+        103,
+        125,
+        176
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "graceful",
+        "graceful",
+        "graceful",
+        "graceful",
+        "graceful"
+      ],
+      "sigints": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "gracefulMs": [
+        118,
+        172,
+        97,
+        117,
+        167
+      ],
+      "cliExits": [
+        [
+          "reaped-by-dsh-or-later"
+        ],
+        [
+          "reaped-by-dsh-or-later"
+        ],
+        [
+          "reaped-by-dsh-or-later"
+        ],
+        [
+          "reaped-by-dsh-or-later"
+        ],
+        [
+          "reaped-by-dsh-or-later"
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "once/idle": {
+      "stops": 5,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        200,
+        218,
+        162,
+        168,
+        224
+      ],
+      "maxGoneMs": 226,
+      "goneMs": [
+        194,
+        173,
+        153,
+        174,
+        226
+      ],
+      "watcherGoneMs": [
+        194,
+        173,
+        153,
+        223,
+        267
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "graceful",
+        "graceful",
+        "graceful",
+        "graceful",
+        "graceful"
+      ],
+      "sigints": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "gracefulMs": [
+        140,
+        118,
+        98,
+        114,
+        159
+      ],
+      "cliExits": [
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "twice/suspended": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        345,
+        344,
+        356
+      ],
+      "maxGoneMs": 335,
+      "goneMs": [
+        331,
+        335,
+        330
+      ],
+      "watcherGoneMs": [
+        353,
+        356,
+        362
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "exit-hook",
+        "exit-hook",
+        "exit-hook"
+      ],
+      "sigints": [
+        2,
+        2,
+        2
+      ],
+      "gracefulMs": [
+        null,
+        null,
+        null
+      ],
+      "cliExits": [
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0
+      ]
+    },
+    "twice/sampling": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        346,
+        338,
+        376
+      ],
+      "maxGoneMs": 353,
+      "goneMs": [
+        353,
+        341,
+        331
+      ],
+      "watcherGoneMs": [
+        353,
+        341,
+        391
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "exit-hook",
+        "exit-hook",
+        "exit-hook"
+      ],
+      "sigints": [
+        2,
+        2,
+        2
+      ],
+      "gracefulMs": [
+        null,
+        null,
+        null
+      ],
+      "cliExits": [
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0
+      ]
+    },
+    "twice/idle": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        376,
+        421,
+        351
+      ],
+      "maxGoneMs": 354,
+      "goneMs": [
+        344,
+        342,
+        354
+      ],
+      "watcherGoneMs": [
+        385,
+        424,
+        365
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "exit-hook",
+        "exit-hook",
+        "eof"
+      ],
+      "sigints": [
+        2,
+        2,
+        2
+      ],
+      "gracefulMs": [
+        null,
+        null,
+        null
+      ],
+      "cliExits": [
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0
+      ]
+    },
+    "twice0/suspended": {
+      "stops": 5,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        370,
+        138,
+        372,
+        187,
+        369
+      ],
+      "maxGoneMs": 376,
+      "goneMs": [
+        335,
+        142,
+        371,
+        114,
+        376
+      ],
+      "watcherGoneMs": [
+        378,
+        152,
+        391,
+        193,
+        396
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "exit-hook",
+        "eof",
+        "graceful",
+        "exit-hook",
+        "graceful"
+      ],
+      "sigints": [
+        2,
+        2,
+        1,
+        2,
+        1
+      ],
+      "gracefulMs": [
+        null,
+        null,
+        281,
+        null,
+        291
+      ],
+      "cliExits": [
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        ],
+        [
+          {
+            "code": 1,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "secondMs": [
+        1,
+        7,
+        0,
+        0,
+        0
+      ],
+      "sameMs": 4,
+      "beatSameMs": 2,
+      "beat": 3,
+      "decoys": [
+        {
+          "goneMs": 379,
+          "exit": {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        },
+        {
+          "goneMs": 152,
+          "exit": {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        },
+        {
+          "goneMs": 294,
+          "exit": "reaped-by-dsh-or-later"
+        },
+        {
+          "goneMs": 193,
+          "exit": {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        },
+        {
+          "goneMs": 303,
+          "exit": "reaped-by-dsh-or-later"
+        }
+      ]
+    },
+    "twice0/sampling": {
+      "stops": 5,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        284,
+        111,
+        69,
+        72,
+        135
+      ],
+      "maxGoneMs": 316,
+      "goneMs": [
+        316,
+        115,
+        72,
+        71,
+        96
+      ],
+      "watcherGoneMs": [
+        294,
+        135,
+        81,
+        81,
+        137
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "eof",
+        "eof",
+        "exit-hook",
+        "exit-hook",
+        "exit-hook"
+      ],
+      "sigints": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "gracefulMs": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "cliExits": [
+        [
+          {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        ],
+        [
+          {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "secondMs": [
+        1,
+        4,
+        0,
+        0,
+        1
+      ],
+      "sameMs": 4,
+      "beatSameMs": 4,
+      "beat": 5,
+      "decoys": [
+        {
+          "goneMs": 280,
+          "exit": {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        },
+        {
+          "goneMs": 115,
+          "exit": {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        },
+        {
+          "goneMs": 72,
+          "exit": {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        },
+        {
+          "goneMs": 81,
+          "exit": {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        },
+        {
+          "goneMs": 137,
+          "exit": {
+            "code": null,
+            "signal": "SIGKILL"
+          }
+        }
+      ]
+    },
+    "twice0/idle": {
+      "stops": 5,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        314,
+        223,
+        264,
+        182,
+        291
+      ],
+      "maxGoneMs": 285,
+      "goneMs": [
+        280,
+        215,
+        257,
+        183,
+        285
+      ],
+      "watcherGoneMs": [
+        290,
+        266,
+        266,
+        234,
+        336
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "graceful",
+        "graceful",
+        "graceful",
+        "graceful",
+        "graceful"
+      ],
+      "sigints": [
+        1,
+        2,
+        2,
+        2,
+        2
+      ],
+      "gracefulMs": [
+        186,
+        154,
+        161,
+        129,
+        175
+      ],
+      "cliExits": [
+        [
+          {
+            "code": 0,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ],
+        [
+          {
+            "code": 143,
+            "signal": null
+          }
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "secondMs": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "sameMs": 5,
+      "beatSameMs": 0,
+      "beat": 0,
+      "decoys": [
+        {
+          "goneMs": 188,
+          "exit": "reaped-by-dsh-or-later"
+        },
+        {
+          "goneMs": 163,
+          "exit": {
+            "code": null,
+            "signal": "SIGTERM"
+          }
+        },
+        {
+          "goneMs": 165,
+          "exit": {
+            "code": null,
+            "signal": "SIGTERM"
+          }
+        },
+        {
+          "goneMs": 133,
+          "exit": {
+            "code": null,
+            "signal": "SIGTERM"
+          }
+        },
+        {
+          "goneMs": 180,
+          "exit": {
+            "code": null,
+            "signal": "SIGTERM"
+          }
+        }
+      ]
+    },
+    "hup/suspended": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        }
+      ],
+      "exitMs": [
+        38,
+        57,
+        39
+      ],
+      "maxGoneMs": 90,
+      "goneMs": [
+        44,
+        90,
+        43
+      ],
+      "watcherGoneMs": [
+        54,
+        67,
+        53
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "closed",
+        "closed",
+        "closed"
+      ],
+      "sigints": [
+        0,
+        0,
+        0
+      ],
+      "gracefulMs": [
+        null,
+        null,
+        null
+      ],
+      "cliExits": [
+        [
+          "reaped-by-dsh-or-later"
+        ],
+        [
+          "reaped-by-dsh-or-later"
+        ],
+        [
+          "reaped-by-dsh-or-later"
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0
+      ]
+    },
+    "hup/sampling": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        }
+      ],
+      "exitMs": [
+        75,
+        67,
+        28
+      ],
+      "maxGoneMs": 81,
+      "goneMs": [
+        81,
+        74,
+        30
+      ],
+      "watcherGoneMs": [
+        81,
+        74,
+        40
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "closed",
+        "closed",
+        "closed"
+      ],
+      "sigints": [
+        0,
+        0,
+        0
+      ],
+      "gracefulMs": [
+        null,
+        null,
+        null
+      ],
+      "cliExits": [
+        [
+          "reaped-by-dsh-or-later"
+        ],
+        [
+          "reaped-by-dsh-or-later"
+        ],
+        [
+          "reaped-by-dsh-or-later"
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0
+      ]
+    },
+    "hup/idle": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        }
+      ],
+      "exitMs": [
+        43,
+        41,
+        44
+      ],
+      "maxGoneMs": 66,
+      "goneMs": [
+        51,
+        42,
+        66
+      ],
+      "watcherGoneMs": [
+        51,
+        53,
+        54
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        "closed",
+        "closed",
+        "closed"
+      ],
+      "sigints": [
+        0,
+        0,
+        0
+      ],
+      "gracefulMs": [
+        null,
+        null,
+        null
+      ],
+      "cliExits": [
+        [
+          "reaped-by-dsh-or-later"
+        ],
+        [
+          "reaped-by-dsh-or-later"
+        ],
+        [
+          "reaped-by-dsh-or-later"
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0
+      ]
+    },
+    "reject/suspended": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        418,
+        252,
+        265
+      ],
+      "maxGoneMs": 418,
+      "goneMs": [
+        418,
+        231,
+        241
+      ],
+      "watcherGoneMs": [
+        459,
+        282,
+        265
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        null,
+        null,
+        null
+      ],
+      "sigints": [
+        0,
+        0,
+        0
+      ],
+      "gracefulMs": [
+        289,
+        171,
+        159
+      ],
+      "cliExits": [
+        [
+          null
+        ],
+        [
+          null
+        ],
+        [
+          null
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0
+      ]
+    },
+    "reject/sampling": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        273,
+        235,
+        151
+      ],
+      "maxGoneMs": 113,
+      "goneMs": [
+        87,
+        113,
+        70
+      ],
+      "watcherGoneMs": [
+        202,
+        194,
+        100
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        null,
+        null,
+        null
+      ],
+      "sigints": [
+        0,
+        0,
+        0
+      ],
+      "gracefulMs": [
+        194,
+        191,
+        89
+      ],
+      "cliExits": [
+        [
+          null
+        ],
+        [
+          null
+        ],
+        [
+          null
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0
+      ]
+    },
+    "reject/idle": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        231,
+        209,
+        200
+      ],
+      "maxGoneMs": 221,
+      "goneMs": [
+        221,
+        198,
+        190
+      ],
+      "watcherGoneMs": [
+        262,
+        250,
+        231
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ],
+      "paths": [
+        null,
+        null,
+        null
+      ],
+      "sigints": [
+        0,
+        0,
+        0
+      ],
+      "gracefulMs": [
+        158,
+        138,
+        127
+      ],
+      "cliExits": [
+        [
+          null
+        ],
+        [
+          null
+        ],
+        [
+          null
+        ]
+      ],
+      "cliAliveAfterWatcher": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "after": [
+    {
+      "of": 1,
+      "kind": "once",
+      "mode": "suspended",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 1
+    },
+    {
+      "of": 6,
+      "kind": "once",
+      "mode": "sampling",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 0
+    },
+    {
+      "of": 11,
+      "kind": "once",
+      "mode": "idle",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 0
+    },
+    {
+      "of": 16,
+      "kind": "twice",
+      "mode": "suspended",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 1
+    },
+    {
+      "of": 19,
+      "kind": "twice",
+      "mode": "sampling",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 0
+    },
+    {
+      "of": 22,
+      "kind": "twice",
+      "mode": "idle",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 0
+    },
+    {
+      "of": 25,
+      "kind": "twice0",
+      "mode": "suspended",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 1
+    },
+    {
+      "of": 30,
+      "kind": "twice0",
+      "mode": "sampling",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 0
+    },
+    {
+      "of": 35,
+      "kind": "twice0",
+      "mode": "idle",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 0
+    }
+  ],
+  "stallLog": 19,
+  "config": {
+    "parts": [
+      "once",
+      "twice",
+      "twice0",
+      "hup",
+      "reject"
+    ],
+    "moments": [
+      "suspended",
+      "sampling",
+      "idle"
+    ],
+    "counts": {
+      "once": 5,
+      "twice": 3,
+      "twice0": 5,
+      "hup": 3,
+      "reject": 3
+    },
+    "slowCleanupMs": 3000,
+    "secondAfterMs": 300,
+    "twice0GapMs": 0,
+    "goneWaitMs": 20000
+  }
+}
