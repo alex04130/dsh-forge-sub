@@ -1,7 +1,7 @@
 // @ts-check
 // 孤儿防护体面收尾之后一个 CLI 都不起（claude-bridge 方案第 10 节「补三」，C3）：bridge/orphan-guard.js 的 accepting() 与驱动
 // （bridge/drivers/claude.js）里问它的两处——把选项交给 SDK 之前、spawnClaudeCodeProcess 里。
-// ① 收尾之后调 spawnClaudeCodeProcess：不起、抛会话表拒收晚到原生的那个错；SDK 起进程时才撞上收尾的，open 以同一个错失败；
+// ① 收尾之后调 spawnClaudeCodeProcess（看守进程起不来的防护也一样）：不起、抛会话表拒收晚到原生的那个错；SDK 起进程时才撞上收尾的，open 以同一个错失败；
 // ② 开会话停在取令牌、写种子文件的等待里，防护先收尾再放行：开会话失败，不碰 SDK、不起 CLI，名额与选号放掉，不换号、不记冷却，没有没人接的 rejection；
 // ③ 一次性的那条路同样；④ 看守进程起不来（unavailable）时照旧起 CLI；⑤ 不带防护时照旧。
 // SDK、起 CLI 与起看守进程的函数都是假的：不起进程、不连网；种子文件只写在测试自己的临时目录里，测完就删。
@@ -130,6 +130,21 @@ test('SDK 真要起 CLI 时防护才收尾（前一问已经过了）：query() 
   assert.equal(queries, 1)
   assert.equal(cli.calls.length, 0)
   assert.deepEqual(unhandled, [])
+})
+
+test('看守进程起不来（unavailable）的防护，收尾之后同样不收：收尾之前照旧起 CLI，之后不起、抛同一个错，也不再试着起看守进程', () => {
+  const g = guardOf({ broken: true })
+  const cli = fakeSpawn()
+  const session = new ClaudeSession(toolNameTable([]), cli.spawn, null, 'fresh', g.guard)
+  session.spawnClaudeCodeProcess(SPAWN_OPTIONS)
+  assert.equal(cli.calls.length, 1, '收尾之前照旧起')
+  assert.equal(g.guard.status().state, 'unavailable')
+  assert.equal(g.guard.accepting(), true)
+  g.guard.shutdown()
+  assert.equal(g.guard.accepting(), false)
+  assert.throws(() => session.spawnClaudeCodeProcess(SPAWN_OPTIONS), isClosedError)
+  assert.equal(cli.calls.length, 1, '收尾之后不起')
+  assert.deepEqual(g.guard.status(), { state: 'idle' }, '没有再去起看守进程（再试会又写成 unavailable）')
 })
 
 // ── ②③：经适配器、会话表与号池 ──
