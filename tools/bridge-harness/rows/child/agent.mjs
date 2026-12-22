@@ -11,13 +11,35 @@
 //   await {name, maxMs}     等主进程写 procs/<label>-go-<name>（有上限，到了照样往下走、记一笔）
 //   reload {claude}    重载本进程里的插件（Loader 行 update）
 //   hold {ms}          停一会儿（有上限）
-import { join } from 'node:path'
-import { existsSync, writeFileSync } from 'node:fs'
-import { adapterTap, alive, config, endView, installGate, moduleEntry, openSession, prepare, reloadModule, spawnTap, until } from '../../lib/inside.mjs'
+//   slowCleanup {ms}   C2：在探针的作用域上挂一个慢的收尾（DSH 卸应用树时它等这么久；开始时写 procs/<label>-slow-start），让「连按两下」的第二下一定落在收尾里
+//   reject             C2：写一份状态 rejecting（带时刻），然后造一个没人接的 rejection（DSH 的 installFailLoud 接手）
+//   pipeTap            C2b：看守进程管道的旁观（lib/inside.mjs 的 watcherPipeTap），每行当场追加到 procs/<label>-watcher-pipe.jsonl；
+//                      再记这个进程停的时候做了什么（processTap：收到的 SIGINT、'exit' 事件、给子进程的 kill），当场追加到 procs/<label>-process.jsonl
+//   decoy              C2b：起一个诱饵登记给看守进程（lib/inside.mjs 的 registerDecoy；要在 pipeTap 与第一句话之后），pid 写在状态的 decoy 里
+// 每份状态带这个进程里跑的 DSH 的版本（入口往上找 @deepseek-ai/dsh 的 package.json；只出版本号）。
+import { dirname, join } from 'node:path'
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { adapterTap, alive, processTap, registerDecoy, watcherPipeTap, config, endView, installGate, moduleEntry, openSession, prepare, reloadModule, spawnTap, until } from '../../lib/inside.mjs'
 
 export const meta = { id: 'child-agent', title: '另起的 DSH：照 CHILD_PLAN 做', timeoutMs: 1_500_000 }
 
 const MAX_HOLD_MS = 1_200_000
+
+/** 这个进程里跑的 DSH 的版本（只读包清单）；认不出给 null。 */
+function dshVersion() {
+  try {
+    let dir = dirname(realpathSync(process.argv[1] ?? ''))
+    for (let i = 0; i < 4; i++) {
+      const manifest = join(dir, 'package.json')
+      if (existsSync(manifest)) {
+        const pkg = JSON.parse(readFileSync(manifest, 'utf8'))
+        if (pkg.name === '@deepseek-ai/dsh') return String(pkg.version ?? '')
+      }
+      dir = dirname(dir)
+    }
+  } catch { /* 认不出 */ }
+  return null
+}
 
 /** @param {any} h */
 export async function run(h) {
@@ -31,13 +53,14 @@ export async function run(h) {
   const log = []
   /** @type {any} */
   let gate = null
+  let decoy = /** @type {number | null} */ (null)
   const t0 = Date.now()
   const now = () => Date.now() - t0
   const write = (/** @type {string} */ name) => {
     const tap = spawnTap()
     const requests = adapterTap(h).requests
     writeFileSync(join(h.layout.procs, `${label}-${name}.json`), JSON.stringify({
-      label, pid: process.pid, at: Date.now(), sessions, ends, log,
+      label, pid: process.pid, at: Date.now(), dshVersion: dshVersion(), sessions, ends, log, decoy,
       gate: gate?.log ?? [],
       spawns: tap.spawns.map((s) => ({ id: s.id, pid: s.pid, projectDir: s.projectDir, oauthEnv: s.oauthEnv, argvHasToken: s.argvHasToken, exit: s.exit, alive: s.pid !== null && s.exit === null && alive(s.pid),
         users: s.stdin.filter((/** @type {any} */ f) => f.type === 'user').map((/** @type {any} */ f) => f.text), init: s.stdout.find((/** @type {any} */ f) => f.type === 'system' && f.subtype === 'init') ?? null })),
@@ -78,7 +101,20 @@ export async function run(h) {
       try { outcome = await reloadModule(h, step.claude ?? {}) } catch (error) { outcome = String(/** @type {any} */ (error)?.message ?? error) }
       log.push({ t: now(), op: 'reloaded', outcome })
     } else if (step.op === 'hold') await h.sleep(Math.min(Number(step.ms ?? 0), MAX_HOLD_MS))
-    else throw new Error('不认识的一步：' + JSON.stringify(step))
+    else if (step.op === 'slowCleanup') {
+      const ms = Math.min(Number(step.ms ?? 0), MAX_HOLD_MS)
+      h.ctx.effect(() => () => {
+        writeFileSync(join(h.layout.procs, `${label}-slow-start`), String(Date.now()))
+        return new Promise((resolve) => setTimeout(resolve, ms))
+      }, 'C2: slow cleanup')
+    } else if (step.op === 'pipeTap') {
+      watcherPipeTap(join(h.layout.procs, `${label}-watcher-pipe.jsonl`))
+      processTap(join(h.layout.procs, `${label}-process.jsonl`))
+    } else if (step.op === 'decoy') decoy = registerDecoy()
+    else if (step.op === 'reject') {
+      write('rejecting')
+      setTimeout(() => { void Promise.reject(new Error('C2: probe-made uncaught rejection')) }, 0)
+    } else throw new Error('不认识的一步：' + JSON.stringify(step))
   }
   h.check('照计划做完了', true, { steps: plan.length })
   return { sessions, ends }

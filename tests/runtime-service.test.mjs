@@ -114,6 +114,7 @@ async function harness(t, options = {}) {
     onAccountsChanged: (provider) => notified.push(provider),
     bridgeClaudeEnabled: () => flag.on,
     ...(options.serving === undefined ? {} : { servingSessions: options.serving }),
+    ...(options.orphanGuard === undefined ? {} : { orphanGuard: options.orphanGuard }),
     env: { CLAUDE_CONFIG_DIR: '/nonexistent/claude-default-dir' },
     home: '/nonexistent/home',
   })
@@ -817,6 +818,12 @@ test('panel.servingSessions()：只交注入的读取函数给的本进程桥的
   assert.equal(row.state, 'streaming')
   const bare = await harness(t)
   assert.deepEqual(bare.service.panel.servingSessions(), { scope: 'this-process', sessions: [] })
+  // C1：给了孤儿防护的读取函数（桥开着）就带上它的状态；不可用时另带原因，不装作有。
+  let guard = /** @type {{ state: 'idle' | 'active' | 'unavailable', reason?: string }} */ ({ state: 'active' })
+  const guarded = await harness(t, { serving: () => [row], orphanGuard: () => guard })
+  assert.deepEqual(guarded.service.panel.servingSessions(), { scope: 'this-process', sessions: [row], orphanGuard: 'active' })
+  guard = { state: 'unavailable', reason: '起不来看守进程：EACCES' }
+  assert.deepEqual(guarded.service.panel.servingSessions(), { scope: 'this-process', sessions: [row], orphanGuard: 'unavailable', orphanGuardReason: '起不来看守进程：EACCES' })
 })
 
 test('GET /bridge/sessions：回 { scope: this-process, sessions }，行照 ServingRow 原样交出、一行不漏，不缓存；没有会话是空表（200，不是错误）', async (t) => {

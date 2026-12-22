@@ -15,6 +15,8 @@
 //   open 里抛出的错误把它遮掉。
 // 子进程：经 spawnClaudeCodeProcess 由驱动自己起（参数原样照 SDK 给的），句柄留在会话上：forceKill 是收尾卡死时的 SIGKILL（泵的 forceKill），
 //   rss 读它的常驻内存。stderr 不接（不接管道就不会写满卡住）。
+//   孤儿防护（C1，方案第 10 节；bridge/orphan-guard.js）：驱动带着防护时，起 CLI 之前让它备好看守进程（第一次时起、死了重起），POSIX 上 CLI 自己领
+//   一个进程组（detached），起来就登记、退出时注销；命令、参数与环境照旧原样。不带防护（测试）时照旧。
 // 事件（B8；MB §3.1、方案 3.4、G6、G7、G21、G22、G39；种入与 C-resume 在第三部分）：
 //   stream_event 的文字、思考块 → block-start / text / reasoning / block-end；tool_use 块完整了先留着，等这次采样的 message_delta 说了
 //   不是拒答才交 tool-call（名字换回 DSH 的）：拒答的那次采样里的调用 DSH 一个都看不见。
@@ -62,6 +64,7 @@ export { PROJECT_DIR_PREFIX }
 
 /** @import { RuntimeDriver, NativeSession, NativeEvent, OpenSpec, OneShotSpec, OpenAccount, Item, DriverTraits } from '../../types/runtime-driver.js' */
 /** @import { ClaudeFailure } from './claude-failures.js' */
+/** @import { OrphanGuard } from '../orphan-guard.js' */
 /**
  * @import { ClaudeSdk, ClaudeSdkLoader, ClaudeQuery, ClaudeQueryFn, ClaudeQueryOptions, ClaudeOneShotOptions, ClaudeMessage, ClaudeUserMessage, ClaudeEffort,
  *   ClaudeCanUseTool, ClaudeMcpServerConfig, ClaudeSpawnOptions, ClaudeSpawnedProcess } from '../../types/claude-sdk.js'
@@ -477,6 +480,8 @@ export class ClaudeSession {
 
   /** 起子进程的函数。 @type {ClaudeSpawn} */
   #spawn
+  /** 孤儿防护（C1）：没有就是 null。 @type {OrphanGuard | null} */
+  #guard
   /** 账号目录里这个会话的东西（不写盘的测试会话没有）。 @type {SessionFiles | null} */
   #files
   /** 关掉之后删文件的那一步（close 等它）。 @type {Promise<void>} */
@@ -486,11 +491,12 @@ export class ClaudeSession {
 
   /**
    * @param {ReturnType<typeof toolNameTable>} names @param {ClaudeSpawn} spawn
-   * @param {SessionFiles | null} [files] @param {StartKind} [startKind]
+   * @param {SessionFiles | null} [files] @param {StartKind} [startKind] @param {OrphanGuard | null} [guard]
    */
-  constructor(names, spawn, files = null, startKind = 'fresh') {
+  constructor(names, spawn, files = null, startKind = 'fresh', guard = null) {
     this.#names = names
     this.#spawn = spawn
+    this.#guard = guard
     this.#files = files === null ? null : { ...files }
     this.startKind = startKind
   }
@@ -525,12 +531,17 @@ export class ClaudeSession {
 
   /**
    * 交给 SDK 的 spawnClaudeCodeProcess：照 SDK 给的参数起 CLI，句柄留给 forceKill 与 rss。令牌只在 options.env 里，原样交给子进程，这里不留。
+   * 带着孤儿防护时：起之前备好看守进程，POSIX 上 CLI 自己领一个进程组，起来就登记（C1）。
    * @param {ClaudeSpawnOptions} options @returns {ClaudeSpawnedProcess}
    */
   spawnClaudeCodeProcess = (options) => {
+    const guard = this.#guard
+    guard?.beforeSpawn()
     const child = this.#spawn(options.command, options.args, {
       cwd: options.cwd, env: options.env, signal: options.signal, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true,
+      ...(guard === null ? {} : { detached: guard.detached }),
     })
+    guard?.track(child)
     this.#child = child
     return child
   }
@@ -968,7 +979,7 @@ export class ClaudeSession {
 /**
  * 起子进程的函数（缺省是 node:child_process 的 spawn）：测试换成假的，不起真进程。
  * @typedef {(command: string, args: string[], options: { cwd?: string | undefined, env: Record<string, string | undefined>, signal: AbortSignal,
- *   stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true }) => ClaudeSpawnedProcess} ClaudeSpawn
+ *   stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true, detached?: boolean }) => ClaudeSpawnedProcess} ClaudeSpawn
  */
 
 /**
@@ -981,10 +992,12 @@ export class ClaudeSession {
  *   parentEnv?: Record<string, string | undefined>,
  *   spawn?: ClaudeSpawn,
  *   initTimeoutMs?: number,
+ *   orphanGuard?: OrphanGuard | null,
  * }} ClaudeDriverOptions
  *   loadSdk：bridge/drivers/claude-sdk-load.js 的 loadClaudeSdk（插件入口交进来；测试交假的）；resolveToken：长期 token 账号的令牌现取（号池的）；
  *   instanceId：插件实例 id（每次插件加载新生成）；runtimeCwd：CLI 的工作目录（G23 的 runtime-cwd/）；suspendMs：挂起回收时限；
- *   parentEnv：白名单从它取（缺省 process.env）；initTimeoutMs：等 initializationResult() 的时限（缺省 DEFAULT_INIT_TIMEOUT_MS）。
+ *   parentEnv：白名单从它取（缺省 process.env）；initTimeoutMs：等 initializationResult() 的时限（缺省 DEFAULT_INIT_TIMEOUT_MS）；
+ *   orphanGuard：孤儿防护（bridge/orphan-guard.js 的 createOrphanGuard，插件入口交进来；缺省没有，C1）。
  */
 
 /** @type {ClaudeSpawn} */
@@ -1056,7 +1069,7 @@ export class ClaudeDriver {
     this.#loadSdk = options.loadSdk
     this.#options = {
       resolveToken: options.resolveToken, instanceId: options.instanceId, runtimeCwd: options.runtimeCwd, suspendMs,
-      parentEnv: options.parentEnv ?? process.env, spawn: options.spawn ?? defaultSpawn, initTimeoutMs,
+      parentEnv: options.parentEnv ?? process.env, spawn: options.spawn ?? defaultSpawn, initTimeoutMs, orphanGuard: options.orphanGuard ?? null,
     }
   }
 
@@ -1091,7 +1104,7 @@ export class ClaudeDriver {
     const sdk = await (this.#sdk ??= loadChecked(this.#loadSdk))
     const { account } = spec
     const { instanceId, runtimeCwd } = this.#options
-    const session = new ClaudeSession(toolNameTable([]), this.#options.spawn, { configDir: account.configDir, instanceId, sessionId: null }, 'one-shot')
+    const session = new ClaudeSession(toolNameTable([]), this.#options.spawn, { configDir: account.configDir, instanceId, sessionId: null }, 'one-shot', this.#options.orphanGuard)
     /** @type {string | undefined} */
     let token
     if (account.auth === 'token') {
@@ -1123,7 +1136,7 @@ export class ClaudeDriver {
     // 每次种入一个新 uuid（G17：种子文件名每次新的，旧的不续用）。
     const sessionId = spec.seed.length > 0 ? randomUUID() : null
     const startKind = kind ?? (sessionId === null ? 'fresh' : prompt === null ? 'c-resume' : 'seeded')
-    const session = new ClaudeSession(names, this.#options.spawn, { configDir: account.configDir, instanceId, sessionId }, startKind)
+    const session = new ClaudeSession(names, this.#options.spawn, { configDir: account.configDir, instanceId, sessionId }, startKind, this.#options.orphanGuard)
     const mcpServer = createDshMcpServer(sdk.mcp, {
       tools: spec.tools.map((tool) => ({ ...tool, name: names.toNative(tool.name) })),
       onCall: session.onCall,

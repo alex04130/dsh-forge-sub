@@ -32,6 +32,7 @@ import { BridgeRegistry } from './bridge/registry.js'
 import { ClaudeDriver, EFFORTS as CLAUDE_EFFORTS, manifestsOffWarning } from './bridge/drivers/claude.js'
 import { newInstanceId, staleAfterMs, startStaleSweeper } from './bridge/drivers/claude-files.js'
 import { MCP_TIMEOUT_MARGIN_MS } from './bridge/drivers/claude-mcp.js'
+import { createOrphanGuard } from './bridge/orphan-guard.js'
 
 export const name = 'forge-subscription'
 
@@ -190,6 +191,8 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       // 桥：开没开（关着时服务不为 claude 置顶、不因额度事件写读数）与此刻表（面板的 servingSessions）。
       bridgeClaudeEnabled: () => bridgeOn,
       servingSessions: () => (registry === null ? [] : registry.rows()),
+      // C1：此刻表带上孤儿防护的状态（只在桥开着时有）。
+      ...(bridgeOn ? { orphanGuard: () => bridge?.orphanGuard() ?? { state: 'idle' } } : {}),
       // G24：forge-claude 载不到 SDK 时，盘点里 claude 一家的 routeStatus 与 describe() 的告警写明原因（同 forge-kimi）；桥关着没有这两样。
       ...(bridgeOn ? { claudeRoute: () => bridge?.routeStatus(), claudeStatus: () => bridge?.status() ?? null } : {}),
     })
@@ -265,12 +268,17 @@ export function apply(ctx, rawConfig, testDeps = {}) {
     const instanceId = newInstanceId({ pid: process.pid, staleMs, nonce: randomUUID() })
     const claudePool = async () => (await ready).runtimePools.claude
     const loadSdk = testDeps.loadBridgeSdk ?? testDeps.loadClaudeSdk ?? (async () => (await import(CLAUDE_SDK_LOADER.href)).loadClaudeSdk())
+    // 孤儿防护（C1，方案第 10 节）：DSH 没来得及收尾就死了时收掉它起的 CLI。这里只建对象，看守进程在第一次起 CLI 之前才起（加载时什么都不起）。
+    const orphanGuard = createOrphanGuard({ logger })
+    // 体面收尾（SIGTERM、插件重载）：告诉看守进程宽限 2 s，等 CLI 自己退，到点还在的才杀。关原生的逻辑照旧在会话表的 closeAll。
+    ctx.effect(() => () => orphanGuard.shutdown(), 'forge-subscription: forge-claude orphan guard')
     const driver = new ClaudeDriver({
       loadSdk,
       resolveToken: async (accountId) => (await claudePool()).resolveToken(accountId),
       instanceId,
       runtimeCwd,
       suspendMs,
+      orphanGuard,
     })
     // G24：加载时就开始载入并自查 SDK（同 forge-kimi 载 pi 包；只在桥开着时），结果记下给盘点与 describe()。驱动记住成败，列模型、发请求时不再重载。
     /** @type {{ ok: true } | { ok: false, reason: string } | null} */
@@ -349,7 +357,7 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       if (manifests !== null) lines.push(manifests)
       return lines
     }
-    return { open, routeStatus, status }
+    return { open, routeStatus, status, orphanGuard: () => orphanGuard.status() }
   }
 
   ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')

@@ -1,0 +1,547 @@
+{
+  "id": "c2-terminal-stop",
+  "file": "<copy>/tools/bridge-harness/rows/c2-terminal-stop.mjs",
+  "process": "main",
+  "startedAt": "2026-12-17T23:21:06.783Z",
+  "title": "C2：在终端里停 DSH（Ctrl+C 一下、两下、关终端、未捕获的 rejection）",
+  "item": null,
+  "verdict": "does-not-hold",
+  "reason": "不通过：once/suspended：每次有且只有一个看守进程，在同一个上限内退出；once/sampling：每次有且只有一个看守进程，在同一个上限内退出；once/idle：每次有且只有一个看守进程，在同一个上限内退出",
+  "finishedAt": "2026-12-17T23:23:27.740Z",
+  "durationMs": 140957,
+  "checks": [
+    {
+      "name": "once/suspended：5 次，每次 CLI 与后代在 3000 ms 内全部消失（最大 169 ms）",
+      "ok": true,
+      "details": [
+        121,
+        169,
+        128,
+        130,
+        74
+      ]
+    },
+    {
+      "name": "once/suspended：信号之后假上游没有新开始的请求（共 0 个）",
+      "ok": true,
+      "details": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "once/suspended：每次有且只有一个看守进程，在同一个上限内退出",
+      "ok": false,
+      "details": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "once/suspended：按一下 Ctrl+C，DSH 退出码 130",
+      "ok": true,
+      "details": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "name": "once/sampling：5 次，每次 CLI 与后代在 3000 ms 内全部消失（最大 136 ms）",
+      "ok": true,
+      "details": [
+        54,
+        57,
+        112,
+        75,
+        136
+      ]
+    },
+    {
+      "name": "once/sampling：信号之后假上游没有新开始的请求（共 0 个）",
+      "ok": true,
+      "details": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "once/sampling：每次有且只有一个看守进程，在同一个上限内退出",
+      "ok": false,
+      "details": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "once/sampling：按一下 Ctrl+C，DSH 退出码 130",
+      "ok": true,
+      "details": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "name": "once/idle：5 次，每次 CLI 与后代在 3000 ms 内全部消失（最大 78 ms）",
+      "ok": true,
+      "details": [
+        63,
+        77,
+        78,
+        57,
+        69
+      ]
+    },
+    {
+      "name": "once/idle：信号之后假上游没有新开始的请求（共 0 个）",
+      "ok": true,
+      "details": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "once/idle：每次有且只有一个看守进程，在同一个上限内退出",
+      "ok": false,
+      "details": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "once/idle：按一下 Ctrl+C，DSH 退出码 130",
+      "ok": true,
+      "details": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "name": "once/suspended 之后冷启动、恢复会话说一句：这一轮答完，起了一个新 CLI，线上有这一句的主请求（NRR 1 条，照实记）",
+      "ok": true,
+      "details": {
+        "of": 1,
+        "kind": "once",
+        "mode": "suspended",
+        "ends": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "newClis": 1,
+        "mains": 1,
+        "wireNrr": 1
+      }
+    },
+    {
+      "name": "once/sampling 之后冷启动、恢复会话说一句：这一轮答完，起了一个新 CLI，线上有这一句的主请求（NRR 0 条，照实记）",
+      "ok": true,
+      "details": {
+        "of": 6,
+        "kind": "once",
+        "mode": "sampling",
+        "ends": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "newClis": 1,
+        "mains": 1,
+        "wireNrr": 0
+      }
+    },
+    {
+      "name": "once/idle 之后冷启动、恢复会话说一句：这一轮答完，起了一个新 CLI，线上有这一句的主请求（NRR 0 条，照实记）",
+      "ok": true,
+      "details": {
+        "of": 11,
+        "kind": "once",
+        "mode": "idle",
+        "ends": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "newClis": 1,
+        "mains": 1,
+        "wireNrr": 0
+      }
+    },
+    {
+      "name": "伪终端上与另起的 DSH 都是同一个版本",
+      "ok": true,
+      "details": [
+        "0.3.0-rc.3"
+      ]
+    },
+    {
+      "name": "台子收尾：5 s 内沙箱里没有留下本行的 CLI 与看守进程",
+      "ok": true,
+      "details": {
+        "clis": 0,
+        "watchers": 0,
+        "settledMs": 1,
+        "windowMs": 5000
+      }
+    }
+  ],
+  "notes": [
+    "#1 once/suspended：DSH 退出码 130（440 ms）；CLI 1 个、后代 0 个，121 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#2 once/suspended：DSH 退出码 130（645 ms）；CLI 1 个、后代 0 个，169 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#3 once/suspended：DSH 退出码 130（376 ms）；CLI 1 个、后代 0 个，128 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#4 once/suspended：DSH 退出码 130（491 ms）；CLI 1 个、后代 0 个，130 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#5 once/suspended：DSH 退出码 130（260 ms）；CLI 1 个、后代 0 个，74 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#6 once/sampling：DSH 退出码 130（252 ms）；CLI 1 个、后代 0 个，54 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#7 once/sampling：DSH 退出码 130（490 ms）；CLI 1 个、后代 0 个，57 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#8 once/sampling：DSH 退出码 130（456 ms）；CLI 1 个、后代 0 个，112 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#9 once/sampling：DSH 退出码 130（265 ms）；CLI 1 个、后代 0 个，75 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#10 once/sampling：DSH 退出码 130（385 ms）；CLI 1 个、后代 0 个，136 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#11 once/idle：DSH 退出码 130（313 ms）；CLI 1 个、后代 0 个，63 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#12 once/idle：DSH 退出码 130（382 ms）；CLI 1 个、后代 0 个，77 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#13 once/idle：DSH 退出码 130（348 ms）；CLI 1 个、后代 0 个，78 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#14 once/idle：DSH 退出码 130（272 ms）；CLI 1 个、后代 0 个，57 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个",
+    "#15 once/idle：DSH 退出码 130（277 ms）；CLI 1 个、后代 0 个，69 ms 全部消失；看守进程 0 个；之后新开始的请求 0 个；别的子孙 0 个"
+  ],
+  "evidence": [
+    "<run>/results/c2-terminal-stop/stops.json",
+    "<run>/results/c2-terminal-stop/summary.json"
+  ],
+  "data": {
+    "versions": [
+      "0.3.0-rc.3"
+    ],
+    "summary": {
+      "once/suspended": {
+        "stops": 5,
+        "exits": [
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          }
+        ],
+        "exitMs": [
+          440,
+          645,
+          376,
+          491,
+          260
+        ],
+        "maxGoneMs": 169,
+        "goneMs": [
+          121,
+          169,
+          128,
+          130,
+          74
+        ],
+        "watcherGoneMs": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "asksAfterSignal": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totalAsks": 0,
+        "descendants": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "others": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "once/sampling": {
+        "stops": 5,
+        "exits": [
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          }
+        ],
+        "exitMs": [
+          252,
+          490,
+          456,
+          265,
+          385
+        ],
+        "maxGoneMs": 136,
+        "goneMs": [
+          54,
+          57,
+          112,
+          75,
+          136
+        ],
+        "watcherGoneMs": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "asksAfterSignal": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totalAsks": 0,
+        "descendants": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "others": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "once/idle": {
+        "stops": 5,
+        "exits": [
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          },
+          {
+            "code": 130,
+            "signal": null
+          }
+        ],
+        "exitMs": [
+          313,
+          382,
+          348,
+          272,
+          277
+        ],
+        "maxGoneMs": 78,
+        "goneMs": [
+          63,
+          77,
+          78,
+          57,
+          69
+        ],
+        "watcherGoneMs": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "asksAfterSignal": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totalAsks": 0,
+        "descendants": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "others": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "after": [
+      {
+        "of": 1,
+        "kind": "once",
+        "mode": "suspended",
+        "ends": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "newClis": 1,
+        "mains": 1,
+        "wireNrr": 1
+      },
+      {
+        "of": 6,
+        "kind": "once",
+        "mode": "sampling",
+        "ends": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "newClis": 1,
+        "mains": 1,
+        "wireNrr": 0
+      },
+      {
+        "of": 11,
+        "kind": "once",
+        "mode": "idle",
+        "ends": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "newClis": 1,
+        "mains": 1,
+        "wireNrr": 0
+      }
+    ]
+  }
+}

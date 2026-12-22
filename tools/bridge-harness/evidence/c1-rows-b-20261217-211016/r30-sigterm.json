@@ -1,0 +1,84 @@
+{
+  "id": "r30-sigterm",
+  "file": "<copy>/tools/bridge-harness/rows/r30-sigterm.mjs",
+  "process": "main",
+  "startedAt": "2026-12-17T21:11:10.651Z",
+  "title": "第 30 行：对 DSH 发 SIGTERM，原生都收掉",
+  "item": null,
+  "verdict": "holds",
+  "reason": "4 条 check 全部通过",
+  "finishedAt": "2026-12-17T21:11:23.208Z",
+  "durationMs": 12557,
+  "checks": [
+    {
+      "name": "甲有两个活着的原生（一个闲着、一个在采样中）",
+      "ok": true,
+      "details": {
+        "natives": 2,
+        "stallLog": [
+          {
+            "seq": 123,
+            "stream": true,
+            "kind": "stall-after-text",
+            "at": 49463,
+            "closedAt": 50242,
+            "endedBy": "client-closed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DSH 体面退出（SIGTERM 之后退出码 0）",
+      "ok": true,
+      "details": {
+        "exit": {
+          "code": 0,
+          "signal": null
+        },
+        "exitMs": 468
+      }
+    },
+    {
+      "name": "之后 5 s 内沙箱里没有残留的 claude 进程",
+      "ok": true,
+      "details": {
+        "residue": [],
+        "perCli": [
+          {
+            "users": 1,
+            "afterTermMs": 468
+          },
+          {
+            "users": 1,
+            "afterTermMs": 468
+          }
+        ]
+      }
+    },
+    {
+      "name": "C1：甲有一个看守进程，SIGTERM 之后它在同一个窗口里退出",
+      "ok": true,
+      "details": {
+        "watchers": 1,
+        "watcherGoneMs": 468
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r30-sigterm/observations.json"
+  ],
+  "data": {
+    "exitMs": 468,
+    "perCli": [
+      {
+        "users": 1,
+        "afterTermMs": 468
+      },
+      {
+        "users": 1,
+        "afterTermMs": 468
+      }
+    ]
+  }
+}

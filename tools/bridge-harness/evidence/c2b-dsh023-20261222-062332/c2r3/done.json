@@ -1,0 +1,40 @@
+{
+  "process": "c2r3",
+  "pid": 4258,
+  "finishedAt": "2026-12-22T06:30:08.739Z",
+  "preflight": {
+    "dsh": {
+      "entry": "/usr/local/lib/node_modules/@deepseek-ai/dsh/lib/bin.js",
+      "packageDir": "/usr/local/lib/node_modules/@deepseek-ai/dsh",
+      "version": "0.2.3-alpha.2",
+      "requested": null,
+      "packageDirGiven": "/usr/local/lib/node_modules/@deepseek-ai/dsh"
+    },
+    "providers": [
+      "seams-fake",
+      "deepseek-official",
+      "deepseek-account",
+      "forge-grok",
+      "forge-chatgpt-codex",
+      "forge-kimi",
+      "forge-claude"
+    ],
+    "fakeRouteListed": true,
+    "fakeModels": [
+      "scripted",
+      "echo"
+    ],
+    "defaultModel": {
+      "provider": "seams-fake",
+      "model": "scripted"
+    },
+    "defaultIsFake": true
+  },
+  "experiments": [
+    {
+      "id": "child-agent",
+      "verdict": "holds",
+      "reason": "1 条 check 全部通过"
+    }
+  ]
+}

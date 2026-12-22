@@ -1,0 +1,33 @@
+{
+  "process": "c1resume",
+  "pid": 98,
+  "finishedAt": "2026-12-17T22:17:40.155Z",
+  "preflight": {
+    "providers": [
+      "seams-fake",
+      "deepseek-official",
+      "deepseek-account",
+      "forge-grok",
+      "forge-chatgpt-codex",
+      "forge-kimi",
+      "forge-claude"
+    ],
+    "fakeRouteListed": true,
+    "fakeModels": [
+      "scripted",
+      "echo"
+    ],
+    "defaultModel": {
+      "provider": "seams-fake",
+      "model": "scripted"
+    },
+    "defaultIsFake": true
+  },
+  "experiments": [
+    {
+      "id": "child-agent",
+      "verdict": "holds",
+      "reason": "1 条 check 全部通过"
+    }
+  ]
+}

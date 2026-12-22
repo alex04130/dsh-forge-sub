@@ -1,0 +1,770 @@
+{
+  "versions": [
+    "0.2.3-alpha.2"
+  ],
+  "summary": {
+    "once/suspended": {
+      "stops": 5,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        150,
+        177,
+        140,
+        168,
+        170
+      ],
+      "maxGoneMs": 176,
+      "goneMs": [
+        155,
+        172,
+        123,
+        166,
+        176
+      ],
+      "watcherGoneMs": [
+        165,
+        193,
+        144,
+        187,
+        186
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "once/sampling": {
+      "stops": 5,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        117,
+        122,
+        129,
+        129,
+        120
+      ],
+      "maxGoneMs": 62,
+      "goneMs": [
+        51,
+        53,
+        62,
+        62,
+        52
+      ],
+      "watcherGoneMs": [
+        92,
+        94,
+        92,
+        93,
+        92
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "once/idle": {
+      "stops": 5,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        169,
+        197,
+        160,
+        145,
+        153
+      ],
+      "maxGoneMs": 193,
+      "goneMs": [
+        174,
+        193,
+        153,
+        133,
+        152
+      ],
+      "watcherGoneMs": [
+        184,
+        213,
+        173,
+        143,
+        173
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "twice/suspended": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        331,
+        337,
+        340
+      ],
+      "maxGoneMs": 340,
+      "goneMs": [
+        320,
+        332,
+        340
+      ],
+      "watcherGoneMs": [
+        341,
+        342,
+        350
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ]
+    },
+    "twice/sampling": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        336,
+        377,
+        347
+      ],
+      "maxGoneMs": 385,
+      "goneMs": [
+        330,
+        385,
+        331
+      ],
+      "watcherGoneMs": [
+        341,
+        385,
+        351
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ]
+    },
+    "twice/idle": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        },
+        {
+          "code": 130,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        330,
+        350,
+        342
+      ],
+      "maxGoneMs": 331,
+      "goneMs": [
+        330,
+        331,
+        330
+      ],
+      "watcherGoneMs": [
+        340,
+        362,
+        350
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ]
+    },
+    "hup/suspended": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        }
+      ],
+      "exitMs": [
+        36,
+        36,
+        27
+      ],
+      "maxGoneMs": 44,
+      "goneMs": [
+        40,
+        44,
+        31
+      ],
+      "watcherGoneMs": [
+        40,
+        44,
+        40
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ]
+    },
+    "hup/sampling": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        }
+      ],
+      "exitMs": [
+        28,
+        38,
+        57
+      ],
+      "maxGoneMs": 61,
+      "goneMs": [
+        31,
+        41,
+        61
+      ],
+      "watcherGoneMs": [
+        41,
+        51,
+        71
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ]
+    },
+    "hup/idle": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        {
+          "code": null,
+          "signal": "SIGHUP"
+        }
+      ],
+      "exitMs": [
+        71,
+        97,
+        81
+      ],
+      "maxGoneMs": 99,
+      "goneMs": [
+        93,
+        99,
+        85
+      ],
+      "watcherGoneMs": [
+        83,
+        99,
+        85
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ]
+    },
+    "reject/suspended": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        413,
+        277,
+        520
+      ],
+      "maxGoneMs": 551,
+      "goneMs": [
+        466,
+        215,
+        551
+      ],
+      "watcherGoneMs": [
+        496,
+        256,
+        602
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ]
+    },
+    "reject/sampling": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        239,
+        325,
+        200
+      ],
+      "maxGoneMs": 230,
+      "goneMs": [
+        133,
+        168,
+        230
+      ],
+      "watcherGoneMs": [
+        194,
+        305,
+        280
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ]
+    },
+    "reject/idle": {
+      "stops": 3,
+      "exits": [
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        },
+        {
+          "code": 1,
+          "signal": null
+        }
+      ],
+      "exitMs": [
+        288,
+        299,
+        410
+      ],
+      "maxGoneMs": 352,
+      "goneMs": [
+        277,
+        352,
+        348
+      ],
+      "watcherGoneMs": [
+        288,
+        372,
+        359
+      ],
+      "asksAfterSignal": [
+        0,
+        0,
+        0
+      ],
+      "totalAsks": 0,
+      "descendants": [
+        0,
+        0,
+        0
+      ],
+      "others": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "after": [
+    {
+      "of": 1,
+      "kind": "once",
+      "mode": "suspended",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 1
+    },
+    {
+      "of": 6,
+      "kind": "once",
+      "mode": "sampling",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 0
+    },
+    {
+      "of": 11,
+      "kind": "once",
+      "mode": "idle",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 0
+    },
+    {
+      "of": 16,
+      "kind": "twice",
+      "mode": "suspended",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 1
+    },
+    {
+      "of": 19,
+      "kind": "twice",
+      "mode": "sampling",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 0
+    },
+    {
+      "of": 22,
+      "kind": "twice",
+      "mode": "idle",
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 0
+    }
+  ],
+  "stallLog": 14,
+  "config": {
+    "parts": [
+      "once",
+      "twice",
+      "hup",
+      "reject"
+    ],
+    "moments": [
+      "suspended",
+      "sampling",
+      "idle"
+    ],
+    "counts": {
+      "once": 5,
+      "twice": 3,
+      "hup": 3,
+      "reject": 3
+    },
+    "slowCleanupMs": 3000,
+    "secondAfterMs": 300,
+    "goneWaitMs": 20000
+  }
+}

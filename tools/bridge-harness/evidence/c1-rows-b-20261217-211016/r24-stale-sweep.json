@@ -1,0 +1,87 @@
+{
+  "id": "r24-stale-sweep",
+  "file": "<copy>/tools/bridge-harness/rows/r24-stale-sweep.mjs",
+  "process": "main",
+  "startedAt": "2026-12-17T21:11:43.620Z",
+  "title": "第 24 行：被杀实例的目录到陈旧时限才被别的实例删",
+  "item": null,
+  "verdict": "holds",
+  "reason": "4 条 check 全部通过",
+  "finishedAt": "2026-12-17T21:22:50.061Z",
+  "durationMs": 666441,
+  "checks": [
+    {
+      "name": "甲挂起时被 SIGKILL，它的 forge-bridge-<实例 id>/ 在账号目录里（实例 id 带着甲的进程号与陈旧时限）",
+      "ok": true,
+      "details": {
+        "killedDir": "forge-bridge-p<pid>-s630000-…",
+        "ownerStaleMs": 630000,
+        "killedAt": 93758
+      }
+    },
+    {
+      "name": "甲的孤儿 CLI 退了（之后目录不再被写，陈旧时限从这时的最新修改时间算）",
+      "ok": true,
+      "details": {
+        "orphanGoneMs": 406,
+        "orphanAsks": 0
+      }
+    },
+    {
+      "name": "乙（紧接着加载）、丙（陈旧时限之前约 60 s 加载）都不删它",
+      "ok": true,
+      "details": {
+        "b": {
+          "label": "r24b",
+          "at": 1797541949106,
+          "beforeStaleMs": 605549.6223144531,
+          "dirStillThere": true
+        },
+        "c": {
+          "label": "r24c",
+          "at": 1797542504887,
+          "beforeStaleMs": 49769.622314453125,
+          "dirStillThere": true
+        }
+      }
+    },
+    {
+      "name": "丁（陈旧时限之后加载）删掉了它",
+      "ok": true,
+      "details": {
+        "d": {
+          "label": "r24d",
+          "at": 1797542569940,
+          "beforeStaleMs": -15283.377685546875,
+          "dirStillThere": false
+        }
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r24-stale-sweep/observations.json"
+  ],
+  "data": {
+    "sweeps": [
+      {
+        "label": "r24b",
+        "at": 1797541949106,
+        "beforeStaleMs": 605549.6223144531,
+        "dirStillThere": true
+      },
+      {
+        "label": "r24c",
+        "at": 1797542504887,
+        "beforeStaleMs": 49769.622314453125,
+        "dirStillThere": true
+      },
+      {
+        "label": "r24d",
+        "at": 1797542569940,
+        "beforeStaleMs": -15283.377685546875,
+        "dirStillThere": false
+      }
+    ]
+  }
+}

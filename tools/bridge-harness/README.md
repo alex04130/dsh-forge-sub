@@ -31,6 +31,48 @@ H2 加的（MB §6.4 的压力与短浸泡）：
 - `rows/h2-soak.mjs`：真二进制对假上游的短浸泡，缺省 10 个会话 × 16 轮（12 轮纯文本、4 轮带一次 DSH 工具调用、各两次请求）= 200 次请求；
   每 250 ms 与每轮答完时数沙箱里的 Claude Code 进程，最后重载插件，查子进程与桥的会话目录都清空。`rowConfig` 可给 `sessions`、`plain`、`tooled`。
 
+C1 加的（方案第 10 节，孤儿防护）：
+
+- `--ports <头>-<尾>`：端口窗口（见下）。C1 的各次运行用 3200–3209。
+- `rows/c1-orphan-kill.mjs`：一次运行里一个个另起 DSH（共用一个端口），在四种时刻强杀它——原生挂起着等工具结果、CLI 正在采样、原生闲着、
+  一直回工具调用（被杀之后假上游一直回调用）——再加「DSH 活着时杀掉看守进程、再起一个原生，然后强杀 DSH」。每次记 SIGKILL 到 CLI 与后代全部消失的
+  毫秒数、之后新开始的带暗号的 Messages 请求数、别的记录各是什么、看守进程多久退出；第一次 suspended 被杀之后再冷启动恢复那个会话说一句（第 3 条）。
+  `rowConfig` 可给 `moments`、`kills`（每种时刻几次，缺省 10）、`loopKills`、`rewatch`、`resume`、`goneWaitMs`。
+  最后的「台子收尾」在 5 s 窗口里等沙箱里的 CLI 与看守进程退完（同第 30 行；体面停的最后一个 DSH 的看守进程还在 2 s 宽限里），记下等了多久。
+- 第 29 行加了「进程表里没有看守进程、此刻表不带 orphanGuard」，第 30 行加了「甲有一个看守进程、SIGTERM 之后在同一个窗口里退出」；
+  `rows/h2-stress.mjs` 的 `rowConfig.withGuard: true` 先经 forge-claude 真答一轮（本进程的看守进程起来了）再取基线、跑各段，最后核看守进程还是那一个。
+
+C2 加的（方案第 10 节「补」，主人在终端里停 DSH）：
+
+- `rows/c2-terminal-stop.mjs`：一次运行里一个个另起 DSH，按 `rowConfig.parts` 停它——`once`（按一下 Ctrl+C）、`twice`（连按两下，第二下落在收尾里）、`twice0`（C2b，见下）、
+  `hup`（关终端）、`reject`（探针造一个没人接的 rejection）——各在三种时刻（挂起等工具结果、正在采样、闲着）。每次记 DSH 的退出码或信号与用时、
+  CLI 与后代全部消失用了多久、看守进程多久退出、DSH 别的子孙（盘点与读数起的 Claude 进程之类）、信号之后新开始的带暗号的 Messages 请求；
+  `once`、`twice` 每种时刻的第一个之后冷启动恢复那个会话说一句。`rowConfig` 可给 `parts`、`moments`、`once`（缺省 5）、`twice`、`hup`、`reject`（缺省各 3）、
+  `resume`、`slowCleanupMs`（缺省 3000）、`secondAfterMs`（缺省 300）、`goneWaitMs`。
+- 伪终端：`lib/inside.mjs` 的 `startTtyChild` 用 `python3 -I lib/pty-host.py` 在沙箱里开一个伪终端，摆成终端 → 交互 shell（作业控制）→ 前台作业 DSH；
+  DSH 的可执行文件、参数与环境照接缝库 `startProcess` 的做法（`run.mjs` 把 `--seams` 的目录写进配置的 `seamsDir`）。Ctrl+C 是往主端写 `^C`，由行规程发给
+  前台进程组；关终端是关掉主端，shell 那一层收到挂断的 SIGHUP、照 bash 的做法转发给作业。DSH 写到终端上的输出在 `logs/<label>.log`（带启动令牌，不进证据）。
+- `rows/child/agent.mjs` 加了两步：`slowCleanup {ms}`（探针作用域上挂一个慢收尾）与 `reject`；每份状态带这个进程里 DSH 的版本号。
+- 证据去布局：`SEAMS_DSH_BIN` 选了另装的 DSH 时，接缝库自检写下的入口与包目录里的安装前缀换成 `<dsh-prefix>`（`run.mjs` 的打码表）。
+- C2b（方案第 10 节「补二」）：`once`、`twice`、`twice0`、`reject` 各加一条「停之前记下的 CLI 都不在 DSH 的进程组里、在 DSH 的会话之外」。
+  新的一种 `twice0`：连按两下、两下在同一毫秒里发出（`rowConfig.twice0GapMs` 缺省 0；`twice0` 是每种时刻几次，缺省 5），不挂慢收尾，强退有机会赶在插件的
+  收尾之前。每次照实记（`stops.json`）：`sigintsMs`（DSH 收到的 SIGINT；挨得太近时内核会把两下并成一个，那一次就只是体面收尾）、`gracefulMs`（体面收尾离第一下
+  多久发给看守进程，没发出是 null）、`exitEventMs`、`exitMs`、`watcherGoneMs`、`goneMs`、`asksAfterSignal`、每个 CLI 是怎么没的（`cliHow`）与这一次的路（`path`）：
+  `graceful`（体面收尾已经发出）；没发出时 `eof`（看守进程因管道到头 SIGKILL 的）、`exit-hook`（SDK 挂在 process `exit` 上的钩子给 CLI 发了 SIGTERM，强退走的是
+  `process.exit`，这个钩子照样跑）、`closed`（DSH 的 `exit` 之前插件的收尾已经关掉了它）。体面收尾没发出的那几次要求每个 CLI 都有人收、1 s 之内消失。
+  另核一条「看守进程离开时 CLI 与后代都已在死」（`cliAliveAfterWatcher`）。看守进程不理管道到头时，CLI 多半仍被 SDK 的 exit 钩子收掉，上面这两条只在
+  CLI 还没来得及照 SIGTERM 退、看守进程就先走了的那几次会红，所以另有**诱饵**（`decoy`）：停之前起一个 SDK 不认识的进程，照 CLI 的写法登记给看守进程，
+  体面收尾没发出的那几次它必须在 1 s 内死于 SIGKILL——只有看守进程会这样收它，看守进程不理管道到头时每一次都红。体面收尾发出时它先自己退，不拖长宽限。
+  两下相隔多少是机器说了算（忙的时候量到过 3 ms）：每次记 `secondMs` 与 `sameMs`（相差不过 1 ms），超过的照样核收得干不干净，只是不算进「同一毫秒里赶上几次」；
+  每种时刻至少要有一次真是同一毫秒。
+  2026-12-22 的读数（证据 `c2bf-*-20261222-*`；`c2b-*` 是加诱饵之前的，那时改坏的看守进程在 0.2.3 上 15 次一次没红）：真是同一毫秒的，0.2.3-alpha.2 上 15 次里 13 次
+  （另两次机器忙，差 4 与 7 ms）、0.3.0-rc.3 上 15 次里 15 次；其中强退赶在体面收尾之前的各 6 次；CLI 与后代最长 376 / 659 ms 消失，之后新开始的请求 0 个。
+  改坏（只在草稿副本里）：CLI 不自领进程组，四段的那一条在两版上都全红；看守进程不理管道到头，赶在前头的每次都红（0.2.3 上 7 次、0.3 上 9 次）。
+- C2b 要的记录：`rows/child/agent.mjs` 的新一步 `pipeTap`（`lib/inside.mjs` 的 `watcherPipeTap` 在 `net.Socket` 的 write 上认看守进程管道的四种行，`processTap` 记
+  SIGINT、`exit` 事件与给子进程的 kill；都当场同步落盘，强退也留得下）；`lib/pty-host.py` 当子孙收养者（`PR_SET_CHILD_SUBREAPER`），DSH 先死时过继来的 CLI 与
+  看守进程由它收尸，报 `reaped` 事件（退出码或信号）。
+- 第 5 条的对照（C1 之前的产品）：把 `2905ad9` 用 `git archive` 展开到临时目录，换上现在的 `tools/bridge-harness/`，`git init` 之后从那里跑 `parts: ["once"]`。
+
 DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品试探提交）：
 
 - 用哪个 DSH：接缝库的 `SEAMS_DSH_BIN`（绝对路径；不给就是机器上装的那个）。每次运行的输出里「进程里的 DSH=」那一行是真跑的版本。

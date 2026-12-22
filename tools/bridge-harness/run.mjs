@@ -311,6 +311,8 @@ async function main() {
     profilePatch: opts.profilePatch, sdkVariant: opts.sdkVariant, mismatchVersion: MISMATCH_VERSION,
     // --row-config：只给行自己读的参数（H2 压力行的次数、工人数、只跑哪几段），不进 profile
     rowConfig: opts.rowConfig,
+    // C2：行在 DSH 里像接缝库的 startProcess 那样另起 DSH（伪终端上），要同一个 DSH 可执行文件与 dshArgs
+    seamsDir: resolve(seamsDir),
   }
   writeFileSync(configFile, JSON.stringify(harnessConfig, null, 2) + '\n')
   const env = dshEnv(layout, {
@@ -393,6 +395,8 @@ async function main() {
     const scrub = makeScrubber([
       // 接缝小样目录在主人的 DSH 目录下：行抛错时的调用栈带着它（H1b 第 9 行第一次跑时证据搜查因此退出 65）
       [runDir, '<run>'], [copyDir, '<copy>'], [SCRATCH_ROOT, '<scratch>'], [repo, '<repo>'], [resolve(seamsDir), '<seams>'], [OWNER_HOME, '<home>'],
+      // C2：SEAMS_DSH_BIN 选了另装的 DSH 时，接缝库的自检把它的入口与包目录写进结果（<安装前缀>/bin/dsh、<安装前缀>/lib/node_modules/…）
+      ...(typeof process.env.SEAMS_DSH_BIN === 'string' && process.env.SEAMS_DSH_BIN !== '' ? [/** @type {[string, string]} */ ([dirname(dirname(resolve(process.env.SEAMS_DSH_BIN))), '<dsh-prefix>'])] : []),
       [fixtures.accounts.login.token, '<fixture-login-token>'], [fixtures.accounts.token.token, '<fixture-long-token>'],
       ...Object.values(decoys).map((value) => /** @type {[string, string]} */ ([value, '<decoy-value>'])),
     ])

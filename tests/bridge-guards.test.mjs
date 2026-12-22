@@ -12,6 +12,7 @@
 //   7 账号目录只经 bridge/drivers/claude-files.js 动（方案：桥对账号目录的写入、删除只在它里面）：别的产品文件不载入写、改名、删、建文件的函数
 //     （写成解构的 writeFile、rm、rename、mkdir 一类，连 Sync 写法），也不整个载入 fs（命名空间、缺省导入、promises、动态载入），那样什么都拿得到。
 //   8 S1（方案第 9 节补）：providers/runtime/ 里不把整份环境交给子进程（盘点、读数与登录起的官方工具只拿 core/child-env.js 的白名单），见 runtimeEnvProblems。
+//     C1（方案第 10 节）起同一条也管桥的孤儿防护（bridge/orphan-*.js：看守进程的环境只给中立白名单）。
 // 目录还空时守门会平白通过，所以每一条都带种子：在临时目录里照仓库的样子放一个故意违规的文件（藏在子目录里），同一个扫描函数必须判它不过；
 // 另放几份合规的写法（加载器里载入 SDK、permissionMode 'default'、@anthropic-ai/ 包名），必须判过——以后的步骤要这样写。
 // 运行时的几条（选项断言、环境里没有 ANTHROPIC_*、令牌不进对象与命令行、加载器只被假实现调用、写入只在自己的目录）归各自的步骤（B7–B9、B11）。
@@ -127,13 +128,15 @@ async function filesUnder(root, dir) {
   return entries.filter((entry) => entry.isFile()).map((entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/')).sort()
 }
 
-/** 各范围的文件：产品文件是 bridge/**、host/runtime-*.js 与 core/child-env.js，要公开的是 tools/bridge-harness/** 与 poc/claude-bridge/**；第 8 条看 providers/runtime/** 的 JS。 @param {string} root */
+/** 第 8 条也管的桥文件：孤儿防护的两半（C1，看守进程的环境只给中立白名单）。 */
+const ORPHAN_GUARD_FILES = /^bridge\/orphan-[^/]*\.js$/
+/** 各范围的文件：产品文件是 bridge/**、host/runtime-*.js 与 core/child-env.js，要公开的是 tools/bridge-harness/** 与 poc/claude-bridge/**；第 8 条看 providers/runtime/** 的 JS 与 bridge/orphan-*.js。 @param {string} root */
 async function scopes(root) {
   const host = (await filesUnder(root, 'host')).filter((file) => /^host\/runtime-[^/]*\.js$/.test(file))
   return {
     product: [...(await filesUnder(root, 'bridge')), ...host, ...(await filesUnder(root, 'core')).filter((file) => file === CHILD_ENV_MODULE)],
     public: [...(await filesUnder(root, 'tools/bridge-harness')), ...(await filesUnder(root, 'poc/claude-bridge'))],
-    runtime: (await filesUnder(root, 'providers/runtime')).filter((file) => /\.m?js$/.test(file)),
+    runtime: [...(await filesUnder(root, 'providers/runtime')).filter((file) => /\.m?js$/.test(file)), ...(await filesUnder(root, 'bridge')).filter((file) => ORPHAN_GUARD_FILES.test(file))],
   }
 }
 
@@ -152,6 +155,7 @@ const RUNTIME_COPY_OK = Object.freeze({
   'providers/runtime/claude-sdk.js': { kind: '一行额度的分类（rowKind 的结果）' },
   'providers/runtime/claude-pure.js': { unified: 'rate_limit_event 里的额度表' },
   'providers/runtime/index.js': { 'options.commands': '调用方给的命令名表（agy、claude 指到哪个文件）' },
+  'bridge/orphan-guard.js': { message: '写给看守进程的一行（op 与 pid、ms 或 taskkill 的路径）' },
 })
 /** 抄或列举对象的调用（按写出来的样子认）。 */
 const COPY_CALLS = new Set(['Object.entries', 'Object.keys', 'Object.values', 'Object.assign', 'Object.fromEntries', 'Object.getOwnPropertyNames',
@@ -456,6 +460,16 @@ test('第 8 条（S1）：经白名单的写法、process.env 当缺省来源、
   const { files: scoped, problems } = await scan(root)
   assert.deepEqual(problems, [])
   assert.deepEqual(scoped.runtime, Object.keys(files).sort())
+})
+
+test('第 8 条（C1）：孤儿防护的两半（bridge/orphan-*.js）也归这一条：起看守进程不写明 env、把整份环境交出去都红；bridge/ 别的文件不归它', async (t) => {
+  const bad = { 'bridge/orphan-guard.js': "import { spawn } from 'node:child_process'\nexport const start = (file) => spawn(process.execPath, [file], { stdio: ['pipe', 'ignore', 'ignore'], detached: true })\n",
+    'bridge/orphan-watcher.js': "import { spawn } from 'node:child_process'\nexport const kill = (args) => spawn('taskkill', args, { env: process.env })\n" }
+  const root = await seedRepo(t, { ...bad, 'bridge/other.js': bad['bridge/orphan-guard.js'] })
+  const { files, problems } = await scan(root)
+  assert.deepEqual(files.runtime, ['bridge/orphan-guard.js', 'bridge/orphan-watcher.js'])
+  assert.deepEqual([...new Set(problems.filter((problem) => problem.rule === 'runtime-env-copy').map((problem) => problem.file))].sort(), ['bridge/orphan-guard.js', 'bridge/orphan-watcher.js'])
+  assert.ok(!problems.some((problem) => problem.file === 'bridge/other.js' && problem.rule === 'runtime-env-copy'))
 })
 
 test('第 8 条（S1）：认得出不是环境的写法只认 RUNTIME_COPY_OK 里写明的那个文件，挪到别的文件就红', async (t) => {

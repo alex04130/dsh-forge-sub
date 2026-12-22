@@ -7,7 +7,8 @@
 //   - forge-claude 适配器的旁观：登记在 DSH llm 服务里的那个对象的 stream 包一层，记下 DSH 交来的请求（消息、工具、模型）与 signal 何时中止，原样交给产品。
 //   - 审批：登记一个经 DSH 真审批服务问人的工具 h1_gate，在 approval/request 瀑布最前面挂一个只答它的答复者（按实验给的计划挂多久、答什么）。
 import cp from 'node:child_process'
-import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSync, realpathSync } from 'node:fs'
+import net from 'node:net'
+import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSync, realpathSync, openSync, closeSync, appendFileSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { dirname, join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -188,6 +189,81 @@ export function spawnTap() {
   syncBuiltinESMExports()
   g.__h1SpawnTap = tap
   return tap
+}
+
+/** 看守进程管道上的一行（bridge/orphan-watcher.js 文件头的四种）。 */
+const WATCHER_LINE = /^\{"op":"(register|unregister|graceful|config)"/
+
+/**
+ * C2b：看守进程管道的旁观（一个进程一次）。孤儿防护在插件加载时就拿走了 spawn（createOrphanGuard 的 options.spawn ?? nodeSpawn），
+ * spawn 那一层的旁观看不到它；这里在 net.Socket 的 write 上包一层（子进程的管道就是 net.Socket），只认看守进程的那四种行，
+ * 每行当场同步追加到 file（一行 JSON：Unix 毫秒 t 与那一行的 op、ms）——DSH 被强退时进程里的东西都没了，落了盘的还在。
+ * 别的写原样交过去，只多一次字符串前缀的比较。那根管道顺手记下，registerDecoy 要用。
+ * @param {string} file
+ */
+export function watcherPipeTap(file) {
+  const g = /** @type {any} */ (globalThis)
+  if (g.__c2bPipeTap === true) return
+  g.__c2bPipeTap = true
+  const proto = /** @type {any} */ (net.Socket.prototype)
+  const write = proto.write
+  proto.write = function (/** @type {any} */ chunk, /** @type {any[]} */ ...rest) {
+    if (typeof chunk === 'string' && WATCHER_LINE.test(chunk)) {
+      try {
+        const m = JSON.parse(chunk)
+        g.__c2bWatcherPipe = { write: (/** @type {string} */ line) => write.call(this, line) }
+        // 体面收尾：诱饵先自己退，看守进程不用为它等满宽限
+        if (m.op === 'graceful' && g.__c2bDecoy !== undefined) try { process.kill(-g.__c2bDecoy, 'SIGTERM') } catch { /* 已经没了 */ }
+        appendFileSync(file, JSON.stringify({ t: Date.now(), op: m.op, ...(m.ms === undefined ? {} : { ms: m.ms }) }) + '\n')
+      } catch { /* 旁观出错不碍事 */ }
+    }
+    return write.call(this, chunk, ...rest)
+  }
+}
+
+/** 诱饵自己退的上限（台子没收到它时也不留进程）。 */
+const DECOY_MAX_MS = 900_000
+
+/**
+ * C2b：诱饵。起一个什么都不做、自领进程组的进程，经产品的那根管道照 CLI 的写法登记给看守进程（要先装 watcherPipeTap，且看守进程已经起来）。
+ * SDK 不认识它，它的 exit 钩子不会收它：体面收尾没发出就被强退时，只有看守进程因管道到头动手才会 SIGKILL 它，
+ * 所以看守进程理不理管道到头，每一次都看得出来，不看 SDK 的 exit 钩子先没先收掉 CLI。体面收尾发出时由旁观让它先退（SIGTERM）。
+ * @returns {number} 诱饵的 pid
+ */
+export function registerDecoy() {
+  const g = /** @type {any} */ (globalThis)
+  if (g.__c2bWatcherPipe === undefined) throw new Error('还没见过看守进程的管道：先 pipeTap，再起 CLI')
+  const child = cp.spawn(process.execPath, ['-e', `setTimeout(() => {}, ${DECOY_MAX_MS})`], { detached: true, stdio: 'ignore', env: {} })
+  if (child.pid === undefined) throw new Error('诱饵起不来')
+  child.unref()
+  g.__c2bDecoy = child.pid
+  g.__c2bWatcherPipe.write(JSON.stringify({ op: 'register', pid: child.pid }) + '\n')
+  return child.pid
+}
+
+/**
+ * C2b：这个进程在停的时候做了什么（一个进程一次），每件事当场同步追加到 file（一行 JSON，t 是 Unix 毫秒）：
+ *   {ev:'sigint'}             收到一个 SIGINT（prependListener 排在 DSH 自己的处理之前：第二下时 DSH 当场 process.exit，排在后面就记不上）
+ *   {ev:'exit'}               process 的 'exit' 事件（同样排在最前，早于 SDK 挂在 'exit' 上的 killAll）
+ *   {ev:'kill', pid, signal}  ChildProcess 的 kill（SDK 关 CLI、SDK 的 exit 钩子给 CLI 发 SIGTERM、产品的强杀都走这里）
+ * DSH 已经接着 SIGINT，多一个监听不改信号的处置；'exit' 的监听只记一行。别的照原样交过去。
+ * @param {string} file
+ */
+export function processTap(file) {
+  const g = /** @type {any} */ (globalThis)
+  if (g.__c2bProcessTap === true) return
+  g.__c2bProcessTap = true
+  const put = (/** @type {Record<string, unknown>} */ x) => {
+    try { appendFileSync(file, JSON.stringify({ t: Date.now(), ...x }) + '\n') } catch { /* 旁观出错不碍事 */ }
+  }
+  process.prependListener('SIGINT', () => put({ ev: 'sigint' }))
+  process.prependListener('exit', () => put({ ev: 'exit' }))
+  const proto = /** @type {any} */ (cp.ChildProcess.prototype)
+  const kill = proto.kill
+  proto.kill = function (/** @type {any[]} */ ...args) {
+    put({ ev: 'kill', pid: this.pid ?? null, signal: args[0] ?? 'SIGTERM' })
+    return kill.apply(this, args)
+  }
 }
 
 // ── forge-claude 适配器的旁观 ──────────────────────────────────────────────
@@ -572,6 +648,92 @@ export async function startChild(h, o) {
   return h.startProcess({ label: o.label, profile: o.profile, port, experiments: [childAgentPath()], env: { CHILD_PLAN: JSON.stringify(o.plan) }, timeoutMs: 90_000 })
 }
 
+/** 伪终端那一层（lib/pty-host.py）的最长生命：到了它自己 SIGKILL DSH 的进程组。 */
+const TTY_MAX_MS = 900_000
+/** 等伪终端那一层回一条事件（发了 ^C、DSH 退出、自己退出）的上限。 */
+const TTY_EVENT_WAIT_MS = 30_000
+
+/**
+ * C2：像主人在终端里那样另起一个 DSH——伪终端上一层 shell（作业控制），DSH 是终端的前台进程组（lib/pty-host.py）。
+ * 环境、参数、结果目录照接缝库 startProcess 的做法（同一个 DSH 可执行文件与 dshArgs，从 --seams 给的接缝库取），跑 rows/child/agent.mjs 照 plan 做。
+ * 端口同 startChild。DSH 写到终端上的输出进 logs/<label>.log（带启动令牌，只留在运行目录里）。
+ * 回的句柄：pid（DSH）；intr()、intr2(间隔毫秒)、hup()（关终端）各等到「发出去了」的事件，回事件里的 Unix 毫秒时刻；
+ * exit（DSH 的退出码或信号与时刻）、done（伪终端那一层退出）两个 Promise；kill() 台子收尾用。
+ * @param {any} h @param {{ label: string, profile: string, offset: number, plan: any[] }} o
+ */
+export async function startTtyChild(h, o) {
+  const c = config()
+  const port = c.port + 1 + o.offset
+  if (o.offset < 1 || port > c.ports.last) throw new Error('另起的 DSH 的端口出了这次运行的端口窗口：' + port)
+  if (!/^[A-Za-z0-9_-]+$/.test(o.label)) throw new Error('label 只能用字母数字和 _-')
+  const seams = await import(pathToFileURL(join(c.seamsDir, 'lib', 'home.mjs')).href)
+  const resultsDir = join(h.layout.results, o.label)
+  mkdirSync(resultsDir, { recursive: true })
+  /** @type {Record<string, string | undefined>} */
+  const env = { ...process.env }
+  delete env.DSH_USER_AGENT_SUFFIX
+  Object.assign(env, { SEAMS_PROCESS_LABEL: o.label, SEAMS_RESULTS_DIR: resultsDir, SEAMS_EXPERIMENTS: childAgentPath(), SEAMS_EXIT_WHEN_DONE: '0', CHILD_PLAN: JSON.stringify(o.plan) })
+  const host = join(c.copyDir, 'tools', 'bridge-harness', 'lib', 'pty-host.py')
+  const errFd = openSync(join(h.layout.logs, `${o.label}.pty-host.log`), 'a')
+  const child = cp.spawn('python3', ['-I', host, join(h.layout.logs, `${o.label}.log`), String(TTY_MAX_MS), seams.DSH_BIN, ...seams.dshArgs(o.profile, port)], { env, stdio: ['pipe', 'pipe', errFd] })
+  closeSync(errFd)
+  /** @type {any[]} */
+  const events = []
+  /** @type {Array<{ test: (e: any) => boolean, resolve: (e: any) => void }>} */
+  const waiters = []
+  let buf = ''
+  child.stdout.on('data', (chunk) => {
+    buf += chunk.toString()
+    for (let i = buf.indexOf('\n'); i >= 0; i = buf.indexOf('\n')) {
+      const line = buf.slice(0, i)
+      buf = buf.slice(i + 1)
+      let e
+      try { e = JSON.parse(line) } catch { continue }
+      events.push(e)
+      for (const w of [...waiters]) if (w.test(e)) { waiters.splice(waiters.indexOf(w), 1); w.resolve(e) }
+    }
+  })
+  const closed = new Promise((r) => child.on('close', r))
+  /** 等某一种事件（已经来过就直接回）；有上限，到了回 null。 @param {(e: any) => boolean} test @param {number} [ms] */
+  const waitEvent = (test, ms = TTY_EVENT_WAIT_MS) => {
+    const seen = events.find(test)
+    if (seen !== undefined) return Promise.resolve(seen)
+    return new Promise((resolve) => {
+      const w = { test, resolve }
+      waiters.push(w)
+      const timer = setTimeout(() => { const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); resolve(null) }, ms)
+      timer.unref?.()
+      closed.then(() => { const i = waiters.indexOf(w); if (i >= 0) { waiters.splice(i, 1); resolve(events.find(test) ?? null) } })
+    })
+  }
+  const send = async (/** @type {string} */ line, /** @type {string} */ what) => {
+    const before = events.length
+    child.stdin.write(line + '\n')
+    const e = await waitEvent((x) => x.ev === 'sent' && x.what === what && events.indexOf(x) >= before)
+    if (e === null) throw new Error(`${o.label}：伪终端那一层没回「${what} 发出去了」`)
+    return /** @type {number[]} */ (e.at)
+  }
+  const started = await waitEvent((e) => e.ev === 'started' || e.ev === 'shell-error' || e.ev === 'done', 30_000)
+  if (started === null || started.ev !== 'started') throw new Error(`${o.label}：伪终端上的 DSH 没起来：${JSON.stringify(started)}`)
+  const ready = await waitEvent((e) => e.ev === 'ready' || e.ev === 'exit' || e.ev === 'done', 90_000)
+  if (ready === null || ready.ev !== 'ready') {
+    child.stdin.write('kill\n')
+    throw new Error(`${o.label}：伪终端上的 DSH 90 s 内没打印 web 地址：${JSON.stringify(ready)}`)
+  }
+  return {
+    label: o.label, pid: /** @type {number} */ (started.pid), shellPid: /** @type {number} */ (started.shell), events,
+    intr: () => send('intr', 'intr'),
+    intr2: (/** @type {number} */ gapMs) => send(`intr2 ${Math.max(0, Math.round(gapMs))}`, 'intr2'),
+    hup: () => send('hup', 'hup'),
+    /** DSH 的退出（伪终端那一层 waitpid 到的退出码或信号、Unix 毫秒）；等不到回 null。 @param {number} [ms] */
+    exit: (ms) => waitEvent((e) => e.ev === 'exit', ms),
+    /** 伪终端那一层退出（关终端之后）；等不到回 null。 @param {number} [ms] */
+    done: (ms) => waitEvent((e) => e.ev === 'done', ms),
+    kill: () => { try { child.stdin.write('kill\n') } catch { /* 已退 */ } },
+    closed,
+  }
+}
+
 /** 另起的 DSH 写的一份状态（procs/<label>-<name>.json）。没有就是 null。 @param {any} h @param {string} label @param {string} name */
 export function childState(h, label, name) {
   const file = join(h.layout.procs, `${label}-${name}.json`)
@@ -609,6 +771,25 @@ export function claudeProcesses() {
       const dir = env.find((e) => e.startsWith('CLAUDE_CODE_PROJECT_DIR_NAME='))
       out.push({ pid: Number(name), ppid: Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]), projectDir: dir === undefined ? null : dir.slice(dir.indexOf('=') + 1) })
     } catch { /* 刚退出 */ }
+  }
+  return out
+}
+
+/**
+ * 沙箱里此刻的看守进程（C1，命令行里有 bridge/orphan-watcher.js；僵尸不算）：pid、父进程号。给了 ppid 只要父进程是它的。
+ * @param {number} [ppid] @returns {Array<{ pid: number, ppid: number }>}
+ */
+export function orphanWatchers(ppid) {
+  const out = []
+  for (const name of readdirSync('/proc')) {
+    if (!/^\d+$/.test(name)) continue
+    try {
+      const stat = readFileSync(`/proc/${name}/stat`, 'utf8')
+      const f = stat.slice(stat.lastIndexOf(')') + 2).split(' ')
+      if (f[0] === 'Z' || !readFileSync(`/proc/${name}/cmdline`, 'utf8').includes('bridge/orphan-watcher.js')) continue
+      if (ppid !== undefined && Number(f[1]) !== ppid) continue
+      out.push({ pid: Number(name), ppid: Number(f[1]) })
+    } catch { /* 刚退 */ }
   }
   return out
 }
