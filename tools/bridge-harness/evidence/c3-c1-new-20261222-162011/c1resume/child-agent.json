@@ -1,0 +1,38 @@
+{
+  "id": "child-agent",
+  "file": "<copy>/tools/bridge-harness/rows/child/agent.mjs",
+  "process": "c1resume",
+  "startedAt": "2026-12-22T16:21:07.523Z",
+  "title": "另起的 DSH：照 CHILD_PLAN 做",
+  "item": null,
+  "verdict": "holds",
+  "reason": "1 条 check 全部通过",
+  "finishedAt": "2026-12-22T16:21:08.108Z",
+  "durationMs": 585,
+  "checks": [
+    {
+      "name": "照计划做完了",
+      "ok": true,
+      "details": {
+        "steps": 4
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [],
+  "fakeRequests": [],
+  "data": {
+    "sessions": {
+      "s": "session-0d74ef47-8682-48e6-adcc-11fa6716a566"
+    },
+    "ends": {
+      "s": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      }
+    }
+  }
+}

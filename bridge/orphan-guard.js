@@ -10,7 +10,8 @@
 //     并把还活着的 CLI 重新登记进去。
 //   - 起不来（spawn 抛错、没有 pid）：路由照常工作（和以前一样没有这道防护），记一行日志，此刻表写 unavailable 与原因，不装作有；下一次起 CLI 前再试。
 //   - 体面收尾（插件的 ctx.effect 收尾：SIGTERM、插件重载）：shutdown 告诉看守进程「宽限 N 毫秒」（缺省 2000），它等登记的 CLI 自己退，到点还在的才杀，
-//     然后退出；这之后本防护不再起看守进程、不再登记（会话表已关，之后才起好的原生由会话表关掉）。现有的关原生的逻辑一行不改。
+//     然后退出；这之后本防护不再起看守进程、不再登记，也不再收新的 CLI（accepting() 为否，C3）：那时起的 CLI 自领进程组又没人登记，DSH 再被强杀就没人收它，
+//     所以驱动问过它就一个都不起，那一次照「起不来」失败。现有的关原生的逻辑一行不改。
 // 状态（此刻表的 orphanGuard）：idle（还没起：路由开着、还没起过 CLI，或体面收尾之后）、active（看守进程在、管道通着）、unavailable（起不来或死了，带原因）。
 import { spawn as nodeSpawn } from 'node:child_process'
 import { win32 } from 'node:path'
@@ -128,6 +129,10 @@ export function createOrphanGuard(options = {}) {
   return {
     /** 起 CLI 的选项里要加的（POSIX 上 CLI 自己领一个进程组）。 */
     detached: !windows,
+    /** 还收不收新的 CLI（C3）：体面收尾之后不收。看守进程起不来（unavailable）时仍然收：路由照常，只是没有这道防护。 */
+    accepting() {
+      return !closed
+    },
     /** 起 CLI 之前：还没有看守进程（第一次、死了、起不来过）就起一个。体面收尾之后不起。 */
     beforeSpawn() {
       if (closed || watcher !== null) return
@@ -148,7 +153,7 @@ export function createOrphanGuard(options = {}) {
       })
     },
     /**
-     * 体面收尾（插件的 ctx.effect 收尾）：告诉看守进程宽限 graceMs，之后本防护不再起看守进程、不再登记。
+     * 体面收尾（插件的 ctx.effect 收尾）：告诉看守进程宽限 graceMs，之后本防护不再起看守进程、不再登记、不再收新的 CLI。
      * @param {number} [graceMs]
      */
     shutdown(graceMs = DEFAULT_GRACE_MS) {

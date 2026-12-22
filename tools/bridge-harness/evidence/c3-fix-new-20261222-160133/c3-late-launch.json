@@ -1,0 +1,313 @@
+{
+  "id": "c3-late-launch",
+  "file": "<copy>/tools/bridge-harness/rows/c3-late-launch.mjs",
+  "process": "main",
+  "startedAt": "2026-12-22T16:01:38.032Z",
+  "title": "C3：插件收尾撞上正在开的会话，不再起 Claude Code",
+  "item": null,
+  "verdict": "holds",
+  "reason": "12 条 check 全部通过",
+  "finishedAt": "2026-12-22T16:02:24.085Z",
+  "durationMs": 46053,
+  "checks": [
+    {
+      "name": "term：窗口造出来了——开会话停在写种子文件里，插件体面收尾之后才放行（DSH 先退了的照实记）",
+      "ok": true,
+      "details": [
+        {
+          "waitingMs": -94,
+          "gracefulMs": 77,
+          "releasedMs": 90,
+          "exitEventMs": 93
+        },
+        {
+          "waitingMs": -175,
+          "gracefulMs": 126,
+          "releasedMs": 141,
+          "exitEventMs": 144
+        },
+        {
+          "waitingMs": -122,
+          "gracefulMs": 81,
+          "releasedMs": 94,
+          "exitEventMs": 96
+        }
+      ]
+    },
+    {
+      "name": "term：收尾之后旧实例没有起新的 Claude Code",
+      "ok": true,
+      "details": [
+        {
+          "lateClis": [],
+          "spawns": 0
+        },
+        {
+          "lateClis": [],
+          "spawns": 0
+        },
+        {
+          "lateClis": [],
+          "spawns": 0
+        }
+      ]
+    },
+    {
+      "name": "term：没有没人接的 rejection，DSH 体面退出（退出码 0）",
+      "ok": true,
+      "details": [
+        {
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "exitMs": 104,
+          "rejections": [],
+          "lateEnd": {
+            "t": 4600,
+            "kind": "threw",
+            "code": "ABORTED",
+            "failureCode": "ABORTED",
+            "message": "请求已取消"
+          }
+        },
+        {
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "exitMs": 162,
+          "rejections": [],
+          "lateEnd": {
+            "t": 7792,
+            "kind": "threw",
+            "code": "ABORTED",
+            "failureCode": "ABORTED",
+            "message": "请求已取消"
+          }
+        },
+        {
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "exitMs": 111,
+          "rejections": [],
+          "lateEnd": {
+            "t": 11055,
+            "kind": "threw",
+            "code": "ABORTED",
+            "failureCode": "ABORTED",
+            "message": "请求已取消"
+          }
+        }
+      ]
+    },
+    {
+      "name": "term：DSH 从 SIGTERM 到退出不过 2000 ms",
+      "ok": true,
+      "details": [
+        104,
+        162,
+        111
+      ]
+    },
+    {
+      "name": "term：写到一半的种子文件没留下，没有残留的 Claude Code",
+      "ok": true,
+      "details": [
+        {
+          "seedDirLeft": 0,
+          "residue": 0
+        },
+        {
+          "seedDirLeft": 0,
+          "residue": 0
+        },
+        {
+          "seedDirLeft": 0,
+          "residue": 0
+        }
+      ]
+    },
+    {
+      "name": "reload：窗口造出来了——开会话停在写种子文件里，插件体面收尾之后才放行",
+      "ok": true,
+      "details": [
+        {
+          "waitingMs": -145,
+          "gracefulMs": 145,
+          "releasedMs": 352,
+          "exitEventMs": 8323
+        },
+        {
+          "waitingMs": -111,
+          "gracefulMs": 166,
+          "releasedMs": 373,
+          "exitEventMs": 8343
+        },
+        {
+          "waitingMs": -145,
+          "gracefulMs": 141,
+          "releasedMs": 357,
+          "exitEventMs": 8403
+        }
+      ]
+    },
+    {
+      "name": "reload：收尾之后旧实例没有起新的 Claude Code",
+      "ok": true,
+      "details": [
+        {
+          "lateClis": [],
+          "spawns": 0
+        },
+        {
+          "lateClis": [],
+          "spawns": 0
+        },
+        {
+          "lateClis": [],
+          "spawns": 0
+        }
+      ]
+    },
+    {
+      "name": "reload：没有没人接的 rejection，DSH 体面退出（退出码 0）",
+      "ok": true,
+      "details": [
+        {
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "exitMs": null,
+          "rejections": [],
+          "lateEnd": {
+            "t": 14778,
+            "kind": "threw",
+            "code": "TRANSPORT",
+            "failureCode": "TRANSPORT",
+            "message": "forge-claude 的插件刚重载：这一轮的流在旧实例上结束了，请在新实例上重试"
+          }
+        },
+        {
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "exitMs": null,
+          "rejections": [],
+          "lateEnd": {
+            "t": 26139,
+            "kind": "threw",
+            "code": "TRANSPORT",
+            "failureCode": "TRANSPORT",
+            "message": "forge-claude 的插件刚重载：这一轮的流在旧实例上结束了，请在新实例上重试"
+          }
+        },
+        {
+          "exit": {
+            "code": 0,
+            "signal": null
+          },
+          "exitMs": null,
+          "rejections": [],
+          "lateEnd": {
+            "t": 37312,
+            "kind": "threw",
+            "code": "TRANSPORT",
+            "failureCode": "TRANSPORT",
+            "message": "forge-claude 的插件刚重载：这一轮的流在旧实例上结束了，请在新实例上重试"
+          }
+        }
+      ]
+    },
+    {
+      "name": "reload：DSH 在新实例上重试，那一句重新起了 CLI",
+      "ok": true,
+      "details": [
+        {
+          "newInstanceClis": 1
+        },
+        {
+          "newInstanceClis": 1
+        },
+        {
+          "newInstanceClis": 1
+        }
+      ]
+    },
+    {
+      "name": "reload：写到一半的种子文件没留下，没有残留的 Claude Code",
+      "ok": true,
+      "details": [
+        {
+          "seedDirLeft": 0,
+          "residue": 0
+        },
+        {
+          "seedDirLeft": 0,
+          "residue": 0
+        },
+        {
+          "seedDirLeft": 0,
+          "residue": 0
+        }
+      ]
+    },
+    {
+      "name": "sdk：真 SDK 的 query() 遇到 spawnClaudeCodeProcess 抛错，开会话与一次性都以「订阅桥已关闭」（TRANSPORT）失败，没起 CLI",
+      "ok": true,
+      "details": [
+        {
+          "path": "open",
+          "queries": 1,
+          "outcome": {
+            "code": "TRANSPORT",
+            "failure": "TRANSPORT",
+            "closed": true,
+            "message": "订阅桥已关闭"
+          },
+          "ms": 17,
+          "spawned": 0
+        },
+        {
+          "path": "oneShot",
+          "queries": 1,
+          "outcome": {
+            "code": "TRANSPORT",
+            "failure": "TRANSPORT",
+            "closed": true,
+            "message": "订阅桥已关闭"
+          },
+          "ms": 5,
+          "spawned": 0
+        }
+      ]
+    },
+    {
+      "name": "sdk：之后 2 s 内没有没人接的 rejection",
+      "ok": true,
+      "details": {
+        "rejections": [],
+        "listening": true
+      }
+    }
+  ],
+  "notes": [
+    "#1 term：退出 {\"code\":0,\"signal\":null}（104 ms）；体面收尾 77 ms，放行 90 ms，DSH 的 exit 事件 93 ms；晚到的 CLI 0 个 []",
+    "#2 term：退出 {\"code\":0,\"signal\":null}（162 ms）；体面收尾 126 ms，放行 141 ms，DSH 的 exit 事件 144 ms；晚到的 CLI 0 个 []",
+    "#3 term：退出 {\"code\":0,\"signal\":null}（111 ms）；体面收尾 81 ms，放行 94 ms，DSH 的 exit 事件 96 ms；晚到的 CLI 0 个 []",
+    "#4 reload：退出 {\"code\":0,\"signal\":null}（null ms）；体面收尾 145 ms，放行 352 ms，DSH 的 exit 事件 8323 ms；晚到的 CLI 0 个 []",
+    "#5 reload：退出 {\"code\":0,\"signal\":null}（null ms）；体面收尾 166 ms，放行 373 ms，DSH 的 exit 事件 8343 ms；晚到的 CLI 0 个 []",
+    "#6 reload：退出 {\"code\":0,\"signal\":null}（null ms）；体面收尾 141 ms，放行 357 ms，DSH 的 exit 事件 8403 ms；晚到的 CLI 0 个 []"
+  ],
+  "evidence": [
+    "<run>/results/c3-late-launch/sdk-throw.json",
+    "<run>/results/c3-late-launch/late-launch.json"
+  ],
+  "data": {
+    "rows": 6
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "out": [
+    {
+      "path": "open",
+      "queries": 1,
+      "outcome": {
+        "code": "TRANSPORT",
+        "failure": "TRANSPORT",
+        "closed": true,
+        "message": "订阅桥已关闭"
+      },
+      "ms": 17,
+      "spawned": 0
+    },
+    {
+      "path": "oneShot",
+      "queries": 1,
+      "outcome": {
+        "code": "TRANSPORT",
+        "failure": "TRANSPORT",
+        "closed": true,
+        "message": "订阅桥已关闭"
+      },
+      "ms": 5,
+      "spawned": 0
+    }
+  ],
+  "rejections": [],
+  "listening": true
+}

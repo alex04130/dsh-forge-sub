@@ -16,10 +16,13 @@
 //   pipeTap            C2b：看守进程管道的旁观（lib/inside.mjs 的 watcherPipeTap），每行当场追加到 procs/<label>-watcher-pipe.jsonl；
 //                      再记这个进程停的时候做了什么（processTap：收到的 SIGINT、'exit' 事件、给子进程的 kill），当场追加到 procs/<label>-process.jsonl
 //   decoy              C2b：起一个诱饵登记给看守进程（lib/inside.mjs 的 registerDecoy；要在 pipeTap 与第一句话之后），pid 写在状态的 decoy 里
+//   killCli            C3：SIGKILL 本进程最后起的那个还活着的 CLI（经桥起的），等它退出：那个会话下一句要重建、写种子
+//   lateSeed {afterMs, maxMs}  C3：让下一次写种子文件停到体面收尾之后（lib/inside.mjs 的 lateSeed；要在 pipeTap 之后），记录在 procs/<label>-late.jsonl
+//   lateWaiting        C3：等到写种子文件那一步停住了
 // 每份状态带这个进程里跑的 DSH 的版本（入口往上找 @deepseek-ai/dsh 的 package.json；只出版本号）。
 import { dirname, join } from 'node:path'
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
-import { adapterTap, alive, processTap, registerDecoy, watcherPipeTap, config, endView, installGate, moduleEntry, openSession, prepare, reloadModule, spawnTap, until } from '../../lib/inside.mjs'
+import { adapterTap, alive, lateSeed, processTap, registerDecoy, watcherPipeTap, config, endView, installGate, moduleEntry, openSession, prepare, reloadModule, spawnTap, until } from '../../lib/inside.mjs'
 
 export const meta = { id: 'child-agent', title: '另起的 DSH：照 CHILD_PLAN 做', timeoutMs: 1_500_000 }
 
@@ -111,6 +114,16 @@ export async function run(h) {
       watcherPipeTap(join(h.layout.procs, `${label}-watcher-pipe.jsonl`))
       processTap(join(h.layout.procs, `${label}-process.jsonl`))
     } else if (step.op === 'decoy') decoy = registerDecoy()
+    else if (step.op === 'killCli') {
+      const cli = spawnTap().spawns.filter((s) => s.mainPath && s.exit === null && s.pid !== null).at(-1)
+      if (cli === undefined) throw new Error('没有活着的 CLI 可杀')
+      process.kill(cli.pid, 'SIGKILL')
+      await until(() => cli.exit !== null, { timeoutMs: 10_000, what: 'CLI 退出' })
+    } else if (step.op === 'lateSeed') {
+      lateSeed(h, { file: join(h.layout.procs, `${label}-late.jsonl`), pipeFile: join(h.layout.procs, `${label}-watcher-pipe.jsonl`), afterMs: Number(step.afterMs ?? 0), maxMs: Math.min(Number(step.maxMs ?? 60_000), MAX_HOLD_MS) })
+    } else if (step.op === 'lateWaiting') {
+      await until(() => existsSync(join(h.layout.procs, `${label}-late.jsonl`)), { timeoutMs: 60_000, what: '写种子文件那一步停住' })
+    }
     else if (step.op === 'reject') {
       write('rejecting')
       setTimeout(() => { void Promise.reject(new Error('C2: probe-made uncaught rejection')) }, 0)

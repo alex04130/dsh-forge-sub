@@ -1,0 +1,341 @@
+{
+  "id": "c1-orphan-kill",
+  "file": "<copy>/tools/bridge-harness/rows/c1-orphan-kill.mjs",
+  "process": "main",
+  "startedAt": "2026-12-22T16:11:44.757Z",
+  "title": "C1：强杀 DSH 后它起的 CLI 连同后代立刻被收掉",
+  "item": null,
+  "verdict": "holds",
+  "reason": "11 条 check 全部通过",
+  "finishedAt": "2026-12-22T16:12:46.303Z",
+  "durationMs": 61546,
+  "checks": [
+    {
+      "name": "第 1 条（suspended）：2 次强杀，每次 CLI 与后代在 1000 ms 内全部消失（最大 45 ms）",
+      "ok": true,
+      "details": {
+        "kills": 2,
+        "maxGoneMs": 45,
+        "goneMs": [
+          35,
+          45
+        ],
+        "asksAfterKill": [
+          0,
+          0
+        ],
+        "totalAsksAfterKill": 0,
+        "descendants": [
+          0,
+          0
+        ],
+        "watchers": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "第 1 条（suspended）：强杀之后假上游没有新开始的请求（共 0 个）",
+      "ok": true,
+      "details": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "第 1 条（sampling）：2 次强杀，每次 CLI 与后代在 1000 ms 内全部消失（最大 48 ms）",
+      "ok": true,
+      "details": {
+        "kills": 2,
+        "maxGoneMs": 48,
+        "goneMs": [
+          48,
+          42
+        ],
+        "asksAfterKill": [
+          0,
+          0
+        ],
+        "totalAsksAfterKill": 0,
+        "descendants": [
+          0,
+          0
+        ],
+        "watchers": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "第 1 条（sampling）：强杀之后假上游没有新开始的请求（共 0 个）",
+      "ok": true,
+      "details": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "第 1 条（idle）：2 次强杀，每次 CLI 与后代在 1000 ms 内全部消失（最大 49 ms）",
+      "ok": true,
+      "details": {
+        "kills": 2,
+        "maxGoneMs": 49,
+        "goneMs": [
+          49,
+          46
+        ],
+        "asksAfterKill": [
+          0,
+          0
+        ],
+        "totalAsksAfterKill": 0,
+        "descendants": [
+          0,
+          0
+        ],
+        "watchers": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "第 1 条（idle）：强杀之后假上游没有新开始的请求（共 0 个）",
+      "ok": true,
+      "details": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "第 2 条（一直回工具调用）：强杀后请求不再增加、进程消失",
+      "ok": true,
+      "details": [
+        {
+          "goneMs": 39,
+          "asksAfterKill": 0,
+          "asksInLastHalf": 0,
+          "leftAfterWait": 0
+        }
+      ]
+    },
+    {
+      "name": "第 5 条：DSH 活着时杀掉看守进程、再起一个原生：新的看守进程起来了，两个 CLI 在强杀 DSH 后照样在 1 s 内被收掉、没有新请求",
+      "ok": true,
+      "details": [
+        {
+          "watcherKill": {
+            "killedOld": 1,
+            "oldGone": true,
+            "newWatcher": true,
+            "firstCliStillListed": true
+          },
+          "clis": 2,
+          "goneMs": 31,
+          "asksAfterKill": 0
+        }
+      ]
+    },
+    {
+      "name": "看守进程：每个被杀的 DSH 都有且只有一个，收完之后自己退出（1 s 内）",
+      "ok": true,
+      "details": [
+        {
+          "n": 1,
+          "watchers": 1,
+          "watcherGoneMs": 45
+        },
+        {
+          "n": 2,
+          "watchers": 1,
+          "watcherGoneMs": 45
+        },
+        {
+          "n": 3,
+          "watchers": 1,
+          "watcherGoneMs": 48
+        },
+        {
+          "n": 4,
+          "watchers": 1,
+          "watcherGoneMs": 42
+        },
+        {
+          "n": 5,
+          "watchers": 1,
+          "watcherGoneMs": 49
+        },
+        {
+          "n": 6,
+          "watchers": 1,
+          "watcherGoneMs": 46
+        },
+        {
+          "n": 7,
+          "watchers": 1,
+          "watcherGoneMs": 39
+        },
+        {
+          "n": 8,
+          "watchers": 1,
+          "watcherGoneMs": 41
+        }
+      ]
+    },
+    {
+      "name": "第 3 条：强杀之后冷启动、恢复会话说一句：这一轮答完，起了一个新 CLI，线上多一条 NRR",
+      "ok": true,
+      "details": {
+        "ends": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "newClis": 1,
+        "mains": 1,
+        "wireNrr": 1
+      }
+    },
+    {
+      "name": "台子收尾：5 s 内沙箱里没有留下本行的 CLI 与看守进程",
+      "ok": true,
+      "details": {
+        "clis": 0,
+        "watchers": 0,
+        "settledMs": 21,
+        "windowMs": 5000
+      }
+    }
+  ],
+  "notes": [
+    "#1 suspended：CLI 1 个、后代 0 个；SIGKILL 后 35 ms 全部消失；之后新开始的请求 0 个；看守进程 1 个（45 ms 后退出）",
+    "#2 suspended：CLI 1 个、后代 0 个；SIGKILL 后 45 ms 全部消失；之后新开始的请求 0 个；看守进程 1 个（45 ms 后退出）",
+    "#3 sampling：CLI 1 个、后代 0 个；SIGKILL 后 48 ms 全部消失；之后新开始的请求 0 个；看守进程 1 个（48 ms 后退出）",
+    "#4 sampling：CLI 1 个、后代 0 个；SIGKILL 后 42 ms 全部消失；之后新开始的请求 0 个；看守进程 1 个（42 ms 后退出）",
+    "#5 idle：CLI 1 个、后代 0 个；SIGKILL 后 49 ms 全部消失；之后新开始的请求 0 个；看守进程 1 个（49 ms 后退出）",
+    "#6 idle：CLI 1 个、后代 0 个；SIGKILL 后 46 ms 全部消失；之后新开始的请求 0 个；看守进程 1 个（46 ms 后退出）",
+    "#7 loop：CLI 1 个、后代 0 个；SIGKILL 后 39 ms 全部消失；之后新开始的请求 0 个；看守进程 1 个（39 ms 后退出）",
+    "#8 rewatch：CLI 2 个、后代 0 个；SIGKILL 后 31 ms 全部消失；之后新开始的请求 0 个；看守进程 1 个（41 ms 后退出）"
+  ],
+  "evidence": [
+    "<run>/results/c1-orphan-kill/kills.json",
+    "<run>/results/c1-orphan-kill/summary.json"
+  ],
+  "data": {
+    "summary": {
+      "suspended": {
+        "kills": 2,
+        "maxGoneMs": 45,
+        "goneMs": [
+          35,
+          45
+        ],
+        "asksAfterKill": [
+          0,
+          0
+        ],
+        "totalAsksAfterKill": 0,
+        "descendants": [
+          0,
+          0
+        ],
+        "watchers": [
+          1,
+          1
+        ]
+      },
+      "sampling": {
+        "kills": 2,
+        "maxGoneMs": 48,
+        "goneMs": [
+          48,
+          42
+        ],
+        "asksAfterKill": [
+          0,
+          0
+        ],
+        "totalAsksAfterKill": 0,
+        "descendants": [
+          0,
+          0
+        ],
+        "watchers": [
+          1,
+          1
+        ]
+      },
+      "idle": {
+        "kills": 2,
+        "maxGoneMs": 49,
+        "goneMs": [
+          49,
+          46
+        ],
+        "asksAfterKill": [
+          0,
+          0
+        ],
+        "totalAsksAfterKill": 0,
+        "descendants": [
+          0,
+          0
+        ],
+        "watchers": [
+          1,
+          1
+        ]
+      },
+      "loop": {
+        "kills": 1,
+        "maxGoneMs": 39,
+        "goneMs": [
+          39
+        ],
+        "asksAfterKill": [
+          0
+        ],
+        "totalAsksAfterKill": 0,
+        "descendants": [
+          0
+        ],
+        "watchers": [
+          1
+        ]
+      },
+      "rewatch": {
+        "kills": 1,
+        "maxGoneMs": 31,
+        "goneMs": [
+          31
+        ],
+        "asksAfterKill": [
+          0
+        ],
+        "totalAsksAfterKill": 0,
+        "descendants": [
+          0
+        ],
+        "watchers": [
+          1
+        ]
+      }
+    },
+    "after": {
+      "ends": {
+        "kind": "completed",
+        "code": null,
+        "reason": {
+          "kind": "completed"
+        }
+      },
+      "newClis": 1,
+      "mains": 1,
+      "wireNrr": 1
+    }
+  }
+}

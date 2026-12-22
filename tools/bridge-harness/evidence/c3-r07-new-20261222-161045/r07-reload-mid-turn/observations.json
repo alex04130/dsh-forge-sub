@@ -1,0 +1,47 @@
+{
+  "stallLog": [
+    {
+      "seq": 54,
+      "stream": true,
+      "kind": "stall-after-text",
+      "at": 2325,
+      "closedAt": 2976,
+      "endedBy": "client-closed"
+    }
+  ],
+  "reloadAt": 2966,
+  "gate": [
+    {
+      "n": 1,
+      "callId": "toolu_h1_0001",
+      "askedAt": 1957,
+      "decidedAt": 16958,
+      "outcome": "allowed-once"
+    }
+  ],
+  "oldRequests": [
+    {
+      "n": 1,
+      "t": 1682,
+      "sessionA": false,
+      "end": {
+        "t": 1950,
+        "kind": "done"
+      },
+      "chunks": 8
+    },
+    {
+      "n": 2,
+      "t": 2068,
+      "sessionA": true,
+      "end": {
+        "t": 3012,
+        "kind": "threw",
+        "code": "TRANSPORT",
+        "failureCode": "TRANSPORT",
+        "message": "forge-claude 的插件刚重载：这一轮的流在旧实例上结束了，请在新实例上重试"
+      },
+      "chunks": 2
+    }
+  ]
+}

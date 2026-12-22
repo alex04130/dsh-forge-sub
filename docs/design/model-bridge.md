@@ -839,7 +839,7 @@ service 补 `observeQuota({provider, accountId, windows, at})`，走 `fetchOne` 
 - **宿主没来得及收尾就死了（SIGKILL、崩溃；C1，方案第 10 节）：** 收尾跑不到，Claude 的 CLI 不跟着退（stdin 到头后等着的调用以「Stream closed」失败，它带着失败的结果接着向上游发请求）。
   所以桥在本进程第一次起 CLI 之前起一个看守进程（`bridge/orphan-watcher.js`，标准输入是宿主攥着的一根管道），把每个 CLI 登记给它；管道到头而没收到体面收尾的话，
   它立刻把登记的、还活着的 CLI 连同后代 SIGKILL（POSIX 上 CLI 自领进程组、对整组发；Windows 上 `taskkill /T /F`），Linux 上动手前核对启动时刻防误杀。
-  体面收尾（SIGTERM、插件重载）照旧关原生，只多告诉看守进程宽限 2 s，到点还在的才杀。看守进程起不来时路由照常工作，此刻表的 `orphanGuard` 写 `unavailable` 与原因。
+  体面收尾（SIGTERM、插件重载）照旧关原生，只多告诉看守进程宽限 2 s，到点还在的才杀；这之后一个 CLI 都不再起（那时还在等令牌或种子文件的开会话以 `TRANSPORT`「订阅桥已关闭」失败，不换号、不记冷却；C3）。看守进程起不来时路由照常工作，此刻表的 `orphanGuard` 写 `unavailable` 与原因。
 - **不落盘：** 重启后没有什么要恢复的。
 
 ### 6.2 流的收尾：显式迭代器（对照 Grok 复盘）

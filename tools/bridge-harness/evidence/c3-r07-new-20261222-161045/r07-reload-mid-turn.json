@@ -1,0 +1,282 @@
+{
+  "id": "r07-reload-mid-turn",
+  "file": "<copy>/tools/bridge-harness/rows/r07-reload-mid-turn.mjs",
+  "process": "main",
+  "startedAt": "2026-12-22T16:10:50.255Z",
+  "title": "第 7 行：回合中重载插件",
+  "item": null,
+  "verdict": "holds",
+  "reason": "9 条 check 全部通过",
+  "finishedAt": "2026-12-22T16:11:08.141Z",
+  "durationMs": 17886,
+  "checks": [
+    {
+      "name": "重载答 ok",
+      "ok": true,
+      "details": {
+        "reloaded": "ok"
+      }
+    },
+    {
+      "name": "甲在途的流以 TRANSPORT 结束（重载之后）",
+      "ok": true,
+      "details": {
+        "oldA": {
+          "t": 2068,
+          "end": {
+            "t": 3012,
+            "kind": "threw",
+            "code": "TRANSPORT",
+            "failureCode": "TRANSPORT",
+            "message": "forge-claude 的插件刚重载：这一轮的流在旧实例上结束了，请在新实例上重试"
+          },
+          "chunks": [
+            "block-start",
+            "text-delta"
+          ]
+        }
+      }
+    },
+    {
+      "name": "DSH 在新实例上重试，甲这一轮照常完成",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "aRetry": [
+          {
+            "seq": 86,
+            "t": 3876
+          }
+        ],
+        "aSpawnsAfter": [
+          {
+            "id": 6,
+            "t": 3638,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 16,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 2,
+            "stdoutFrames": 15,
+            "exit": null
+          }
+        ],
+        "aReqsTapped": [
+          {
+            "n": 2,
+            "t": 2068,
+            "end": {
+              "t": 3012,
+              "kind": "threw",
+              "code": "TRANSPORT",
+              "failureCode": "TRANSPORT",
+              "message": "forge-claude 的插件刚重载：这一轮的流在旧实例上结束了，请在新实例上重试"
+            }
+          },
+          {
+            "n": 3,
+            "t": 3625,
+            "end": {
+              "t": 3895,
+              "kind": "done"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "旧对象之后不再交出任何东西",
+      "ok": true,
+      "details": {
+        "chunksAfter": []
+      }
+    },
+    {
+      "name": "重载之后此刻表全空（全部 none）",
+      "ok": true,
+      "details": {
+        "before": {
+          "status": 200,
+          "scope": "this-process",
+          "sessions": [
+            {
+              "sessionId": "session-0de2e5e0-4c68-4882-b5c9-158d7da4534a",
+              "account": "login",
+              "model": "claude-sonnet-5-5",
+              "state": "suspended",
+              "lastRebuild": "no-session/fresh"
+            },
+            {
+              "sessionId": "session-dc19bb71-f0e7-4e0e-a063-0f0ddb02c5f2",
+              "account": "login",
+              "model": "claude-sonnet-5-5",
+              "state": "streaming",
+              "lastRebuild": "no-session/fresh"
+            }
+          ]
+        },
+        "rightAfter": {
+          "status": 200,
+          "scope": "this-process",
+          "sessions": []
+        }
+      }
+    },
+    {
+      "name": "乙：批了之后在新实例上重建，以结果结尾的用续跑话重建，这一轮照常完成",
+      "ok": true,
+      "details": {
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "bSpawnsAfter": [
+          {
+            "id": 8,
+            "t": 16984,
+            "command": "<copy>/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+            "mainPath": true,
+            "argCount": 17,
+            "argvHasToken": [],
+            "anthropicEnv": [],
+            "clientApp": "forge-subscription/0.1.0",
+            "oauthEnv": null,
+            "autoBackgroundTasks": null,
+            "proxySet": true,
+            "cwdInRun": true,
+            "cwd": "<run><home>/forge-subscription/runtime-cwd",
+            "envNames": [
+              "BUN_ENABLE_CRASH_REPORTING",
+              "CLAUDE_AGENT_SDK_CLIENT_APP",
+              "CLAUDE_AGENT_SDK_VERSION",
+              "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+              "CLAUDE_CODE_DISABLE_NONSTREAMING_FALLBACK",
+              "CLAUDE_CODE_DISABLE_REFUSAL_FALLBACK",
+              "CLAUDE_CODE_ENTRYPOINT",
+              "CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS",
+              "CLAUDE_CODE_PROJECT_DIR_NAME",
+              "CLAUDE_CODE_RESUME_INTERRUPTED_TURN",
+              "CLAUDE_CODE_SDK_READS_SESSION_STATE",
+              "CLAUDE_CONFIG_DIR",
+              "ENABLE_TOOL_SEARCH",
+              "HOME",
+              "HTTPS_PROXY",
+              "LANG",
+              "MAX_MCP_OUTPUT_TOKENS",
+              "NODE_EXTRA_CA_CERTS",
+              "NO_PROXY",
+              "PATH",
+              "TMPDIR"
+            ],
+            "stdinFrames": 1,
+            "stdoutFrames": 17,
+            "exit": null
+          }
+        ],
+        "bLastUserHead": "{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"toolu_h1_0001\",\"content\":[{\"type\":\"text\",\"text\":\"gate passed\\n\"},{\"type\":\"text\",\"text\":\"<system-reminder>\\nAs you answer the user's questions, you can use the following context:\\n# userEmail\\nThe user's email address is h1-fixture@exampl"
+      }
+    },
+    {
+      "name": "新实例 id：重载之后起的 CLI 的项目目录名与之前的不同",
+      "ok": true,
+      "details": {
+        "projectBefore": [
+          "forge-bridge-p2-s2400000-debedba4-b488-4805-bde4-4485a7a18bbf"
+        ],
+        "projectAfter": [
+          "forge-bridge-p2-s2400000-3d2e6d86-70ab-49f3-a314-70201ad531e5"
+        ]
+      }
+    },
+    {
+      "name": "旧实例目录里的会话文件被它自己收尾时删掉（文件数 0）",
+      "ok": true,
+      "details": {
+        "oldDir": [
+          "forge-bridge-p2-s2400000-debedba4-b488-4805-bde4-4485a7a18bbf"
+        ],
+        "dirsAfter": [
+          {
+            "account": "login",
+            "dir": "forge-bridge-p2-s2400000-3d2e6d86-70ab-49f3-a314-70201ad531e5",
+            "files": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "旧实例的 forge-bridge-<id>/ 被它自己收尾时删掉",
+      "ok": true,
+      "details": {
+        "dirsBefore": [
+          {
+            "account": "login",
+            "dir": "forge-bridge-p2-s2400000-debedba4-b488-4805-bde4-4485a7a18bbf",
+            "files": 2
+          }
+        ],
+        "dirsAfter": [
+          {
+            "account": "login",
+            "dir": "forge-bridge-p2-s2400000-3d2e6d86-70ab-49f3-a314-70201ad531e5",
+            "files": 2
+          }
+        ],
+        "oldDir": [
+          "forge-bridge-p2-s2400000-debedba4-b488-4805-bde4-4485a7a18bbf"
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/r07-reload-mid-turn/observations.json",
+    "<run>/results/r07-reload-mid-turn/spawns.json"
+  ],
+  "data": {
+    "projectBefore": [
+      "forge-bridge-p2-s2400000-debedba4-b488-4805-bde4-4485a7a18bbf"
+    ],
+    "projectAfter": [
+      "forge-bridge-p2-s2400000-3d2e6d86-70ab-49f3-a314-70201ad531e5"
+    ]
+  }
+}

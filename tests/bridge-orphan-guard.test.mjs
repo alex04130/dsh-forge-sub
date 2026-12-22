@@ -482,7 +482,7 @@ test('驱动带着防护：起 CLI 之前备好看守进程，CLI 自领进程�
   const w = fakeWatcherSpawn()
   const real = createOrphanGuard({ spawn: w.spawn, parentEnv: HOSTILE, platform: 'linux', electron: false })
   const guard = /** @type {import('../bridge/orphan-guard.js').OrphanGuard} */ ({
-    detached: real.detached, status: real.status, shutdown: real.shutdown,
+    detached: real.detached, accepting: real.accepting, status: real.status, shutdown: real.shutdown,
     beforeSpawn: () => { order.push('before'); real.beforeSpawn() },
     track: (child) => { order.push('track:' + child.pid); real.track(child) },
   })

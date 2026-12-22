@@ -1,0 +1,203 @@
+[
+  {
+    "n": 1,
+    "kind": "term",
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "exitMs": 163,
+    "watchers": 1,
+    "waitingMs": -180,
+    "gracefulMs": 118,
+    "releasedMs": 133,
+    "releasedAfterGraceful": true,
+    "exitEventMs": 135,
+    "lateClis": [],
+    "spawnsOnOldInstance": 0,
+    "rejections": [],
+    "lateEnd": {
+      "t": 6751,
+      "kind": "threw",
+      "code": "ABORTED",
+      "failureCode": "ABORTED",
+      "message": "请求已取消"
+    },
+    "retried": null,
+    "seedDirLeft": 0,
+    "residue": 0
+  },
+  {
+    "n": 2,
+    "kind": "term",
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "exitMs": 131,
+    "watchers": 1,
+    "waitingMs": -255,
+    "gracefulMs": 84,
+    "releasedMs": 98,
+    "releasedAfterGraceful": true,
+    "exitEventMs": 101,
+    "lateClis": [],
+    "spawnsOnOldInstance": 0,
+    "rejections": [],
+    "lateEnd": {
+      "t": 11071,
+      "kind": "threw",
+      "code": "ABORTED",
+      "failureCode": "ABORTED",
+      "message": "请求已取消"
+    },
+    "retried": null,
+    "seedDirLeft": 0,
+    "residue": 0
+  },
+  {
+    "n": 3,
+    "kind": "term",
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "exitMs": 165,
+    "watchers": 1,
+    "waitingMs": -128,
+    "gracefulMs": 116,
+    "releasedMs": 131,
+    "releasedAfterGraceful": true,
+    "exitEventMs": 135,
+    "lateClis": [],
+    "spawnsOnOldInstance": 0,
+    "rejections": [],
+    "lateEnd": {
+      "t": 15330,
+      "kind": "threw",
+      "code": "ABORTED",
+      "failureCode": "ABORTED",
+      "message": "请求已取消"
+    },
+    "retried": null,
+    "seedDirLeft": 0,
+    "residue": 0
+  },
+  {
+    "n": 4,
+    "kind": "reload",
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "exitMs": null,
+    "watchers": 1,
+    "waitingMs": -262,
+    "gracefulMs": 23,
+    "releasedMs": 236,
+    "releasedAfterGraceful": true,
+    "exitEventMs": 8345,
+    "lateClis": [
+      {
+        "atMs": 252,
+        "ownGroup": true,
+        "ppid": "dsh",
+        "goneMs": 587
+      }
+    ],
+    "spawnsOnOldInstance": 1,
+    "rejections": [],
+    "lateEnd": {
+      "t": 20551,
+      "kind": "threw",
+      "code": "TRANSPORT",
+      "failureCode": "TRANSPORT",
+      "message": "forge-claude 的插件刚重载：这一轮的流在旧实例上结束了，请在新实例上重试"
+    },
+    "retried": {
+      "newInstanceClis": 1
+    },
+    "seedDirLeft": 0,
+    "residue": 0
+  },
+  {
+    "n": 5,
+    "kind": "reload",
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "exitMs": null,
+    "watchers": 1,
+    "waitingMs": -131,
+    "gracefulMs": 156,
+    "releasedMs": 369,
+    "releasedAfterGraceful": true,
+    "exitEventMs": 8384,
+    "lateClis": [
+      {
+        "atMs": 386,
+        "ownGroup": true,
+        "ppid": "dsh",
+        "goneMs": 623
+      }
+    ],
+    "spawnsOnOldInstance": 1,
+    "rejections": [],
+    "lateEnd": {
+      "t": 33754,
+      "kind": "threw",
+      "code": "TRANSPORT",
+      "failureCode": "TRANSPORT",
+      "message": "forge-claude 的插件刚重载：这一轮的流在旧实例上结束了，请在新实例上重试"
+    },
+    "retried": {
+      "newInstanceClis": 1
+    },
+    "seedDirLeft": 0,
+    "residue": 0
+  },
+  {
+    "n": 6,
+    "kind": "reload",
+    "dshVersion": "0.2.3-alpha.2",
+    "exit": {
+      "code": 0,
+      "signal": null
+    },
+    "exitMs": null,
+    "watchers": 1,
+    "waitingMs": -266,
+    "gracefulMs": 19,
+    "releasedMs": 225,
+    "releasedAfterGraceful": true,
+    "exitEventMs": 8312,
+    "lateClis": [
+      {
+        "atMs": 233,
+        "ownGroup": true,
+        "ppid": "dsh",
+        "goneMs": 469
+      }
+    ],
+    "spawnsOnOldInstance": 1,
+    "rejections": [],
+    "lateEnd": {
+      "t": 48015,
+      "kind": "threw",
+      "code": "TRANSPORT",
+      "failureCode": "TRANSPORT",
+      "message": "forge-claude 的插件刚重载：这一轮的流在旧实例上结束了，请在新实例上重试"
+    },
+    "retried": {
+      "newInstanceClis": 1
+    },
+    "seedDirLeft": 0,
+    "residue": 0
+  }
+]

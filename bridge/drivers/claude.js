@@ -17,6 +17,8 @@
 //   rss 读它的常驻内存。stderr 不接（不接管道就不会写满卡住）。
 //   孤儿防护（C1，方案第 10 节；bridge/orphan-guard.js）：驱动带着防护时，起 CLI 之前让它备好看守进程（第一次时起、死了重起），POSIX 上 CLI 自己领
 //   一个进程组（detached），起来就登记、退出时注销；命令、参数与环境照旧原样。不带防护（测试）时照旧。
+//   防护体面收尾之后（插件收尾；C3，方案第 10 节「补三」）一个 CLI 都不起：等完令牌、种子文件，把选项交给 SDK 之前问一次，真要起子进程时再问一次；
+//   不收就以会话表拒收晚到原生的那个错（BridgeStreamError、TRANSPORT、「订阅桥已关闭」）失败，这一次开会话照「起不来」的路走。
 // 事件（B8；MB §3.1、方案 3.4、G6、G7、G21、G22、G39；种入与 C-resume 在第三部分）：
 //   stream_event 的文字、思考块 → block-start / text / reasoning / block-end；tool_use 块完整了先留着，等这次采样的 message_delta 说了
 //   不是拒答才交 tool-call（名字换回 DSH 的）：拒答的那次采样里的调用 DSH 一个都看不见。
@@ -54,6 +56,7 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { childEnv } from '../../core/child-env.js'
 import { BridgeError, DSH_CODES } from '../failures.js'
+import { BridgeStreamError } from '../stream.js'
 import { nativeToolName, toolNameTable } from '../tools.js'
 import { authStatusFailure, checkAccountSource, classifyResult, nonStreamingFailure, refusalFailure } from './claude-failures.js'
 import { isSessionId, PROJECT_DIR_PREFIX, removeSession, writeSeed } from './claude-files.js'
@@ -505,7 +508,7 @@ export class ClaudeSession {
    * 起 query()，核凭据来源（G22），再推第一段输入（prompt 是 null 的是 C-resume：一条都不推，CLI 自己续跑；先核清单是否 parked，G33）。
    * options 只交给 SDK，会话不留（里面的环境带着令牌）。
    * 核不过、等不到初始化结果、会话起来就没了：抛 BridgeError（调用方关掉会话），一条 user 都不推。C-resume 没核过清单：交回 'not-parked'
-   * （调用方关掉、改走退路）。
+   * （调用方关掉、改走退路）。孤儿防护已经收尾：抛「订阅桥已关闭」，不碰 SDK（C3）。
    * @param {ClaudeQueryFn} query @param {ClaudeQueryOptions | ClaudeOneShotOptions} options @param {Item[] | null} prompt
    * @param {{ auth: OpenAccount['auth'], initTimeoutMs: number, signal?: AbortSignal | undefined }} check
    * @returns {Promise<'started' | 'not-parked'>}
@@ -513,6 +516,8 @@ export class ClaudeSession {
   async start(query, options, prompt, check) {
     // DSH 已按停：不起 CLI（起来就是一次上游请求）。
     if (check.signal?.aborted) throw abortedError(check.signal)
+    // 等令牌、写种子文件的时候插件收尾了：不白走一趟 SDK（C3）。
+    this.#refuseWhenClosed()
     // C-resume：CLI 一起来就自己开这一回合。
     if (prompt === null) this.#inTurn = true
     const started = query({ prompt: this.#input.iterable, options })
@@ -529,12 +534,18 @@ export class ClaudeSession {
     return 'started'
   }
 
+  /** 孤儿防护已经体面收尾（插件收尾了）：不再起 CLI，抛会话表拒收晚到原生的那个错（C3）。不带防护、防护起不来看守进程的照常。 */
+  #refuseWhenClosed() {
+    if (this.#guard !== null && !this.#guard.accepting()) throw new BridgeStreamError('订阅桥已关闭', DSH_CODES.TRANSPORT)
+  }
+
   /**
    * 交给 SDK 的 spawnClaudeCodeProcess：照 SDK 给的参数起 CLI，句柄留给 forceKill 与 rss。令牌只在 options.env 里，原样交给子进程，这里不留。
-   * 带着孤儿防护时：起之前备好看守进程，POSIX 上 CLI 自己领一个进程组，起来就登记（C1）。
+   * 带着孤儿防护时：起之前备好看守进程，POSIX 上 CLI 自己领一个进程组，起来就登记（C1）；防护已经收尾时不起，抛错（C3）。
    * @param {ClaudeSpawnOptions} options @returns {ClaudeSpawnedProcess}
    */
   spawnClaudeCodeProcess = (options) => {
+    this.#refuseWhenClosed()
     const guard = this.#guard
     guard?.beforeSpawn()
     const child = this.#spawn(options.command, options.args, {

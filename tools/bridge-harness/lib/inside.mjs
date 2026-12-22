@@ -9,6 +9,7 @@
 import cp from 'node:child_process'
 import net from 'node:net'
 import { readFileSync, existsSync, statSync, readdirSync, writeFileSync, mkdirSync, realpathSync, openSync, closeSync, appendFileSync } from 'node:fs'
+import fsPromises from 'node:fs/promises'
 import { syncBuiltinESMExports } from 'node:module'
 import { dirname, join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -264,6 +265,48 @@ export function processTap(file) {
     put({ ev: 'kill', pid: this.pid ?? null, signal: args[0] ?? 'SIGTERM' })
     return kill.apply(this, args)
   }
+}
+
+/** 种子文件（claude-files.js 的 sessionPaths）：<账号目录>/projects/forge-bridge-<实例 id>/<uuid>.jsonl。 */
+const SEED_FILE = /\/projects\/(forge-bridge-[^/]+)\/[^/]+\.jsonl$/
+
+/**
+ * C3：让写种子文件那一步慢下来（一个进程一次；只慢下一个，产品的代码一字不改）。写种子的 writeFile 停住，直到这个进程里的插件给看守进程发了体面收尾
+ * （照 pipeFile 里的记录认；要先装 watcherPipeTap、看守进程已经起来）再过 afterMs 毫秒，才照原样写。最多停 maxMs。
+ * 每件事当场同步追加到 file（一行 JSON，t 是 Unix 毫秒）：
+ *   {ev:'waiting', projectDir}      停住了
+ *   {ev:'released', graceful}       放行（graceful：等到了体面收尾；false 是到了 maxMs）
+ *   {ev:'rejection', message}       没人接的 rejection（只记，DSH 自己的处置照旧：DSH 接着它时以 1 退出）
+ *   {ev:'exit', code, spawnsAfter, ends}  process 的 'exit' 事件：停住之后本进程又起了哪些 Claude Code（projectDir 与时刻），交给桥的请求各怎样结束
+ * @param {any} h @param {{ file: string, pipeFile: string, afterMs: number, maxMs: number }} o
+ */
+export function lateSeed(h, o) {
+  const g = /** @type {any} */ (globalThis)
+  if (g.__c3LateSeed === true) return
+  g.__c3LateSeed = true
+  const put = (/** @type {Record<string, unknown>} */ x) => {
+    try { appendFileSync(o.file, JSON.stringify({ t: Date.now(), ...x }) + '\n') } catch { /* 旁观出错不碍事 */ }
+  }
+  const tap = spawnTap()
+  const mark = tap.spawns.length
+  const requests = adapterTap(h).requests
+  const real = fsPromises.writeFile
+  let held = false
+  ;/** @type {any} */ (fsPromises).writeFile = async function (/** @type {any[]} */ ...args) {
+    const m = held ? null : SEED_FILE.exec(String(args[0]))
+    if (m !== null) {
+      held = true
+      put({ ev: 'waiting', projectDir: m[1] })
+      const graceful = await until(() => existsSync(o.pipeFile) && readFileSync(o.pipeFile, 'utf8').includes('"op":"graceful"'), { timeoutMs: o.maxMs, intervalMs: 2, what: '体面收尾' }).then(() => true, () => false)
+      if (o.afterMs > 0) await new Promise((resolve) => setTimeout(resolve, o.afterMs))
+      put({ ev: 'released', graceful })
+    }
+    return /** @type {any} */ (real).apply(fsPromises, args)
+  }
+  syncBuiltinESMExports()
+  // 只在 DSH 自己已经接着它时才多听一份：没人接时多一个监听会把 node 缺省的「以 1 退出」压掉
+  if (process.listenerCount('unhandledRejection') > 0) process.on('unhandledRejection', (reason) => put({ ev: 'rejection', message: String(/** @type {any} */ (reason)?.message ?? reason).slice(0, 200) }))
+  process.prependListener('exit', (code) => put({ ev: 'exit', code, spawnsAfter: tap.spawns.slice(mark).map((s) => ({ t: s.t + config().t0, projectDir: s.projectDir })), ends: requests.map((r) => r.end) }))
 }
 
 // ── forge-claude 适配器的旁观 ──────────────────────────────────────────────

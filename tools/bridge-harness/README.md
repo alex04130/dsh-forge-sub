@@ -84,6 +84,45 @@ DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品
 - `rows/d03-panels.mjs`：要带 `--browser`（把主人缓存里的无头浏览器只读挂回沙箱）。面板与侧栏入口、Kimi 详情页与 API key 弹窗（US2：弹窗开着时背后的 `.fsub-scroll` 有 `inert` 属性、关掉后没有、焦点回到打开它的按钮）、浮动小人的气泡、模型选择器里列出的路由、浏览器控制台。
 - 三行一起跑时：`rows/d03-load.mjs rows/d03-routes.mjs rows/d03-panels.mjs --browser`。
 
+C3 加的（方案第 10 节「补三」，插件收尾之后不再起 Claude Code）：
+
+- `rows/c3-late-launch.mjs`：插件收尾与一次正在开的会话撞上。另起的 DSH 里，开会话停在写种子文件那一步，直到插件给看守进程发了体面收尾才放行：
+  `term`（对 DSH 发 SIGTERM）、`reload`（重载插件，DSH 活着）；`sdk` 在本进程里让真 SDK 遇到一次 `spawnClaudeCodeProcess` 抛错。
+  `rowConfig` 可给 `parts`、`times`（缺省 3）、`afterMs`（缺省 200）。
+  2026-12-22 的读数（证据 `c3-fix-*`；C3 之前的产品是 `c3-ctl-*`，做法见行的文件头）：`reload` 那一种在旧产品上每次都起了一个晚到的 CLI（放行后 8–29 ms，
+  自领进程组、没人登记，活 225–335 ms 才被会话表关掉），现在 0 个；`term` 那一种新旧产品都没起——DSH 先中止了在途的回合，开会话以 `ABORTED` 停在更早的一步。
+- `rows/child/agent.mjs` 加了三步：`killCli`、`lateSeed {afterMs, maxMs}`（`lib/inside.mjs` 的 `lateSeed`，只让探针这边的 `writeFile` 慢下来）、`lateWaiting`。
+
+## 哪些行要自己的启动参数
+
+不给时，「不给就红的检查」那一条（或几条）在行里不成立，红的是台子的起法，不是产品。没列在表里的行照缺省起（只给行文件与 `--seams`）。
+
+| 行 | 要给的参数 | 不给就红的检查 |
+|---|---|---|
+| `r2-hold`（第 2 行，约 13 分钟） | `--dsh-env '{"CLAUDE_AUTO_BACKGROUND_TASKS":"1"}'` | 「CLAUDE_AUTO_BACKGROUND_TASKS 在 DSH 进程的环境里，白名单不让它进主路径子进程」 |
+| `r09-route-switch`（第 9 行） | `--bridge-config '{"contextWindow":100000,"contextWindows":{"claude-sonnet-4-6":200000}}'` | 「台子给 forge-claude 的窗口：缺省 100000，claude-sonnet-4-6 200000（--bridge-config）」 |
+| `r11-spill-off`（第 11 行） | `--profile-patch '[{"id":"spill-policy","disabled":true}]'` | 「台子去掉了 spill-policy（--profile-patch）」 |
+| `r19-one-shots`（第 19 行） | `--title-llm` | 「台子照 --title-llm 起的（会话标题的模型请求开着）」 |
+| `r20-disposed`（第 20 行） | `--bridge-config '{"idleMs":20000}'`（不超过 30000） | 「台子给的闲置回收时限短（--bridge-config idleMs ≤ 30000）」，「顶层会话：原生靠闲置回收…」也红 |
+| `r21-sdk-absent`（第 21 行） | `--sdk-variant missing` 与 `--sdk-variant mismatch` 各跑一次 | 「台子照 --sdk-variant 起的」 |
+| `r26-ptc-squeeze`（第 26 行；放在一次运行的最前面） | `--bridge-config '{"softCap":1,"hardCap":1}'` | 「台子给的硬上限是 1（--bridge-config hardCap 1、softCap 1）」 |
+| `r29-bridge-off`（第 29 行） | `--bridge-off --only-login` | 「台子照 --bridge-off --only-login 起的」 |
+| `r31-no-manifests`（第 31 行） | `--dsh-env '{"CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS":"1"}'` | 「台子给 DSH 进程设了 CLAUDE_AGENT_SDK_DISABLE_MCP_MANIFESTS=1」 |
+| `s1-reading-env` | `--decoys` | 「DSH 进程的环境里放着诱饵（run.mjs --decoys）：四家的 key、另一个槽的引用名、一个无关的名字」 |
+| `d03-panels` | `--browser` | 「无头浏览器起得来（要 --browser）」 |
+
+这几行不带参数也成立，`--row-config` 只改次数与挑哪几段（各键与缺省见各行的文件头）：
+
+| 行 | 缺省跑什么 | 常用的短一点的跑法 |
+|---|---|---|
+| `c1-orphan-kill` | 三种时刻各强杀 10 次，`loop`、`rewatch` 各 1 次 | `--row-config '{"kills":2,"loopKills":1,"rewatch":1}'` |
+| `c2-terminal-stop` | 五种停法 × 三种时刻：`once`、`twice0` 各 5 次，`twice`、`hup`、`reject` 各 3 次 | 只跑一种：`--row-config '{"parts":["once"]}'` |
+| `c3-late-launch` | `term`、`reload` 各 3 次，`sdk` 一次 | `--row-config '{"times":1}'` |
+| `h2-stress` | 5000 次与全部专项，不带看守进程 | 带看守进程：`--row-config '{"withGuard":true}'`；只跑几段：`--row-config '{"only":["mix"]}'` |
+| `h2-soak` | 10 个会话 × 16 轮 = 200 次请求 | `--row-config '{"sessions":2}'` |
+
+`c1-orphan-kill` 与 `c2-terminal-stop` 对机器的忙闲敏感：单独跑，1 分钟负载不到 3 时再起。
+
 各个位置只从参数或环境变量读，没有缺省值：`--seams` 也可以用 `BRIDGE_HARNESS_SEAMS` 给，`--npm-cache` 也可以用 `BRIDGE_HARNESS_NPM_CACHE` 给。
 端口窗口用 `--ports <头>-<尾>` 选（C1 起；缺省 3250-3259，要在接缝库收的 3200–3299 之内）。DSH 用 `--port` 给的那个端口（不给就是窗口的头，最大是尾减一），假上游用下一个端口（在沙箱自己的网络命名空间里），另起的 DSH 往上用到窗口的尾。
 

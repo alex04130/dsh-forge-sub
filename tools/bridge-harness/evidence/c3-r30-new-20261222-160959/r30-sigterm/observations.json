@@ -1,0 +1,29 @@
+{
+  "exitMs": 129,
+  "exit": {
+    "code": 0,
+    "signal": null
+  },
+  "perCli": [
+    {
+      "users": 1,
+      "afterTermMs": 129
+    },
+    {
+      "users": 1,
+      "afterTermMs": 129
+    }
+  ],
+  "stallLog": [
+    {
+      "seq": 54,
+      "stream": true,
+      "kind": "stall-after-text",
+      "at": 4571,
+      "closedAt": 5203,
+      "endedBy": "client-closed"
+    }
+  ],
+  "watchers": 1,
+  "watcherGoneMs": 129
+}
