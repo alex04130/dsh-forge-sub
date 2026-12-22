@@ -1,0 +1,35 @@
+{
+  "text": "d03 kimi ok",
+  "end": {
+    "kind": "completed",
+    "code": null,
+    "reason": {
+      "kind": "completed"
+    }
+  },
+  "keys": [
+    "A",
+    "A"
+  ],
+  "statuses": [
+    200,
+    200
+  ],
+  "gapsMs": [
+    488
+  ],
+  "retries": [
+    {
+      "retry": 1,
+      "maxRetries": 5,
+      "delayMs": 475.23602447640855,
+      "failure": {
+        "message": "Tool call \"bash\": Unexpected token 'o', \"{\"command\": nope\" is not valid JSON\n\nReceived arguments:\n{\"command\": nope",
+        "code": "INVALID_TOOL_ARGUMENTS"
+      }
+    }
+  ],
+  "current": "A",
+  "cooling": [],
+  "switches": []
+}

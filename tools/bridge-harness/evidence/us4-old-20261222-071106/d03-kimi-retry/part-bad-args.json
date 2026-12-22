@@ -1,0 +1,25 @@
+{
+  "text": "",
+  "end": {
+    "kind": "error",
+    "code": "MALFORMED_RESPONSE",
+    "reason": {
+      "kind": "error",
+      "error": {
+        "message": "Tool call \"bash\": Unexpected token 'o', \"{\"command\": nope\" is not valid JSON\n\nReceived arguments:\n{\"command\": nope",
+        "code": "MALFORMED_RESPONSE"
+      }
+    }
+  },
+  "keys": [
+    "A"
+  ],
+  "statuses": [
+    200
+  ],
+  "gapsMs": [],
+  "retries": [],
+  "current": "A",
+  "cooling": [],
+  "switches": []
+}

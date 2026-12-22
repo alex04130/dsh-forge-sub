@@ -248,6 +248,22 @@ export function compareVersions(a, b) {
   return 0
 }
 
+/** DSH 的 pi 适配器从这一版起把坏工具参数的码从 MALFORMED_RESPONSE 改成 INVALID_TOOL_ARGUMENTS（第一个带它的标签）。 */
+export const INVALID_TOOL_ARGUMENTS_SINCE = '0.2.3-alpha.3'
+/** DSH 的 pi 适配器从这一版起在 failure 里带 status 与 providerRetryAfterMs（第一个带它们的标签）。 */
+export const HTTP_FACTS_SINCE = '0.2.3-alpha.4'
+
+/**
+ * 这一版 DSH 的 pi 适配器交来的失败是哪种样子（d03-kimi-retry 的期望，US4）。版本认不出回 null。
+ * @param {unknown} version DSH 包的版本
+ * @returns {{ invalidToolArguments: boolean, httpFacts: boolean } | null}
+ */
+export function retryFacts(version) {
+  const code = compareVersions(version, INVALID_TOOL_ARGUMENTS_SINCE)
+  const facts = compareVersions(version, HTTP_FACTS_SINCE)
+  return code === null || facts === null ? null : { invalidToolArguments: code >= 0, httpFacts: facts >= 0 }
+}
+
 /**
  * 这一版 DSH 上，挂起中推给原生的时间读数在 Claude Code（2.1.332）交结果的那次请求里该在哪（第 2 行的期望）：
  *   - 0.2.3-alpha.2 及以前：读数不带外框，CLI 把它当插话包上包装话、作一个文字块放进交结果的那条 user 消息（工具结果之后）；

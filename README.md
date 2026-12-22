@@ -93,7 +93,7 @@ Claude 这一家需要 `@anthropic-ai/claude-agent-sdk`（可选依赖，≥ 0.3
 - 调用方拿了块就走开、既不收尾也不取消：空闲时限一到，上游连接关掉、选号释放。非 2xx 的错误体最多再等 5 秒，读不完就按已到的状态码给出（401 照样触发刷新重发）。服务端在错误里回显的令牌先抹掉再进错误信息。
 - 换号只为明确的额度用尽（主人 2026-12-05：「换号一直都是明确额度错误」），而且只在出第一个块之前、这一家开着自动切换（面板上的「主动换号」，缺省关）时：这一次请求换到下一个账号重发，用完的号记冷却。限流（429）、5xx、超时、空回答、连不上都不换号，也不记冷却，原样交给 DSH，DSH 的重试不因它落到别的号上。401 先强制刷新一次、用新令牌在同一个号上重发一次，再 401 就算这个账号的登录失效（面板上标「需要重新登录」，记一小时冷却），这一次也不换号。403（套餐或策略门槛）从不刷新令牌，原话交出。别的 4xx（参数、工具 schema 之类请求本身的毛病）也一样：不记冷却、不换号，原话交出——选号只认码，适配器给了码就不再从上游原话里猜（原话里有 token、key、quota 字样也不算登录失效或额度用尽）。出了第一个块以后不重试、不换号。
 - 还没改的一处：在冷却的号仍被之后的请求跳过，落到这一家别的号上。登录失效的冷却是这样，额度用尽的冷却也是这样，自动切换关着时也一样。要像 Kimi 的 key 池那样「每个请求都从当前号起步」，得照 dsh-forge 的设计 `docs/design/02-subscription.md` §4.1、§4.2 重做选号，这里还没做。
-- 重试由 DSH 的重试插件按这条路由的策略执行：只重试 `SERVER`、`TRANSPORT`、`TIMEOUT`、`STREAM_CLOSED`、`EMPTY_RESPONSE`、`RATE_LIMIT`，服务端 120 秒以内的 `Retry-After` 会照办。
+- 重试由 DSH 的重试插件按这条路由的策略执行：只重试 `SERVER`、`TRANSPORT`、`TIMEOUT`、`STREAM_CLOSED`、`EMPTY_RESPONSE`、`RATE_LIMIT`、`INVALID_TOOL_ARGUMENTS`（DSH 0.3 起：模型写坏了工具参数，同一个号重发，不换号），服务端 120 秒以内的 `Retry-After` 会照办。
 - 停用的模型（`POST /models/disable`）和 allowlist 不放行任何启用账号的模型，不出现在 DSH 的模型列表里，直接请求也拒绝。账号登录、移除、启停、置顶，模型启停与 allowlist 一变，插件就通知 DSH 重新列这条路由的模型（`llm/models-updated`）。
 - 旧版（经官方 grok CLI）登记的 Grok 账号不归这条路由用，读额度说要重新登录：重新登录会换成一个原生账号并拿掉旧的那条；移除旧版面板加的账号时，连同它的目录（里面有官方 CLI 的 `auth.json`）一起删掉。
 - 刷新写回与移除、重新登录撞在一起时不会把已删的凭据写回、也不会拿旧的一串盖掉新登录：凭据读写口在写之前确认这一条还归这个账号，而且还是拿到读写口时的那一代。
@@ -133,7 +133,7 @@ Grok 的例外也给了 ChatGPT（用户批准，条款一侧的风险由用户�
 - 调用方拿了块就走开、既不收尾也不取消：空闲 300 秒（任何一帧都算活着）上游连接关掉、选号释放。没有中间队列，`break`、`return()`、抛错、取消信号走同一处收尾；压力测试 `tests/chatgpt-adapter-soak.test.mjs` 经这条路由跑一千三百多个回合（十一种退出方式，含 401 重发、出内容前换号、一百多 KB 历史加几十 KB 回答的大回合）证明连接、句柄、监听、内部表都回到原样，强制回收后 V8 堆、ArrayBuffer 与 external 都不随回合数增长（每回合 512 字节加一份固定余量；Buffer 的底层内存不在 V8 堆里，只看 heapUsed 看不见它）。
 - 空闲计时照 Codex：任何一帧都算活着，`response.in_progress` 之类的进度帧也算（注释行不算）。所以一个一直发进度帧、永远不收尾的后端会让这一步一直挂着，直到 DSH 取消；插件自己没有「整个回合最长多久」的上限。这是有意照抄 Codex，不泄露（拉取式读取，缓冲有界）。
 - 回答以 `response.incomplete` 结束时：`max_output_tokens` 是 `max-tokens`，`content_filter` 是 `CONTENT_REFUSED`；别的原因（包括 `interrupted`）不算答完——出了完整的工具调用就照 `tool-calls` 收尾（DSH 执行之后接着采样，等于 Codex 的再采样），否则还没出内容是 `SERVER`、出了内容是 `STREAM_CLOSED`，DSH 重试。
-- 重试由 DSH 的重试插件按这条路由的策略执行：只重试 `SERVER`、`TRANSPORT`、`TIMEOUT`、`STREAM_CLOSED`、`EMPTY_RESPONSE`、`RATE_LIMIT`，服务端 120 秒以内的等待会照办。
+- 重试由 DSH 的重试插件按这条路由的策略执行：只重试 `SERVER`、`TRANSPORT`、`TIMEOUT`、`STREAM_CLOSED`、`EMPTY_RESPONSE`、`RATE_LIMIT`、`INVALID_TOOL_ARGUMENTS`（DSH 0.3 起：模型写坏了工具参数，同一个号重发，不换号），服务端 120 秒以内的等待会照办。
 - DSH 的摘要、标题、自动审查与子会话的请求和普通请求一样走这条路由、用这个池的账号（DSH 自己把它们发到会话的路由上，插件不另做转发）。
 - 停用的模型与 allowlist 不放行任何启用账号的模型不列、直接请求也拒绝。账号登录、移除、启停、设为当前，模型启停与 allowlist 一变，插件就通知 DSH 重新列这条路由（`llm/models-updated`）。
 
@@ -201,7 +201,7 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 
 **自动切换（面板上的「主动换号」）。** 缺省关，在「订阅与余额」的 Kimi 页打开（主人 2026-12-05：「自动切换默认是关，但是可以打开」）。只有**明确的额度用尽**会让请求用上当前 key 以外的 key（主人 2026-12-05：「非额度429不换号，没必要。换号一直都是明确额度错误」）：
 
-- 怎样认额度用尽：只读 DSH 的适配器交来的失败原文，加旁观到的状态码与 `retry-after`（`providers/kimi/failures.js`）。状态码是 429、403 或在流里报的，并且正文的 `type` 或 `code` 是 `exceeded_current_quota_error`，或原文是「You've reached your 5-hour / weekly (7-day) / monthly usage limit」「Your credit balance is insufficient」。DSH 自己的码分不出：429 额度是 `RATE_LIMIT`，403 额度是 `AUTH`，流里报的是 `PI_AI_ERROR`。这几句是照公开的说明拼的样本，Kimi 真实额度用尽时回什么还没在真 key 上看过；认不出的额度错当成别的失败，不换 key，原样交给 DSH。
+- 怎样认额度用尽：读 DSH 的适配器交来的失败（原文；DSH 0.3 起还带状态码与 `retry-after`，有就先用），没带的用旁观到的状态码与 `retry-after`（`providers/kimi/failures.js`）。状态码是 429、403 或在流里报的，并且正文的 `type` 或 `code` 是 `exceeded_current_quota_error`，或原文是「You've reached your 5-hour / weekly (7-day) / monthly usage limit」「Your credit balance is insufficient」。DSH 自己的码分不出：429 额度是 `RATE_LIMIT`，403 额度是 `AUTH`，流里报的是 `PI_AI_ERROR`。这几句是照公开的说明拼的样本，Kimi 真实额度用尽时回什么还没在真 key 上看过；认不出的额度错当成别的失败，不换 key，原样交给 DSH。
 - 开着、出内容之前额度用尽：这把 key 记额度冷却（照 `retry-after`，没给就 5 分钟），池的当前 key 换成下一把能用的，记一条 `by:'auto'`、`reason:'quota-exhausted'` 的切号记录，所有会话的下一步一起换；这一次请求在同一次调用里用新 key 重发，DSH 看不见（一个请求，没有重试）。几个请求同时撞上同一把用尽的 key 时，都跟上池换好的那一把，当前 key 只换一次、切号只记一条（在真 DSH 里看过十个会话同时撞上：十轮都在第二把上完成，上游正好 20 个请求）。
 - 开着、池里没有下一把能用的：不换。最早恢复在 120 秒以内时交带等待的 `RATE_LIMIT`，DSH 静等后重试，等的这段时间不打上游；更久就交 `ACCOUNT_QUOTA`，这一轮结束。消息里照带上游原文。
 - 关着（缺省）：这把 key 照样记额度冷却，当前 key 不动，这一次不换，交 `ACCOUNT_QUOTA`（DSH 不重试），消息照面板上的叫法写明「主动换号」关着、去「订阅与余额」的 Kimi 页换当前 key 或打开「主动换号」；冷却期间之后的请求也照实失败，不落到别的 key 上。
@@ -210,7 +210,8 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 
 **别的失败一律不换 key**，原样交给 DSH，由 DSH 照这条路由的重试策略在同一把当前 key 上处理，之后的请求也不因它们落到别的 key 上：
 
-- 限并发、上游忙（429）：不记冷却。DSH 在同一把 key 上重试 5 次（这一步上游 6 个请求）；Kimi 给的 `retry-after` 交不过去，DSH 用自己的退避（约 0.5、1、2、4、8 秒）。
+- 限并发、上游忙（429）：不记冷却。DSH 在同一把 key 上重试，至多 5 次（这一步上游至多 6 个请求）。Kimi 给了 `retry-after` 时：DSH 0.3 在 120 秒以内照它等，超过 120 秒当场放弃、这一轮以 `RATE_LIMIT` 结束；DSH 0.2.3-alpha.2 拿不到它，和没给时一样用自己的退避（约 0.5、1、2、4、8 秒）。
+- 模型写坏了工具参数（不是合法 JSON）：不记冷却。DSH 0.3 的码是 `INVALID_TOOL_ARGUMENTS`，在同一把 key 上重试；DSH 0.2.3-alpha.2 的码是 `MALFORMED_RESPONSE`，不在重试名单里，这一轮照实失败。
 - key 被拒（401）：这把 key 记一小时冷却，面板上标「需更换 key」，DSH 不重试。它是当前 key 时，冷却期间之后的请求照实以 `AUTH` 失败、不打上游，不落到别的 key 上，直到冷却到点、有人设了别的当前 key，或在面板里给它填了新值（填新值就清掉这个冷却，下一次请求用新值）。
 - 当前 key 取不到值（比如引用名刚被删掉）：同样记一小时冷却，照实以 `MISSING_CREDENTIAL` 失败，不换。DSH 的凭据服务一时读不到（不在，或读的时候出错）不算取不到值：这一次照实失败（消息说是凭据服务），不记冷却，下一次请求照常用这把 key。
 - allowlist（`POST /models/policy`）不放行当前 key 跑某个模型：这个模型不列在 `forge-kimi` 里，选它的请求照实失败，开关两种情形都一样，不落到 allowlist 放行的别的 key 上（池里没有当前 key 时，照旧看启用的 key 列模型）。

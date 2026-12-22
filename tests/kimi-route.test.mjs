@@ -304,6 +304,55 @@ test('认法：retry-after 两种写法都认（秒数、HTTP 日期的三种写
   assert.ok(!('retryAfterMs' in concurrency), '限并发带的 retry-after 不进结论（不交给号池，也不交给 DSH）')
 })
 
+/**
+ * 同一个应答在 DSH 0.3 上交来的 failure：原文与码不变，照失败的那个回应补上 status 与 providerRetryAfterMs（llm-pi-ai 的 responseFacts）；
+ * 200 之后在流里报的不带。 @param {{ chunks: ReadonlyArray<unknown>, observed: Observed }} sample
+ */
+const handedFailure = (sample) => {
+  const { status, retryAfter } = sample.observed
+  const failure = failureOf(sample)
+  if (status < 400) return failure
+  return { ...failure, status, ...(retryAfter === null ? {} : { providerRetryAfterMs: Number(retryAfter) * 1000 }) }
+}
+
+test('认法：DSH 0.3 的 failure 带 status、providerRetryAfterMs 时用它们，0.2.3-alpha.2 不带时用旁观到的——13 段夹具两条路的结论逐项相同（额度、限速、key 被拒、上游忙都在里面）', () => {
+  for (const [name, sample] of [...Object.entries(DSH_FAILURES.beforeOutput), ...Object.entries(DSH_FAILURES.afterOutput)]) {
+    const old = classifySample(sample)
+    const handed = handedFailure(sample)
+    assert.equal('status' in handed, sample.observed.status >= 400, name)
+    // 带着的时候不靠旁观：旁观什么也没看到，结论一样（流里报的 0.3 也不带，照旧要旁观）
+    if ('status' in handed) assert.deepEqual(classifyKimiFailure(handed, null, NOW), old, name + '：没有旁观')
+    assert.deepEqual(classifyKimiFailure(handed, sample.observed, NOW), old, name + '：两样都有')
+  }
+  const kinds = Object.fromEntries((/** @type {const} */ (['q429-5h', 'n429-concurrency', 'n401-invalid-key', 'n429-overloaded'])).map((name) => [name, classifyKimiFailure(handedFailure(DSH_FAILURES.beforeOutput[name]), null, NOW).kind]))
+  assert.deepEqual(kinds, { 'q429-5h': 'quota', 'n429-concurrency': 'other', 'n401-invalid-key': 'key-rejected', 'n429-overloaded': 'other' })
+})
+
+test('认法：failure.status 先于原文开头与旁观到的状态码，providerRetryAfterMs 先于旁观到的 retry-after；不像样的（不是整数、0、负数、太大）当没带，用后备；光有 429 不算额度用尽', () => {
+  const bare = 'Invalid Authentication'
+  assert.equal(classifyKimiFailure({ message: bare, code: 'AUTH', status: 401 }, { status: 200, retryAfter: null }, NOW).kind, 'key-rejected')
+  assert.equal(classifyKimiFailure({ message: '403: {"type":"permission_error","message":"x"}', code: 'AUTH', status: 401 }, { status: 403, retryAfter: null }, NOW).status, 401)
+  for (const status of [undefined, null, '401', 401.5, Number.NaN]) {
+    assert.equal(classifyKimiFailure(/** @type {any} */ ({ message: bare, code: 'AUTH', status }), { status: 401, retryAfter: null }, NOW).status, 401, String(status))
+    assert.equal(classifyKimiFailure(/** @type {any} */ ({ message: bare, code: 'AUTH', status }), null, NOW).status, null, String(status))
+  }
+  const quota = failureOf(DSH_FAILURES.beforeOutput['q429-5h'])
+  const seen = { status: 429, retryAfter: '30' }
+  /** @param {unknown} providerRetryAfterMs @param {Observed | null} observed */
+  const waitOf = (providerRetryAfterMs, observed) => /** @type {any} */ (classifyKimiFailure(/** @type {any} */ ({ ...quota, status: 429, providerRetryAfterMs }), observed, NOW)).retryAfterMs
+  assert.equal(waitOf(45_000, seen), 45_000)
+  assert.equal(waitOf(1500.2, seen), 1501, '小数向上取整')
+  for (const bad of [undefined, null, 0, -5, Number.NaN, Number.POSITIVE_INFINITY, 1e23]) {
+    assert.equal(waitOf(bad, seen), 30_000, String(bad) + '：用旁观到的')
+    assert.equal(waitOf(bad, null), undefined, String(bad) + '：都没有就不给')
+  }
+  // 状态码换了来源，额度用尽要的证据不变：正文没有额度标记、原文不是那几句的 429 / 403 都是别的
+  for (const status of [429, 403]) {
+    assert.deepEqual(classifyKimiFailure({ message: status + ' Too many requests', code: 'RATE_LIMIT', status, providerRetryAfterMs: 1000 }, null, NOW), { kind: 'other', status, inStream: false, type: null, code: null })
+  }
+  assert.equal(classifyKimiFailure({ message: '500: {"message":"x","type":"exceeded_current_quota_error"}', code: 'SERVER', status: 500 }, null, NOW).kind, 'other')
+})
+
 test('toKeyFailure：只为额度用尽（ACCOUNT_QUOTA，带 retryAfterMs）与 key 被拒（AUTH）给出，别的给 null；message 里没有上游原文', () => {
   assert.deepEqual(toKeyFailure(classifySample(DSH_FAILURES.beforeOutput['q429-5h'])), { code: 'ACCOUNT_QUOTA', message: 'Kimi：明确的额度用尽', retryAfterMs: 30_000 })
   assert.deepEqual(toKeyFailure(classifySample(DSH_FAILURES.beforeOutput['q403-weekly'])), { code: 'ACCOUNT_QUOTA', message: 'Kimi：明确的额度用尽' })
@@ -685,6 +734,79 @@ test('路由：别的失败（限并发、上游忙、401、403、PI_AI_ERROR �
     assert.equal(await h.current(), h.ids[0], name)
     assert.equal(h.log.filter(([method]) => method === 'release').length, 1, name)
   }
+})
+
+test('路由：坏工具参数（内层交出工具调用的几块之后抛 INVALID_TOOL_ARGUMENTS）——原样抛出同一个对象，这个码在交给 DSH 的重试名单里；号池的失败方法一个都没被调；DSH 重发同一请求时还是同一把 key，当前 key 不动（开着自动切换、池里有 B）', async () => {
+  const thrown = Object.assign(new Error('Tool call "bash": bad arguments'), { code: 'INVALID_TOOL_ARGUMENTS', failure: { message: 'Tool call "bash": bad arguments', code: 'INVALID_TOOL_ARGUMENTS' } })
+  /** @type {string[]} */
+  const used = []
+  /** @type {InnerChunk[]} */
+  const good = [{ type: 'text-delta', index: 0, text: 'again' }, { type: 'finish', reason: { kind: 'stop' } }]
+  /** @type {KimiInner} */
+  const inner = {
+    attempt: (apiKey, observe) => ({
+      stream: () => (async function* () {
+        used.push(apiKey)
+        observe({ status: 200, retryAfter: null })
+        if (used.length > 1) {
+          yield* good
+          return
+        }
+        yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+        yield { type: 'tool-call-delta', index: 0, id: 'call-1', name: 'bash', argumentsDelta: '{"command": nope' }
+        yield { type: 'usage', usage: { ...ZERO_USAGE } }
+        throw thrown
+      })(),
+    }),
+    listModels: async () => [],
+    resolveModel: async (provider, model) => ({ provider, id: model, name: model, inputModalities: ['text'] }),
+  }
+  const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true, inner })
+  const options = request('bad-args')
+  const first = await collect(h.adapter.stream(options))
+  assert.equal(first.thrown, thrown)
+  const policy = h.adapter.providerRetryPolicy(KIMI_ROUTE)
+  assert.equal(policy.mode, 'normal')
+  assert.ok(policy.retryableCodes.includes(String(codeOf(first.thrown))))
+  const second = await collect(h.adapter.stream(options))
+  assert.equal(second.thrown, null)
+  assert.equal(textOf(second.chunks), 'again')
+  assert.deepEqual(used, [h.keys[0], h.keys[0]])
+  assert.equal(await h.current(), h.ids[0])
+  assert.deepEqual(failureCalls(h.log), [])
+  assert.equal(h.log.filter(([method]) => method === 'release').length, 2)
+})
+
+test('路由：非额度的 429 带 retry-after（DSH 0.3 的 failure.providerRetryAfterMs）——原样交给 DSH，不碰号池：120 秒以内在 DSH 照办的范围里；超过 120 秒大过重试策略的 maxDelayMs，DSH 当场放弃（llm-retry：normal 模式不再退避），本模块不截短、不改码', async () => {
+  for (const [providerRetryAfterMs, honoured] of /** @type {const} */ ([[2_000, true], [120_000, true], [120_001, false], [180_000, false]])) {
+    const failure = { message: '429: {"message":"You\'ve reached your concurrent request limit","type":"rate_limit_reached_error"}', code: 'RATE_LIMIT', status: 429, providerRetryAfterMs }
+    const kept = structuredClone(failure)
+    /** @type {InnerChunk[]} */
+    const chunks = [{ type: 'usage', usage: { ...ZERO_USAGE } }, { type: 'finish', reason: { kind: 'error', failure } }]
+    const fake = chunkInner(() => ({ observed: { status: 429, retryAfter: String(providerRetryAfterMs / 1000) }, chunks }))
+    const h = memoryRoute({ keys: 2, current: 0, autoSwitch: true, inner: fake.inner })
+    const out = await collect(h.adapter.stream(request('wait-' + providerRetryAfterMs)))
+    assert.equal(out.thrown, null)
+    assert.equal(out.chunks[1], chunks[1])
+    assert.deepEqual(out.chunks[1]?.reason?.failure, kept)
+    assert.equal(fake.attempts.length, 1)
+    assert.deepEqual(failureCalls(h.log), [])
+    assert.equal(await h.current(), h.ids[0])
+    const policy = h.adapter.providerRetryPolicy(KIMI_ROUTE)
+    assert.equal(policy.mode, 'normal')
+    assert.ok(policy.retryableCodes.includes('RATE_LIMIT'))
+    assert.equal(providerRetryAfterMs <= policy.maxDelayMs, honoured, String(providerRetryAfterMs))
+  }
+})
+
+test('路由：额度用尽的冷却时长先用 DSH 交来的 providerRetryAfterMs——内层交来 45 秒、旁观到 30 秒，号池收到 45000', async () => {
+  /** @type {InnerChunk[]} */
+  const chunks = [{ type: 'usage', usage: { ...ZERO_USAGE } }, { type: 'finish', reason: { kind: 'error', failure: { ...failureOf(DSH_FAILURES.beforeOutput['q429-5h']), status: 429, providerRetryAfterMs: 45_000 } } }]
+  const fake = chunkInner(() => ({ observed: { status: 429, retryAfter: '30' }, chunks }))
+  const h = memoryRoute({ keys: 2, current: 0, autoSwitch: false, inner: fake.inner })
+  const out = await collect(h.adapter.stream(request('handed')))
+  assert.equal(codeOf(out.thrown), 'ACCOUNT_QUOTA')
+  assert.deepEqual(failureCalls(h.log), [['failBeforeOutput', { code: 'ACCOUNT_QUOTA', message: 'Kimi：明确的额度用尽', retryAfterMs: 45_000 }]])
 })
 
 test('路由：出内容后（断连接、流里报额度）——块原样交出，不重发；commit 恰好一次，在第一个内容块交出之前；流里报额度时 failAfterOutput 收到 ACCOUNT_QUOTA，断连接时号池的失败方法一个都没被调', async () => {

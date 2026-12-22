@@ -1,9 +1,9 @@
 // @ts-check
 // providers/kimi/failures：forge-kimi 认 DSH 的 pi 适配器交来的失败（kimi-key-route-plan 3.4、4.4）。纯函数，不碰网络，不碰号池。
 //
-// 只读 DSH 真交来的：finish{error} 里的 failure.message，外加只旁观的 fetch 看到的状态码与 retry-after（d-failure-surface：0.2.3-alpha.2
-// 的 failure 只有 message 与 code，没有状态码字段、没有 retry-after；0.3 的多带可选的 status、providerRetryAfterMs、requestId，
-// 两版都要认，所以这里不读它们）。message 是 pi-ai 拼的：「<状态码>: <正文 JSON 或 error 对象的 JSON>」、
+// 读 finish{error} 里的 failure：message 总是读；状态码与 retry-after 先读 DSH 交来的 failure.status、failure.providerRetryAfterMs（0.3 的 pi 适配器
+// 照失败的那个回应补上），没有时用后备：原文开头的状态码，再是只旁观的 fetch 看到的状态码与 retry-after（0.2.3-alpha.2 的 failure 只有 message
+// 与 code，见 d-failure-surface；0.3 在流里报的失败也不带 status）。同一个应答走哪条路，归类都一样。message 是 pi-ai 拼的：「<状态码>: <正文 JSON 或 error 对象的 JSON>」、
 // 「<状态码> <纯文字正文>」，200 之后在流里报的只剩原文。DSH 的 failure.code 不拿来认，只由路由原样交回 DSH：它分不出额度用尽
 // （429 额度是 RATE_LIMIT，403 额度是 AUTH，流里的额度是 PI_AI_ERROR）。
 //
@@ -42,10 +42,23 @@ function pick(body, key) {
   return typeof inner === 'string' ? inner : null
 }
 
+/** @param {unknown} value @returns {number | null} */
+const integerOrNull = (value) => (Number.isInteger(value) ? /** @type {number} */ (value) : null)
+
+/**
+ * DSH 交来的还要等多少毫秒（0.3 的 failure.providerRetryAfterMs，可以有小数，向上取整）；没带、不是正数、大得不像样都是 undefined（用后备）。
+ * @param {InnerFailure | undefined} failure
+ * @returns {number | undefined}
+ */
+function handedRetryAfter(failure) {
+  const ms = Math.ceil(Number(failure?.providerRetryAfterMs))
+  return Number.isSafeInteger(ms) && ms > 0 ? ms : undefined
+}
+
 /**
  * 认一次失败。
- * @param {InnerFailure | undefined} failure DSH 的适配器在 finish{error} 里交来的（只读 message）
- * @param {Observed | null | undefined} observed 只旁观的 fetch 看到的这一次尝试的回应（没有回应是 null）
+ * @param {InnerFailure | undefined} failure DSH 的适配器在 finish{error} 里交来的（读 message、status、providerRetryAfterMs，不读 code）
+ * @param {Observed | null | undefined} observed 只旁观的 fetch 看到的这一次尝试的回应（没有回应是 null）；failure 没带的才用它
  * @param {number} [now] 换算 HTTP 日期写法的 retry-after 用的时刻（毫秒），缺省是现在
  * @returns {KimiFailureVerdict}
  */
@@ -63,15 +76,14 @@ export function classifyKimiFailure(failure, observed, now = Date.now()) {
     }
   }
   const inStream = head === null
-  const observedStatus = observed?.status
-  const status = head !== null ? Number(head[1]) : (Number.isInteger(observedStatus) ? /** @type {number} */ (observedStatus) : null)
+  const status = integerOrNull(failure?.status) ?? (head !== null ? Number(head[1]) : integerOrNull(observed?.status))
   const type = pick(body, 'type')
   const code = pick(body, 'code')
   const text = pick(body, 'message') ?? (head === null ? message : String(head[3]))
   const base = { status, inStream, type, code }
   const quotaSign = type === QUOTA_MARKER || code === QUOTA_MARKER || QUOTA_WORDS.test(text)
   if (quotaSign && (inStream || status === 429 || status === 403)) {
-    const retryAfterMs = parseRetryAfter(observed?.retryAfter, now)
+    const retryAfterMs = handedRetryAfter(failure) ?? parseRetryAfter(observed?.retryAfter, now)
     return retryAfterMs === undefined ? { kind: 'quota', ...base } : { kind: 'quota', ...base, retryAfterMs }
   }
   if (status === 401) return { kind: 'key-rejected', ...base }

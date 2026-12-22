@@ -1,0 +1,27 @@
+{
+  "text": "",
+  "end": {
+    "kind": "error",
+    "code": "RATE_LIMIT",
+    "reason": {
+      "kind": "error",
+      "error": {
+        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+        "code": "RATE_LIMIT",
+        "status": 429,
+        "providerRetryAfterMs": 180000
+      }
+    }
+  },
+  "keys": [
+    "A"
+  ],
+  "statuses": [
+    429
+  ],
+  "gapsMs": [],
+  "retries": [],
+  "current": "A",
+  "cooling": [],
+  "switches": []
+}

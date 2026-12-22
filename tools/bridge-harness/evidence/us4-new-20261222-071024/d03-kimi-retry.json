@@ -1,0 +1,281 @@
+{
+  "id": "d03-kimi-retry",
+  "file": "<copy>/tools/bridge-harness/rows/d03-kimi-retry.mjs",
+  "process": "main",
+  "startedAt": "2026-12-22T07:10:31.715Z",
+  "title": "US4：forge-kimi 的坏工具参数、429（带与不带 retry-after）怎样判、怎样重试",
+  "item": null,
+  "verdict": "holds",
+  "reason": "10 条 check 全部通过",
+  "finishedAt": "2026-12-22T07:10:35.009Z",
+  "durationMs": 3294,
+  "checks": [
+    {
+      "name": "认得出进程里 DSH 的版本（期望按它定）",
+      "ok": true,
+      "details": {
+        "version": "0.3.0-rc.3"
+      }
+    },
+    {
+      "name": "坏工具参数：码是 INVALID_TOOL_ARGUMENTS，DSH 重试一次后答完（上游两个请求）",
+      "ok": true,
+      "details": {
+        "text": "d03 kimi ok",
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "keys": [
+          "A",
+          "A"
+        ],
+        "statuses": [
+          200,
+          200
+        ],
+        "gapsMs": [
+          488
+        ],
+        "retries": [
+          {
+            "retry": 1,
+            "maxRetries": 5,
+            "delayMs": 475.23602447640855,
+            "failure": {
+              "message": "Tool call \"bash\": Unexpected token 'o', \"{\"command\": nope\" is not valid JSON\n\nReceived arguments:\n{\"command\": nope",
+              "code": "INVALID_TOOL_ARGUMENTS"
+            }
+          }
+        ],
+        "current": "A",
+        "cooling": [],
+        "switches": []
+      }
+    },
+    {
+      "name": "坏工具参数：每次都用 A，当前 key 不动，没有冷却，没有切号记录",
+      "ok": true,
+      "details": {
+        "keys": [
+          "A",
+          "A"
+        ],
+        "current": "A",
+        "cooling": [],
+        "switches": []
+      }
+    },
+    {
+      "name": "429 带 retry-after 2：failure 带 status 429、providerRetryAfterMs 2000，DSH 照它等 2 秒再重试，答完",
+      "ok": true,
+      "details": {
+        "text": "d03 kimi ok",
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "keys": [
+          "A",
+          "A"
+        ],
+        "statuses": [
+          429,
+          200
+        ],
+        "gapsMs": [
+          2008
+        ],
+        "retries": [
+          {
+            "retry": 1,
+            "maxRetries": 5,
+            "delayMs": 2000,
+            "failure": {
+              "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+              "code": "RATE_LIMIT",
+              "status": 429,
+              "providerRetryAfterMs": 2000
+            }
+          }
+        ],
+        "current": "A",
+        "cooling": [],
+        "switches": []
+      }
+    },
+    {
+      "name": "429 带 retry-after 2：不算额度用尽——每次都用 A，当前 key 不动，没有冷却，没有切号记录",
+      "ok": true,
+      "details": {
+        "keys": [
+          "A",
+          "A"
+        ],
+        "current": "A",
+        "cooling": [],
+        "switches": []
+      }
+    },
+    {
+      "name": "429 不带 retry-after：DSH 用自己的退避（约 0.5 秒）重试，答完",
+      "ok": true,
+      "details": {
+        "text": "d03 kimi ok",
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "keys": [
+          "A",
+          "A"
+        ],
+        "statuses": [
+          429,
+          200
+        ],
+        "gapsMs": [
+          492
+        ],
+        "retries": [
+          {
+            "retry": 1,
+            "maxRetries": 5,
+            "delayMs": 484.6163847966349,
+            "failure": {
+              "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+              "code": "RATE_LIMIT",
+              "status": 429
+            }
+          }
+        ],
+        "current": "A",
+        "cooling": [],
+        "switches": []
+      }
+    },
+    {
+      "name": "429 不带 retry-after：不算额度用尽——每次都用 A，当前 key 不动，没有冷却，没有切号记录",
+      "ok": true,
+      "details": {
+        "keys": [
+          "A",
+          "A"
+        ],
+        "current": "A",
+        "cooling": [],
+        "switches": []
+      }
+    },
+    {
+      "name": "429 带 retry-after 180（超过 120 秒）：DSH 当场放弃，这一轮以 RATE_LIMIT 结束，上游只有一个请求",
+      "ok": true,
+      "details": {
+        "text": "",
+        "end": {
+          "kind": "error",
+          "code": "RATE_LIMIT",
+          "reason": {
+            "kind": "error",
+            "error": {
+              "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+              "code": "RATE_LIMIT",
+              "status": 429,
+              "providerRetryAfterMs": 180000
+            }
+          }
+        },
+        "keys": [
+          "A"
+        ],
+        "statuses": [
+          429
+        ],
+        "gapsMs": [],
+        "retries": [],
+        "current": "A",
+        "cooling": [],
+        "switches": []
+      }
+    },
+    {
+      "name": "429 带 retry-after 180：每次都用 A，当前 key 不动，没有冷却，没有切号记录",
+      "ok": true,
+      "details": {
+        "keys": [
+          "A"
+        ],
+        "current": "A",
+        "cooling": [],
+        "switches": []
+      }
+    },
+    {
+      "name": "对照，明确的额度用尽：同一次调用里换到 B 答完，DSH 没有重试；A 冷却约 30 秒，当前 key 是 B，一条切号记录",
+      "ok": true,
+      "details": {
+        "text": "d03 kimi ok",
+        "end": {
+          "kind": "completed",
+          "code": null,
+          "reason": {
+            "kind": "completed"
+          }
+        },
+        "keys": [
+          "A",
+          "B"
+        ],
+        "statuses": [
+          429,
+          200
+        ],
+        "gapsMs": [
+          6
+        ],
+        "retries": [],
+        "current": "B",
+        "cooling": [
+          {
+            "key": "A",
+            "reason": "QUOTA_EXCEEDED",
+            "untilInMs": 29993
+          }
+        ],
+        "switches": [
+          {
+            "by": "auto",
+            "reason": "quota-exhausted",
+            "from": "A",
+            "to": "B"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "evidence": [
+    "<run>/results/d03-kimi-retry/part-bad-args.json",
+    "<run>/results/d03-kimi-retry/part-wait-2.json",
+    "<run>/results/d03-kimi-retry/part-no-wait.json",
+    "<run>/results/d03-kimi-retry/part-wait-180.json",
+    "<run>/results/d03-kimi-retry/part-quota.json"
+  ],
+  "data": {
+    "version": "0.3.0-rc.3",
+    "model": "k3",
+    "facts": {
+      "invalidToolArguments": true,
+      "httpFacts": true
+    }
+  }
+}

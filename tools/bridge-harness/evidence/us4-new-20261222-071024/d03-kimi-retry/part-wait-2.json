@@ -1,0 +1,37 @@
+{
+  "text": "d03 kimi ok",
+  "end": {
+    "kind": "completed",
+    "code": null,
+    "reason": {
+      "kind": "completed"
+    }
+  },
+  "keys": [
+    "A",
+    "A"
+  ],
+  "statuses": [
+    429,
+    200
+  ],
+  "gapsMs": [
+    2008
+  ],
+  "retries": [
+    {
+      "retry": 1,
+      "maxRetries": 5,
+      "delayMs": 2000,
+      "failure": {
+        "message": "429: {\"message\":\"You've reached your concurrent request limit\",\"type\":\"rate_limit_reached_error\"}",
+        "code": "RATE_LIMIT",
+        "status": 429,
+        "providerRetryAfterMs": 2000
+      }
+    }
+  ],
+  "current": "A",
+  "cooling": [],
+  "switches": []
+}

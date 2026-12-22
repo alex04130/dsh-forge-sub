@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   MID_TURN_WRAP, NATIVE_PREFIX, READING_FRAMED_SINCE, REMINDER_PREFIX, compareTools, compareVersions, dshItems, firstDifference, forbiddenIn, gaps, instanceOfDir, isRunProcess, makeScrubber, pathView,
-  placeReadings, portWindow, pushedReading, readingOnWire, readingPlacement, readingWhereExpected, systemBlocks, unwrapMidTurn, wireItems,
+  placeReadings, portWindow, pushedReading, readingOnWire, readingPlacement, readingWhereExpected, retryFacts, systemBlocks, unwrapMidTurn, wireItems,
 } from '../tools/bridge-harness/lib/pure.mjs'
 
 const toNative = (/** @type {string} */ name) => name.replace(/[^A-Za-z0-9_-]/g, '_')
@@ -167,6 +167,13 @@ test('找推给原生的读数：按 DSH 的读数原文找，带外框的（DSH
   assert.equal(pushedReading([start, frame(reading)], ['']), null)
   // 旧的找法（开头是 Time sampled）在带外框的读数上找不到：这一条就是为它改的
   assert.equal([frame(framedReading)].find((f) => /^Time sampled while preparing turn \d+, step 2:/.test(f.text)), undefined)
+})
+
+test('retryFacts：坏工具参数的新码从 0.2.3-alpha.3 起，failure 带 status 与 providerRetryAfterMs 从 0.2.3-alpha.4 起；认不出的版本是 null', () => {
+  assert.deepEqual(retryFacts('0.2.3-alpha.2'), { invalidToolArguments: false, httpFacts: false })
+  assert.deepEqual(retryFacts('0.2.3-alpha.3'), { invalidToolArguments: true, httpFacts: false })
+  for (const v of ['0.2.3-alpha.4', '0.3.0-alpha.1', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0']) assert.deepEqual(retryFacts(v), { invalidToolArguments: true, httpFacts: true }, v)
+  for (const v of [null, undefined, '', '0.3']) assert.equal(retryFacts(v), null, String(v))
 })
 
 test('读数的位置按 DSH 版本：0.2.3-alpha.2 及以前不带外框、在 user 里；0.2.3-alpha.3 起（含 0.3 的各个 rc）带外框、成 system；版本认不出给 null', () => {

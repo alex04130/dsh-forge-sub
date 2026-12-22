@@ -34,11 +34,12 @@ export const CODEX_ROUTE = /** @type {string} */ (poolInfo(CHATGPT_PROVIDER, COD
 export const CODEX_ROUTE_NAME = routeDisplayName(CODEX_ROUTE)
 
 // normal 模式：只重试这几类暂时性失败（同 Grok）；maxDelayMs 放到 120 秒，服务端 120 秒以内的等待才会被照办（更长的 DSH 会直接放弃）。
+// 坏工具参数（INVALID_TOOL_ARGUMENTS）在同一个号上重发，不换号。
 // 用量上限（ACCOUNT_QUOTA）、套餐不含、工作区无权、内容拒绝、推理内容不兼容都不重试。
 export const RETRY_POLICY = Object.freeze({
   mode: /** @type {const} */ ('normal'),
   maxRetries: 5,
-  retryableCodes: Object.freeze(['SERVER', 'TRANSPORT', 'TIMEOUT', 'STREAM_CLOSED', 'EMPTY_RESPONSE', 'RATE_LIMIT']),
+  retryableCodes: Object.freeze(['SERVER', 'TRANSPORT', 'TIMEOUT', 'STREAM_CLOSED', 'EMPTY_RESPONSE', 'RATE_LIMIT', 'INVALID_TOOL_ARGUMENTS']),
   initialDelayMs: 500,
   maxDelayMs: RETRY_AFTER_CAP_MS,
   jitterRatio: 0.1,

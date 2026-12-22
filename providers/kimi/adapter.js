@@ -9,15 +9,17 @@
 //   - 从 Kimi 的 key 池选号（pool.acquire：不交会话，每个请求都从池的当前 key 起步），每次尝试从 DSH 凭据库现取 key（pool.resolveKey），
 //     inner.attempt(key, observe).stream(options) 发出。
 //   - 出内容之前：usage 块先扣下；第一个既不是 usage 也不是 finish 的块到了才算出了内容——先 commit，再照原顺序交出扣下的。
-//     以 finish{error} 结束时只读 DSH 交来的 failure.message 与旁观到的状态码、retry-after 认（failures.js）：
+//     以 finish{error} 结束时读 DSH 交来的 failure（原文，0.3 起还有状态码与 retry-after），没带的用旁观到的，认出是哪一类（failures.js）：
 //       明确的额度用尽 → 交给号池。号池答 switch（这家开着自动切换、池里有下一把）就在同一次 stream() 里换那一把重发（重发前先看 signal），
 //         扣下的 usage 与那块 finish 丢掉，DSH 看不见；答 throw 就抛 quotaFailure（关着：ACCOUNT_QUOTA；开着而没有下一把：120 秒内恢复给带
 //         等待的 RATE_LIMIT，否则 ACCOUNT_QUOTA；消息照带上游原文）。
 //       key 被拒（401）→ 记进号池（冷却一小时）并标出这把 key 要更换；这一次不换，交来的两块原样交出。
-//       别的（限并发、上游忙、不认客户端、服务端、断流……）→ 不碰号池，交来的两块原样交出。
+//       别的（限并发、上游忙、不认客户端、服务端、断流……）→ 不碰号池，交来的两块原样交出。0.3 的 failure 带着 providerRetryAfterMs：
+//         120 秒以内 DSH 照它等了再重试，更长的 DSH 当场放弃（0.2.3-alpha.2 不带，DSH 用自己的退避）。
 //     主人 2026-12-05：「换号一直都是明确额度错误」——只有明确的额度用尽能让这一次请求用上别的 key。
 //   - 出内容之后：从不重发。以 finish{error} 结束时，额度用尽、key 被拒才记进号池（开着自动切换时号池换当前 key），块原样交出。
-//   - 内层抛出的（空闲看门狗的 TIMEOUT、ABORTED、内层的拒绝码）原样抛出同一个对象，不告诉号池。
+//   - 内层抛出的（空闲看门狗的 TIMEOUT、ABORTED、坏工具参数的 INVALID_TOOL_ARGUMENTS、内层的拒绝码）原样抛出同一个对象，不告诉号池；
+//     能重试的由 DSH 重试，还是用池的当前 key。
 //   - 交给 DSH 的块就是内层交来的那些对象本身：不包、不改、不挂属性。
 //   - 每一种退出都在 finally 里放掉选号；for await 正常走完、break、return、抛出都经内层包装迭代器的 next / return，内层的上下文跟着关。
 // 号池的调用失败：决定这一次怎样走的（选号、出内容前额度用尽交给号池、commit）抛 UNKNOWN，消息写明哪一步；只是记一笔的（key 被拒与取不到的

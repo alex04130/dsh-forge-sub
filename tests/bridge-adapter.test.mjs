@@ -414,7 +414,7 @@ test('resolveModel：窗口缺省 200000（可按模型覆盖）、只收文字�
 test('重试策略照 03:113：normal、2 次、含 TRANSPORT 与 RATE_LIMIT，最长等 120 秒；不含 ACCOUNT_QUOTA', async (t) => {
   const r = rig(t)
   assert.deepEqual(r.adapter.providerRetryPolicy(CLAUDE_ROUTE), {
-    mode: 'normal', maxRetries: 2, retryableCodes: ['SERVER', 'TRANSPORT', 'TIMEOUT', 'STREAM_CLOSED', 'EMPTY_RESPONSE', 'RATE_LIMIT'],
+    mode: 'normal', maxRetries: 2, retryableCodes: ['SERVER', 'TRANSPORT', 'TIMEOUT', 'STREAM_CLOSED', 'EMPTY_RESPONSE', 'RATE_LIMIT', 'INVALID_TOOL_ARGUMENTS'],
     initialDelayMs: 500, maxDelayMs: 120_000, jitterRatio: 0.1,
   })
   assert.equal(r.adapter.providerRetryPolicy(CLAUDE_ROUTE).retryableCodes.includes('ACCOUNT_QUOTA'), false)

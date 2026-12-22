@@ -6,6 +6,7 @@
 //   - 可重试码比 MB §3.0 多一个 RATE_LIMIT：桥在没号可用而 120 秒内能恢复时报带等待的 RATE_LIMIT（MB §5.2 第 6 条），DSH 静等后重试；
 //     所以 maxDelayMs 必须是 120 秒，更长的 providerRetryAfterMs DSH 当场放弃。
 //   - TRANSPORT 在名单里（G38）：插件重载时桥让在途的流以 TRANSPORT 结束，DSH 约 570 ms 后重试、落到新实例（EX E5-3）。
+//   - INVALID_TOOL_ARGUMENTS 在名单里，与直连上游那几条路由一致：在同一个号上重建、再采样一次，不换号。
 //   - ACCOUNT_QUOTA 不进名单：换号由桥在首块前自己做（开着自动切换、有下一个号时）。
 
 /** DSH 照办的最长等待；桥报带等待的 RATE_LIMIT 也以它为界。 */
@@ -14,7 +15,7 @@ export const BRIDGE_RETRY_AFTER_CAP_MS = 120_000
 export const BRIDGE_RETRY_POLICY = Object.freeze({
   mode: /** @type {const} */ ('normal'),
   maxRetries: 2,
-  retryableCodes: Object.freeze(['SERVER', 'TRANSPORT', 'TIMEOUT', 'STREAM_CLOSED', 'EMPTY_RESPONSE', 'RATE_LIMIT']),
+  retryableCodes: Object.freeze(['SERVER', 'TRANSPORT', 'TIMEOUT', 'STREAM_CLOSED', 'EMPTY_RESPONSE', 'RATE_LIMIT', 'INVALID_TOOL_ARGUMENTS']),
   initialDelayMs: 500,
   maxDelayMs: BRIDGE_RETRY_AFTER_CAP_MS,
   jitterRatio: 0.1,

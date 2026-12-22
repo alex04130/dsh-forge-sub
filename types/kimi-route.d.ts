@@ -6,7 +6,7 @@
 /**
  * DSH 的 pi 适配器在 finish{error} 里交来的失败。0.2.3-alpha.2 只有 message、code 两项（d-failure-surface）；0.3 的适配器照最后一个
  * 回应补上可选的 status（失败回应的状态码）、providerRetryAfterMs（retry-after 换算的毫秒）、requestId（回应头里的请求号），
- * 没有就不带这个键。本模块认失败只读 message（providers/kimi/failures.js），这三项只由载入自查第 6 条核形状。
+ * 没有就不带这个键。认失败时（providers/kimi/failures.js）status、providerRetryAfterMs 有就先用，requestId 不读；三项的形状由载入自查第 6 条核。
  */
 export type InnerFailure = { message: string, code: string, status?: number, providerRetryAfterMs?: number, requestId?: string }
 /** 内层交来的一块。形状归 DSH 管：本模块只看 type 与 finish 的 reason，块本身原样转交。 */
@@ -29,9 +29,9 @@ export interface KimiInner {
 
 /**
  * providers/kimi/failures.js 的 classifyKimiFailure 对一次失败的结论（kimi-key-route-plan 3.4、4.4）。
- * status：失败原文开头的状态码，没有就是只旁观的 fetch 看到的，都没有是 null；inStream：原文没有状态码开头（200 之后在流里报的，或连接断了）；
+ * status：DSH 交来的 failure.status，没有就是失败原文开头的状态码，再没有就是只旁观的 fetch 看到的，都没有是 null；inStream：原文没有状态码开头（200 之后在流里报的，或连接断了）；
  * type、code：上游正文里的 type、code 字段（先看顶层、再看 error 里面），不是 DSH 的 failure.code；
- * retryAfterMs：只在额度用尽时，由旁观到的 retry-after 换算（秒数或 HTTP 日期），没有或不合法就不给。
+ * retryAfterMs：只在额度用尽时，先用 DSH 交来的 providerRetryAfterMs，没有就由旁观到的 retry-after 换算（秒数或 HTTP 日期），没有或不合法就不给。
  */
 export type KimiFailureVerdict =
   | { kind: 'quota', status: number | null, inStream: boolean, type: string | null, code: string | null, retryAfterMs?: number }

@@ -21,11 +21,11 @@ export const GROK_ROUTE_NAME = routeDisplayName(GROK_ROUTE)
 export const GROK_PROVIDER = 'grok'
 
 // normal 模式：只重试这几类暂时性失败；maxDelayMs 放到 120 秒，服务端 120 秒以内的 Retry-After 才会被照办
-// （更长的 DSH 会直接放弃）。额度用完、403、426、推理内容不兼容都不重试。
+// （更长的 DSH 会直接放弃）。坏工具参数（INVALID_TOOL_ARGUMENTS）在同一个号上重发，不换号。额度用完、403、426、推理内容不兼容都不重试。
 export const RETRY_POLICY = Object.freeze({
   mode: /** @type {const} */ ('normal'),
   maxRetries: 5,
-  retryableCodes: Object.freeze(['SERVER', 'TRANSPORT', 'TIMEOUT', 'STREAM_CLOSED', 'EMPTY_RESPONSE', 'RATE_LIMIT']),
+  retryableCodes: Object.freeze(['SERVER', 'TRANSPORT', 'TIMEOUT', 'STREAM_CLOSED', 'EMPTY_RESPONSE', 'RATE_LIMIT', 'INVALID_TOOL_ARGUMENTS']),
   initialDelayMs: 500,
   maxDelayMs: RETRY_AFTER_CAP_MS,
   jitterRatio: 0.1,

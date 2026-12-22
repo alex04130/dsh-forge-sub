@@ -1,0 +1,38 @@
+{
+  "text": "d03 kimi ok",
+  "end": {
+    "kind": "completed",
+    "code": null,
+    "reason": {
+      "kind": "completed"
+    }
+  },
+  "keys": [
+    "A",
+    "B"
+  ],
+  "statuses": [
+    429,
+    200
+  ],
+  "gapsMs": [
+    5
+  ],
+  "retries": [],
+  "current": "B",
+  "cooling": [
+    {
+      "key": "A",
+      "reason": "QUOTA_EXCEEDED",
+      "untilInMs": 29994
+    }
+  ],
+  "switches": [
+    {
+      "by": "auto",
+      "reason": "quota-exhausted",
+      "from": "A",
+      "to": "B"
+    }
+  ]
+}

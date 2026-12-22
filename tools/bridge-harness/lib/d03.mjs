@@ -63,6 +63,18 @@ const completionChunks = (text, model) => {
   ]
 }
 
+/** OpenAI Chat Completions 的一次工具调用，参数原样照给的字串发（d03-kimi-retry 用它造坏参数）。 @param {string} name @param {string} args @param {string} model */
+export const toolCallChunks = (name, args, model) => {
+  const base = { id: 'chatcmpl-d03-tool', object: 'chat.completion.chunk', created: Math.floor(Date.now() / 1000), model }
+  return [
+    { ...base, choices: [{ index: 0, delta: { role: 'assistant', content: '' }, finish_reason: null }] },
+    { ...base, choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'call_d03_1', type: 'function', function: { name, arguments: '' } }] }, finish_reason: null }] },
+    { ...base, choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: args } }] }, finish_reason: null }] },
+    { ...base, choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }], usage: { prompt_tokens: 40, completion_tokens: 6, total_tokens: 46 } },
+  ]
+}
+/** @typedef {{ label: string, events: unknown[], status?: undefined, body?: undefined, retryAfter?: undefined } | { label: string, status: number, body: unknown, retryAfter?: string, events?: undefined }} KimiAnswer 剧本里的一次回答 */
+
 /** 请求体：按 content-encoding 解开，能读成 JSON 就读。 @param {Buffer} raw @param {string | undefined} encoding */
 function decodeBody(raw, encoding) {
   let buf = raw
@@ -109,6 +121,8 @@ export async function vendorUpstream() {
   const port = c.port + 5
   /** @type {any[]} */
   const records = []
+  /** Kimi 推理请求的剧本（d03-kimi-retry 用）：回 null 就照缺省答。 @type {((req: { apiKey: string, model: string }) => KimiAnswer | null) | null} */
+  let kimiScript = null
   mkdirSync(join(c.resultsDir, 'bodies'), { recursive: true })
   const server = http.createServer((req, res) => { handle(req, res).catch((error) => { try { res.writeHead(500); res.end(String(error?.message ?? error)) } catch { /* 已关 */ } }) })
   const handle = async (/** @type {http.IncomingMessage} */ req, /** @type {http.ServerResponse} */ res) => {
@@ -123,11 +137,11 @@ export async function vendorUpstream() {
     const rec = {
       n: records.length + 1, t: Date.now() - c.t0, vendor, method: req.method, path, httpVersion: req.httpVersion,
       rawHeaders: safeRawHeaders(req.rawHeaders), bodyBytes: raw.length, bodyShape: bodyShape(decoded.json), decodeError: decoded.decodeError,
-      status: 0, answered: '',
+      status: 0, answered: '', scripted: /** @type {string | null} */ (null),
     }
     records.push(rec)
     writeFileSync(join(c.resultsDir, 'bodies', `d03-${String(rec.n).padStart(3, '0')}-${vendor}.txt`), decoded.text ?? raw.toString('base64'))
-    const json = (/** @type {number} */ status, /** @type {unknown} */ body) => { rec.status = status; rec.answered = 'json'; const s = JSON.stringify(body); res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(s) }); res.end(s) }
+    const json = (/** @type {number} */ status, /** @type {unknown} */ body, /** @type {Record<string, string>} */ extra = {}) => { rec.status = status; rec.answered = 'json'; const s = JSON.stringify(body); res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(s), ...extra }); res.end(s) }
     const sse = (/** @type {unknown[]} */ events, /** @type {boolean} */ done) => {
       rec.status = 200; rec.answered = 'sse'
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' })
@@ -138,7 +152,14 @@ export async function vendorUpstream() {
     const model = decoded.json?.model ?? 'unknown'
     if (vendor === 'kimi') {
       if (req.method === 'GET' && path.startsWith('/coding/v1/usages')) return json(200, JSON.parse(readFileSync(join(c.copyDir, 'tests', 'fixtures', 'kimi', 'usages-2026-12-03.json'), 'utf8')))
-      if (req.method === 'POST' && path === '/coding/v1/chat/completions') return sse(completionChunks(ANSWER.kimi, model), true)
+      if (req.method === 'POST' && path === '/coding/v1/chat/completions') {
+        const answer = kimiScript?.({ apiKey: String(req.headers.authorization ?? '').replace(/^Bearer /, ''), model }) ?? null
+        if (answer === null) return sse(completionChunks(ANSWER.kimi, model), true)
+        // 剧本只记它自己给的标签（哪把 key、第几段），key 的值不进记录
+        rec.scripted = answer.label
+        if (answer.events !== undefined) return sse(answer.events, true)
+        return json(answer.status, answer.body, answer.retryAfter === undefined ? {} : { 'retry-after': answer.retryAfter })
+      }
     }
     if (vendor === 'grok') {
       if (req.method === 'GET' && path === '/v1/models') return json(200, { data: GROK_MODELS })
@@ -155,7 +176,7 @@ export async function vendorUpstream() {
   }
   g.__d03Vendor = new Promise((resolve, reject) => {
     server.once('error', reject)
-    server.listen(port, '127.0.0.1', () => resolve({ port, records, origin: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(() => r(undefined))) }))
+    server.listen(port, '127.0.0.1', () => resolve({ port, records, scriptKimi: (/** @type {typeof kimiScript} */ fn) => { kimiScript = fn }, origin: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(() => r(undefined))) }))
   })
   return g.__d03Vendor
 }

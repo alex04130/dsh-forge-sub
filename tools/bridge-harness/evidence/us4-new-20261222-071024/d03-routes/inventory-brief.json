@@ -1,0 +1,82 @@
+[
+  {
+    "id": "claude",
+    "routeStatus": {
+      "route": "forge-claude",
+      "state": "available"
+    },
+    "accounts": [
+      {
+        "label": "H1 登录型",
+        "state": "unknown",
+        "quotaSource": "unavailable",
+        "quotaErrorCode": "no-reading",
+        "needsLogin": false
+      },
+      {
+        "label": "H1 长期 token 型",
+        "state": "unknown",
+        "quotaSource": "unavailable",
+        "quotaErrorCode": "no-reading",
+        "needsLogin": false
+      }
+    ]
+  },
+  {
+    "id": "chatgpt",
+    "routeStatus": null,
+    "accounts": [
+      {
+        "label": "d03 chatgpt",
+        "state": "available",
+        "quotaSource": "live",
+        "quotaErrorCode": null,
+        "needsLogin": false
+      }
+    ]
+  },
+  {
+    "id": "agy",
+    "routeStatus": null,
+    "accounts": []
+  },
+  {
+    "id": "opencode",
+    "routeStatus": null,
+    "accounts": []
+  },
+  {
+    "id": "kimi",
+    "routeStatus": {
+      "route": "forge-kimi",
+      "state": "available"
+    },
+    "accounts": [
+      {
+        "label": "Kimi 1",
+        "state": "available",
+        "quotaSource": "live",
+        "quotaErrorCode": null,
+        "needsLogin": false
+      }
+    ]
+  },
+  {
+    "id": "grok",
+    "routeStatus": null,
+    "accounts": [
+      {
+        "label": "d03 grok",
+        "state": "available",
+        "quotaSource": "live",
+        "quotaErrorCode": null,
+        "needsLogin": false
+      }
+    ]
+  },
+  {
+    "id": "deepseek",
+    "routeStatus": null,
+    "accounts": []
+  }
+]

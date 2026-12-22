@@ -344,9 +344,10 @@ v1 的 `configure`、`resume`、`fork` 都删掉：改设定一律重建。
   - 阈值 = `min(0.8·W, W − 65536)`。W = 200000 时是 134464，W = 258400 时是 192864。
   - Claude：134464 低于 CLI 自己留约 33000 token 余量的自动压缩点（约 167000，`bridge-claude.md` §7）〔推断〕，所以 DSH 总是先压缩，不用另扣余量。Codex 自己的自动压缩点没查过〔未测，P-X1〕。
   - `reasoning.efforts` 取原生目录。`inputModalities:['text']`。
-- **`providerRetryPolicy`：** `normal`，`maxRetries:2`，`retryableCodes:['SERVER','TRANSPORT','STREAM_CLOSED','TIMEOUT']`。
+- **`providerRetryPolicy`：** `normal`，`maxRetries:2`，`retryableCodes:['SERVER','TRANSPORT','TIMEOUT','STREAM_CLOSED','EMPTY_RESPONSE','RATE_LIMIT','INVALID_TOOL_ARGUMENTS']`（`bridge/retry-policy.js`）。
   - v1 设 0 是怕有状态的原生被重发。本设计的重建只看 DSH 历史，DSH 重发同一请求只会让原生重新采样一次，所以可以放开。
-  - `ACCOUNT_QUOTA`、`RATE_LIMIT` 不在名单里：换号由桥在首块前自己做（5.2）。
+  - `ACCOUNT_QUOTA` 不在名单里：换号由桥在首块前自己做（5.2）。`RATE_LIMIT` 在：桥没号可用、120 秒内能恢复时报带等待的 `RATE_LIMIT`（5.2 第 6 条），DSH 静等后重试。
+  - `INVALID_TOOL_ARGUMENTS`（DSH 0.3 起，模型写坏了工具参数）在：同一个号再采样一次，不换号，与直连上游那几条路由一致。
 - **`temperature`、`stop`：** 一律忽略，写进 `describe`。
 
 **工具名与 id**
