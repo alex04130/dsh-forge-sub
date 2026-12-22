@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { EventEmitter } from 'node:events'
 import { Worker } from 'node:worker_threads'
-import { execFileSync, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
@@ -1354,34 +1354,24 @@ test('守门：只有 providers/kimi/dsh-pi.js 写 DSH 的包名与 pi-ai 的包
   await assert.rejects(stat(new URL('node_modules/@deepseek-ai', ROOT)), { code: 'ENOENT' })
 })
 
-/** 第 10 步（写进 peer）之前的那个提交：锁文件的非根条目要与它逐项相同（kimi-key-route-plan 3.1、第 5 节守门）。 */
-const LOCK_BASELINE_COMMIT = 'c60dd0c'
-
-test('守门：package.json 写了那两个可选 peer（确切版本）；锁文件只有根条目多出与 package.json 一致的 peerDependencies、peerDependenciesMeta 两段，别的与第 10 步之前的提交逐项相同', async (t) => {
+test('守门：package.json 写了那两个可选 peer（确切版本，就是测过的那一对）；锁文件的根条目带着与 package.json 一致的 peerDependencies、peerDependenciesMeta 两段，锁文件里没有这两个包、也没有别的条目依赖它们', async () => {
   const manifest = JSON.parse(await readFile(new URL('package.json', ROOT), 'utf8'))
-  assert.deepEqual(manifest.peerDependencies, { '@deepseek-ai/dsh-llm-pi-ai': '0.2.3-alpha.2', '@earendil-works/pi-ai': '1.6.0' })
+  assert.deepEqual(manifest.peerDependencies, { '@deepseek-ai/dsh-llm-pi-ai': '0.3.0-rc.4', '@earendil-works/pi-ai': '1.11.0' })
   assert.deepEqual(manifest.peerDependenciesMeta, { '@deepseek-ai/dsh-llm-pi-ai': { optional: true }, '@earendil-works/pi-ai': { optional: true } })
   const lock = JSON.parse(await readFile(new URL('package-lock.json', ROOT), 'utf8'))
   const root = lock.packages?.['']
   assert.deepEqual(root?.peerDependencies, manifest.peerDependencies)
   assert.deepEqual(root?.peerDependenciesMeta, manifest.peerDependenciesMeta)
-  /** @type {string} */
-  let baselineText
-  try {
-    baselineText = execFileSync('git', ['-C', fileURLToPath(ROOT), 'show', LOCK_BASELINE_COMMIT + ':package-lock.json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-  } catch {
-    t.skip('这份副本里没有提交 ' + LOCK_BASELINE_COMMIT + '（不是 git 仓库或是浅克隆），比不了锁文件的非根条目')
-    return
+  // 写进 peer 不许让锁文件多出任何东西：两个包自己不在里面（上一条守门也查），别的条目也不把它们列成依赖。
+  // 早先这里拿锁文件与写 peer 之前的那个提交（c60dd0c）逐项比；之后桥接装了别的可选依赖，锁文件理应不同，那种比法不再成立。
+  const PI = /^@earendil-works\/|^@deepseek-ai\//
+  for (const [path, entry] of Object.entries(lock.packages ?? {})) {
+    assert.ok(!/(^|\/)node_modules\/(@earendil-works|@deepseek-ai)\//.test(path), '锁文件里不该有 ' + path)
+    if (path === '') continue
+    for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies', 'devDependencies']) {
+      for (const name of Object.keys(/** @type {any} */ (entry)[field] ?? {})) assert.ok(!PI.test(name), path + ' 的 ' + field + ' 里有 ' + name)
+    }
   }
-  const baseline = JSON.parse(baselineText)
-  /** @param {any} file */
-  const nonRoot = (file) => Object.entries(file.packages ?? {}).filter(([path]) => path !== '')
-  assert.deepEqual(nonRoot(lock), nonRoot(baseline), '非根条目与 ' + LOCK_BASELINE_COMMIT + ' 逐项相同')
-  const { peerDependencies: _peers, peerDependenciesMeta: _meta, ...rest } = root
-  assert.deepEqual(rest, baseline.packages?.[''], '根条目只多出那两段')
-  const { packages: _now, ...top } = lock
-  const { packages: _then, ...topBefore } = baseline
-  assert.deepEqual(top, topBefore)
 })
 
 test('守门：按池复用只有两个口子——dsh-pi.js 去掉注释后 new PiAiAdapter( 只一处（懒建实例那里），.run( 只在 #streamIn（建迭代器、step）与 #enter 里，没有 enterWith；导出里没有实例、AsyncLocalStorage、上下文', async () => {
