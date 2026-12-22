@@ -590,6 +590,55 @@ test('路由：明确的额度用尽（402），自动切换开：这一次换�
   }
 })
 
+/**
+ * 交出工具调用的几块之后、终止事件之前，以 INVALID_TOOL_ARGUMENTS 断掉的响应体。这个码是 DSH 自带的适配器在参数写坏时报的；
+ * 本路由的翻译层眼下不解析参数、自己不报它（原样交给 DSH），所以这里从响应体注入，测的是适配器、选号与重试名单怎么待它。
+ */
+const badArguments = () => {
+  const frames = [
+    created,
+    { type: 'response.output_item.added', output_index: 0, item: { type: 'function_call', id: 'fc_1', call_id: 'call_1', name: 'get_weather', arguments: '' } },
+    { type: 'response.function_call_arguments.delta', item_id: 'fc_1', output_index: 0, delta: '{"city": nope' },
+  ]
+  return new Response(new ReadableStream({
+    pull(controller) {
+      const frame = frames.shift()
+      if (frame === undefined) controller.error(new GrokWireError('Tool call "get_weather": bad arguments', 'INVALID_TOOL_ARGUMENTS'))
+      else controller.enqueue(new TextEncoder().encode('data: ' + JSON.stringify(frame) + '\n\n'))
+    },
+  }, { highWaterMark: 0 }), { headers: { 'content-type': 'text/event-stream' } })
+}
+
+test('路由：坏工具参数（出了工具调用的几块之后以 INVALID_TOOL_ARGUMENTS 失败）——原样交给 DSH，这个码在交给 DSH 的重试名单里；不换号、不记冷却；DSH 重发同一请求时还是同一个号（自动切换开、关都一样，另有一个可用的号）', async (t) => {
+  for (const on of [true, false]) {
+    const h = await harness(t)
+    await login(h, { sub: 'user-a', email: 'a@example.com' })
+    await login(h, { sub: 'user-b', email: 'b@example.com' })
+    await h.api.setAutoSwitch({ provider: 'grok', enabled: on })
+    const seen = []
+    h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return badArguments() })
+    h.xai.state.responses.push(({ who }) => { seen.push(who.sub); return sse(textTurn('again')) })
+    const options = { provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], tools: TOOLS, sessionId: 'sess-bad-args' }
+    const failed = await collect(h.adapter.stream(options))
+    assert.equal(failed.error?.code, 'INVALID_TOOL_ARGUMENTS')
+    assert.equal(failed.error.failure.code, 'INVALID_TOOL_ARGUMENTS')
+    assert.ok(failed.chunks.some((chunk) => chunk.type === 'tool-call-delta'), '失败在出内容之后')
+    assert.equal(failed.chunks.some((chunk) => chunk.type === 'finish'), false)
+    assert.deepEqual(seen, ['user-a'], '适配器自己不重发、不换号')
+    assert.equal(h.calls.filter((name) => name === 'failBeforeOutput').length, 0)
+    assert.deepEqual(h.native.cooldowns(), [], '不记冷却')
+    const policy = h.adapter.providerRetryPolicy(GROK_ROUTE)
+    assert.equal(policy.mode, 'normal')
+    assert.ok(policy.retryableCodes.includes(failed.error.code), 'DSH 会重发')
+    // DSH 的重试：同一个请求再来一次。
+    const again = await collect(h.adapter.stream(options))
+    assert.equal(again.error, undefined)
+    assert.deepEqual(assemble(again.chunks).content, [{ type: 'text', text: 'again' }])
+    assert.deepEqual(seen, ['user-a', 'user-a'], '重发还在同一个号上')
+    assert.equal(h.native.stats().bindings, 0)
+  }
+})
+
 test('路由：401 先强制刷新一次再重发；再 401 才以 AUTH 失败并标成需要重新登录', async (t) => {
   const h = await harness(t)
   const a = await login(h, { sub: 'user-a', email: 'a@example.com' })
