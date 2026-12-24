@@ -34,6 +34,8 @@ export const RETRY_POLICY = Object.freeze({
 const INPUT_MODALITIES = Object.freeze(['text'])
 /** 推理档位从低到高的次序。 */
 const EFFORT_ORDER = Object.freeze(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
+/** 不认识的档排在所有认识的之后。 @param {string} value */
+const effortRank = (value) => EFFORT_ORDER.includes(value) ? EFFORT_ORDER.indexOf(value) : EFFORT_ORDER.length
 const FALLBACK_NOTE = '内置目录：这次没读到 Grok 的实时模型目录'
 /** 从没读到过任何目录时，解析模型最多等实时目录这么久；等不到先用内置目录，刷新在后台继续。 */
 export const FIRST_LISTING_WAIT_MS = 5_000
@@ -91,13 +93,13 @@ const selectorError = (error) => ({
 /**
  * 一行目录 → DSH 的精确模型信息。上下文窗口、缺省输出上限、推理档位都来自目录；不声明 toolUpdate / systemPromptUpdate
  * （每次都发完整工具表、只有一条开头的 system），不声明图片输入（DSH 会把图片换成文字占位）。
- * 档位从低到高交（DSH 这样定义那张表，会话标题这类「要最低一档」的辅助请求取第一项）；厂商给的次序不一定是这样。只排副本：
+ * 档位从低到高交（DSH 这样定义那张表，会话标题这类「要最低一档」的辅助请求取第一项）；厂商给的次序不一定是这样，不认识的档放最后，不让它成了最低一档。只排副本：
  * 缺省档是目录照厂商的次序算好的，不跟着这里的次序变。
  * @param {string} provider @param {GrokModelRow} row
  */
 export function resolvedInfo(provider, row) {
   const description = row.fallback === true ? FALLBACK_NOTE : row.description
-  const efforts = [...(row.reasoningEfforts ?? [])].sort((a, b) => EFFORT_ORDER.indexOf(a.value) - EFFORT_ORDER.indexOf(b.value))
+  const efforts = [...(row.reasoningEfforts ?? [])].sort((a, b) => effortRank(a.value) - effortRank(b.value))
   return {
     provider,
     id: row.id,

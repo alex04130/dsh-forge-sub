@@ -466,6 +466,23 @@ test('路由：推理档位从低到高交给 DSH，缺省档不跟着变——�
   assert.deepEqual(row, before)
 })
 
+test('推理档位：不认识的档排在所有认识的之后（几个不认识的之间照厂商的次序），缺省档与传进去的行不变', () => {
+  const row = (...values) => ({ id: 'grok-x', name: 'Grok X', contextWindow: 500000, reasoningEfforts: values.map((value) => ({ value })), defaultReasoningEffort: 'high' })
+  const ids = (info) => info.reasoning.efforts.map((effort) => effort.id)
+  const given = row('turbo', 'high', 'low')
+  const before = structuredClone(given)
+  const info = resolvedInfo(GROK_ROUTE, given)
+  assert.deepEqual(ids(info), ['low', 'high', 'turbo'])
+  assert.equal(info.reasoning.defaultEffort, 'high')
+  assert.deepEqual(given, before)
+  assert.deepEqual(ids(resolvedInfo(GROK_ROUTE, row('turbo', 'max', 'eco', 'low'))), ['low', 'max', 'turbo', 'eco'])
+})
+
+test('推理档位：七个认识的档倒着给，交出去从低到高', () => {
+  const row = { id: 'grok-x', name: 'Grok X', contextWindow: 500000, reasoningEfforts: ['max', 'xhigh', 'high', 'medium', 'low', 'minimal', 'none'].map((value) => ({ value })) }
+  assert.deepEqual(resolvedInfo(GROK_ROUTE, row).reasoning.efforts.map((effort) => effort.id), ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
+})
+
 test('路由：缺省档在中间（厂商给 xhigh、high、medium、low，标着 high）——交给 DSH 的缺省是 high，不是排好后的第一项或最后一项，也不是厂商的第一项；不给档位与照 DSH 给缺省档的请求都以 high 发出', async (t) => {
   const h = await harness(t)
   await login(h, { sub: 'user-a', email: 'a@example.com' })
