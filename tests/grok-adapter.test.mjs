@@ -18,6 +18,7 @@ import { accountIdFor } from '../core/ids.js'
 import { openState, upsertDiscovered } from '../store/state.js'
 import { createGrokProvider, parseBundle, buildBundle, GrokWireError, GROK_ROUTE, GROK_ROUTE_NAME, RETRY_POLICY } from '../providers/grok/index.js'
 import { FALLBACK_MODELS, cents, parseBilling, parseModelPage, parseModelRow, parseUser, proxyHeaders, usableRow } from '../providers/grok/catalog.js'
+import { resolvedInfo } from '../providers/grok/adapter.js'
 import { AUTH_COOLDOWN_MS } from '../core/selection.js'
 import { isolateRuntimes } from './kimi-harness.mjs'
 
@@ -394,7 +395,7 @@ test('路由：完整的工具往返，推理只在它的工具调用都还在�
   const info = await h.adapter.resolveModel(GROK_ROUTE, 'grok-4.6')
   assert.deepEqual(info, {
     provider: GROK_ROUTE, id: 'grok-4.6', name: 'Grok 4.6', inputModalities: ['text'], context: { contextWindow: 500000 }, defaultMaxTokens: 64000,
-    reasoning: { efforts: [{ id: 'high', name: 'High Effort' }, { id: 'low', name: 'Low' }], defaultEffort: 'high' },
+    reasoning: { efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High Effort' }], defaultEffort: 'high' },
   })
 
   h.xai.state.responses.push(() => sse(toolTurn))
@@ -442,6 +443,27 @@ test('路由：完整的工具往返，推理只在它的工具调用都还在�
   // 每一步都拿了选号、也都释放了；读不到也不扫凭据库。
   assert.equal(h.calls.filter((c) => c === 'acquire').length, 3)
   assert.equal(h.calls.filter((c) => c === 'release').length, 3)
+})
+
+test('路由：推理档位从低到高交给 DSH，缺省档不跟着变——厂商没标缺省、给 high、low 时，缺省仍是它的第一项 high，不给档位的请求以 high 发出；目录里的行不被改动', async (t) => {
+  const h = await harness(t)
+  await login(h, { sub: 'user-a', email: 'a@example.com' })
+  const raw = { id: 'grok-plain', name: 'Grok Plain', context_window: 500000, api_backend: 'responses', reasoning_efforts: ['high', 'low'] }
+  h.xai.state.models = () => Response.json({ data: [raw] })
+  const info = await h.adapter.resolveModel(GROK_ROUTE, 'grok-plain')
+  assert.deepEqual(info.reasoning, { efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }], defaultEffort: 'high' })
+  h.xai.state.responses.push(() => sse(textTurn('ok')))
+  const prepared = await h.adapter.prepareCall(GROK_ROUTE, 'grok-plain')
+  assert.equal((await collect(prepared.stream({ provider: GROK_ROUTE, model: 'grok-plain', messages: [user('hi')] }))).error, undefined)
+  assert.equal(JSON.parse(responsesCalls(h)[0].body).reasoning.effort, 'high')
+
+  // 七档都排得对；传进去的行原样
+  const row = parseModelRow({ ...raw, reasoning_efforts: ['max', 'high', 'none', 'xhigh', 'low', 'medium', 'minimal'] })
+  const before = structuredClone(row)
+  const all = resolvedInfo(GROK_ROUTE, row)
+  assert.deepEqual(all.reasoning.efforts.map((effort) => effort.id), ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
+  assert.equal(all.reasoning.defaultEffort, 'max')
+  assert.deepEqual(row, before)
 })
 
 test('路由：输出上限——DSH 调低的数照发，给目录上限或不给都发目录上限；写满了的 finish 恰好是 { kind: max-tokens }，不带 maxTokens（那个键归 DSH 补）', async (t) => {

@@ -78,7 +78,7 @@ DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品
 - 用哪个 DSH：接缝库的 `SEAMS_DSH_BIN`（绝对路径；不给就是机器上装的那个）。每次运行的输出里「进程里的 DSH=」那一行是真跑的版本。
 - `rows/d03-load.mjs`：插件载入、`forgeSubscription` 服务与方法、Loader 那一行、四条路由在 llm 服务里登记、describe 的告警（不该有 forge-kimi 的版本提示）与 routeStatus、`/api/subscription/*` 各条路由的鉴权。16 条检查（加版本提示那一条之前是 15 条）。
 - `rows/d03-routes.mjs`：四条路由的目录（照 DSH 设置控制器拼模型选择器的办法读）与各一次请求。Kimi、Grok、ChatGPT 的 https 地址由 `lib/d03.mjs` 包一层 `globalThis.fetch` 改指沙箱回环上的假厂商上游（DSH 端口 + 5），
-  Grok、ChatGPT 各一个现编凭据包的原生号，Kimi 一把现编的 key；forge-claude 走台子原有的假 Messages 上游。
+  Grok、ChatGPT 各一个现编凭据包的原生号，Kimi 一把现编的 key；forge-claude 走台子原有的假 Messages 上游。15 条检查（V4-S2 加「forge-grok 的档位从低到高、缺省仍是 high」之前是 14 条）。
 - `rows/d03-kimi-retry.mjs`（US4）：forge-kimi 两把现编的 key、「主动换号」开着，假上游各造一次坏工具参数、限并发的 429（`retry-after` 2 秒、不带、180 秒）与一次明确的额度用尽；
   核 DSH 重试了没有、等了多久、用的是哪把 key。两版的期望不同，按进程里 DSH 的版本定（`lib/pure.mjs` 的 `retryFacts`）。会停用别的行留下的 Kimi key，放在 `d03-routes` 后面跑。
 - `rows/d03-panels.mjs`：要带 `--browser`（把主人缓存里的无头浏览器只读挂回沙箱）。面板与侧栏入口、Kimi 详情页与 API key 弹窗（US2：弹窗开着时背后的 `.fsub-scroll` 有 `inert` 属性、关掉后没有、焦点回到打开它的按钮）、浮动小人的气泡、模型选择器里列出的路由、浏览器控制台。
