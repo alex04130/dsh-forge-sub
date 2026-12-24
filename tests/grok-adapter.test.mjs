@@ -444,6 +444,28 @@ test('路由：完整的工具往返，推理只在它的工具调用都还在�
   assert.equal(h.calls.filter((c) => c === 'release').length, 3)
 })
 
+test('路由：输出上限——DSH 调低的数照发，给目录上限或不给都发目录上限；写满了的 finish 恰好是 { kind: max-tokens }，不带 maxTokens（那个键归 DSH 补）', async (t) => {
+  const h = await harness(t)
+  await login(h, { sub: 'user-a', email: 'a@example.com' })
+  const truncated = [
+    created,
+    { type: 'response.output_text.delta', item_id: 'msg_1', output_index: 0, content_index: 0, delta: 'cut' },
+    { type: 'response.incomplete', response: { id: 'resp_1', status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, model: 'grok-4.6', usage: USAGE, output: [{ type: 'message', id: 'msg_1', role: 'assistant', content: [{ type: 'output_text', text: 'cut' }] }] } },
+  ]
+  // 29994：DSH 0.4 在 500000 的窗口里装了约 460000 个 token 时算出来的（真安装上由 tools/dsh-contract/ 核）
+  for (const [given, wire] of [[29_994, 29_994], [64_000, 64_000], [undefined, 64_000]]) {
+    const label = 'maxTokens ' + given
+    h.xai.state.responses.push(() => sse(truncated))
+    const prepared = await h.adapter.prepareCall(GROK_ROUTE, 'grok-4.6')
+    const { chunks, error } = await collect(prepared.stream({ provider: GROK_ROUTE, model: 'grok-4.6', messages: [user('hi')], ...(given === undefined ? {} : { maxTokens: given }) }))
+    assert.equal(error, undefined, label)
+    assert.equal(JSON.parse(responsesCalls(h).at(-1).body).max_output_tokens, wire, label)
+    const { content, finish } = assemble(chunks)
+    assert.deepEqual(content, [{ type: 'text', text: 'cut' }], label)
+    assert.deepEqual(finish.reason, { kind: 'max-tokens' }, label)
+  }
+})
+
 test('路由：出内容之前额度用尽（402）换下一个账号并记冷却；出内容之后的失败不换号、不重发', async (t) => {
   const h = await harness(t)
   const a = await login(h, { sub: 'user-a', email: 'a@example.com' })

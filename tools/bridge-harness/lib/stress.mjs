@@ -18,8 +18,8 @@ export const MIX = Object.freeze({
   returnAbort: 20, signal: 15, returnOnly: 10, preAborted: 5, finishInMailbox: 5, returnAfterFinish: 10, suspendAbandon: 5, rebuild: 10, oneShot: 10,
 })
 
-/** 一次性调用轮着用的 purpose。 */
-export const ONE_SHOT_PURPOSES = Object.freeze(['compaction', 'session-title', 'auto-review'])
+/** 一次性调用轮着用的 purpose（translation 是 DSH 0.4 的翻译包新用的）。 */
+export const ONE_SHOT_PURPOSES = Object.freeze(['compaction', 'session-title', 'auto-review', 'translation'])
 
 /**
  * n 次请求里每一类几次：各类照百分比向下取整，signal 的两半各一半（单数时多的一个给在 next() 等着的那一半），剩下的都是 normal。

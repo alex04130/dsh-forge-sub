@@ -21,7 +21,7 @@ test('配比：零头都给 normal，总数不变；signal 单数时多的给在
   assert.throws(() => mixCounts(1.5), RangeError)
 })
 
-test('排法：每个请求恰好一次、序号连着，各类次数与配比相同，一次性调用的 purpose 三种轮着', () => {
+test('排法：每个请求恰好一次、序号连着，各类次数与配比相同，一次性调用的 purpose 四种轮着', () => {
   const plan = planStress({ n: 5000, workers: 24, batchSize: 500, seed: 7 })
   assert.equal(plan.items.length, 5000)
   assert.deepEqual(plan.items.map((i) => i.n), [...Array(5000).keys()])
@@ -30,9 +30,13 @@ test('排法：每个请求恰好一次、序号连着，各类次数与配比�
   for (const item of plan.items) seen[item.kind] = (seen[item.kind] ?? 0) + 1
   assert.deepEqual(seen, mixCounts(5000))
   const purposes = plan.items.filter((i) => i.kind === 'oneShot').map((i) => i.purpose)
-  for (const purpose of ONE_SHOT_PURPOSES) assert.ok(purposes.filter((p) => p === purpose).length >= 166, purpose)
+  for (const purpose of ONE_SHOT_PURPOSES) assert.equal(purposes.filter((p) => p === purpose).length, 125, purpose)
   assert.ok(plan.items.filter((i) => i.kind !== 'oneShot').every((i) => i.purpose === undefined))
   assert.deepEqual(KINDS.toSorted(), Object.keys(mixCounts(5000)).toSorted())
+})
+
+test('一次性调用的 purpose 恰好这四种：摘要、标题、auto-review，与 DSH 0.4 新用的翻译', () => {
+  assert.deepEqual([...ONE_SHOT_PURPOSES], ['compaction', 'session-title', 'auto-review', 'translation'])
 })
 
 test('排法：每个 rebuild 紧跟在同一工人、同一批的一个 normal 之后（它要一个闲着的活原生）', () => {
