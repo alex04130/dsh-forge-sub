@@ -10,10 +10,10 @@
 // streamSimple 在被调时起一个分离的 async 任务，任务里调 options.fetch，事件用 promise 等待者交付（不用 EventEmitter）。
 // 每次 stream / listModels / resolveModel 取快照时记下 AsyncLocalStorage.snapshot()（frames），测试拿它在那一刻的环境里调东西。
 // 坏变体（createFakeDshPi 的选项）各模拟一种 DSH 或 pi-ai 变了、或写错了的样子，看 dsh-pi.js 的规矩与载入自查拦不拦得住。
-// 线上的样子（失败的 message 与 code）照 tests/fixtures/kimi/dsh-failures.json 里 DSH 真交来的拼：「<状态码>: <error 对象的 JSON>」、
+// 线上的样子（失败的 message 与 code）照 tests/fixtures/kimi/0.2.3-alpha.2_1.6.0/dsh-failures.json 里 DSH 真交来的拼：「<状态码>: <error 对象的 JSON>」、
 // 「<状态码>: <整个正文的 JSON>」、「<状态码> <原文>」，流里报的只剩原文；码照 DSH 的 classifyPiAiError 的几条。
 import { AsyncLocalStorage } from 'node:async_hooks'
-import DSH_MODELS from '../fixtures/kimi/dsh-models.json' with { type: 'json' }
+import DSH_MODELS from '../fixtures/kimi/0.2.3-alpha.2_1.6.0/dsh-models.json' with { type: 'json' }
 
 /** @import { InnerChunk } from '../../types/kimi-route.js' */
 /** @import { DshPiAdapterOptions, DshPiLoaded, DshPiParts, DshPiProfile, PiModel, PiProvider, PiStreamOptions } from '../../types/kimi-route.js' */
@@ -536,7 +536,7 @@ function abortError() {
  *   body: string | null, events: ReadonlyArray<unknown> | null,
  *   end: string, hold?: Promise<void>,
  * }} UpstreamSpec
- *   上游回什么（同 dsh-failures.json 的 upstream）：body 是整段正文；events 是 SSE 事件（对象写成 data: JSON，'[DONE]' 原样）；
+ *   上游回什么（同 tests/fixtures/kimi/ 下各套 dsh-failures.json 的 upstream）：body 是整段正文；events 是 SSE 事件（对象写成 data: JSON，'[DONE]' 原样）；
  *   end：close 正常结束、destroy 断开连接（undici 的 terminated / other side closed）、stall 停在最后一个事件之后直到被中止；
  *   hold：先交出头两个事件（role 与第一段文字，消费方拿得到第一块），等它兑现再交其余的。
  */

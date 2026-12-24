@@ -17,8 +17,9 @@ import { DshPiInner, checkLoaded, loadDshPi, describeRefusals } from '../provide
 import { RETRY_POLICY } from '../providers/retry-policy.js'
 import { run as runInnerContract } from './contracts/kimi-inner.contract.js'
 import { createFakeDshPi, FAKE_BASE_URL, FAKE_UA, FAKE_VERSIONS, upstreamResponse, textSpec, jsonSpec, untilAborted, lastUserText } from './fakes/fake-dsh-pi.js'
-import DSH_FAILURES from './fixtures/kimi/dsh-failures.json' with { type: 'json' }
-import DSH_MODELS from './fixtures/kimi/dsh-models.json' with { type: 'json' }
+import DSH_FAILURES from './fixtures/kimi/0.2.3-alpha.2_1.6.0/dsh-failures.json' with { type: 'json' }
+import DSH_MODELS from './fixtures/kimi/0.2.3-alpha.2_1.6.0/dsh-models.json' with { type: 'json' }
+import { SETS } from './fixtures/kimi/sets.mjs'
 
 /** @import { InnerChunk, Observed, DshPiProfile, PiModel, PiStreamOptions, KimiRefusalCode } from '../types/kimi-route.js' */
 /** @import { FakeDshPiOptions, FakeFrame, UpstreamSpec } from './fakes/fake-dsh-pi.js' */
@@ -1043,7 +1044,7 @@ test('P14 两种 ALS 实现：以 --no-async-context-frame 起子进程，再跑
   for (const name of ['P2 ', 'P4 ', 'P13 ']) assert.match(output, new RegExp('^ok \\d+ - ' + name, 'm'), name)
 })
 
-// ── 端口契约：真类加假的 DSH 模块对象 ──
+// ── 端口契约：真类加假的 DSH 模块对象（假模块照 0.2.3-alpha.2 写，所以只对第一套夹具跑；各版真的那一份由 tools/dsh-contract/ 跑） ──
 
 runInnerContract({ test, assert }, 'DshPiInner（假的 DSH 模块对象）', async () => {
   /** @type {Map<string, KimiStep[]>} */
@@ -1071,7 +1072,7 @@ runInnerContract({ test, assert }, 'DshPiInner（假的 DSH 模块对象）', as
     },
   }
   return harness
-})
+}, SETS[0])
 
 // ── 载入自查的判定 ──
 

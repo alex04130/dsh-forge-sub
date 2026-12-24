@@ -8,12 +8,13 @@ import assert from 'node:assert/strict'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { run as runInnerContract } from './contracts/kimi-inner.contract.js'
 import { ScriptedKimiInner } from './fakes/scripted-kimi-inner.js'
 import { MemoryKeyPool } from './fakes/memory-key-pool.js'
 import { createFakeDshPi, jsonSpec, lastUserText, textSpec, upstreamResponse } from './fakes/fake-dsh-pi.js'
-import DSH_FAILURES from './fixtures/kimi/dsh-failures.json' with { type: 'json' }
+import { SETS } from './fixtures/kimi/sets.mjs'
 import { classifyKimiFailure, parseRetryAfter, toKeyFailure } from '../providers/kimi/failures.js'
 import { KIMI_ROUTE, KimiRouteError, createKimiAdapter, kimiCatalog, kimiRouteStatus, kimiStatus } from '../providers/kimi/adapter.js'
 import { DshPiInner } from '../providers/kimi/dsh-pi.js'
@@ -29,17 +30,23 @@ import { openState, pinAccount } from '../store/state.js'
 /** @import { KimiStep, KimiInnerHarness } from './contracts/kimi-inner.contract.js' */
 /** @import { InnerChunk, Observed, KimiInner, KimiInnerState, KimiInnerStats } from '../types/kimi-route.js' */
 /** @import { KeyPool } from '../types/state.js' */
+/** @import { KimiFixtureSet } from './fixtures/kimi/sets.mjs' */
 
 globalThis.fetch = () => { throw new Error('测试里不许真的联网') }
 
 /** @param {string} label */
 const keyOf = (label) => 'sk-kimi-FAKE-route-' + label + '-0000000000'
 
-/** 假内层的 harness：answer 给每把 key 排队，seen 就是假内层记下的请求。 @returns {KimiInnerHarness & { fake: ScriptedKimiInner }} */
-function fakeHarness() {
+/** 不挑版本的测试用第一套夹具（0.2.3-alpha.2）；契约、夹具的形状与逐个样本的归类对 SETS 每一套都跑。 */
+const DSH_FAILURES = SETS[0].failures
+/** 测试名里写明是哪一套。 @param {Readonly<KimiFixtureSet>} set */
+const setName = (set) => '［夹具 ' + set.dshPi + ' 配 pi-ai ' + set.piAi + '］'
+
+/** 假内层的 harness：answer 给每把 key 排队，seen 就是假内层记下的请求；set 是照哪一套夹具交。 @param {Readonly<KimiFixtureSet>} [set] @returns {KimiInnerHarness & { fake: ScriptedKimiInner }} */
+function fakeHarness(set = SETS[0]) {
   /** @type {Map<string, KimiStep[]>} */
   const queues = new Map()
-  const fake = new ScriptedKimiInner({ answers: (apiKey) => queues.get(apiKey)?.shift() })
+  const fake = new ScriptedKimiInner({ set, answers: (apiKey) => queues.get(apiKey)?.shift() })
   return {
     fake,
     inner: fake,
@@ -48,7 +55,7 @@ function fakeHarness() {
   }
 }
 
-runInnerContract({ test, assert }, 'ScriptedKimiInner', async () => fakeHarness())
+for (const set of SETS) runInnerContract({ test, assert }, 'ScriptedKimiInner' + setName(set), async () => fakeHarness(set), set)
 
 // ── 假内层自己的几条（路由的测试靠它们） ──
 
@@ -143,29 +150,55 @@ test('ScriptedKimiInner：resolveModel 不认得的模型抛 UNKNOWN_MODEL；lis
 
 // ── 夹具 ──
 
-test('失败夹具：11 种出内容前、2 种出内容后；每段有上游回的、旁观 fetch 看到的、DSH 交来的块与探针的归类；出内容前的两块是 usage 全 0 加 finish{error}', () => {
-  assert.equal(Object.keys(DSH_FAILURES.beforeOutput).length, 11)
-  assert.equal(Object.keys(DSH_FAILURES.afterOutput).length, 2)
-  for (const [name, sample] of [...Object.entries(DSH_FAILURES.beforeOutput), ...Object.entries(DSH_FAILURES.afterOutput)]) {
-    assert.equal(sample.upstream.status, sample.observed.status, name)
-    assert.equal(sample.upstream.retryAfter, sample.observed.retryAfter, name)
-    assert.ok((sample.upstream.body === null) !== (sample.upstream.events === null), name + '：正文与 SSE 事件恰好有一样')
-    const last = /** @type {InnerChunk} */ (sample.chunks.at(-1))
-    assert.equal(last.type, 'finish', name)
-    assert.equal(last.reason?.kind, 'error', name)
-    assert.deepEqual(Object.keys(last.reason?.failure ?? {}).sort(), ['code', 'message'], name)
-    assert.ok(['quota', 'key-rejected', 'other'].includes(sample.probeVerdict), name)
-  }
-  for (const [name, sample] of Object.entries(DSH_FAILURES.beforeOutput)) {
-    assert.deepEqual(sample.chunks[0], { type: 'usage', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 } }, name)
-    assert.equal(sample.chunks.length, 2, name)
-  }
-})
+/**
+ * failure 除 code、message 外该多出哪几个键（llm-pi-ai 的 stream.ts，responseFacts）：0.2.3 一个不多；0.3 起 HTTP 状态不是 2xx 时带 status，
+ * 上游给了 retry-after 时再带 providerRetryAfterMs。按 DSH 的 pi 包版本查，每加一套加一行；查不到就算失败，不猜。
+ * @type {Record<string, (upstream: { status: number, retryAfter: string | null }) => Record<string, number>>}
+ */
+const FAILURE_EXTRAS = {
+  '0.2.3-alpha.2': () => ({}),
+  '0.3.0-rc.4': responseFacts,
+  '0.4.0-alpha.1': responseFacts,
+}
 
-test('夹具干净：tests/fixtures/kimi/ 里没有 /tmp/、/home/，也没有不是 sk-kimi-FAKE- 开头的 key 样子的字符串', async () => {
+/** @param {{ status: number, retryAfter: string | null }} upstream @returns {Record<string, number>} */
+function responseFacts({ status, retryAfter }) {
+  if (status >= 200 && status < 300) return {}
+  return { status, ...(retryAfter === null ? {} : { providerRetryAfterMs: Number(retryAfter) * 1000 }) }
+}
+
+for (const set of SETS) {
+  const { beforeOutput, afterOutput } = set.failures
+  test('失败夹具' + setName(set) + '：11 种出内容前、2 种出内容后；每段有上游回的、旁观 fetch 看到的、DSH 交来的块与探针的归类；failure 的键照这一版的规矩、一个不多；出内容前的两块是 usage 全 0 加 finish{error}', () => {
+    assert.equal(Object.keys(beforeOutput).length, 11)
+    assert.equal(Object.keys(afterOutput).length, 2)
+    const extrasOf = FAILURE_EXTRAS[set.dshPi]
+    if (extrasOf === undefined) assert.fail('没写 ' + set.dshPi + ' 的 failure 有哪些键：在 FAILURE_EXTRAS 加一行')
+    for (const [name, sample] of [...Object.entries(beforeOutput), ...Object.entries(afterOutput)]) {
+      assert.equal(sample.upstream.status, sample.observed.status, name)
+      assert.equal(sample.upstream.retryAfter, sample.observed.retryAfter, name)
+      assert.ok((sample.upstream.body === null) !== (sample.upstream.events === null), name + '：正文与 SSE 事件恰好有一样')
+      const last = /** @type {InnerChunk} */ (sample.chunks.at(-1))
+      assert.equal(last.type, 'finish', name)
+      assert.equal(last.reason?.kind, 'error', name)
+      const { code, message, ...extras } = /** @type {{ code: string, message: string }} */ (last.reason?.failure)
+      assert.equal(typeof code, 'string', name)
+      assert.equal(typeof message, 'string', name)
+      assert.deepEqual(extras, extrasOf(sample.upstream), name + '：code、message 之外的键')
+      assert.ok(['quota', 'key-rejected', 'other'].includes(sample.probeVerdict), name)
+    }
+    for (const [name, sample] of Object.entries(beforeOutput)) {
+      assert.deepEqual(sample.chunks[0], { type: 'usage', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 } }, name)
+      assert.equal(sample.chunks.length, 2, name)
+    }
+  })
+}
+
+test('夹具干净：tests/fixtures/kimi/ 与它的子目录里没有 /tmp/、/home/，也没有不是 sk-kimi-FAKE- 开头的 key 样子的字符串', async () => {
   const dir = new URL('./fixtures/kimi/', import.meta.url)
-  const names = await readdir(dir)
-  assert.ok(names.includes('dsh-failures.json') && names.includes('dsh-models.json'))
+  const names = (await readdir(dir, { recursive: true, withFileTypes: true })).filter((entry) => !entry.isDirectory())
+    .map((entry) => relative(fileURLToPath(dir), join(entry.parentPath, entry.name)))
+  for (const set of SETS) for (const file of ['dsh-failures.json', 'dsh-models.json']) assert.ok(names.includes(join(set.dshPi + '_' + set.piAi, file)), set.dshPi + ' 的 ' + file)
   for (const name of names) {
     const text = await readFile(new URL(name, dir), 'utf8')
     assert.ok(!text.includes('/tmp/'), name + ' 含 /tmp/')
@@ -203,31 +236,37 @@ const EXPECTED_VERDICTS = {
   },
 }
 
-test('认法：夹具里 13 段原文全部照 d-failure-surface 归类——出内容前 7 段额度用尽、1 段 key 被拒、3 段别的；出内容后流里的额度用尽认作额度用尽、断连接认作别的', () => {
-  /** @type {Record<string, number>} */
-  const counts = {}
-  for (const [name, sample] of Object.entries(DSH_FAILURES.beforeOutput)) {
-    const verdict = classifySample(sample)
-    assert.deepEqual(verdict, EXPECTED_VERDICTS.beforeOutput[/** @type {keyof typeof EXPECTED_VERDICTS.beforeOutput} */ (name)], name)
-    assert.equal(verdict.kind, sample.probeVerdict, name + '：同探针当时的归类')
-    counts[verdict.kind] = (counts[verdict.kind] ?? 0) + 1
-  }
-  assert.deepEqual(counts, { quota: 7, 'key-rejected': 1, other: 3 })
-  for (const [name, sample] of Object.entries(DSH_FAILURES.afterOutput)) {
-    const verdict = classifySample(sample)
-    assert.deepEqual(verdict, EXPECTED_VERDICTS.afterOutput[/** @type {keyof typeof EXPECTED_VERDICTS.afterOutput} */ (name)], name)
-    assert.equal(verdict.kind, sample.probeVerdict, name + '：同探针当时的归类')
-  }
-})
-
-test('认法：DSH 的 failure.code 不拿来认——同一段原文配上哪个码结论都一样；限并发的原文配上 ACCOUNT_QUOTA 也还是别的', () => {
-  for (const [name, sample] of [...Object.entries(DSH_FAILURES.beforeOutput), ...Object.entries(DSH_FAILURES.afterOutput)]) {
-    const expected = classifySample(sample)
-    for (const code of ['RATE_LIMIT', 'AUTH', 'PI_AI_ERROR', 'ACCOUNT_QUOTA', 'TRANSPORT', '']) {
-      assert.deepEqual(classifyKimiFailure({ message: failureOf(sample).message, code }, sample.observed, NOW), expected, name + ' / ' + code)
+for (const set of SETS) {
+  const { failures } = set
+  test('认法' + setName(set) + '：夹具里 13 段原文全部照 d-failure-surface 归类——出内容前 7 段额度用尽、1 段 key 被拒、3 段别的；出内容后流里的额度用尽认作额度用尽、断连接认作别的', () => {
+    /** @type {Record<string, number>} */
+    const counts = {}
+    for (const [name, sample] of Object.entries(failures.beforeOutput)) {
+      const verdict = classifySample(sample)
+      assert.deepEqual(verdict, EXPECTED_VERDICTS.beforeOutput[/** @type {keyof typeof EXPECTED_VERDICTS.beforeOutput} */ (name)], name)
+      assert.equal(verdict.kind, sample.probeVerdict, name + '：同探针当时的归类')
+      counts[verdict.kind] = (counts[verdict.kind] ?? 0) + 1
     }
-  }
-})
+    assert.deepEqual(counts, { quota: 7, 'key-rejected': 1, other: 3 })
+    for (const [name, sample] of Object.entries(failures.afterOutput)) {
+      const verdict = classifySample(sample)
+      assert.deepEqual(verdict, EXPECTED_VERDICTS.afterOutput[/** @type {keyof typeof EXPECTED_VERDICTS.afterOutput} */ (name)], name)
+      assert.equal(verdict.kind, sample.probeVerdict, name + '：同探针当时的归类')
+    }
+  })
+}
+
+for (const set of SETS) {
+  const { failures } = set
+  test('认法' + setName(set) + '：DSH 的 failure.code 不拿来认——同一段原文配上哪个码结论都一样；限并发的原文配上 ACCOUNT_QUOTA 也还是别的', () => {
+    for (const [name, sample] of [...Object.entries(failures.beforeOutput), ...Object.entries(failures.afterOutput)]) {
+      const expected = classifySample(sample)
+      for (const code of ['RATE_LIMIT', 'AUTH', 'PI_AI_ERROR', 'ACCOUNT_QUOTA', 'TRANSPORT', '']) {
+        assert.deepEqual(classifyKimiFailure({ ...failureOf(sample), code }, sample.observed, NOW), expected, name + ' / ' + code)
+      }
+    }
+  })
+}
 
 test('认法：额度原文的几种写法——直撇号、弯撇号、You have，不分大小写；5 小时、周（7 天）、月、余额不足', () => {
   const quota = [
@@ -315,18 +354,21 @@ const handedFailure = (sample) => {
   return { ...failure, status, ...(retryAfter === null ? {} : { providerRetryAfterMs: Number(retryAfter) * 1000 }) }
 }
 
-test('认法：DSH 0.3 的 failure 带 status、providerRetryAfterMs 时用它们，0.2.3-alpha.2 不带时用旁观到的——13 段夹具两条路的结论逐项相同（额度、限速、key 被拒、上游忙都在里面）', () => {
-  for (const [name, sample] of [...Object.entries(DSH_FAILURES.beforeOutput), ...Object.entries(DSH_FAILURES.afterOutput)]) {
-    const old = classifySample(sample)
-    const handed = handedFailure(sample)
-    assert.equal('status' in handed, sample.observed.status >= 400, name)
-    // 带着的时候不靠旁观：旁观什么也没看到，结论一样（流里报的 0.3 也不带，照旧要旁观）
-    if ('status' in handed) assert.deepEqual(classifyKimiFailure(handed, null, NOW), old, name + '：没有旁观')
-    assert.deepEqual(classifyKimiFailure(handed, sample.observed, NOW), old, name + '：两样都有')
-  }
-  const kinds = Object.fromEntries((/** @type {const} */ (['q429-5h', 'n429-concurrency', 'n401-invalid-key', 'n429-overloaded'])).map((name) => [name, classifyKimiFailure(handedFailure(DSH_FAILURES.beforeOutput[name]), null, NOW).kind]))
-  assert.deepEqual(kinds, { 'q429-5h': 'quota', 'n429-concurrency': 'other', 'n401-invalid-key': 'key-rejected', 'n429-overloaded': 'other' })
-})
+for (const set of SETS) {
+  const { failures } = set
+  test('认法' + setName(set) + '：DSH 0.3 的 failure 带 status、providerRetryAfterMs 时用它们，0.2.3-alpha.2 不带时用旁观到的——13 段夹具两条路的结论逐项相同（额度、限速、key 被拒、上游忙都在里面）', () => {
+    for (const [name, sample] of [...Object.entries(failures.beforeOutput), ...Object.entries(failures.afterOutput)]) {
+      const old = classifySample(sample)
+      const handed = handedFailure(sample)
+      assert.equal('status' in handed, sample.observed.status >= 400, name)
+      // 带着的时候不靠旁观：旁观什么也没看到，结论一样（流里报的 0.3 也不带，照旧要旁观）
+      if ('status' in handed) assert.deepEqual(classifyKimiFailure(handed, null, NOW), old, name + '：没有旁观')
+      assert.deepEqual(classifyKimiFailure(handed, sample.observed, NOW), old, name + '：两样都有')
+    }
+    const kinds = Object.fromEntries((/** @type {const} */ (['q429-5h', 'n429-concurrency', 'n401-invalid-key', 'n429-overloaded'])).map((name) => [name, classifyKimiFailure(handedFailure(failures.beforeOutput[name]), null, NOW).kind]))
+    assert.deepEqual(kinds, { 'q429-5h': 'quota', 'n429-concurrency': 'other', 'n401-invalid-key': 'key-rejected', 'n429-overloaded': 'other' })
+  })
+}
 
 test('认法：failure.status 先于原文开头与旁观到的状态码，providerRetryAfterMs 先于旁观到的 retry-after；不像样的（不是整数、0、负数、太大）当没带，用后备；光有 429 不算额度用尽', () => {
   const bare = 'Invalid Authentication'
@@ -353,25 +395,28 @@ test('认法：failure.status 先于原文开头与旁观到的状态码，provi
   assert.equal(classifyKimiFailure({ message: '500: {"message":"x","type":"exceeded_current_quota_error"}', code: 'SERVER', status: 500 }, null, NOW).kind, 'other')
 })
 
-test('toKeyFailure：只为额度用尽（ACCOUNT_QUOTA，带 retryAfterMs）与 key 被拒（AUTH）给出，别的给 null；message 里没有上游原文', () => {
-  assert.deepEqual(toKeyFailure(classifySample(DSH_FAILURES.beforeOutput['q429-5h'])), { code: 'ACCOUNT_QUOTA', message: 'Kimi：明确的额度用尽', retryAfterMs: 30_000 })
-  assert.deepEqual(toKeyFailure(classifySample(DSH_FAILURES.beforeOutput['q403-weekly'])), { code: 'ACCOUNT_QUOTA', message: 'Kimi：明确的额度用尽' })
-  assert.deepEqual(toKeyFailure(classifySample(DSH_FAILURES.beforeOutput['n401-invalid-key'])), { code: 'AUTH', message: 'Kimi：key 被拒（HTTP 401）' })
-  for (const [name, sample] of [...Object.entries(DSH_FAILURES.beforeOutput), ...Object.entries(DSH_FAILURES.afterOutput)]) {
-    const verdict = classifySample(sample)
-    const given = toKeyFailure(verdict)
-    if (verdict.kind === 'other') {
-      assert.equal(given, null, name)
-      continue
+for (const set of SETS) {
+  const { failures } = set
+  test('toKeyFailure' + setName(set) + '：只为额度用尽（ACCOUNT_QUOTA，带 retryAfterMs）与 key 被拒（AUTH）给出，别的给 null；message 里没有上游原文', () => {
+    assert.deepEqual(toKeyFailure(classifySample(failures.beforeOutput['q429-5h'])), { code: 'ACCOUNT_QUOTA', message: 'Kimi：明确的额度用尽', retryAfterMs: 30_000 })
+    assert.deepEqual(toKeyFailure(classifySample(failures.beforeOutput['q403-weekly'])), { code: 'ACCOUNT_QUOTA', message: 'Kimi：明确的额度用尽' })
+    assert.deepEqual(toKeyFailure(classifySample(failures.beforeOutput['n401-invalid-key'])), { code: 'AUTH', message: 'Kimi：key 被拒（HTTP 401）' })
+    for (const [name, sample] of [...Object.entries(failures.beforeOutput), ...Object.entries(failures.afterOutput)]) {
+      const verdict = classifySample(sample)
+      const given = toKeyFailure(verdict)
+      if (verdict.kind === 'other') {
+        assert.equal(given, null, name)
+        continue
+      }
+      assert.ok(given !== null, name)
+      const upstream = failureOf(sample).message
+      assert.ok(!given.message.includes(upstream), name)
+      for (const piece of ['usage limit', 'credit balance', 'Invalid Authentication', 'exceeded_current_quota_error', 'permission_error', 'invalid_authentication_error', '{', '429', '403']) {
+        assert.ok(!given.message.includes(piece), name + '：message 里有 ' + piece)
+      }
     }
-    assert.ok(given !== null, name)
-    const upstream = failureOf(sample).message
-    assert.ok(!given.message.includes(upstream), name)
-    for (const piece of ['usage limit', 'credit balance', 'Invalid Authentication', 'exceeded_current_quota_error', 'permission_error', 'invalid_authentication_error', '{', '429', '403']) {
-      assert.ok(!given.message.includes(piece), name + '：message 里有 ' + piece)
-    }
-  }
-})
+  })
+}
 
 test('号池收到的照真的 keyFailureKind 归类：额度用尽是 quota、key 被拒是 credential；限并发那段（含 rate_limit_reached_error）认作别的，toKeyFailure 不给；就算有人把它以 RATE_LIMIT 交过去，号池也归 other，不冷却、不换', () => {
   assert.deepEqual(keyFailureKind(/** @type {any} */ (toKeyFailure(classifySample(DSH_FAILURES.beforeOutput['q429-5h']))), 'kimi'), { kind: 'quota', reason: 'QUOTA_EXCEEDED' })

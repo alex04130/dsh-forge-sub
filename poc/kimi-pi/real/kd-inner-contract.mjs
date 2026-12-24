@@ -1,15 +1,13 @@
 // kd-inner-contract（第 12 步，4.7 表新的一行）：端口 KimiInner 的契约（副本里的 tests/contracts/kimi-inner.contract.js）在真 DSH 里
 // 对真内层跑。内层是副本里 providers/kimi/dsh-pi.js 的 loadDshPi({ baseUrl: 回环 }) 给的（DSH 安装里那一份 PiAiAdapter 与 pi-ai，
 // 每一条契约各载一次、各有自己的内层）。harness.answer 给回环上的假上游排回答：
-//   { text } → 一段正常的 SSE；{ failure: 样本 } / { failureAfterFirst: 样本 } → 照夹具 dsh-failures.json 的 upstream 回（状态码、
+//   { text } → 一段正常的 SSE；{ failure: 样本 } / { failureAfterFirst: 样本 } → 照载入到的那一对版本的夹具（tests/fixtures/kimi/sets.mjs 的 SETS）的 upstream 回（状态码、
 //   content-type、retry-after、正文或 SSE 事件、之后正常结束还是断开）；{ stall } → 连响应头都不回，直到客户端断开。
 // harness.seen 是这一条契约开始以来上游按到达先后收到的请求的 authorization。
 // test(name, fn)：依次 await fn()，抛出的断言错误记成一条不过的检查，没抛记成一条过的。
 // 契约里「出内容前的失败」那 11 条就是「11 种失败交来的 message、code 与夹具逐字相同」（块逐块 deepEqual 夹具）。
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { SANDBOX, PROFILE, ENV, MODULE_DIR, LOOPBACK_BASE, startUpstream, moduleFile, headerOf } from './real-lib.mjs'
+import { SANDBOX, PROFILE, ENV, LOOPBACK_BASE, startUpstream, moduleFile, headerOf } from './real-lib.mjs'
 
 export const meta = {
   id: 'kd-inner-contract',
@@ -25,9 +23,16 @@ export const meta = {
 export async function run(h) {
   const up = await startUpstream({ log: h.log })
   h.defer(() => up.close())
-  const fixtures = JSON.parse(readFileSync(join(MODULE_DIR, 'tests', 'fixtures', 'kimi', 'dsh-failures.json'), 'utf8'))
   const dshPi = await moduleFile('providers/kimi/dsh-pi.js')
   const contract = await moduleFile('tests/contracts/kimi-inner.contract.js')
+  // 先载一次看装着的是哪一对版本，再挑那一对的夹具；没有这一套就记一条不过，不拿别的套顶
+  const { SETS } = await moduleFile('tests/fixtures/kimi/sets.mjs')
+  const probe = await dshPi.loadDshPi({ fetch: () => globalThis.fetch, logger: { warn: () => {} }, baseUrl: LOOPBACK_BASE })
+  const versions = probe.ok ? probe.versions : null
+  const set = SETS.find((entry) => entry.dshPi === versions?.dshPi && entry.piAi === versions?.piAi)
+  h.check('载入到的这一对版本有自己的一套夹具', set !== undefined, { versions, reason: probe.ok ? null : probe.reason, sets: SETS.map((entry) => entry.dshPi + '_' + entry.piAi) })
+  if (set === undefined) return
+  const fixtures = set.failures
   /** key → 排好的回答（同一把 key 按到达先后答）。 */
   const queues = new Map()
   up.setPlan(({ key }) => {
@@ -60,7 +65,7 @@ export async function run(h) {
     }
   }
   const tests = []
-  contract.run({ test: (name, fn) => { tests.push({ name, fn }) }, assert }, '真内层（DSH 的 PiAiAdapter，经 loadDshPi）', makeHarness)
+  contract.run({ test: (name, fn) => { tests.push({ name, fn }) }, assert }, '真内层（DSH 的 PiAiAdapter，经 loadDshPi）', makeHarness, set)
   const results = []
   for (const t of tests) {
     const t0 = Date.now()

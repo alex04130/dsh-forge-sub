@@ -3,19 +3,17 @@
 // 真的（providers/kimi/dsh-pi.js，经 DSH 自带的 pi 适配器）在第 12 步由接缝实验在真 DSH 里、对回环上的假上游跑。
 // 所以这个文件不 import node:test：测试函数与断言由调用方给（run 的第一个参数）。node --test 里给 node:test 的 test 与 node:assert/strict；
 // 第 12 步给一层包装：test(name, fn) 依次 await fn()，抛出的断言错误记成一条不过的检查，没抛记成一条过的。
-// 只查端口上看得到的：交来的块（与 DSH 的形状一样，失败照夹具 tests/fixtures/kimi/dsh-failures.json）、observe 收到什么、上游收到几个请求、
+// 只查端口上看得到的：交来的块（与 DSH 的形状一样，失败照夹具 dsh-failures.json）、observe 收到什么、上游收到几个请求、
 // 每个请求带的是哪把 key、目录（夹具 dsh-models.json）。
+// 夹具由调用方给（run 的第四个参数，必给）：每一对验过的版本一套，tests/fixtures/kimi/sets.mjs 的 SETS 里挑；这里不载入、也没有缺省的一套。
 // 内层的 DSH 适配器每次尝试新建一个，还是一个号池建一个之后复用，端口不规定。复用的实现要额外守住的这里一并查，每次新建的实现自然满足：
 // 几次尝试同时在跑、交错着取块（每一次 next() 都由这里发起，不在任何一次尝试自己的调用里），先建的后用、倒着用、半路丢下，
 // 每次尝试都只用它自己的 key，它的 observe 只收到它自己的回应，别的尝试看不到。
-import DSH_FAILURES from '../fixtures/kimi/dsh-failures.json' with { type: 'json' }
-import DSH_MODELS from '../fixtures/kimi/dsh-models.json' with { type: 'json' }
 
 /** @import { KimiInner, InnerChunk, Observed } from '../../types/kimi-route.js' */
+/** @import { BeforeOutputSample, AfterOutputSample, KimiFixtureSet } from '../fixtures/kimi/sets.mjs' */
 
 /**
- * @typedef {keyof typeof DSH_FAILURES.beforeOutput} BeforeOutputSample  夹具里出内容前的失败（11 种）
- * @typedef {keyof typeof DSH_FAILURES.afterOutput} AfterOutputSample  夹具里出第一块内容之后的失败（2 种）
  * @typedef {{ text: string }
  *   | { failure: BeforeOutputSample }
  *   | { failureAfterFirst: AfterOutputSample }
@@ -37,22 +35,20 @@ import DSH_MODELS from '../fixtures/kimi/dsh-models.json' with { type: 'json' }
  * @typedef {{ chunks: InnerChunk[], thrown: unknown }} Drained  一次尝试交来的全部块，与抛出的错误（没抛是 null）
  */
 
-const PROVIDER = DSH_MODELS.provider
 const MODEL = 'kimi-for-coding'
 /** 编的 key（契约用）。 @param {string} label */
 const keyOf = (label) => 'sk-kimi-FAKE-inner-contract-' + label + '-0000000000'
 /** @param {string} apiKey */
 const bearer = (apiKey) => 'Bearer ' + apiKey
-const BEFORE_OUTPUT = /** @type {BeforeOutputSample[]} */ (Object.keys(DSH_FAILURES.beforeOutput))
-const AFTER_OUTPUT = /** @type {AfterOutputSample[]} */ (Object.keys(DSH_FAILURES.afterOutput))
 
 /**
  * 一个请求：DSH 交给路由的那种（provider、model、messages），原样交给内层。
+ * @param {string} provider
  * @param {{ signal?: AbortSignal, text?: string }} [extra]
  */
-function request(extra = {}) {
+function requestFor(provider, extra = {}) {
   return {
-    provider: PROVIDER,
+    provider,
     model: MODEL,
     messages: [{ role: 'user', content: [{ type: 'text', text: extra.text ?? 'kimi inner contract' }] }],
     ...(extra.signal === undefined ? {} : { signal: extra.signal }),
@@ -118,8 +114,17 @@ async function waitUntil(pred, what, timeoutMs = 5_000) {
  * @param {{ test: ContractTest, assert: ContractAssert }} deps 测试函数与断言（node --test 里是 node:test 的 test 与 node:assert/strict）
  * @param {string} name 实现的名字（进测试名）
  * @param {MakeKimiInnerHarness} makeHarness
+ * @param {Readonly<KimiFixtureSet>} set 对着哪一套夹具核（SETS 的一项）；不给就抛错，不落到某一套上
  */
-export function run(deps, name, makeHarness) {
+export function run(deps, name, makeHarness, set) {
+  if (set?.failures === undefined || set.models === undefined) throw new Error('KimiInner 的契约：没给夹具（第四个参数，tests/fixtures/kimi/sets.mjs 的 SETS 里的一套）')
+  const DSH_FAILURES = set.failures
+  const DSH_MODELS = set.models
+  const PROVIDER = DSH_MODELS.provider
+  const BEFORE_OUTPUT = /** @type {BeforeOutputSample[]} */ (Object.keys(DSH_FAILURES.beforeOutput))
+  const AFTER_OUTPUT = /** @type {AfterOutputSample[]} */ (Object.keys(DSH_FAILURES.afterOutput))
+  /** @param {{ signal?: AbortSignal, text?: string }} [extra] */
+  const request = (extra) => requestFor(PROVIDER, extra)
   const test = deps.test
   /** @type {ContractAssert} */
   const assert = deps.assert
@@ -170,7 +175,7 @@ export function run(deps, name, makeHarness) {
 
   for (const sample of BEFORE_OUTPUT) {
     const fixture = DSH_FAILURES.beforeOutput[sample]
-    test(name + '：出内容前的失败 ' + sample + '——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好是 message 与 code、值同夹具；observe 收到夹具的状态码与 retry-after；上游恰好一个请求', async () => {
+    test(name + '：出内容前的失败 ' + sample + '——恰好交来两块（usage 全 0、finish{error}），failure 的键恰好同这一套夹具、值也同；observe 收到夹具的状态码与 retry-after；上游恰好一个请求', async () => {
       await withHarness(async (h) => {
         const key = keyOf('fail')
         h.answer(key, { failure: sample })
@@ -181,7 +186,7 @@ export function run(deps, name, makeHarness) {
         assert.equal(drained.chunks.length, 2, sample)
         assert.deepEqual(drained.chunks[0], { type: 'usage', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 } }, sample)
         assert.equal(drained.chunks[1]?.reason?.kind, 'error', sample)
-        assert.deepEqual(Object.keys(drained.chunks[1]?.reason?.failure ?? {}).sort(), ['code', 'message'], sample + '：failure 只有 message 与 code')
+        assert.deepEqual(Object.keys(drained.chunks[1]?.reason?.failure ?? {}).sort(), Object.keys(fixture.chunks[1]?.reason?.failure ?? {}).sort(), sample + '：failure 的键同夹具')
         assert.deepEqual(observedOf(observed), [fixture.observed], sample + '：observe')
         assert.deepEqual(authorizations(h), [bearer(key)], sample + '：上游请求')
       })

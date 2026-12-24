@@ -180,7 +180,7 @@ export function exhaustedUsages(now = Date.now()) {
  *   { failAfterFirst: { text, how: 'destroy' | 'sse-error', error?, gapMs? } }                 出第一块内容之后失败
  *   { stall: 'before-headers' | 'after-headers' | 'after-first', text? }                       停住，直到客户端断开
  *   { okAfterRelease: { text, release: Promise } }                                             出第一块后等放行，再发完
- *   { spec: { status, contentType, retryAfter, body, events, end } }                           照 tests/fixtures/kimi/dsh-failures.json 的 upstream 回
+ *   { spec: { status, contentType, retryAfter, body, events, end } }                           照 tests/fixtures/kimi/ 下各套 dsh-failures.json 的 upstream 回
  * GET /coding/v1/usages 另由 usages({ keyLabel }) 答（缺省夹具），记在 usageRecords 里。
  */
 export async function startUpstream({ port = UPSTREAM_PORT, log = () => {}, lean = false } = {}) {

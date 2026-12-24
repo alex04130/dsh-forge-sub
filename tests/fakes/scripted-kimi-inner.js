@@ -1,15 +1,16 @@
 // @ts-check
 // 共用的假内层（types/kimi-route.d.ts 的 KimiInner）：不连任何地方。按 key 排好的回答，交来与 DSH 的 pi 适配器一样形状的块——
-// 失败照夹具 tests/fixtures/kimi/dsh-failures.json 原样交来，observe 收到夹具的状态码与 retry-after；目录照夹具 dsh-models.json，只收文字。
+// 失败照夹具 dsh-failures.json 原样交来，observe 收到夹具的状态码与 retry-after；目录照夹具 dsh-models.json，只收文字。
+// 夹具按版本各一套（tests/fixtures/kimi/sets.mjs 的 SETS）：用哪一套由选项 set 给，不给是第一套。
 // 和真的那一份跑同一组契约（tests/contracts/kimi-inner.contract.js）。
 // 一个实例给所有尝试用：每次尝试的 key 与 observe 只在它自己的记录里，几次尝试交错着取块也不串。
 // 第一次取块时算向上游发出一个请求（这时才按 key 取排好的回答、调 observe），同 DSH 的适配器在第一次 next() 里才取 key、发请求。
 // 记下每次尝试（key、stream 收到的 options、交出去的块、observe 收到的、抛出的错误）与每个请求的先后，给测试断言。
-import DSH_FAILURES from '../fixtures/kimi/dsh-failures.json' with { type: 'json' }
-import DSH_MODELS from '../fixtures/kimi/dsh-models.json' with { type: 'json' }
+import { SETS } from '../fixtures/kimi/sets.mjs'
 
 /** @import { KimiInner, InnerChunk, Observed, ModelInfo } from '../../types/kimi-route.js' */
 /** @import { KimiStep } from '../contracts/kimi-inner.contract.js' */
+/** @import { KimiFixtureSet, KimiModels } from '../fixtures/kimi/sets.mjs' */
 
 /**
  * @typedef {{
@@ -29,13 +30,13 @@ const ZERO_USAGE = Object.freeze({ inputTokens: 0, outputTokens: 0, totalTokens:
 /** DSH 的适配器在中止时交来的（d-cancel；stream.ts 的错误事件先交 usage 再交 finish）。 */
 const ABORTED_FAILURE = Object.freeze({ message: 'Request aborted', code: 'ABORTED' })
 
-/** 夹具的六个模型：provider 是 forge-kimi，这一轮只收文字。 @returns {ModelInfo[]} */
-function fixtureModels() {
-  return DSH_MODELS.models.map((model) => ({ provider: DSH_MODELS.provider, id: model.id, name: model.name, inputModalities: ['text'] }))
+/** 夹具的六个模型：provider 是 forge-kimi，这一轮只收文字。 @param {KimiModels} fixture @returns {ModelInfo[]} */
+function fixtureModels(fixture) {
+  return fixture.models.map((model) => ({ provider: fixture.provider, id: model.id, name: model.name, inputModalities: ['text'] }))
 }
 
-/** 一句文字的块，同 DSH 的适配器把 pi-ai 的事件翻过来的（文字长于 3 个字时分两段 text-delta）。 @param {string} text @param {unknown} model @returns {InnerChunk[]} */
-function textChunks(text, model) {
+/** 一句文字的块，同 DSH 的适配器把 pi-ai 的事件翻过来的（文字长于 3 个字时分两段 text-delta）。 @param {string} text @param {unknown} model @param {string} provider @returns {InnerChunk[]} */
+function textChunks(text, model, provider) {
   const cut = text.length <= 3 ? text.length : Math.ceil(text.length / 2)
   const pieces = [text.slice(0, cut), text.slice(cut)].filter((piece) => piece !== '')
   return [
@@ -47,7 +48,7 @@ function textChunks(text, model) {
       type: 'finish',
       reason: { kind: 'stop' },
       replayState: {
-        response: { kind: 'pi-ai', version: 2, api: 'openai-completions', provider: DSH_MODELS.provider, model: typeof model === 'string' ? model : 'kimi-for-coding', stopReason: 'stop' },
+        response: { kind: 'pi-ai', version: 2, api: 'openai-completions', provider, model: typeof model === 'string' ? model : 'kimi-for-coding', stopReason: 'stop' },
         blocks: [{ type: 'text' }],
       },
     },
@@ -83,6 +84,8 @@ function codedError(spec) {
 
 /** @implements {KimiInner} */
 export class ScriptedKimiInner {
+  /** @type {Readonly<KimiFixtureSet>} */
+  #set
   /** @type {ModelInfo[]} */
   #models
   /** @type {(apiKey: string, n: number) => KimiStep | undefined} */
@@ -95,11 +98,12 @@ export class ScriptedKimiInner {
   requests = []
 
   /**
-   * @param {{ models?: ModelInfo[], answers: (apiKey: string, n: number) => KimiStep | undefined }} options
-   *   models：目录（不给就是夹具的六个，只收文字）；answers：这把 key 的第 n 个请求（从 1 起）怎样答，没排就回 undefined（这个请求以错误结束）。
+   * @param {{ set?: Readonly<KimiFixtureSet>, models?: ModelInfo[], answers: (apiKey: string, n: number) => KimiStep | undefined }} options
+   *   set：照哪一套夹具交失败与目录（SETS 的一项，不给是第一套）；models：目录（不给就是夹具的六个，只收文字）；answers：这把 key 的第 n 个请求（从 1 起）怎样答，没排就回 undefined（这个请求以错误结束）。
    */
   constructor(options) {
-    this.#models = options.models ?? fixtureModels()
+    this.#set = options.set ?? SETS[0]
+    this.#models = options.models ?? fixtureModels(this.#set.models)
     this.#answers = options.answers
   }
 
@@ -165,11 +169,11 @@ export class ScriptedKimiInner {
       if ('text' in step) {
         see({ status: 200, retryAfter: null })
         const model = typeof options === 'object' && options !== null ? /** @type {{ model?: unknown }} */ (options).model : undefined
-        for (const chunk of textChunks(step.text, model)) yield give(chunk)
+        for (const chunk of textChunks(step.text, model, this.#set.models.provider)) yield give(chunk)
         return
       }
       if ('failure' in step || 'failureAfterFirst' in step) {
-        const sample = 'failure' in step ? DSH_FAILURES.beforeOutput[step.failure] : DSH_FAILURES.afterOutput[step.failureAfterFirst]
+        const sample = 'failure' in step ? this.#set.failures.beforeOutput[step.failure] : this.#set.failures.afterOutput[step.failureAfterFirst]
         see({ status: sample.observed.status, retryAfter: sample.observed.retryAfter })
         for (const chunk of /** @type {InnerChunk[]} */ (structuredClone(sample.chunks))) yield give(chunk)
         return

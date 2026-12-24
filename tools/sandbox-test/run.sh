@@ -9,6 +9,9 @@
 #
 # 运行目录：环境变量 SUB_SANDBOX_SCRATCH（缺省 ${TMPDIR:-/tmp}/forge-sub-sandbox）下按进程号建；
 # 跑完留下 log/（trap.log 假厂商命令被调的记录、spawn.log 起过的子进程、net.log 每一次域名解析与连接，含回环），其余删掉。
+# 可选（tools/dsh-contract/run.sh 用，两个都不设时什么也不多挂）：
+#   SUB_SANDBOX_DSH  几份 DSH 安装的前缀，一行一个，依次只读挂到 /dsh/1、/dsh/2…（不存在的不挂，由沙箱里的命令报）
+#   SUB_SANDBOX_OUT  宿主机上已有的一个目录，可写地挂到 /out（沙箱里别的可写目录除了仓库，跑完就删）
 # 退出码：命令自己的退出码；命令成功但有假厂商命令被调过时是 3。
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -24,6 +27,17 @@ for n in agy claude codex gemini kimi grok; do
 done
 : > "$G/trap.log"; : > "$G/spawn.log"; : > "$G/net.log"
 [ $# -gt 0 ] || set -- npm test
+# 多挂的几样写在命令前面（bwrap 的选项在前、命令在后）
+if [ -n "${SUB_SANDBOX_DSH:-}" ]; then
+  n=0
+  while IFS= read -r prefix; do
+    n=$((n + 1))
+    set -- --ro-bind-try "$prefix" "/dsh/$n" "$@"
+  done <<EOF_DSH
+$SUB_SANDBOX_DSH
+EOF_DSH
+fi
+[ -z "${SUB_SANDBOX_OUT:-}" ] || set -- --bind "$SUB_SANDBOX_OUT" /out "$@"
 code=0
 bwrap --unshare-net --die-with-parent \
   --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin \

@@ -1,0 +1,37 @@
+{
+  "about": [
+    "forge-kimi 的模型目录：内层 listModels 给的 id 与名字。",
+    "DSH 的 pi 包 @deepseek-ai/dsh-llm-pi-ai 0.4.0-alpha.1 配 @earendil-works/pi-ai 1.11.0，2026-12-24（UTC）用 sh tools/dsh-contract/run.sh --record <安装前缀> 对那一版的真安装录的（断网沙箱、罐头上游），不手改。"
+  ],
+  "dsh": {
+    "dshPi": "0.4.0-alpha.1",
+    "piAi": "1.11.0"
+  },
+  "provider": "forge-kimi",
+  "models": [
+    {
+      "id": "k3",
+      "name": "Kimi K3"
+    },
+    {
+      "id": "k3-256k",
+      "name": "Kimi K3-256K"
+    },
+    {
+      "id": "k3.1-pro",
+      "name": "Kimi K3.1 Pro"
+    },
+    {
+      "id": "k3.1-pro-highspeed",
+      "name": "Kimi K3.1 Pro Highspeed"
+    },
+    {
+      "id": "kimi-for-coding",
+      "name": "Kimi K2.8 Preview"
+    },
+    {
+      "id": "kimi-for-coding-highspeed",
+      "name": "Kimi For Coding HighSpeed"
+    }
+  ]
+}

@@ -37,7 +37,7 @@ npm test        # 先 tsc --noEmit，再 node --expose-gc --test --test-timeout=
 
 这条规矩由 `tests/isolation-guard.test.mjs` 守着，认不出的写法一律算不过：`apply` 的 `commands` 要用 `isolateRuntimes(…)` 回的那一份；不经插件入口、直接调 `createRuntimeProviders` 的，`commands` 里 `agy`、`claude` 要指到不存在的路径或 `process.execPath`，并带 `loadClaudeSdk`（`NO_CLAUDE_SDK` 或本文件写的假函数）；`readClaudeSlot` 带 `loadSdk`，`agyLogin`、`claudeAuthLogin` 带 `spawn`。
 
-在装了官方 CLI 并登录过的机器上，用 `npm run test:sandbox` 跑：它在断网的 bwrap 沙箱里跑同一条 `npm test`，用户目录换成假的，`agy`、`claude`、`codex` 等换成只记账的假命令，跑完报出假命令被调了几次（不是 0 就算失败）、起了几次子进程、有没有代码试着连回环以外的地址。运行目录由环境变量 `SUB_SANDBOX_SCRATCH` 定。
+在装了官方 CLI 并登录过的机器上，用 `npm run test:sandbox` 跑：它在断网的 bwrap 沙箱里跑同一条 `npm test`，用户目录换成假的，`agy`、`claude`、`codex` 等换成只记账的假命令，跑完报出假命令被调了几次（不是 0 就算失败）、起了几次子进程、有没有代码试着连回环以外的地址。运行目录由环境变量 `SUB_SANDBOX_SCRATCH` 定。`npm test` 固定跳过 3 条：对真的 DSH 安装跑的契约是另一条命令 `sh tools/dsh-contract/run.sh <安装前缀>…`（也在这个沙箱里跑，见「DSH 或 Node 升级时」）。
 
 ## 供应商
 
@@ -248,6 +248,16 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 版本不是测过的几对之一，或 pi 包不在 DSH 的安装里（只在 npm 全局装法上验过；从源码启动、Desktop 版、经 profile 的 npm 装法都没验过）时，路由照常工作，只在 `describe()` 的告警与日志里各写一句。
 
 **DSH 或 Node 升级时。** 载入自查是第一道。之后复跑 `poc/kimi-pi/real/` 里的实验（真 DSH、回环上的假上游、编的 key，跑法见那里的 README）与 `npm test`；有一项不成立就要看。`npm test` 本身不需要 DSH 的包：Kimi 的测试用的是假的 DSH 适配器与罐头回应。
+
+真的 DSH 安装另有一条命令，验过的每一对各给一份安装（装着 `lib/node_modules/@deepseek-ai/dsh` 的那个目录；只从参数来，没有缺省）：
+
+```
+sh tools/dsh-contract/run.sh <安装前缀>…
+```
+
+它在断网沙箱里对每份安装跑 23 条：载入自查 1 条（版本在 `forgeKimiTested` 里、没有告警），Kimi 内层的契约 21 条（照这一对版本的夹具逐块比），Grok 输出上限 1 条（DSH 0.4 起窗口快满时调低上限，路由照调低的数发）。退出码 0 是每一对都跑了、全过；1 是有失败；4 是没有失败、但表里有的一对没给安装（会点名）；3 是命令成功但有假厂商命令被调过；64 是用法不对。`npm test` 里固定跳过的 3 条（表里每一对一条）说的就是「这一遍没对真安装跑」。
+
+夹具每一对一套，在 `tests/fixtures/kimi/<DSH 的 pi 包版本>_<pi-ai 版本>/`，清单是同目录的 `sets.mjs`。重录：`sh tools/dsh-contract/run.sh --record <安装前缀>`（写进这一对的目录，由 `git diff` 看变了什么；带 `--out <目录>` 只写那个目录）。夹具的内容旧了，只有上面那条真安装的命令看得出来，`npm test` 自己发现不了；它只核表与夹具一一对上、各套的输入相同、形状合这一版的规矩。要支持一个新版本：在那一版上跑过整机行（`tools/bridge-harness`），录一套夹具、看过差别，加进 `forgeKimiTested`、两个 peer 的范围与 `sets.mjs`，给 `tests/kimi-route.test.mjs` 的 `FAILURE_EXTRAS` 与 `tools/dsh-contract/grok-cap.mjs` 的 `LONG_EXPECTED` 各加一行，再把真安装的命令跑到退出码 0。
 
 **要知道的事实。** 同一个 Kimi 账号下的几把 key 共用一份额度。Kimi 会员权益页的原话：「所有登录设备和 API Key 共享同一套配额」。同一个账号的几把 key 放进号池，一把用尽了，换过去的那把也是用尽的，只是多失败一次；号池要多出额度，key 只能来自不同的账号。
 

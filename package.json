@@ -13,7 +13,8 @@
   },
   "scripts": {
     "test": "tsc --noEmit && node --expose-gc --test --test-timeout=120000 tests/*.test.mjs",
-    "test:sandbox": "sh tools/sandbox-test/run.sh"
+    "test:sandbox": "sh tools/sandbox-test/run.sh",
+    "test:dsh": "sh tools/dsh-contract/run.sh"
   },
   "engines": {
     "node": ">=24.22.3",
