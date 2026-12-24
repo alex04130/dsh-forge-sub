@@ -40,6 +40,7 @@ import { classifyKimiFailure } from './failures.js'
 /**
  * @typedef {(url: string | URL | Request, init?: RequestInit) => Promise<Response>} FetchFn
  * @typedef {{ warn: (...args: unknown[]) => void }} Logger
+ * @typedef {{ dshPi: string, piAi: string }} TestedPair
  * @typedef {{
  *   id: string,
  *   kind: 'stream' | 'catalog',
@@ -59,7 +60,6 @@ import { classifyKimiFailure } from './failures.js'
 /** DSH 的 pi 适配器包与 DSH 装着的 pi-ai（import 用常量：tsc 不去找这几个包，插件目录里也不装它们）。 */
 const DSH_PI = '@deepseek-ai/dsh-llm-pi-ai'
 const DSH_PI_PACKAGE = '@deepseek-ai/dsh-llm-pi-ai/package.json'
-const PI_AI = '@earendil-works/pi-ai'
 const PI_KIMI = '@earendil-works/pi-ai/providers/kimi-coding'
 const PI_VERSION = '@earendil-works/pi-ai/utils/version'
 /** DSH 的安装根：DSH 入口脚本往上第一个 package.json 名为它的目录（3.8 第 3b 条）。 */
@@ -509,13 +509,15 @@ function checkShape(modules) {
 
 /**
  * 第 6 条交来的 failure 只能有这几个键：code、message 两版 DSH 都有；status、providerRetryAfterMs、requestId 是 DSH 0.3 的 pi 适配器
- * 照最后一个回应补的（llm-pi-ai 的 responseFacts），0.2.3-alpha.2 不给。别的键一个也不放：这条就是为了看出 DSH 的内层换了形状。
+ * 照最后一个回应补的（llm-pi-ai 的 responseFacts），0.2.3-alpha.2 不给。traceId 是 DSH 0.4 的 LlmFailure 多出来的可选字段
+ * （0.4.0-alpha.1 的 packages/llm/llm/src/types.ts:60）：它的 pi 适配器今天不发，0.2、0.3 的类型里没有它，永远不发。
+ * 别的键一个也不放：这条就是为了看出 DSH 的内层换了形状。
  */
-const QUOTA_FAILURE_KEYS = Object.freeze(['code', 'message', 'status', 'providerRetryAfterMs', 'requestId'])
+const QUOTA_FAILURE_KEYS = Object.freeze(['code', 'message', 'status', 'providerRetryAfterMs', 'requestId', 'traceId'])
 
 /**
- * 载入自查第 6 条：额度干跑交来的 failure 的形状。code、message 要在且是字符串；新版补的三项给了就核：罐头应答是 429、retry-after 1，
- * 所以 status 只能是 429、providerRetryAfterMs 只能是 1000，requestId 是不空的字符串（罐头应答不带请求号，给了也只核类型）。
+ * 载入自查第 6 条：额度干跑交来的 failure 的形状。code、message 要在且是字符串；新版补的四项给了就核：罐头应答是 429、retry-after 1，
+ * 所以 status 只能是 429、providerRetryAfterMs 只能是 1000，requestId、traceId 是不空的字符串（罐头应答不带这两个号，给了也只核类型）。
  * 对回 null，不对回一句原因。
  * @param {unknown} failure
  * @returns {string | null}
@@ -529,6 +531,7 @@ function quotaFailureFault(failure) {
   if ('status' in record && record.status !== 429) return 'failure 的 status 是 ' + JSON.stringify(record.status) + '，应为 429'
   if ('providerRetryAfterMs' in record && record.providerRetryAfterMs !== 1000) return 'failure 的 providerRetryAfterMs 是 ' + JSON.stringify(record.providerRetryAfterMs) + '，应为 1000'
   if ('requestId' in record && (typeof record.requestId !== 'string' || record.requestId === '')) return 'failure 的 requestId 不是不空的字符串'
+  if ('traceId' in record && (typeof record.traceId !== 'string' || record.traceId === '')) return 'failure 的 traceId 不是不空的字符串'
   return null
 }
 
@@ -725,10 +728,10 @@ async function selfCheck(parts, route) {
  * 过了才建正式的内层（实例此刻还不建，第一次用到时才建）。
  * @param {DshPiLoaded & {
  *   pluginRoot: string, installRoot: string | null,
- *   tested: { dshPi: string | null, piAi: string | null },
+ *   tested: TestedPair[],
  *   fetch: () => FetchFn, baseUrl?: string, logger: Logger,
  * }} input
- *   pluginRoot：本插件目录的真实路径；installRoot：DSH 的安装根（找不到是 null）；tested：本插件 package.json 里两个 peer 写的确切版本；
+ *   pluginRoot：本插件目录的真实路径；installRoot：DSH 的安装根（找不到是 null）；tested：验过的几对版本（testedVersions），一对也没有是空表；
  *   fetch、baseUrl、logger：给正式内层。
  * @returns {Promise<KimiInnerState>}
  */
@@ -746,11 +749,12 @@ export async function checkLoaded(input) {
     if (outside.length > 0) {
       warnings.push('forge-kimi 载到的 DSH pi 包不在 DSH 的安装里（' + (installRoot === null ? '找不到 DSH 的安装根；' : '') + outside.join('、') + '），只在 npm 装法上验过')
     }
-    if (input.tested.dshPi === null || input.tested.piAi === null) {
+    if (input.tested.length === 0) {
       warnings.push('本插件的 package.json 里没有写测过的版本，没法核对 DSH 的 pi 包（' + shape.dshPi + '）与 pi-ai（' + shape.piAi + '）')
-    } else {
-      if (shape.dshPi !== input.tested.dshPi) warnings.push('DSH 的 pi 包是 ' + shape.dshPi + '，forge-kimi 只在 ' + input.tested.dshPi + ' 上验过')
-      if (shape.piAi !== input.tested.piAi) warnings.push('DSH 装着的 pi-ai 是 ' + shape.piAi + '，forge-kimi 只在 ' + input.tested.piAi + ' 上验过')
+    } else if (!input.tested.some((pair) => pair.dshPi === shape.dshPi && pair.piAi === shape.piAi)) {
+      // tools/bridge-harness/rows/d03-load.mjs 按「forge-kimi 只在 … 上验过」认这一句
+      const pairs = input.tested.map((pair) => pair.dshPi + ' 配 pi-ai ' + pair.piAi).join('、')
+      warnings.push('DSH 的 pi 包是 ' + shape.dshPi + ' 配 pi-ai ' + shape.piAi + '，forge-kimi 只在 ' + pairs + ' 上验过')
     }
     const pool = poolInfo('kimi', 'key')
     if (pool === null) return { ok: false, reason: '找不到 Kimi 的 key 池' }
@@ -821,17 +825,19 @@ async function findInstallRoot(entry) {
   }
 }
 
-/** 本插件 package.json 里两个 peer 写的确切版本（就是测过的版本，3.1）；没写是 null。 */
+/**
+ * 验过的几对版本（DSH 的 pi 包配它装着的 pi-ai，3.1）：本插件 package.json 的 forgeKimiTested，只写在那一处。同一份清单里两个可选 peer
+ * 的范围恰好是这张表里的版本，由测试核。peer 各写各的范围，说不出哪个配哪个，所以另有这张表。没写、读不到是空表；形状不对的项不算。
+ * 每加一对，先在那一版 DSH 上真跑过整机行（tools/bridge-harness）。
+ * @returns {Promise<TestedPair[]>}
+ */
 async function testedVersions() {
   try {
     const manifest = JSON.parse(await readFile(join(PLUGIN_ROOT, 'package.json'), 'utf8'))
-    const peers = manifest?.peerDependencies ?? {}
-    return {
-      dshPi: typeof peers[DSH_PI] === 'string' ? peers[DSH_PI] : null,
-      piAi: typeof peers[PI_AI] === 'string' ? peers[PI_AI] : null,
-    }
+    const table = Array.isArray(manifest?.forgeKimiTested) ? manifest.forgeKimiTested : []
+    return table.filter((/** @type {any} */ pair) => typeof pair?.dshPi === 'string' && typeof pair?.piAi === 'string')
   } catch {
-    return { dshPi: null, piAi: null } // 读不了本插件的 package.json：当作没写测过的版本（只告警）
+    return [] // 读不了本插件的 package.json：当作没写测过的版本（只告警）
   }
 }
 

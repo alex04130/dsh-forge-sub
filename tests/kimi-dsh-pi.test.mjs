@@ -1075,6 +1075,9 @@ runInnerContract({ test, assert }, 'DshPiInner（假的 DSH 模块对象）', as
 
 // ── 载入自查的判定 ──
 
+/** 验过的几对（DSH 的 pi 包、pi-ai）：在这里再写一遍，package.json 的表改了这里要跟着改。 @type {Array<[string, string]>} */
+const TESTED = [['0.2.3-alpha.2', '1.6.0'], ['0.3.0-rc.4', '1.11.0'], ['0.4.0-alpha.1', '1.11.0']]
+
 /** 一份载入的东西：假模块、解析路径在一个装着 DSH 的地方。 @param {FakeDshPiOptions} [variant] @param {Partial<Parameters<typeof checkLoaded>[0]>} [over] */
 async function judge(variant = {}, over = {}) {
   const fake = createFakeDshPi(variant)
@@ -1082,7 +1085,7 @@ async function judge(variant = {}, over = {}) {
   const state = await checkLoaded({
     modules: fake.modules,
     resolved: { dshPi: '/opt/dsh/node_modules/@scope/pi/lib/index.js', piKimi: '/opt/dsh/node_modules/pi/dist/k.js', piVersion: '/opt/dsh/node_modules/pi/dist/v.js' },
-    pluginRoot, installRoot: '/opt/dsh', tested: { ...FAKE_VERSIONS },
+    pluginRoot, installRoot: '/opt/dsh', tested: [{ ...FAKE_VERSIONS }],
     fetch: () => async () => { throw new Error('正式内层在判定里不该发请求') },
     logger: { warn: () => {} },
     ...over,
@@ -1127,21 +1130,40 @@ test('自查判定：形状不对、解析结果在插件目录下（3a）——
 })
 
 test('自查判定：只有版本不对、或只有不在安装根下（3b）——{ ok: true } 带告警；没写测过的版本也只告警', async () => {
-  const versions = await judge({}, { tested: { dshPi: '0.2.3-alpha.1', piAi: '1.5.0' } })
+  const versions = await judge({}, { tested: [{ dshPi: '0.2.3-alpha.1', piAi: '1.5.0' }, { dshPi: '0.2.2', piAi: '1.4.0' }] })
   assert.equal(versions.state.ok, true)
-  if (versions.state.ok) {
-    assert.equal(versions.state.warnings.length, 2)
-    assert.match(versions.state.warnings.join('\n'), /只在 0\.2\.3-alpha\.1 上验过/)
-  }
+  if (versions.state.ok) assert.deepEqual(versions.state.warnings, ['DSH 的 pi 包是 0.2.3-alpha.2 配 pi-ai 1.6.0，forge-kimi 只在 0.2.3-alpha.1 配 pi-ai 1.5.0、0.2.2 配 pi-ai 1.4.0 上验过'])
   const outside = await judge({}, { installRoot: '/srv/other-dsh' })
   assert.equal(outside.state.ok, true)
   if (outside.state.ok) assert.match(outside.state.warnings.join('\n'), /不在 DSH 的安装里/)
   const noRoot = await judge({}, { installRoot: null })
   assert.equal(noRoot.state.ok, true)
   if (noRoot.state.ok) assert.match(noRoot.state.warnings.join('\n'), /找不到 DSH 的安装根/)
-  const untested = await judge({}, { tested: { dshPi: null, piAi: null } })
+  const untested = await judge({}, { tested: [] })
   assert.equal(untested.state.ok, true)
-  if (untested.state.ok) assert.match(untested.state.warnings.join('\n'), /没有写测过的版本/)
+  if (untested.state.ok) assert.deepEqual(untested.state.warnings, ['本插件的 package.json 里没有写测过的版本，没法核对 DSH 的 pi 包（0.2.3-alpha.2）与 pi-ai（1.6.0）'])
+})
+
+test('验过的版本（package.json 的 forgeKimiTested，经 loadDshPi 真读）：三对各自不打版本提示；不在表里的一对——版本新了、或两个版本各在表里却不是一对——打一行，写明装着的与验过的，仍然可用', async () => {
+  /** 用假模块装成这一对，走真的 loadDshPi；不在安装根下的那句告警（测试进程不是 DSH）去掉。 @param {string} dshPi @param {string} piAi */
+  const warningsOf = async (dshPi, piAi) => {
+    const fake = createFakeDshPi()
+    const state = await loadDshPi({
+      fetch: () => async () => { throw new Error('正式内层在判定里不该发请求') },
+      logger: { warn: () => {} },
+      load: async () => ({
+        modules: /** @type {any} */ ({ ...fake.modules, dshPiVersion: dshPi, piAiVersion: piAi }),
+        resolved: { dshPi: '/opt/dsh/node_modules/a.js', piKimi: '/opt/dsh/node_modules/b.js', piVersion: '/opt/dsh/node_modules/c.js' },
+      }),
+    })
+    assert.equal(state.ok, true, dshPi + ' 配 ' + piAi + '：' + (state.ok ? '' : state.reason))
+    return state.ok ? state.warnings.filter((line) => !/不在 DSH 的安装里/.test(line)) : []
+  }
+  for (const [dshPi, piAi] of TESTED) assert.deepEqual(await warningsOf(dshPi, piAi), [], dshPi + ' 配 ' + piAi)
+  const known = '0.2.3-alpha.2 配 pi-ai 1.6.0、0.3.0-rc.4 配 pi-ai 1.11.0、0.4.0-alpha.1 配 pi-ai 1.11.0'
+  for (const [dshPi, piAi] of [['0.4.0-alpha.2', '1.11.0'], ['0.3.0-rc.4', '1.12.0'], ['0.3.0-rc.4', '1.6.0']]) {
+    assert.deepEqual(await warningsOf(dshPi, piAi), ['DSH 的 pi 包是 ' + dshPi + ' 配 pi-ai ' + piAi + '，forge-kimi 只在 ' + known + ' 上验过'])
+  }
 })
 
 test('自查判定：DSH 或 pi-ai 变了的几种——各自 { ok: false }，原因写明是哪一段', async () => {
@@ -1167,11 +1189,13 @@ test('自查判定：DSH 或 pi-ai 变了的几种——各自 { ok: false }，�
   }
 })
 
-test('自查判定第 6 条的 failure：恰好 code、message 两个键（0.2.3-alpha.2 的样子）与再带 status 429、providerRetryAfterMs 1000、requestId（0.3 的样子）都过；多一个不认识的键、三项的值或类型不对、code 或 message 不是字符串都不过', async () => {
+test('自查判定第 6 条的 failure：恰好 code、message 两个键（0.2.3-alpha.2 的样子）与再带 status 429、providerRetryAfterMs 1000、requestId（0.3 的样子）、再带 traceId（0.4 的类型里有）都过；多一个不认识的键、四项的值或类型不对、code 或 message 不是字符串都不过', async () => {
   /** @type {Array<[string, Record<string, unknown> | undefined]>} */
   const pass = [
     ['恰好两个键', undefined],
     ['带这三个键', { status: 429, providerRetryAfterMs: 1000, requestId: 'req-self-check-1' }],
+    ['四个键都带', { status: 429, providerRetryAfterMs: 1000, requestId: 'req-self-check-1', traceId: 'trace-self-check-1' }],
+    ['只多带 traceId', { traceId: 'trace-self-check-1' }],
     ['只带 status 与 providerRetryAfterMs（罐头应答没有请求号）', { status: 429, providerRetryAfterMs: 1000 }],
   ]
   for (const [label, failureFields] of pass) {
@@ -1188,6 +1212,9 @@ test('自查判定第 6 条的 failure：恰好 code、message 两个键（0.2.3
     ['providerRetryAfterMs 不是 1000', { providerRetryAfterMs: 1 }, /providerRetryAfterMs 是 1，/],
     ['requestId 是空串', { requestId: '' }, /requestId 不是不空的字符串/],
     ['requestId 不是字符串', { requestId: 7 }, /requestId 不是不空的字符串/],
+    ['traceId 是空串', { traceId: '' }, /traceId 不是不空的字符串/],
+    ['traceId 不是字符串', { traceId: 7 }, /traceId 不是不空的字符串/],
+    ['带 traceId 再加一个不认识的', { traceId: 'trace-self-check-1', spanId: 'x' }, /不认识的键 spanId/],
     ['code 不是字符串', { code: 429 }, /code、message 不在或不是字符串/],
     ['message 不是字符串', { message: null }, /code、message 不在或不是字符串/],
   ]
@@ -1354,12 +1381,18 @@ test('守门：只有 providers/kimi/dsh-pi.js 写 DSH 的包名与 pi-ai 的包
   await assert.rejects(stat(new URL('node_modules/@deepseek-ai', ROOT)), { code: 'ENOENT' })
 })
 
-test('守门：package.json 写了那两个可选 peer（确切版本，就是测过的那一对）；锁文件的根条目带着与 package.json 一致的 peerDependencies、peerDependenciesMeta 两段，锁文件里没有这两个包、也没有别的条目依赖它们', async () => {
+test('守门：package.json 的 forgeKimiTested 是验过的那几对，那两个可选 peer 的范围恰好是表里的版本（逐个写明，不多不少）；锁文件的根条目带着与 package.json 一致的 peerDependencies、peerDependenciesMeta 两段，锁文件里没有这两个包、也没有别的条目依赖它们', async () => {
   const manifest = JSON.parse(await readFile(new URL('package.json', ROOT), 'utf8'))
-  assert.deepEqual(manifest.peerDependencies, { '@deepseek-ai/dsh-llm-pi-ai': '0.3.0-rc.4', '@earendil-works/pi-ai': '1.11.0' })
+  assert.deepEqual(manifest.forgeKimiTested, TESTED.map(([dshPi, piAi]) => ({ dshPi, piAi })))
+  // 范围只许是「确切版本 || 确切版本 …」：npm 照这个写法恰好认这几个版本，不带 ^、~、>= 就不会多盖
+  assert.deepEqual(manifest.peerDependencies, {
+    '@deepseek-ai/dsh-llm-pi-ai': [...new Set(TESTED.map(([dshPi]) => dshPi))].join(' || '),
+    '@earendil-works/pi-ai': [...new Set(TESTED.map(([, piAi]) => piAi))].join(' || '),
+  })
   assert.deepEqual(manifest.peerDependenciesMeta, { '@deepseek-ai/dsh-llm-pi-ai': { optional: true }, '@earendil-works/pi-ai': { optional: true } })
   const lock = JSON.parse(await readFile(new URL('package-lock.json', ROOT), 'utf8'))
   const root = lock.packages?.['']
+  assert.deepEqual(root?.engines, manifest.engines)
   assert.deepEqual(root?.peerDependencies, manifest.peerDependencies)
   assert.deepEqual(root?.peerDependenciesMeta, manifest.peerDependenciesMeta)
   // 写进 peer 不许让锁文件多出任何东西：两个包自己不在里面（上一条守门也查），别的条目也不把它们列成依赖。

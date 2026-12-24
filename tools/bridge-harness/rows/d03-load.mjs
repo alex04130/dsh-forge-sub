@@ -2,6 +2,7 @@
 //   - 进程内服务 forgeSubscription 在、方法齐（照副本里 host/service.js 的 API_METHODS）；Loader 里有 @forge/subscription 那一行。
 //   - DSH 的 llm 服务里登记了 forge-grok、forge-chatgpt-codex、forge-kimi、forge-claude（台子开着 bridge.claude）。
 //   - describe() 的告警与盘点里 kimi、claude 的 routeStatus（forge-kimi 的载入自查、pi 包版本告警都在这里）。
+//     告警里不该有 forge-kimi 的版本提示：跑的这一版 DSH 要在本插件 package.json 的 forgeKimiTested 里。
 //   - /api/subscription/* 的每一条路由：带启动令牌换来的 cookie 与 origin 时的状态码；不带 cookie 时的状态码；带 cookie 不带 origin 的 POST。
 //     POST 一律用不存在的供应商（不改任何状态、不起读数）。
 //   - DSH 日志里本插件的行。
@@ -48,6 +49,9 @@ export async function run(h) {
   describe = await api.describe().catch(() => describe)
   h.check('forge-kimi 的内层载入自查过了（盘点里 kimi 的 routeStatus 是 available）', kimiRoute?.state === 'available', { kimiRoute, inventoryError })
   h.check('forge-claude 的 SDK 载入过了（盘点里 claude 的 routeStatus 是 available）', claudeRoute?.state === 'available', { claudeRoute })
+  const warnings = Array.isArray(describe?.warnings) ? describe.warnings : null
+  h.check('forge-kimi 载入过了，describe() 的告警里没有它的版本提示（「只在 … 上验过」「没有写测过的版本」）',
+    kimiRoute?.state === 'available' && warnings !== null && !warnings.some((/** @type {any} */ w) => /forge-kimi 只在 .*上验过|没有写测过的版本/.test(String(w))), { warnings })
   h.evidence('describe', describe)
 
   const llm = h.service('llm')

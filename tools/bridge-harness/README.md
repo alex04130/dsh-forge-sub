@@ -76,7 +76,7 @@ C2 加的（方案第 10 节「补」，主人在终端里停 DSH）：
 DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品试探提交）：
 
 - 用哪个 DSH：接缝库的 `SEAMS_DSH_BIN`（绝对路径；不给就是机器上装的那个）。每次运行的输出里「进程里的 DSH=」那一行是真跑的版本。
-- `rows/d03-load.mjs`：插件载入、`forgeSubscription` 服务与方法、Loader 那一行、四条路由在 llm 服务里登记、describe 的告警与 routeStatus、`/api/subscription/*` 各条路由的鉴权。
+- `rows/d03-load.mjs`：插件载入、`forgeSubscription` 服务与方法、Loader 那一行、四条路由在 llm 服务里登记、describe 的告警（不该有 forge-kimi 的版本提示）与 routeStatus、`/api/subscription/*` 各条路由的鉴权。16 条检查（加版本提示那一条之前是 15 条）。
 - `rows/d03-routes.mjs`：四条路由的目录（照 DSH 设置控制器拼模型选择器的办法读）与各一次请求。Kimi、Grok、ChatGPT 的 https 地址由 `lib/d03.mjs` 包一层 `globalThis.fetch` 改指沙箱回环上的假厂商上游（DSH 端口 + 5），
   Grok、ChatGPT 各一个现编凭据包的原生号，Kimi 一把现编的 key；forge-claude 走台子原有的假 Messages 上游。
 - `rows/d03-kimi-retry.mjs`（US4）：forge-kimi 两把现编的 key、「主动换号」开着，假上游各造一次坏工具参数、限并发的 429（`retry-after` 2 秒、不带、180 秒）与一次明确的额度用尽；
