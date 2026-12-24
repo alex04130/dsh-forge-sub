@@ -84,6 +84,13 @@ DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品
 - `rows/d03-panels.mjs`：要带 `--browser`（把主人缓存里的无头浏览器只读挂回沙箱）。面板与侧栏入口、Kimi 详情页与 API key 弹窗（US2：弹窗开着时背后的 `.fsub-scroll` 有 `inert` 属性、关掉后没有、焦点回到打开它的按钮）、浮动小人的气泡、模型选择器里列出的路由、浏览器控制台。
 - 三行一起跑时：`rows/d03-load.mjs rows/d03-routes.mjs rows/d03-panels.mjs --browser`。
 
+DSH 0.4 加的（V4-S1，2026-12-24；提交 9d61cf4 上跑，全部成立）：
+
+- 0.4.0-alpha.1：`d03-load` 16、`d03-routes` 14、`d03-panels` 12、`d03-kimi-retry` 10、`r1-tools` 21、`r3-midpush` 8、`r4-stop-sampling` 5、`r5-stop-approval` 6、
+  `r06-kill-suspended` 6、`r07-reload-mid-turn` 9、`r13-quota-switch-on` 16、`r20-disposed` 6、`r24-stale-sweep` 4、`r25-quota-headers` 6、`r29-bridge-off` 6、`r30-sigterm` 4、
+  `r2-hold` 9、`c1-orphan-kill` 11（下表那个短一点的跑法）、`c2-terminal-stop` 98、`c3-late-launch` 12 条。
+- 0.3.0-rc.4 与 0.2.3-alpha.2 各一遍短的：`d03-load` 16、`d03-routes` 14、`d03-panels` 12、`d03-kimi-retry` 10、`r1-tools` 21、`r13-quota-switch-on` 16、`r30-sigterm` 4、`c3-late-launch` 12 条。
+
 C3 加的（方案第 10 节「补三」，插件收尾之后不再起 Claude Code）：
 
 - `rows/c3-late-launch.mjs`：插件收尾与一次正在开的会话撞上。另起的 DSH 里，开会话停在写种子文件那一步，直到插件给看守进程发了体面收尾才放行：
