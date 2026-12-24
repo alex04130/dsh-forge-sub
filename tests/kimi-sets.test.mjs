@@ -50,6 +50,7 @@ test('契约不给夹具（第四个参数）就抛错，一条测试也不登�
     registered.length = 0
     runInnerContract(/** @type {any} */ (deps), 'x', harness, set)
     assert.equal(registered.length, EXPECTED_TOTAL - 2, pairName(set))
+    assert.equal(new Set(registered).size, registered.length, pairName(set) + '：名字不重（真安装那边按名字认重报的）')
   }
 })
 
@@ -70,7 +71,7 @@ test('真安装的契约，退出码：每一对都跑了、全过是 0；没有
   assert.match(both.line, /1\.0\.0 配 pi-ai 1\.0\.0 21 过 2 败；2\.0\.0 配 pi-ai 1\.0\.0 没跑/)
 })
 
-test('真安装的契约，不许悄悄过：没报回、退出码不是 0、被信号结束、条数或种类不对、读不出版本、一份也没给、表是空的，都是 1——哪怕报回的都过、子进程的退出码是 0', () => {
+test('真安装的契约，不许悄悄过：没报回、退出码不是 0、被信号结束、条数或种类不对、同一条报两遍顶掉另一条、读不出版本、一份也没给、表是空的，都是 1——哪怕报回的都过、子进程的退出码是 0', () => {
   const bad = {
     没报回: ran(A, { results: null }),
     '退出码不是 0': ran(A, { code: 13 }),
@@ -78,10 +79,12 @@ test('真安装的契约，不许悄悄过：没报回、退出码不是 0、被
     少一条: ran(A, { results: resultsOf().slice(0, -1) }),
     多一条: ran(A, { results: [...resultsOf(), { kind: 'contract', name: 'more', ok: true }] }),
     '条数对、种类不对': ran(A, { results: resultsOf().map((result) => ({ ...result, kind: result.kind === 'grok' ? 'contract' : result.kind })) }),
+    '条数与种类都对、有一条报了两遍': ran(A, { results: resultsOf().map((result, index, all) => (index === 2 ? all[1] : result)) }),
     一条也没有: ran(A, { results: [] }),
     前缀里没有DSH: ran(null, { results: [{ kind: 'load', name: 'load', ok: false }] }),
   }
   for (const [label, run] of Object.entries(bad)) assert.equal(summarize([run, ran(B)], [A, B]).exitCode, 1, label)
+  assert.match(summarize([bad['条数与种类都对、有一条报了两遍']], [A]).line, /23 过 0 败（报重了：contract1）；退出码 1/)
   assert.equal(summarize([], [A]).exitCode, 1)
   assert.equal(summarize([ran(A)], []).exitCode, 1)
 })

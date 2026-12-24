@@ -1,6 +1,6 @@
 // 判一次真安装的契约（run.mjs 用）：纯函数，不起进程、不读盘。tests/kimi-sets.test.mjs 钉住。
-// 判法一律往严里：子进程没报回、被信号结束、退出码不是 0、条数不是恰好这么多，都算失败——契约是照夹具的键循环登记的，
-// 少了样本只会少几条测试，不会自己报错。
+// 判法一律往严里：子进程没报回、被信号结束、退出码不是 0、条数不是恰好这么多、名字有重的，都算失败——契约是照夹具的键循环登记的，
+// 少了样本只会少几条测试，不会自己报错；同一条报两遍会把少掉的那条顶上，只数条数看不出来。
 
 /** 每份安装该报回几条，按种类：载入、契约（11 种出内容前的失败、2 种之后的、别的 8 条）、Grok 输出上限。 */
 export const EXPECTED = Object.freeze({ load: 1, contract: 21, grok: 1 })
@@ -36,6 +36,9 @@ export function judgeInstall(run) {
       if (got !== want) problems.push(kind + ' 报回 ' + got + ' 条，该是 ' + want + ' 条')
     }
     if (results.length !== EXPECTED_TOTAL) problems.push('共报回 ' + results.length + ' 条，该是 ' + EXPECTED_TOTAL + ' 条')
+    const names = results.map((result) => result.name)
+    const repeated = [...new Set(names.filter((name, index) => names.indexOf(name) !== index))]
+    if (repeated.length > 0) problems.push('报重了：' + repeated.join('、'))
   }
   const pass = results.filter((result) => result.ok === true).length
   return { label: run.pair === null ? run.prefix : pairName(run.pair), pass, fail: results.length - pass, problems, ok: problems.length === 0 && pass === EXPECTED_TOTAL }

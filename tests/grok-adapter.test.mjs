@@ -466,6 +466,21 @@ test('路由：推理档位从低到高交给 DSH，缺省档不跟着变——�
   assert.deepEqual(row, before)
 })
 
+test('路由：缺省档在中间（厂商给 xhigh、high、medium、low，标着 high）——交给 DSH 的缺省是 high，不是排好后的第一项或最后一项，也不是厂商的第一项；不给档位与照 DSH 给缺省档的请求都以 high 发出', async (t) => {
+  const h = await harness(t)
+  await login(h, { sub: 'user-a', email: 'a@example.com' })
+  h.xai.state.models = () => Response.json({ data: [{ id: 'grok-mid', name: 'Grok Mid', context_window: 500000, api_backend: 'responses', reasoning_efforts: ['xhigh', { value: 'high', default: true }, 'medium', 'low'] }] })
+  const { reasoning } = await h.adapter.resolveModel(GROK_ROUTE, 'grok-mid')
+  assert.deepEqual([reasoning.efforts.map((effort) => effort.id), reasoning.defaultEffort], [['low', 'medium', 'high', 'xhigh'], 'high'])
+  // 会话没选档位时，DSH 把 defaultEffort 填进请求
+  for (const given of [{}, { reasoningEffort: reasoning.defaultEffort }]) {
+    h.xai.state.responses.push(() => sse(textTurn('ok')))
+    const prepared = await h.adapter.prepareCall(GROK_ROUTE, 'grok-mid')
+    assert.equal((await collect(prepared.stream({ provider: GROK_ROUTE, model: 'grok-mid', messages: [user('hi')], ...given }))).error, undefined)
+    assert.equal(JSON.parse(responsesCalls(h).at(-1).body).reasoning.effort, 'high', JSON.stringify(given))
+  }
+})
+
 test('路由：输出上限——DSH 调低的数照发，给目录上限或不给都发目录上限；写满了的 finish 恰好是 { kind: max-tokens }，不带 maxTokens（那个键归 DSH 补）', async (t) => {
   const h = await harness(t)
   await login(h, { sub: 'user-a', email: 'a@example.com' })

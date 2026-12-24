@@ -29,8 +29,9 @@ const b64 = (/** @type {unknown} */ value) => Buffer.from(JSON.stringify(value))
 /** 像 JWT 的令牌（不验签，载荷能读）。 @param {Record<string, unknown>} claims */
 export const jwt = (claims) => b64({ alg: 'RS256', typ: 'JWT' }) + '.' + b64({ ...claims, d03: randomBytes(6).toString('hex') }) + '.d03sig' + randomBytes(8).toString('hex')
 
+// 标着的缺省（high）在厂商的次序里、排好之后都不在头尾：取错成哪一头都看得见
 const GROK_MODELS = [
-  { id: 'grok-4.6', model: 'grok-4.6', name: 'Grok 4.6', context_window: 500000, api_backend: 'responses', max_completion_tokens: 64000, reasoning_efforts: [{ value: 'high', label: 'High Effort', default: true }, { value: 'low' }] },
+  { id: 'grok-4.6', model: 'grok-4.6', name: 'Grok 4.6', context_window: 500000, api_backend: 'responses', max_completion_tokens: 64000, reasoning_efforts: [{ value: 'xhigh' }, { value: 'high', label: 'High Effort', default: true }, { value: 'medium' }, { value: 'low' }] },
 ]
 const GROK_BILLING = { config: { creditUsagePercent: 25, currentPeriod: { type: 'USAGE_PERIOD_TYPE_WEEKLY', start: '2026-12-14T00:00:00Z', end: '2099-11-28T00:00:00Z' }, prepaidBalance: {}, onDemandCap: { val: '1000' } }, subscription_tier: 'SuperGrok' }
 const CHATGPT_MODELS = [

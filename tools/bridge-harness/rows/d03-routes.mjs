@@ -78,9 +78,9 @@ export async function run(h) {
     const entry = catalog[route]
     h.check(`目录：${route} 登记着、列得出模型`, entry.registered === true && Array.isArray(entry.models) && entry.models.length > 0, { name: entry.name ?? null, models: entry.models?.map((/** @type {any} */ m) => m.id) ?? null, failure: entry.failure ?? null })
   }
-  // 假厂商的目录里 high 在前、标着缺省：交给 DSH 的要从低到高，缺省档不变（DSH 的会话标题取第一项当最低一档）
+  // 假厂商的目录从高到低、标着的缺省 high 在中间：交给 DSH 的要从低到高，缺省档不变（DSH 的会话标题取第一项当最低一档）
   const grokEfforts = catalog['forge-grok']?.models?.[0]?.reasoning ?? null
-  h.check("目录：forge-grok 的推理档位从低到高（['low','high']），缺省仍是 high", JSON.stringify(grokEfforts) === JSON.stringify({ efforts: ['low', 'high'], defaultEffort: 'high' }), grokEfforts)
+  h.check("目录：forge-grok 的推理档位从低到高（low、medium、high、xhigh），缺省仍是 high", JSON.stringify(grokEfforts) === JSON.stringify({ efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'high' }), grokEfforts)
 
   // ── 每条路由一次请求 ──
   /** @type {Record<string, any>} */
