@@ -3728,7 +3728,7 @@ await scenario('45-models-read-only', withModels(), async (s) => {
   await app.mount()
   s.equal(app.$$('.fsub-model-row[data-own=false]').map((row) => row.getAttribute('data-model')).sort(), ['claude-opus-5', 'deepseek-v4-pro', 'gemini-4-pro'], '三个只读的模型')
   await tabTo(app, 'providers')
-  for (const [id, words] of [['deepseek', '由 DSH 自己的路由提供，这里只能看'], ['claude', '没有接进 DSH 的模型选择器，这里只能看']]) {
+  for (const [id, words] of [['deepseek', '由 DSH 自己的路由提供，只读'], ['claude', '没有接进 DSH 的模型选择器，只读']]) {
     await app.click('.fsub-provider-row[data-provider=' + id + ']')
     s.shows(words)
     s.equal(app.$$('.fsub-provider-models button, .fsub-provider-models select').length, 0, id + '：只能看')

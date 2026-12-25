@@ -71,20 +71,21 @@ const ROTATION_NOTES = { opencode: ROTATION_KEY_NOTE, kimi: ROTATION_KEY_NOTE, g
 const UNKNOWN_TEXT = ['查不到', 'Unknown']
 /**
  * 「最近切号」（契约 §4 GET /switches）：只在有 key 池的几家（kimi、opencode）；最近 10 条、新的在上；名字照宿主给的账号名字（label），账号已经不在了写「已移除」，
- * 之前没有当前号写「无」；原因只有那四种字样，认不出来的写「查不到」。
+ * 之前没有当前号写「无」；原因只有那五种字样，认不出来的写「查不到」。
  */
 const SWITCH_LOG_PROVIDERS = KEY_POOLS
 const SWITCH_LOG_ROWS = 10
 const SWITCH_TITLE = ['最近切号', 'Recent switches']
 const SWITCH_NONE = ['无', 'None']
 const SWITCH_REMOVED = ['已移除', 'Removed']
-const SWITCH_REASONS = { quota: ['额度用尽', 'Quota exhausted'], manual: ['手动', 'Manual'], newKey: ['新 key', 'New key'], onlyKey: ['唯一的 key', 'Only key'] }
+const SWITCH_REASONS = { quota: ['额度用尽', 'Quota exhausted'], manual: ['手动', 'Manual'], newKey: ['新 key', 'New key'], onlyKey: ['唯一的 key', 'Only key'], onlyAccount: ['唯一的账号', 'Only account'] }
 /** 一条切号记录该写哪个原因（SWITCH_REASONS 的键；认不出来是 null，页面上写「查不到」）。 */
 function switchReasonOf(entry) {
   if (entry.by === 'panel' || entry.by === 'leader') return 'manual'
   if (entry.by === 'login') return 'newKey'
   if (entry.by === 'auto' && entry.reason === 'quota-exhausted') return 'quota'
   if (entry.by === 'auto' && entry.reason === 'only-key') return 'onlyKey'
+  if (entry.by === 'auto' && entry.reason === 'only-account') return 'onlyAccount'
   return null
 }
 /** 切号记录里的一头该写的字（两种语言的候选）。 */
@@ -813,8 +814,8 @@ function checkRotationAndLog(entry, part, switches, problems) {
       const wantReason = key === null ? UNKNOWN_TEXT : SWITCH_REASONS[key]
       if (!wantReason.includes(reason)) problems.push(where + '：「最近切号」第 ' + (index + 1) + ' 条的原因应为「' + wantReason[0] + '」，实际「' + reason + '」')
     })
-    // 原因只有那四种字样（或「查不到」）。
-    for (const reason of log.querySelectorAll('.fsub-switch-reason')) if (![...Object.values(SWITCH_REASONS).flat(), ...UNKNOWN_TEXT].includes(reason.textContent)) problems.push(where + '：「最近切号」的原因只许是那四种字样，出现了「' + reason.textContent + '」')
+    // 原因只有那五种字样（或「查不到」）。
+    for (const reason of log.querySelectorAll('.fsub-switch-reason')) if (![...Object.values(SWITCH_REASONS).flat(), ...UNKNOWN_TEXT].includes(reason.textContent)) problems.push(where + '：「最近切号」的原因只许是那五种字样，出现了「' + reason.textContent + '」')
     // 不出现账号记录里没有的引用名：像引用名的字样只许是某个账号现在的名字（名字就是引用名的旧记录照原样显示）。
     const names = new Set([...accountsOf(entry).map((account) => account.label), ...(switches ?? []).flatMap((record) => [record?.from?.label, record?.to?.label])].filter((name) => typeof name === 'string'))
     for (const match of log.textContent.matchAll(REF_LIKE)) if (!names.has(match[0])) problems.push(where + '：「最近切号」里出现了账号记录里没有的引用名「' + match[0] + '」')
@@ -825,8 +826,8 @@ function checkRotationAndLog(entry, part, switches, problems) {
 const NO_SUCH_CONTROL = /搜索提供商|图像生成|首选账号|速度档|额外参数|换号策略|差额|趋势|自填地址|Use balance|余额/
 const MODEL_TABS = ['models', 'providers', 'global', 'usage']
 const TRAINING_TEXT = ['内容会用于训练', 'Content is used for training']
-const READ_ONLY_KEY = ['由 DSH 自己的路由提供，这里只能看', 'Served by DSH’s own route; view only']
-const READ_ONLY_RUNTIME = ['没有接进 DSH 的模型选择器，这里只能看', 'Not in the DSH model picker; view only']
+const READ_ONLY_KEY = ['由 DSH 自己的路由提供，只读', 'Served by DSH’s own route; view only']
+const READ_ONLY_RUNTIME = ['没有接进 DSH 的模型选择器，只读', 'Not in the DSH model picker; view only']
 /**
  * 「模型与提供商」页：四个标签恰好选中一个；每个模型一行、画的控件照目录（只读的没有开关、滑块与编辑，查不到的数写「查不到」）；
  * 开关照 enabled；发给它的内容会被拿去训练的都标出来；读不到目录的一家写明原因。models：GET /models 会回的那一份，null 是这一步不对照。

@@ -103,6 +103,59 @@ export async function run(h) {
     deeper.modalClosedByEsc === true && closed.scroll === true && closed.attr === null && closed.inertProp === false && closed.focusOnKeyButton === true,
     { open: deeper.inertOpen, closed: deeper.inertClosed })
 
+  // ── 「模型与提供商」：侧栏入口、四个标签、真宿主的写（开关一次、滑块键盘拨一档）、两页互跳 ──
+  const models = /** @type {Record<string, any>} */ ({})
+  models.entry = await page.evaluate(`(() => { const b = document.querySelector('[aria-label="模型与提供商"],[aria-label="Models & Providers"]'); if (!b) return false; b.click(); return true })()`)
+  models.rows = Boolean(await page.until('document.querySelector(".fsub-models .fsub-model-row") !== null', 15_000))
+  await h.sleep(1200)
+  await page.shot('d03-models')
+  models.unread = await page.evaluate(`[...document.querySelectorAll('.fsub-models [data-unread]')].map((e) => e.textContent)`)
+  h.check('「模型与提供商」的侧栏入口在，点开列出模型', models.entry === true && models.rows, { unread: models.unread })
+  const ROW = '.fsub-model-row[data-own="true"]'
+  models.id = await page.evaluate(`document.querySelector('${ROW}')?.getAttribute('data-model') ?? null`)
+  if (models.id !== null) {
+    const row = `document.querySelector('.fsub-model-row[data-model=${JSON.stringify(models.id)}]')`
+    const saved = `${row}.querySelector('[aria-busy=true]') === null`
+    models.before = await page.evaluate(`${row}.querySelector('[role=switch]').getAttribute('aria-checked')`)
+    await page.evaluate(`${row}.querySelector('[role=switch]').click()`)
+    await page.until(saved, 8000)
+    models.after = await page.evaluate(`${row}.querySelector('[role=switch]').getAttribute('aria-checked')`)
+    models.error = await page.evaluate(`${row}.querySelector('.sbh-err')?.textContent ?? null`)
+    await page.evaluate(`${row}.querySelector('[role=switch]').click()`)
+    await page.until(saved, 8000)
+    // 用真的鼠标点滑块的中间：存下的是整档，宿主照收。
+    models.slider = await page.evaluate(`(() => { const e = ${row}.querySelector('[role=slider]'); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, text: e.getAttribute('aria-valuetext') } })()`)
+    if (models.slider !== null) {
+      for (const type of ['mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, x: models.slider.x, y: models.slider.y, button: 'left', clickCount: 1 })
+      await h.sleep(300)
+      await page.until(saved, 8000)
+      models.slid = await page.evaluate(`({ text: ${row}.querySelector('[role=slider]').getAttribute('aria-valuetext'), error: ${row}.querySelector('.sbh-err')?.textContent ?? null })`)
+      models.host = await page.evaluate(`fetch(new URL('api/subscription/models', document.baseURI)).then((r) => r.json()).then((d) => d.modelSettings)`)
+      await page.shot('d03-models-saved')
+    }
+  }
+  h.check('开关与滑块写到了真宿主：开关翻过来、滑块换了一档，没有报错', models.id !== null && models.before !== models.after && models.error === null && models.slid !== undefined && models.slid.error === null && models.slid.text !== models.slider.text, models)
+  models.tabs = {}
+  for (const id of ['providers', 'global', 'usage']) {
+    await page.evaluate(`document.querySelector('.fsub-models [data-tab=${id}]').click()`)
+    await h.sleep(900)
+    models.tabs[id] = mask(String(await page.evaluate(`document.querySelector('.fsub-models .fsub-tab').innerText`)).slice(0, 700))
+    models.tabs[id + 'Alerts'] = await page.evaluate(`[...document.querySelectorAll('.fsub-models .fsub-tab .sbh-err')].map((e) => e.textContent)`)
+    await page.shot('d03-models-' + id)
+  }
+  h.check('提供商、全局设置、统计三个标签画得出来，没有报错', ['providers', 'global', 'usage'].every((id) => models.tabs[id].length > 0 && models.tabs[id + 'Alerts'].length === 0), models.tabs)
+  await page.evaluate(`document.querySelector('.fsub-models [data-tab=providers]').click()`)
+  await h.sleep(400)
+  await page.evaluate(`document.querySelector('.fsub-provider-row[data-provider=opencode]').click()`)
+  await h.sleep(900)
+  await page.shot('d03-models-opencode')
+  models.jump = await page.evaluate(`(() => { const b = document.querySelector('[data-jump=subscription]'); if (!b) return false; b.click(); return true })()`)
+  models.jumped = Boolean(await page.until('document.querySelector(".fsub-root:not(.fsub-models) .sbh-detail-page [data-jump=opencode]") !== null', 8000))
+  await page.evaluate(`document.querySelector('[data-jump=opencode]')?.click()`)
+  models.back = Boolean(await page.until('document.querySelector(".fsub-models .fsub-provider-page[data-provider=opencode]") !== null', 8000))
+  h.evidence('models-page', models)
+  h.check('两页互跳：跳到订阅页的那一家、再跳回来还停在这一家', models.jump === true && models.jumped && models.back, { jump: models.jump, jumped: models.jumped, back: models.back })
+
   // ── 模型选择器：建一个工作区里的会话（同 b2-browser-lib 的做法），载入前把它设成当前会话，再开一页 ──
   const ws = await lib.ensureWorkspace(h, h.layout.work, 'd03')
   const created = await lib.createInWorkspace(h, ws.id)

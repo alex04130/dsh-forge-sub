@@ -849,7 +849,7 @@ const MUTATIONS = [
     from: "if (entry.by === 'auto' && entry.reason === 'only-key') return t('switches.reason.onlyKey')", to: "if (entry.by === 'auto' && entry.reason === 'only-key') return t('switches.reason.newKey')",
   },
   {
-    name: "switch-log-reason-wording", rule: "切号记录的原因只有那四种字样", expect: "只许是那四种字样",
+    name: "switch-log-reason-wording", rule: "切号记录的原因只有那五种字样", expect: "只许是那五种字样",
     from: "'switches.reason.quota': '额度用尽',", to: "'switches.reason.quota': '额度没了',",
   },
   {

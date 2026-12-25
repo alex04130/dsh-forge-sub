@@ -74,7 +74,7 @@ grok、chatgpt 开关两种情形下都还有一条老规矩：在冷却的号�
 - 账号属于哪个池看 Account 的 `pool`。有池的一家，每个账号都在某个池里（chatgpt 经官方 codex 登录、不在任何池里的旧账号 2026-11-27 退役；kimi 的每把 API key 都在 `key` 池里，池由家推出，账号记录里不另写）。万一盘点里有账号不在列出的池里，面板不分组、照盘点的顺序把账号全画出来，一个也不藏。
 - kimi 只有一个池 `key`（`name` 是「Kimi（key 池）」，路由 `forge-kimi`，在 DSH 模型选择器里叫 `forge-kimi`），`rotation: "auto"`：面板不分组、不画池的小标题，「当前」照这个池的 `current`。
 - opencode 同样只有一个池 `key`（路由 `forge-opencode`，`rotation: "auto"`），规矩与 kimi 的相同。
-- kimi 的 key 池 `current` 为 null、池里却有启用的 key 时（刚发现两把 key、取消了当前、停用了当前的那一把），forge-kimi 每个请求都失败（「还没有设为当前的 key」），额度读数却照样好看：面板在 Kimi 页总额度下面、账号卡上面写一句红字「没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」」，主页的 Kimi 卡多一条红字提醒「没有当前 key」。`current` 读不出来（不是 null 也不是字符串）时不下这个结论；key 全停用时也不写（没有能设为当前的）。「取消当前」照旧列着、不另加确认：宿主有意让它停下这条路由，红字随后就出来。
+- kimi 的 key 池 `current` 为 null、池里却有启用的 key 时（刚发现两把 key、取消了当前、停用了当前的那一把），forge-kimi 每个请求都失败（「还没有设为当前的 key」），额度读数却照样好看：面板在这一家的页上（opencode 同样，路由名换成 forge-opencode）总额度下面、账号卡上面写一句红字「没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」」，主页的 Kimi 卡多一条红字提醒「没有当前 key」。`current` 读不出来（不是 null 也不是字符串）时不下这个结论；key 全停用时也不写（没有能设为当前的）。「取消当前」照旧列着、不另加确认：宿主有意让它停下这条路由，红字随后就出来。
 - kimi 开着「主动换号」（`autoSwitch: true`）、池的 `current`（启用的那一把）只因额度不能用——`cooldowns[]` 里有还没到点的 `reason: "QUOTA_EXCEEDED"`（关着时记下、之后才打开），或新鲜读数显示用尽（`state: "blocked"`）——时，请求落到排序里的下一把，`current` 不动、不记切号（把当前 key 也换走留到以后）。「当前」徽章还在这一把上，面板在同一处写一句警示色的「当前 key 额度用尽：冷却到 HH:MM 之前，请求落到下一把；当前 key 不动」（只是读数显示用尽时不写时刻）。关着时不写（请求照实失败，路由的消息写明）。
 
 小人与供应商的对应：`whale`→deepseek（并带上 opencode）、`kimi`→kimi、`gpt`→chatgpt、`xiaoke`→claude、`gemini`→agy、`grok`→grok、`fox`→没有供应商（GLM，未接入）。
@@ -227,7 +227,7 @@ opencode 的行另带（别的家来源给了才有）：
 
 `settings/auto-switch` 是「允许自动换号」的总闸，缺省开。盘点顶层的 `autoSwitchAll` 是它，每一家的 `autoSwitchOwn` 是本家开关自己的值，`autoSwitch` 是生效的值：总闸开着而且本家开着才是 true。总闸关上不动各家的开关。
 
-`providers/auto-switch` 打开或关上这一家的「主动换号」（第 1 节 Provider 的 `autoSwitch`；claude 的也是这一条）；`enabled` 不是布尔值回 400 `BAD_REQUEST`，不认识的供应商回 404 `UNKNOWN_PROVIDER`。面板点开关时立刻显示要改成的样子、转为忙，宿主回答后换上带回的盘点；失败就退回原来的样子，把 `message` 写在开关下面。
+`providers/auto-switch` 打开或关上这一家的「主动换号」（第 1 节 Provider 的 `autoSwitch`；claude 的也是这一条）；`enabled` 不是布尔值回 400 `BAD_REQUEST`，不认识的供应商回 404 `UNKNOWN_PROVIDER`。面板的开关显示的是这一家自己存的值 `autoSwitchOwn`；总闸 `autoSwitchAll` 关着时照样显示、照样能改，旁边写一句「「允许自动换号」关着，现在不会换。」。点开关时立刻显示要改成的样子、转为忙，宿主回答后换上带回的盘点；失败就退回原来的样子，把 `message` 写在开关下面。
 
 `remove` 对面板加的账号会连同它的登录目录一起删掉；缺省账号（`origin: "default"`）只是从面板里隐藏，不动官方工具的登录。
 
@@ -343,7 +343,7 @@ opencode 的行另带（别的家来源给了才有）：
 
 - `label` 是账号**现在**的名字（照账号记录，可能就是以前发现时起的引用名）；账号已经移除了是 `null`，宿主不拿引用名或别的什么去补。回答里没有 key。
 - 盘上形状不对、画不出来的条目（不是对象、没有 `provider` 或 `to`）不交出；别的字段读不出来的照样交出、那一项写 `null`。
-- 面板只在 kimi 页画「最近切号」（有账号、有这一家的记录时）：最近 10 条，新的在上；每条写本地时刻（月-日 时:分）、「从 → 到」（照 `label`；`from` 为 null 写「无」，`label` 为 null 写「已移除」）、原因。原因只有四种字样：「额度用尽」（`auto` + `quota-exhausted`）、「手动」（`panel` 或 `leader` 指定）、「新 key」（`login`）、「唯一的 key」（`auto` + `only-key`）；认不出来的原因、读不出来的时刻写「查不到」。打开页面时读一次，之后盘点每换一次（写操作之后、每分钟的重读）再读一次；还没读到写「读取中…」，读不到写宿主的原话并给「重试」（之前读到的照旧列着）。
+- 面板在有 key 池的两家（kimi、opencode）的页上画「最近切号」（有账号、有这一家的记录时），「模型与提供商」页的「全局设置」里各家合在一起、每条前面写是哪一家（没有记录写「还没有记录」）：最近 10 条，新的在上；每条写本地时刻（月-日 时:分）、「从 → 到」（照 `label`；`from` 为 null 写「无」，`label` 为 null 写「已移除」）、原因。原因只有五种字样：「额度用尽」（`auto` + `quota-exhausted`）、「手动」（`panel` 或 `leader` 指定）、「新 key」（`login`）、「唯一的 key」（`auto` + `only-key`）、「唯一的账号」（`auto` + `only-account`，只有 claude）；认不出来的原因、读不出来的时刻写「查不到」。打开页面时读一次，之后盘点每换一次（写操作之后、每分钟的重读）再读一次；还没读到写「读取中…」，读不到写宿主的原话并给「重试」（之前读到的照旧列着）。
 
 ### 此刻表 `GET /bridge/sessions`
 
@@ -381,6 +381,15 @@ opencode 的行另带（别的家来源给了才有）：
 ## 5. 素材 `GET /assets/<文件名>`
 
 小人图片，带长缓存。文件名：`thumb-char-<id>.png`（160px 缩略图）、`closed-char-<id>.png`（拖动时的闭眼图）、`idle-char-<id>.webp`（160px 待机动图）、`idle-char-<id>-512.webp`（512px 待机动图，大卡立绘用）。`<id>` ∈ `whale kimi gpt xiaoke gemini fox grok`。
+
+### 「模型与提供商」页怎样用这些接口
+
+- 打开页面读一次 `GET /models`，各家启用的账号变了（登录、加 key、停用）再读一次，不轮询；`GET /usage` 在「统计」标签打开、换时间段时读。每一次写都采用回答里带的整份 `models`；写是一个接一个发的。
+- 「模型」标签把 `actualModel` 相同的几行合成一行，参数只有一份；真实的上下文与输出上限取几家里最大的（宿主按各家自己的真实值夹）。滑块最右一档就是真实值，拨到那里（或拨到目录的缺省思考档）发 `null`，也就是不设。查不到真实值的画「查不到」，在编辑框里填数。`supports` 里为 false 的不画控件，`efforts` 为空的不画思考强度。
+- 开关一次把这个模型在各家（走本模块路由的）一起开或关（`targets`）；只想动一家，在「提供商」标签的那一家里动。`enforcedOn` 为空的一家只读，写明为什么。
+- 存的时候先显示目标值、控件不能再动；失败退回，宿主的 `message` 写在那一行下面。拨完马上离开页面照样存，失败的原话留在两个页面共用的提示里。
+- 统计里一组的 token 合计是 0（一次都没报过）写「查不到」；缓存命中 = `cacheRead / (input + cacheRead + cacheWrite)`。
+- 两页互跳用宿主的 `layout.selectPanel`（另外注入，拿不到就不画跳转的按钮）。
 
 ## 6. 只在浏览器里的状态
 

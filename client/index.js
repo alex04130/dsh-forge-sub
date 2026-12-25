@@ -1,4 +1,4 @@
-// @forge/subscription 的浏览器半部：主面板「订阅与余额」，以及浮在整个界面上的小人和它的额度气泡。
+// @forge/subscription 的浏览器半部：两个主面板「订阅与余额」「模型与提供商」，以及浮在整个界面上的小人和它的额度气泡。
 //
 // 这是一个经典脚本，整个文件只能有这一条顶层语句：宿主会把所有插件的 client 脚本用「;\n」拼在一起。
 // id 必须等于包名。require 只能拿到宿主基线模块（react、client-store、ui-primitives），没有 window.DSH，没有构建步骤。
@@ -9,6 +9,7 @@
 // 分段（往里加东西时按段放）：
 //   1 共享：常量、文案、请求、盘点与适配、格式化、浮动小人的本地状态、Esc 栈、进出场
 //   2 页面「订阅与余额」：主页（小人行、大卡、汇总卡）、详情页、登录与 API key 弹窗
+//   2b 页面「模型与提供商」：四个标签（模型、提供商、全局设置、统计）与编辑、添加、挑一家来连的弹窗
 //   3 浮动小人（shell.overlay）：小人本身（拖动、贴边、待机动画、点按回弹）与点开后的额度气泡
 //   4 注册：apply() 里的 ctx.slots.register
 //   meta：唯一的一张样式表
@@ -17,8 +18,8 @@
 // 宿主给的原因和报错原样显示；只画盘点里列出的账号动作和登录方式（一种方式一个按钮）；
 // 宿主给的链接只有 https、或 http://127.0.0.1 / localhost 才会被打开或做成链接；
 // 贴进来的代码、回调地址和 key 不进任何状态、不记日志，提交后立刻清空输入框；
-// 有账号池的一家（chatgpt、kimi）：「当前」按池算，两个以上的池里有账号时才按池分组；kimi、grok、chatgpt 的详情页另有「主动换号」开关
-// （只画在这个设置真改变插件行为的地方），kimi 的另有只读的「最近切号」（契约 §1 Provider.autoSwitch、§2、§4）。
+// 有账号池的一家（chatgpt、kimi）：「当前」按池算，两个以上的池里有账号时才按池分组；kimi、opencode、grok、chatgpt 的详情页另有「主动换号」开关
+// （只画在这个设置真改变插件行为的地方），有 key 池的两家另有只读的「最近切号」（契约 §1 Provider.autoSwitch、§2、§4）。
 window.__ModuleLoader__.load({
   id: '@forge/subscription',
   factory: (require) => {
@@ -94,6 +95,7 @@ window.__ModuleLoader__.load({
         viaState: '{name} · {state}',
         notConnected: '未接入',
         unknown: '查不到',
+        unknownBecause: '查不到：{reason}',
         pending: '待刷新',
         loading: '读取中…',
         retry: '重试',
@@ -213,6 +215,7 @@ window.__ModuleLoader__.load({
         'switches.reason.manual': '手动',
         'switches.reason.newKey': '新 key',
         'switches.reason.onlyKey': '唯一的 key',
+        'switches.reason.onlyAccount': '唯一的账号',
         'error.badSwitches': '读取切号记录：宿主的回答格式不对',
         'rotation.gateOff': '「允许自动换号」关着，现在不会换。',
         'switches.empty': '还没有记录',
@@ -245,8 +248,8 @@ window.__ModuleLoader__.load({
         'models.off': '（已关）',
         'models.show': '在模型选择器里显示 {name}',
         'models.edit': '编辑 {name}',
-        'models.readOnly': '由 DSH 自己的路由提供，这里只能看',
-        'models.noRoute': '没有接进 DSH 的模型选择器，这里只能看',
+        'models.readOnly': '由 DSH 自己的路由提供，只读',
+        'models.noRoute': '没有接进 DSH 的模型选择器，只读',
         'models.name': '显示名',
         'models.temperature': '温度',
         'models.prompt': '附加提示词',
@@ -310,6 +313,7 @@ window.__ModuleLoader__.load({
         viaState: '{name} · {state}',
         notConnected: 'Not connected',
         unknown: 'Unknown',
+        unknownBecause: 'Unknown: {reason}',
         pending: 'Not read yet',
         loading: 'Loading…',
         retry: 'Retry',
@@ -429,6 +433,7 @@ window.__ModuleLoader__.load({
         'switches.reason.manual': 'Manual',
         'switches.reason.newKey': 'New key',
         'switches.reason.onlyKey': 'Only key',
+        'switches.reason.onlyAccount': 'Only account',
         'error.badSwitches': 'Switch log: unexpected response from the host',
         'rotation.gateOff': '“Allow automatic switching” is off, so nothing switches now.',
         'switches.empty': 'No records yet',
@@ -714,7 +719,7 @@ window.__ModuleLoader__.load({
      *   pending[scope][field] 是正在存的目标值（画面先显示它、控件禁用），成功采用回来的那一份，失败退回并把宿主的原话记进 errors[scope]。
      *   存到一半离开了页面：失败原文写进页面的提示（同保存 key）。
      */
-    function createModels(badShape, activity) {
+    function createModels(t, activity) {
       const store = createSnapshotStore({ status: 'idle', data: null, error: null, pending: {}, errors: {}, saved: 0 })
       let seq = 0
       let watching = 0
@@ -730,7 +735,7 @@ window.__ModuleLoader__.load({
           (data) => {
             if (mine !== seq) return
             if (valid(data)) patch({ status: 'ready', data, error: null })
-            else patch({ status: 'error', error: badShape() })
+            else patch({ status: 'error', error: t('error.badModels') })
           },
           (failure) => { if (mine === seq) patch({ status: 'error', error: messageOf(failure) }) },
         )
@@ -762,7 +767,7 @@ window.__ModuleLoader__.load({
           }, (failure) => {
             const message = messageOf(failure)
             setPending(scope, null)
-            if (watching === 0) activity.alert(name + '：' + message)
+            if (watching === 0) activity.alert(t('providerFailure', { provider: name, message }))
             else if (!quiet) patch({ errors: { ...store.getSnapshot().errors, [scope]: message } })
             return message
           })
@@ -1733,12 +1738,13 @@ window.__ModuleLoader__.load({
         error === '' ? null : h('div', { className: 'sbh-err', role: 'alert' }, error))
     }
 
-    /** 切号记录的原因：只有这四种字样（照 key 池写）；认不出来的写「查不到」，不猜。 */
+    /** 切号记录的原因：只有这五种字样（最后一种只有 claude 有）；认不出来的写「查不到」，不猜。 */
     function switchReason(t, entry) {
       if (entry.by === 'panel' || entry.by === 'leader') return t('switches.reason.manual')
       if (entry.by === 'login') return t('switches.reason.newKey')
       if (entry.by === 'auto' && entry.reason === 'quota-exhausted') return t('switches.reason.quota')
       if (entry.by === 'auto' && entry.reason === 'only-key') return t('switches.reason.onlyKey')
+      if (entry.by === 'auto' && entry.reason === 'only-account') return t('switches.reason.onlyAccount')
       return t('unknown')
     }
     /** 切号记录里的一头：宿主给的账号现在的名字（label）；之前没有当前号是「无」；账号已经移除（label 为 null）是「已移除」。 */
@@ -2378,6 +2384,7 @@ window.__ModuleLoader__.load({
       if (value >= 999500) return short(value / 1000000, 2) + 'M'
       return value >= 1000 ? short(value / 1000, value < 10000 ? 1 : 0) + 'k' : String(value)
     }
+    const unknownBecause = (t, reason) => (text(reason) === null ? t('unknown') : t('unknownBecause', { reason }))
     const enforced = (provider) => list(provider.enforcedOn).length > 0
     /** Go 套餐每月的额度（美元，线上清单的原数）；没给是 null。 */
     const goQuota = (row) => (row.monthlyUsage && isNum(row.monthlyUsage.go) ? row.monthlyUsage.go : null)
@@ -2441,7 +2448,7 @@ window.__ModuleLoader__.load({
     function ProviderMark({ provider }) {
       const mascot = MASCOT_IDS.includes(provider.mascot) ? provider.mascot : null
       return mascot === null
-        ? h('span', { className: 'fsub-symbol', 'aria-hidden': true }, titleOf(provider).slice(0, 1))
+        ? h('span', { className: 'fsub-symbol', 'aria-hidden': true }, provider.id === 'opencode' ? '⌘' : titleOf(provider).slice(0, 1))
         : h('img', { className: 'fsub-avatar', src: assetUrl('thumb-char-' + mascot + '.png'), alt: '', draggable: false })
     }
 
@@ -2585,7 +2592,8 @@ window.__ModuleLoader__.load({
           ? h('button', { type: 'button', className: 'fsub-model-name', 'aria-label': t('models.edit', { name: model.label }), onClick: () => onEdit(model) }, name)
           : h('div', { className: 'fsub-model-name' }, name),
         size('contextWindow', model.context, CONTEXT_STEPS, t('models.context')),
-        model.efforts.length === 0 ? h('div', { className: 'fsub-blank' })
+        // 只读的一行没有思考强度可调：那一格写明为什么只能看。
+        !model.own ? h('span', { className: 'fsub-read-only' }, readOnlyText(t, model.sources[0].provider)) : model.efforts.length === 0 ? h('div', { className: 'fsub-blank' })
           : h(Slider, {
             label: t('models.effort'), name: model.label + ' · ' + t('models.effort'), values: efforts, value: effort, format: (value) => effortName(t, value), effort: true, busy: saving,
             onCommit: (value) => patch('defaultEffort', value === (efforts[0] === null ? null : model.effort) ? null : value),
@@ -2596,7 +2604,7 @@ window.__ModuleLoader__.load({
             label: t('models.show', { name: model.label }), checked, busy: busy('enabled'),
             onChange: (enabled) => saveEnabled(models, enabledScope(model.id), model.label, model.sources.filter((source) => source.own).map((source) => ({ provider: source.provider.id, model: source.row.id })), enabled),
           })
-          : h('span', { className: 'fsub-read-only' }, readOnlyText(t, model.sources[0].provider)),
+          : null,
         errors.length === 0 ? null : h('div', { className: 'sbh-err fsub-row-error', role: 'alert' }, errors.join(' ')))
     }
 
@@ -2625,7 +2633,7 @@ window.__ModuleLoader__.load({
             rows.map((model) => h(ModelRow, { key: model.id, t, model, state, models, onEdit })))
         }),
         unread.length === 0 ? null : h('section', { className: 'fsub-unread' }, h('h2', null, t('models.unread')),
-          unread.map((provider) => h('p', { key: provider.id, 'data-unread': provider.id }, h('strong', null, titleOf(provider)), h('span', null, t('unknown') + (text(provider.reason) === null ? '' : '：' + provider.reason))))))
+          unread.map((provider) => h('p', { key: provider.id, 'data-unread': provider.id }, h('strong', null, titleOf(provider)), h('span', null, unknownBecause(t, provider.reason))))))
     }
 
     // ── 弹窗：编辑一个模型、添加模型、挑一家来连 ──
@@ -2723,7 +2731,7 @@ window.__ModuleLoader__.load({
         provider === null ? null
           : picking
             ? chosen === null
-              ? h('div', { className: 'sbh-flow-row' }, addable === null ? t('unknown') + (text(provider.reason) === null ? '' : '：' + provider.reason) : t('models.nothingNew'))
+              ? h('div', { className: 'sbh-flow-row' }, addable === null ? unknownBecause(t, provider.reason) : t('models.nothingNew'))
               : h(Field, { label: t('models.id') }, h(Select, { label: t('models.id'), value: chosen.id, busy, options: addable.map((entry) => [entry.id, (text(entry.label) || entry.id) + (goQuota(entry) === null ? '' : ' · ' + t('models.goQuota', { amount: goQuota(entry) }))]), onChange: setId }))
             : h(Field, { label: t('models.id') }, h('input', { className: 'sbh-input', type: 'text', autoCapitalize: 'off', autoComplete: 'off', spellCheck: false, value: id, disabled: busy, onChange: (event) => setId(event.currentTarget.value) })),
         provider === null || (picking && chosen === null) ? null
@@ -2784,7 +2792,7 @@ window.__ModuleLoader__.load({
         h('h2', { className: 'p-total-label' }, t('tab.models')),
         catalog === null
           ? text(state.error) === null ? h('div', { className: 'sbh-empty' }, t('loading')) : h(LoadFailed, { t, message: state.error, onRetry: () => models.load() })
-          : catalog.state === 'unknown' ? h('div', { className: 'fsub-reason' }, t('unknown') + (text(catalog.reason) === null ? '' : '：' + catalog.reason)) : null,
+          : catalog.state === 'unknown' ? h('div', { className: 'fsub-reason' }, unknownBecause(t, catalog.reason)) : null,
         catalog !== null && catalog.state !== 'unknown' && rows.length === 0 ? h('div', { className: 'sbh-empty' }, t('models.none')) : null,
         rows.length > 0 && !own ? h('div', { className: 'fsub-reason fsub-read-only' }, readOnlyText(t, catalog)) : null,
         rows.map((row) => {
@@ -2822,7 +2830,7 @@ window.__ModuleLoader__.load({
         setError('')
         service.setAutoSwitchAll({ enabled }).then(
           () => { if (live.current) setPending(null) },
-          (failure) => { if (live.current) { setError(messageOf(failure)); setPending(null) } else activity.alert(t('global.gate') + '：' + messageOf(failure)) })
+          (failure) => { if (live.current) { setError(messageOf(failure)); setPending(null) } else activity.alert(t('providerFailure', { provider: t('global.gate'), message: messageOf(failure) })) })
       }
       return h('section', { className: 'sbh-section fsub-rotation fsub-gate' },
         h('div', { className: 'fsub-rotation-row' }, h('span', { className: 'fsub-rotation-label' }, t('global.gate')),
@@ -3472,7 +3480,7 @@ window.__ModuleLoader__.load({
       const service = createService(inventory)
       const activity = createActivity(t)
       const switchLog = createSwitchLog(() => t('error.badSwitches'))
-      const models = createModels(() => t('error.badModels'), activity)
+      const models = createModels(t, activity)
       const usage = createUsage(() => t('error.badUsage'))
       const navigation = createNavigation(activity.alert)
       const face = { service, activity, switchLog, models, usage, navigation, hooks: { inventory: inventory.source } }
@@ -3723,16 +3731,18 @@ window.__ModuleLoader__.load({
           // —— 标签「模型」：一组一个系列，一行一个模型 ——
           '.fsub-root .fsub-model-group{margin-bottom:var(--p-space-xl)}',
           '.fsub-root .fsub-model-group>h2{display:flex;align-items:center;gap:10px;margin:0;padding:10px 0;border-bottom:1px solid var(--p-line);font-size:var(--p-text);font-weight:600}',
-          '.fsub-root .fsub-model-row{display:grid;grid-template-columns:minmax(190px,1.4fr) repeat(3,minmax(120px,1fr)) minmax(34px,auto);gap:6px 28px;align-items:center;min-height:92px;padding:14px 0;border-bottom:1px solid var(--p-line)}',
+          '.fsub-root .fsub-model-row{display:grid;grid-template-columns:minmax(190px,1.4fr) repeat(3,minmax(120px,1fr)) 34px;gap:6px 28px;align-items:center;min-height:92px;padding:14px 0;border-bottom:1px solid var(--p-line)}',
           '.fsub-root .fsub-model-name{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:4px 0;border:0;background:transparent;text-align:left}',
           '.fsub-root .fsub-model-name>strong{font-weight:600;max-width:100%;overflow-wrap:anywhere}',
           '.fsub-root button.fsub-model-name:hover>strong{text-decoration:underline;text-underline-offset:4px}',
           '.fsub-root .fsub-model-name>span{font-size:var(--p-text-s);color:var(--p-secondary);overflow-wrap:anywhere}',
           '.fsub-root .fsub-read-only{font-size:var(--p-text-s);color:var(--p-secondary)}',
-          '.fsub-root .fsub-model-row>.fsub-read-only{max-width:120px;font-size:12px}',
+          '.fsub-root .fsub-model-row>.fsub-read-only{font-size:12px}',
           '.fsub-root .fsub-row-error{grid-column:1 / -1}',
           '.fsub-root .fsub-fact{display:flex;justify-content:space-between;gap:6px;font-size:var(--p-text-s);color:var(--p-secondary);white-space:nowrap}',
           '.fsub-root .fsub-fact strong{font-weight:500;color:var(--p-ink);font-variant-numeric:tabular-nums}',
+          // 和滑块并排时，名字与数字跟滑块的那一行对齐。
+          '.fsub-root .fsub-model-row[data-own=true]>.fsub-fact{min-height:54px;align-items:flex-start}',
           '.fsub-root .fsub-unread{margin-top:var(--p-space-xxl);font-size:var(--p-text-s);color:var(--p-secondary)}',
           '.fsub-root .fsub-unread h2{margin:0 0 var(--p-space-s);font-size:var(--p-text);font-weight:600;color:var(--p-ink)}',
           '.fsub-root .fsub-unread p{display:flex;gap:var(--p-space-m);margin:0 0 4px;overflow-wrap:anywhere}',
@@ -3868,9 +3878,9 @@ window.__ModuleLoader__.load({
           // —— 窄宽度：按面板自己的宽度（侧栏占掉一块之后）而不是整个窗口的宽度 ——
           '@container fsub (max-width:800px){.fsub-root .p-page{--p-art-width:190px;padding:var(--p-space-xl)}.fsub-root .p-choice{width:84px;flex-basis:84px}.fsub-root .p-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fsub-root .p-hero{gap:var(--p-space-xl)}}',
           '@container fsub (max-width:520px){.fsub-root .p-page{--p-art-width:112px;--p-hero-title:20px;--p-value:22px;padding:var(--p-space-l)}.fsub-root .p-updated{display:none}.fsub-root .p-choice{width:72px;flex-basis:72px}.fsub-root .p-choice img{width:50px;height:50px}.fsub-root .p-hero{padding:var(--p-space-l);gap:var(--p-space-l)}.fsub-root .p-art{margin:calc(-1 * var(--p-space-l)) 0}.fsub-root .p-hero-heading{align-items:flex-start;flex-direction:column;gap:0}.fsub-root .p-money{gap:var(--p-space-s)}.fsub-root .p-summary-grid{gap:var(--p-space-s)}.fsub-root .p-summary{padding:var(--p-space-m)}.fsub-root .p-summary-head{flex-wrap:wrap}.fsub-root .p-summary-value{font-size:20px}}',
-          '@container fsub (max-width:1000px){.fsub-root .fsub-model-row{grid-template-columns:minmax(140px,1.2fr) repeat(3,minmax(96px,1fr)) minmax(34px,auto);column-gap:18px}}',
+          '@container fsub (max-width:1000px){.fsub-root .fsub-model-row{grid-template-columns:minmax(140px,1.2fr) repeat(3,minmax(96px,1fr)) 34px;column-gap:18px}}',
           // 再窄就两列：名字与开关一行，滑块在下面。
-          '@container fsub (max-width:760px){.fsub-root .fsub-model-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}.fsub-root .fsub-model-name{grid-column:1 / -1;grid-row:1;padding-right:48px}.fsub-root .fsub-model-row>.p-switch{grid-column:2;grid-row:1;justify-self:end}.fsub-root .fsub-model-row>.fsub-read-only{grid-column:1 / -1;max-width:none}.fsub-root .fsub-blank{display:none}.fsub-root .fsub-provider-row{grid-template-columns:30px minmax(0,1fr) auto 12px;gap:10px}.fsub-root .fsub-provider-row>.p-count:nth-child(3){display:none}.fsub-root .fsub-map-row{grid-template-columns:minmax(0,1fr) 34px}.fsub-root .fsub-map-row>.fsub-map-target{grid-column:1 / -1;grid-row:2}}',
+          '@container fsub (max-width:760px){.fsub-root .fsub-model-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}.fsub-root .fsub-model-name{grid-column:1 / -1;grid-row:1;padding-right:48px}.fsub-root .fsub-model-row>.p-switch{grid-column:2;grid-row:1;justify-self:end}.fsub-root .fsub-model-row>.fsub-read-only{grid-column:1 / -1;order:1}.fsub-root .fsub-blank{display:none}.fsub-root .fsub-model-row{align-items:start}.fsub-root .fsub-model-row>.p-switch{margin-top:14px}.fsub-root .fsub-model-row[data-own=true]>.fsub-fact{min-height:0}.fsub-root .fsub-provider-row{grid-template-columns:30px minmax(0,1fr) auto 12px;gap:10px}.fsub-root .fsub-provider-row>.p-count:nth-child(3){display:none}.fsub-root .fsub-map-row{grid-template-columns:minmax(0,1fr) 34px}.fsub-root .fsub-map-row>.fsub-map-target{grid-column:1 / -1;grid-row:2}}',
           '@container fsub (max-width:520px){.fsub-root .p-detail-nav{gap:20px}.fsub-root .sbh-input.fsub-search{flex:1 1 100%}.fsub-root .fsub-usage-row{grid-template-columns:minmax(0,1fr) 62px 62px 40px;gap:8px;font-size:var(--p-text-s)}.fsub-root .fsub-usage-row.fsub-usage-model{padding-left:8px}}',
           '@media(prefers-reduced-motion:reduce){.fsub-root *{animation:none!important;transition:none!important}}',
         ].join(''),

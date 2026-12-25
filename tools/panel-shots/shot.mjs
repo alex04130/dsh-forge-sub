@@ -2,7 +2,8 @@
 //
 //   node tools/panel-shots/shot.mjs <场景>[,<场景>…]
 //
-// 场景：main picker claude login zero floatmenu bubbles drag idle toolbars reminders chatgpt
+// 场景：main picker claude login zero floatmenu bubbles drag idle toolbars reminders chatgpt models
+//   models：「模型与提供商」页的四个标签、一家的详情、编辑与新连接弹窗；这一场里写的请求全在浏览器里挡下，一个也到不了宿主
 //   chatgpt 自己在浏览器里接管盘点与登录的回答（见那一场的说明），从不发起真的登录、不碰 OpenAI；CHATGPT_POOLS=2 再加一个假的 SIWC 池
 // 环境变量：
 //   DSH_BASE         正在运行的 DSH 地址，默认 http://127.0.0.1:3080
@@ -320,6 +321,43 @@ const scenes = {
     await page.mouse.move(300, 300)
     await page.waitForTimeout(5600)
     console.log('指针离开五秒后还开着的气泡数：', await page.locator('.fsub-float-layer .sbh-bubble').count())
+  },
+  /** 「模型与提供商」页：四个标签各一张，加一家的详情与两个弹窗。只读：所有 POST 都在浏览器里回一个拒绝，不到宿主。 */
+  async models() {
+    await page.route('**/api/subscription/**', (route) => (route.request().method() === 'GET' ? route.fallback()
+      : route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'BLOCKED', message: '截图时不写宿主' } }) })))
+    const entry = byLabel('模型与提供商')
+    if (!(await entry.count())) { console.log('侧栏里没有「模型与提供商」'); return }
+    await entry.click()
+    await page.waitForSelector('.fsub-root.fsub-models .fsub-model-row, .fsub-root.fsub-models .p-empty', { timeout: 15000 })
+    await page.waitForTimeout(1200)
+    const tag = (process.env.SCHEME === 'dark' ? 'dark' : 'light') + '-' + (process.env.W || 'default')
+    for (const id of ['models', 'providers', 'global', 'usage']) {
+      await page.locator('.fsub-models [data-tab=' + id + ']').click()
+      await page.waitForTimeout(900)
+      await shot('models-' + id + '-' + tag)
+      say('标签 ' + id + '：', await panelText())
+    }
+    await page.locator('.fsub-models [data-tab=providers]').click()
+    await page.locator('.fsub-models [data-action=connect]').click()
+    await page.waitForTimeout(600)
+    await shot('models-connect-' + tag)
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(500)
+    await page.locator('.fsub-models .fsub-provider-row[data-provider=opencode]').click()
+    await page.waitForTimeout(900)
+    await shot('models-opencode-' + tag)
+    await page.locator('.fsub-models [data-tab=models]').click()
+    const editable = page.locator('.fsub-models button.fsub-model-name').first()
+    if (await editable.count()) {
+      await editable.click()
+      await page.waitForTimeout(600)
+      await shot('models-edit-' + tag)
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(500)
+    }
+    await byLabel('订阅与余额').click()
+    await page.waitForTimeout(900)
   },
   /** 接在 bubbles 之后：把第一个小人拖到左边，看贴边、翻面、位置有没有存下、拖完会不会误弹气泡。 */
   async drag() {

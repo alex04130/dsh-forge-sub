@@ -3,7 +3,7 @@
 dsh-forge 的订阅模块。只管这几件事：
 
 - **订阅与余额**：供应商 → 账号 → 额度窗口 / 余额 / 冷却，以及在面板里登录和管理账号。
-- **模型与供应商**：各家的模型目录、启用 / 停用、额度池与 allowlist（宿主接口在；页面等模型桥做完再做）。
+- **模型与提供商**：侧栏的第二个页面，四个标签。「模型」按系列列出各家的模型，拨上下文、思考强度、输出上限，改显示名、温度、附加提示词，决定在不在 DSH 的模型选择器里显示；「提供商」是各家的账号、登录与模型映射；「全局设置」是「允许自动换号」总闸与各家的「主动换号」；「统计」是本插件的路由发出去的调用次数与 token。改一样存一样。只有走本模块路由的家能改，别家只能看。
 - **Grok 订阅的模型路由**：经面板登录的 Grok 账号，在 DSH 里是一条模型路由 `forge-grok`（DSH 模型选择器里也叫 `forge-grok`），见下文「Grok 原生接入」。
 - **ChatGPT 订阅的模型路由**：经面板常规登录的 ChatGPT 账号，在 DSH 里是一条模型路由 `forge-chatgpt-codex`（DSH 模型选择器里叫 `forge-chatgpt`），见下文「ChatGPT 原生接入」。
 - **Kimi 号池的模型路由**：Kimi 的几把 API key 一个号池，在 DSH 里是一条模型路由 `forge-kimi`（选择器里也叫 `forge-kimi`），见下文「Kimi key 号池」。
@@ -380,7 +380,7 @@ providers/retry-policy.js  直连上游的路由交给 DSH 的重试策略（key
 store/                 状态文件
 host/                  配置、服务、路由、登录会话；key-pool（Kimi、OpenCode 的 key 池）、auto-switch（key 池的全局切号）
 types/                 新代码的接口声明（运行时不加载，tsc 查）
-client/index.js        面板（订阅与余额、详情页、登录、浮动小人）
+client/index.js        面板（订阅与余额、详情页、登录、模型与提供商、浮动小人）
 client/assets/         小人图片
 docs/panel-contract.md 宿主与面板之间的接口约定
 tools/panel-harness/   面板的渲染验证（jsdom，自带依赖）
