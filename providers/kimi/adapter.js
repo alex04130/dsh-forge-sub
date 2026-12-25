@@ -120,7 +120,7 @@ export async function kimiCatalog(state) {
 
 /**
  * 人手动加的 Kimi 模型：照目录里那个模型的样子拼好交给内层，之后列得出、解析得出、发得出。Kimi 没有匿名的线上清单可对，
- * 填错的 id 由上游报不认识。
+ * 填错的 id 由上游报不认识。窗口必须是人填的（接口就要求）：设置里没有窗口的那一条不拼，照抄别的模型的窗口会让 DSH 按假窗口算压缩。
  * @param {{ inner: () => Promise<KimiInnerState>, locals: () => ReadonlyArray<{ id: string, contextWindow?: number }> }} options locals：每次现读
  */
 export function createKimiLocals({ inner, locals }) {
@@ -129,7 +129,7 @@ export function createKimiLocals({ inner, locals }) {
     try {
       const state = await inner()
       if (!state.ok || state.inner.cloneModel === undefined) return false
-      const extra = locals().flatMap((entry) => state.inner.cloneModel?.(entry.id, entry) ?? [])
+      const extra = locals().flatMap((entry) => (entry.contextWindow === undefined ? [] : state.inner.cloneModel?.(entry.id, { contextWindow: entry.contextWindow }) ?? []))
       return state.inner.setExtraModels?.(extra) ?? false
     } catch {
       return false

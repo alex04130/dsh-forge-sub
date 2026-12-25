@@ -906,7 +906,8 @@ export function createService(deps) {
       contextWindow: on && (row.contextWindow === null || row.contextWindow > MIN_CONTEXT_WINDOW),
       effort: on && (row.efforts ?? []).length > 0,
       maxOutput: on && route.sampling,
-      temperature: on && route.sampling && row.supportsTemperature !== false,
+      // key 池路由（Kimi、OpenCode）确知收才算收，和真发时同一个判断；Grok 的线收
+      temperature: on && route.sampling && (keyRoute(provider) === undefined ? row.supportsTemperature !== false : row.supportsTemperature === true),
       prompt: on && deps.promptSupported?.() === true,
     }
   }
@@ -1484,6 +1485,8 @@ export function createService(deps) {
       const known = /** @type {any} */ (await catalogOf(provider))
       const taken = [...(known.models ?? known.fallback ?? []), ...localModelsOf(state.settings.get(), provider)].some((entry) => entry.id === model)
       if (taken) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这家已经有这个模型：' + model)
+      // 没有清单可查，也不替人猜：猜大了 DSH 到上游报超限之前都不压缩
+      if (provider === 'kimi' && contextWindow === undefined) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '加 Kimi 的模型要填上下文（contextWindow）：没有清单能查到它的真实窗口')
       if (known.addable !== undefined && !known.addable.some((/** @type {any} */ entry) => entry.id === model)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '线上清单里没有这个模型，或它的协议用不了：' + model)
       if (known.addable === undefined && provider === 'opencode') throw new ServiceError(ERROR_CODES.QUOTA_UPSTREAM_UNREACHABLE, '现在加不了：' + (known.error ?? 'OpenCode 的线上模型清单读不到'))
       await state.settings.update((file) => {

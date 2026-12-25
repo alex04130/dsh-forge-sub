@@ -28,7 +28,7 @@ export interface KimiInner {
   /** 只有真内层（dsh-pi.js）给：提供方自己没有的几个模型，整份换掉上一次给的；回模型表变了没有。 */
   setExtraModels?: (extra: PiModel[]) => boolean
   /** 只有真内层给：照提供方自己的一个模型拼一个别的 id 的（人手动加的模型），交给 setExtraModels。 */
-  cloneModel?: (id: string, over?: { contextWindow?: number }) => PiModel | null
+  cloneModel?: (id: string, over: { contextWindow: number }) => PiModel | null
   /** 只有真内层给：模型表里目录要用的几样。 */
   describeModels?: () => KeyRouteModel[]
 }
@@ -53,6 +53,8 @@ export type KeyRouteFamily = {
   modelBaseUrl: (model: PiModel, override: string | undefined, providerBaseUrl: string | undefined) => string,
   /** 这个模型放不放行（不放行的不进模型表）。 */
   allows: (model: PiModel) => boolean,
+  /** 这个模型收不收温度：确知收才是 true（pi 的表只会写明不收，没写不等于收）。目录另有判断的（OpenCode 的线上清单）再合起来看。 */
+  acceptsTemperature: (model: PiModel) => boolean,
   /** key 在线上放哪个头里原样发；null 是 authorization 的 Bearer。只用来核对，本模块不写头。 */
   keyHeader: (model: PiModel) => string | null,
   classify: (failure: InnerFailure | undefined, observed: Observed | null | undefined, now?: number) => KimiFailureVerdict,

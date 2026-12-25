@@ -25,6 +25,7 @@ import { KEY_PROVIDERS } from './providers/key/index.js'
 import { createRuntimeProviders } from './providers/runtime/index.js'
 import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/index.js'
 import { createChatgptProvider, createCodexVersionSource, CHATGPT_PROVIDER } from './providers/chatgpt/index.js'
+import { windowGuessed } from './providers/chatgpt/adapter.js'
 import { createKeyRouteAdapter, createKimiAdapter, createKimiLocals, keyRouteState, keyRouteWarning, kimiCatalog } from './providers/kimi/adapter.js'
 import { loadDshPi } from './providers/kimi/dsh-pi.js'
 import { KIMI_FAMILY } from './providers/kimi/family.js'
@@ -448,7 +449,7 @@ export function apply(ctx, rawConfig, testDeps = {}) {
         chatgptRoutes.add(route)
         return () => { chatgptRoutes.delete(route); routed.dispose() }
       }, 'forge-subscription: dispose chatgpt adapter ' + route)
-      scoped.llm.registerAdapter([route], tuned(routed, CHATGPT_PROVIDER, { usableLocals: usableLocals(CHATGPT_PROVIDER, pool) }))
+      scoped.llm.registerAdapter([route], tuned(routed, CHATGPT_PROVIDER, { usableLocals: usableLocals(CHATGPT_PROVIDER, pool), windowGuessed }))
     }
     // key 池各一条（Kimi、OpenCode）：同步登记（同 Grok），不等内层载好——内层是加载时开始的那个 promise，列模型、发请求时才等它。
     // 载不到或自查不过时照样登记：不列模型，stream 与 resolveModel 抛 NO_ADAPTER 写明原因（主人：「查不到就是查不到」）。
@@ -464,7 +465,7 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       const inner = () => (entry.state?.ok === true ? entry.state.inner : null)
       scoped.llm.registerAdapter([family.route], tuned(adapter, family.provider, {
         limits: (/** @type {string} */ model) => inner()?.describeModels?.().find((known) => known.id === model),
-        supportsTemperature: (/** @type {string} */ model) => inner()?.describeModels?.().find((known) => known.id === model)?.supportsTemperature !== false && (entry !== opencodeRoute || opencodeCatalog.supportsTemperature(model)),
+        supportsTemperature: (/** @type {string} */ model) => inner()?.describeModels?.().find((known) => known.id === model)?.supportsTemperature === true && (entry !== opencodeRoute || opencodeCatalog.supportsTemperature(model)),
       }))
     }
     // 订阅桥一条（开着时）：同步登记，不等 SDK 载好；载不到时照样登记，不列模型，stream 与 resolveModel 抛 NO_ADAPTER 写明原因（G24）。

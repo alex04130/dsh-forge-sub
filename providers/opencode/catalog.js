@@ -81,7 +81,7 @@ export function parseOnlineModels(payload) {
       maxOutput: positive(record(row.limit).output),
       reasoning: reasoning.supported === true,
       efforts: (Array.isArray(reasoning.effort) ? reasoning.effort : []).filter((level) => typeof level === 'string'),
-      supportsTemperature: record(row.capabilities).temperature !== false,
+      supportsTemperature: record(row.capabilities).temperature === true,
       training,
       monthlyUsage: usage.length === 0 ? null : Object.fromEntries(usage),
       cost: { input: price(record(cost.input).price), output: price(record(cost.output).price), cacheRead: price(cache.read), cacheWrite: price(cache.write) },
@@ -226,6 +226,12 @@ export function createOpencodeCatalog(options) {
     return ids.filter((id) => online.has(id))
   }
 
+  /** 线上清单写明这个模型收温度：没读到过清单、清单里没有它、没写明，都不算收。只看手上已有的，不等；还没读到过就顺手在后台读（问到这里的是设了温度的请求，下一次就赶得上）。 @param {string} model */
+  const supportsTemperature = (model) => {
+    if (known === null && !disposed) void online()
+    return known?.find((entry) => entry.id === model)?.supportsTemperature === true
+  }
+
   /**
    * 内层的一个模型在目录里的一行。上限与推理档以内层为准（请求照它走），名字、每月额度取线上的。
    * @param {KimiInner} inner @param {KeyRouteModel} model @param {OnlineModel | undefined} seen
@@ -240,7 +246,7 @@ export function createOpencodeCatalog(options) {
       contextWindow: model.contextWindow,
       maxOutput: model.maxOutput,
       ...effortsOf(info),
-      supportsTemperature: model.supportsTemperature && seen?.supportsTemperature !== false,
+      supportsTemperature: model.supportsTemperature && supportsTemperature(model.id),
       ...(seen?.training === true || isTrainingId(model.id) ? { training: true } : {}),
       monthlyUsage: seen?.monthlyUsage ?? null,
     }
@@ -281,10 +287,7 @@ export function createOpencodeCatalog(options) {
       await online()
       syncExtras(inner)
     },
-    /** 线上清单没说这个模型不收温度。只看手上已有的，不等。 @param {string} model */
-    supportsTemperature(model) {
-      return known?.find((entry) => entry.id === model)?.supportsTemperature !== false
-    },
+    supportsTemperature,
     /** 人加、删了模型（设置变了）：照手上的清单当场换掉内层多出来的那几条；回模型表变了没有。 */
     async settingsChanged() {
       const inner = await usableInner()

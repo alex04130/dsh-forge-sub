@@ -5,7 +5,8 @@
 // DSH 自己的重试、会话标题这类辅助请求各算一次；本模块在一次调用里换号重发只算一次。
 //   calls       全部次数（含失败、取消的）
 //   failed      以错误结束的（取消不算）
-//   noUsage     没失败也没取消、但上游没报 token 的：页上不能把它们当成 0
+//   noUsage     没失败（含取消的）、但上游没报 token 的：没有 usage 块，或块里的几项全是 0（DSH 的 pi 适配器总交一个 usage 块，
+//               上游没报时里面是初始的 0）。页上不能把它们当成 0
 //   input 等    照 DSH 的 TokenUsage 原样相加；input 不含缓存，缓存读、写另记
 //
 // 记录出任何错都不影响流：块原样转交，消费者提前停时把 return() 传下去。
@@ -34,6 +35,8 @@ export const USAGE_FIELDS = Object.freeze(['calls', 'failed', 'noUsage', ...Obje
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 /** @param {unknown} value */
 const count = (value) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0)
+/** 上游报了 token 没有：一次真的调用不会输入、输出、缓存全是 0。 @param {Record<string, any> | null} tokens */
+const reported = (tokens) => tokens !== null && [TOKENS.input, TOKENS.output, TOKENS.cacheRead, TOKENS.cacheWrite].some((key) => count(tokens[key]) > 0)
 
 /** 本机日期 YYYY-MM-DD。 @param {number} at */
 export function dayOf(at) {
@@ -178,7 +181,7 @@ export function createUsage(options) {
     const counts = {
       calls: 1,
       failed: outcome === 'failed' ? 1 : 0,
-      noUsage: outcome === 'done' && tokens === null ? 1 : 0,
+      noUsage: outcome !== 'failed' && !reported(tokens) ? 1 : 0,
       ...Object.fromEntries(Object.entries(TOKENS).map(([field, key]) => [field, tokens?.[key]])),
     }
     addDays(pending, { [dayOf(at)]: { [String(call.route) + '/' + String(call.model)]: counts } })

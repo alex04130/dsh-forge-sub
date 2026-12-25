@@ -1,6 +1,7 @@
 // d03 行（models-page P2；三版 DSH 都跑）：「模型与提供商」页的宿主一侧在真 DSH 里管不管用。对回环上的假上游，key 与令牌是现编的。
 //   - 参数：经面板的 HTTP 路由给四条路由各一个模型设显示名、上下文、缺省推理档、输出上限、温度、初始提示词；DSH 的目录跟着变，
-//     各说一句，假上游收到的正文里有该有的（ChatGPT 的线上不收温度与输出上限，不该有）；没设的模型一样也没有。
+//     各说一句，假上游收到的正文里有该有的（ChatGPT 的线上不收温度与输出上限，Kimi 查不到收不收温度，不该有）；没设的模型一样也没有。
+//   - 输出上限拉满（Kimi 的窗口等于输出上限）、窗口又调小：DSH 的目录里留得出压缩的余量，已有的会话切得过去。
 //   - 人加的模型：Grok、Kimi 各编一个，OpenCode 从 addable 里挑一个，都列得出、答得出；会拿内容去训练的不用人加就列着。
 //   - 用量：GET /usage 有数，插件重载之后还在。
 //   - 坏设置：settings.json 里写满不合法的参数再重载，四条路由照样列、每个模型照样解析、答得出。
@@ -14,6 +15,8 @@ export const meta = { id: 'd03-model-settings', title: '模型参数、人加的
 
 const ROUTES = { grok: 'forge-grok', chatgpt: 'forge-chatgpt-codex', kimi: 'forge-kimi', opencode: 'forge-opencode' }
 const FAMILIES = /** @type {Array<keyof typeof ROUTES>} */ (Object.keys(ROUTES))
+/** 确知收温度的两家：Grok 的线，与线上清单写明收的 OpenCode 模型。 */
+const TEMPERATURE = ['grok', 'opencode']
 const promptOf = (/** @type {string} */ name) => 'D03-PROMPT-' + name + ' {{not_a_variable}}'
 
 /** @param {any} h */
@@ -57,16 +60,20 @@ export async function run(h) {
   const page = await http.get('/models')
   h.evidence('models-page', page.body)
   const rowOf = (/** @type {string} */ name) => page.body.providers.find((/** @type {any} */ p) => p.id === name)?.models.find((/** @type {any} */ m) => m.id === models[/** @type {keyof typeof models} */ (name)])
-  h.check('GET /models：四家的行都带真实的档位与哪几样参数管用；ChatGPT 没有温度与输出上限', FAMILIES.every((name) => { const s = rowOf(name)?.supports; return rowOf(name)?.efforts.length > 0 && s?.contextWindow && s.effort && s.prompt && s.maxOutput === (name !== 'chatgpt') && s.temperature === (name !== 'chatgpt') }), FAMILIES.map((name) => rowOf(name)))
+  h.check('GET /models：四家的行都带真实的档位与哪几样参数管用；ChatGPT 没有温度与输出上限，Kimi 没有温度', FAMILIES.every((name) => { const s = rowOf(name)?.supports; return rowOf(name)?.efforts.length > 0 && s?.contextWindow && s.effort && s.prompt && s.maxOutput === (name !== 'chatgpt') && s.temperature === TEMPERATURE.includes(name) }), FAMILIES.map((name) => rowOf(name)))
   for (const name of FAMILIES) {
     const row = (await catalog(ROUTES[name])).find((/** @type {any} */ m) => m.id === models[name])
     h.check(`DSH 的目录（${ROUTES[name]}）：显示名、上下文、缺省档${name === 'chatgpt' ? '' : '、输出上限'}都跟着变`, row?.name === 'D03 ' + name && row.contextWindow === 100_000 && row.defaultEffort === efforts[name] && row.maxTokens === (name === 'chatgpt' ? null : 4321), { row, effort: efforts[name] })
   }
 
-  /** 说一句，回这一轮与假上游收到的那个请求的正文。 @param {string} name @param {string} model */
-  async function speak(name, model) {
-    const mark = vendor.records.length
+  /** 说一句，回这一轮与假上游收到的那个请求的正文。 @param {string} name @param {string} model @param {{ name: string, model: string } | null} [from] 先在这个模型上说一句，再切过来 */
+  async function speak(name, model, from = null) {
     const { sessionId } = await h.createSession({ preset: 'standard', cwd: h.layout.work })
+    if (from !== null) {
+      ;(await h.agent(sessionId)).model.select({ provider: ROUTES[/** @type {keyof typeof ROUTES} */ (from.name)], model: from.model })
+      await sayAndWait(h, sessionId, 'd03 settings: before the switch', { timeoutMs: 90_000 })
+    }
+    const mark = vendor.records.length
     ;(await h.agent(sessionId)).model.select({ provider: ROUTES[/** @type {keyof typeof ROUTES} */ (name)], model })
     const r = await sayAndWait(h, sessionId, 'd03 settings: reply with the fixed phrase', { timeoutMs: 90_000 })
     const posts = vendor.records.slice(mark).filter((/** @type {any} */ x) => x.vendor === name && x.method === 'POST')
@@ -87,11 +94,22 @@ export async function run(h) {
   // ── 请求 ──
   for (const name of FAMILIES) {
     const p = await speak(name, models[name])
-    h.check(`${ROUTES[name]}：假上游收到的正文里有提示词（花括号照原样）${name === 'chatgpt' ? '，没有温度与输出上限' : '、温度、输出上限'}`, p.answered && p.sentModel !== null && p.prompts.join() === name && p.temperature === (name === 'chatgpt' ? null : 0.25) && p.maxTokens === (name === 'chatgpt' ? null : 4321), p)
+    h.check(`${ROUTES[name]}：假上游收到的正文里有提示词（花括号照原样）${name === 'chatgpt' ? '，没有温度与输出上限' : name === 'kimi' ? '、输出上限，没有温度' : '、温度、输出上限'}`, p.answered && p.sentModel !== null && p.prompts.join() === name && p.temperature === (TEMPERATURE.includes(name) ? 0.25 : null) && p.maxTokens === (name === 'chatgpt' ? null : 4321), p)
     h.check(`${ROUTES[name]}：会话没选档，用的是设的缺省档`, JSON.stringify(p.effort).includes(efforts[name]), { effort: p.effort, set: efforts[name] })
   }
   const plain = await speak('opencode', 'glm-5.3-flash')
   h.check('没设过参数的模型：没有温度、没有别的模型的提示词', plain.answered && plain.temperature === null && !plain.anyPrompt, plain)
+
+  // ── 输出上限拉满 ──
+  for (const [what, patch, wanted] of /** @type {Array<[string, any, (window: number) => number]>} */ ([
+    ['窗口照目录', { contextWindow: null, maxOutput: 100_000_000 }, (window) => window - 65_537],
+    ['窗口调到 100000', { contextWindow: 100_000, maxOutput: 65_536 }, () => 34_463],
+  ])) {
+    const set = await http.post('/models/settings', { model: models.kimi, patch })
+    const row = (await catalog(ROUTES.kimi)).find((/** @type {any} */ m) => m.id === models.kimi)
+    const p = await speak('kimi', models.kimi, { name: 'opencode', model: 'glm-5.3-flash' })
+    h.check(`输出上限拉满（${what}）：DSH 的目录里留得出压缩的余量，已有的会话切得过来、答得出`, set.status === 200 && row?.maxTokens === wanted(row?.contextWindow) && p.answered && p.sentModel === models.kimi, { row, p })
+  }
 
   // ── 人加的模型 ──
   const addable = page.body.providers.find((/** @type {any} */ p) => p.id === 'opencode')?.addable ?? []

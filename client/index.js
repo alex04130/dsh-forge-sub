@@ -2374,6 +2374,8 @@ window.__ModuleLoader__.load({
     /** 上下文滑块的几档（真实窗口之下的；宿主不收小于 65537 的）与输出上限的几档。最右一档总是目录的真实值，缺省就在那里。 */
     const CONTEXT_STEPS = [100000, 128000, 200000, 256000, 400000, 512000, 1000000]
     const OUTPUT_STEPS = [4000, 8000, 16000, 32000, 64000, 128000, 256000]
+    /** DSH 的压缩要留的余量：设的输出上限真正生效的不超过「上下文 − 它」（宿主照此夹）。 */
+    const HEADROOM = 65537
     const EFFORT_NAMES = ['none', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
     const effortName = (t, effort) => (effort === null ? t('effort.default') : EFFORT_NAMES.includes(effort) ? t('effort.' + effort) : effort)
     /** 键盘拨滑块：停下这么久才存一次。 */
@@ -2566,15 +2568,18 @@ window.__ModuleLoader__.load({
       const patch = (field, value) => models.save({ scope: settingsScope(model.id), name: model.label, fields: { [field]: value }, path: 'models/settings', body: { model: model.id, patch: { [field]: value } } })
       const saving = state.pending[settingsScope(model.id)] !== undefined
       /** 上下文与输出上限：最右是目录的真实值，拨到那里就是不设。 */
-      const size = (field, real, candidates, label) => {
-        if (real === null) return h(Fact, { t, label, value: isNum(set[field]) ? compact(set[field]) : null })
-        const values = stepsBelow(candidates, real, set[field])
+      const size = (field, real, candidates, label, most = Infinity) => {
+        const own = isNum(set[field]) && most >= 1 ? Math.min(set[field], most) : null
+        if (real === null) return h(Fact, { t, label, value: own === null ? null : compact(own) })
+        const values = stepsBelow(candidates.filter((value) => value <= most), real, own)
         if (!model.supports[field] || values.length < 2) return h(Fact, { t, label, value: compact(real) })
         return h(Slider, {
-          label, name: model.label + ' · ' + label, values, value: isNum(set[field]) ? Math.min(set[field], real) : real, format: compact, busy: saving,
+          label, name: model.label + ' · ' + label, values, value: own === null ? real : Math.min(own, real), format: compact, busy: saving,
           onCommit: (value) => patch(field, value === real ? null : value),
         })
       }
+      const windows = [set.contextWindow, model.context].filter(isNum)
+      const room = windows.length === 0 ? Infinity : Math.min(...windows) - HEADROOM
       // 目录没说缺省是哪一档时，最左多一档「缺省」（不设）。
       const efforts = model.effort !== null && model.efforts.includes(model.effort) ? model.efforts : [null, ...model.efforts]
       const effort = model.efforts.includes(set.defaultEffort) ? set.defaultEffort : efforts[0] === null ? null : model.effort
@@ -2600,7 +2605,7 @@ window.__ModuleLoader__.load({
             label: t('models.effort'), name: model.label + ' · ' + t('models.effort'), values: efforts, value: effort, format: (value) => effortName(t, value), effort: true, busy: saving,
             onCommit: (value) => patch('defaultEffort', value === (efforts[0] === null ? null : model.effort) ? null : value),
           }),
-        size('maxOutput', model.output, OUTPUT_STEPS, t('models.output')),
+        size('maxOutput', model.output, OUTPUT_STEPS, t('models.output'), room),
         model.own
           ? h(Toggle, {
             label: t('models.show', { name: model.label }), checked, busy: busy('enabled'),

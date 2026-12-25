@@ -116,13 +116,20 @@ const selectorError = (error) => ({
   ...(error.failure.providerRetryAfterMs === undefined ? {} : { retryAfterMs: error.failure.providerRetryAfterMs }),
 })
 
+/** 目录与内置表都不认得的模型的信息：窗口是猜的。 @type {WeakSet<object>} */
+const guessed = new WeakSet()
+/** 这份模型信息（resolveModel、prepareCall 给的那个对象）里的窗口是不是猜的。 @param {object} info */
+export const windowGuessed = (info) => guessed.has(info)
+
 /**
  * 一行目录 → DSH 的精确模型信息（见 catalog.js 的 modelInfo）。认不出的模型也给上下文窗口：用目录里最小的那个。
  * @param {string} provider DSH 路由名 @param {string} model @param {ChatgptModelRow | undefined} row
  */
 export function resolvedInfo(provider, model, row) {
   if (row !== undefined) return modelInfo(provider, row)
-  return { provider, id: model, name: model, inputModalities: INPUT_MODALITIES, context: { contextWindow: DEFAULT_CONTEXT_WINDOW } }
+  const info = { provider, id: model, name: model, inputModalities: INPUT_MODALITIES, context: { contextWindow: DEFAULT_CONTEXT_WINDOW } }
+  guessed.add(info)
+  return info
 }
 
 /**

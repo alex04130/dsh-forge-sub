@@ -38,6 +38,8 @@ export const OPENCODE_FAMILY = Object.freeze({
   // 各模型自带地址（按协议不同）；测试改道时只换来源，路径留着
   modelBaseUrl: (model, override) => (override === undefined ? model.baseUrl : new URL(override).origin + new URL(model.baseUrl).pathname),
   allows: (model) => allowsApi(model.api) && (LIST_TRAINING_MODELS || !isTrainingId(model.id)),
+  // pi 的表写明不收的才在这里拦；收不收由线上清单说了算（catalog.js 的 supportsTemperature）
+  acceptsTemperature: () => true,
   keyHeader: (model) => OPENCODE_APIS[String(model.api)] ?? null,
   classify: classifyOpencodeFailure,
   toKeyFailure: toOpencodeKeyFailure,

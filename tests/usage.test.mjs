@@ -39,6 +39,27 @@ test('记一次：次数、失败、取消、没报 token 的分开；token 照�
   assert.ok(!text.includes('SECRET') && !text.includes('内容'))
 })
 
+test('没报 token：pi 那种全 0 的 usage 块算没报，取消而没有 usage 的也算；只报了一项就算报了，出错的不算', async (t) => {
+  const p = await place(t)
+  const usage = p.open()
+  const zero = { type: 'usage', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 } }
+  const aborted = { type: 'finish', reason: { kind: 'aborted' } }
+  const failed = { type: 'finish', reason: { kind: 'error', failure: {} } }
+  const last = async (chunks) => {
+    const before = (await usage.read(1)).rows[0] ?? { calls: 0, failed: 0, noUsage: 0 }
+    await drain(usage.watch(request, from(chunks)))
+    const after = (await usage.read(1)).rows[0]
+    return ['calls', 'failed', 'noUsage'].map((field) => after[field] - before[field])
+  }
+  assert.deepEqual(await last([zero, STOP]), [1, 0, 1])
+  assert.deepEqual(await last([zero, aborted]), [1, 0, 1])
+  assert.deepEqual(await last([aborted]), [1, 0, 1])
+  const [row] = (await usage.read(1)).rows
+  assert.equal(row.noUsage, row.calls - row.failed, '一次都没报过：页上写查不到')
+  assert.deepEqual(await last([zero, failed]), [1, 1, 0])
+  assert.deepEqual(await last([{ type: 'usage', usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 7 } }, STOP]), [1, 0, 0])
+})
+
 test('不扰流：消费者提前停就把 return 传下去；上游抛的原样抛出；没人拉就不开始；请求坏了、盘写不了都照样流完', async (t) => {
   const p = await place(t)
   const usage = p.open()
@@ -49,7 +70,7 @@ test('不扰流：消费者提前停就把 return 传下去；上游抛的原样
   const boom = new Error('boom')
   await assert.rejects(drain(usage.watch(request, (async function* () { yield STOP.type; throw boom })())), (error) => error === boom)
   usage.watch(request, source())
-  assert.deepEqual((await usage.read(1)).rows.map((row) => [row.calls, row.failed, row.noUsage]), [[2, 1, 0]])
+  assert.deepEqual((await usage.read(1)).rows.map((row) => [row.calls, row.failed, row.noUsage]), [[2, 1, 1]])
   // finish 之后消费者不再拉：照样记了
   const stream = usage.watch(request, from([STOP]))
   await stream.next()

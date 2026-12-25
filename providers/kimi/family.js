@@ -7,6 +7,13 @@ import { classifyKimiFailure, toKeyFailure } from './failures.js'
 
 const POOL = /** @type {{ id: string, route: string }} */ (poolInfo('kimi', 'key'))
 
+/**
+ * 确知收温度的 Kimi 模型 id。现在一个也没有：pi 的表不写，Kimi 没有清单可查，而 OpenCode 的线上清单写明 K3 系列（kimi-k3、kimi-k3.1-pro……）不收。
+ * 不在表里的，页上不画温度、设了也不发。实测过收的再往里加。
+ * @type {readonly string[]}
+ */
+export const KIMI_TEMPERATURE_MODELS = Object.freeze([])
+
 /** @type {Readonly<KeyRouteFamily>} */
 export const KIMI_FAMILY = Object.freeze({
   provider: 'kimi',
@@ -18,6 +25,7 @@ export const KIMI_FAMILY = Object.freeze({
   // 一个地址盖所有模型：目录里的，或测试改道用的
   modelBaseUrl: (_model, override, providerBaseUrl) => /** @type {string} */ (override ?? providerBaseUrl),
   allows: () => true,
+  acceptsTemperature: (model) => KIMI_TEMPERATURE_MODELS.includes(model.id),
   keyHeader: () => null,
   classify: classifyKimiFailure,
   toKeyFailure,

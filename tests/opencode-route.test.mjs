@@ -303,6 +303,25 @@ test('人加的模型：要用之前等线上清单到手、交给内层，之�
   await assert.rejects(h.inner.resolveModel(ROUTE, 'glm-5.4'))
 })
 
+test('温度：线上清单写明收才算收——没读到过、读不到、写明不收、没写明、清单里没有的都不算；目录的行与真发时同一个判断', async () => {
+  const chat = (id, temperature) => ({ id, type: 'chat', capabilities: temperature === undefined ? {} : { temperature } })
+  const online = { data: [chat('glm-5.3', true), chat('glm-5.3-flash', false), chat('claude-haiku-5-5'), chat('gpt-6-luna', true)] }
+  const h = catalogHarness({ answer: () => Response.json(online) })
+  assert.equal(h.catalog.supportsTemperature('glm-5.3'), false, '还没读到过清单')
+  await settle()
+  assert.equal(h.calls.length, 1, '顺手在后台读了')
+  assert.deepEqual(['glm-5.3', 'glm-5.3-flash', 'claude-haiku-5-5', 'nope'].map((id) => h.catalog.supportsTemperature(id)), [true, false, false, false])
+  // gpt-6-luna：清单说收、pi 的表写明不收，照不收
+  assert.deepEqual((await h.catalog.models()).models.map((model) => [model.id, model.supportsTemperature]), [['glm-5.3', true], ['glm-5.3-flash', false], ['gpt-6-luna', false], ['claude-haiku-5-5', false]])
+  const down = catalogHarness({ answer: () => new Response('no', { status: 503 }) })
+  assert.deepEqual((await down.catalog.models()).fallback.filter((model) => model.supportsTemperature), [])
+  assert.equal(down.catalog.supportsTemperature('glm-5.3'), false)
+  // 真的线上清单：K3 系列都写明不收
+  const real = parseOnlineModels(ONLINE)
+  assert.deepEqual(real.filter((model) => model.id.startsWith('kimi-k3') && model.supportsTemperature), [])
+  assert.equal(real.find((model) => model.id === 'glm-5.3').supportsTemperature, true)
+})
+
 // ── 适配器：换号 ──
 
 function routeHarness({ autoSwitch, reply }) {

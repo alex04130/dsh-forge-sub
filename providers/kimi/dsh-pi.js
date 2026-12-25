@@ -147,6 +147,8 @@ export class DshPiInner {
   #baseUrl
   /** 提供方自己的模型（放行的那几条）。 @type {PiModel[]} */
   #own
+  /** cloneModel 拼过的 id：它们的输出上限是照抄来的。 @type {Set<string>} */
+  #cloned = new Set()
   /** @type {() => FetchFn} */
   #fetch
   /** @type {Logger} */
@@ -274,20 +276,24 @@ export class DshPiInner {
 
   /**
    * 照提供方自己的一个模型（自查用的那一个，没有就是头一个）拼一个别的 id 的：人手动加的模型用。拼出来的交给 setExtraModels。
-   * @param {string} id @param {{ contextWindow?: number }} [over] @returns {PiModel | null} 提供方一个模型都没有是 null
+   * 窗口由调用方给。输出上限照抄来的只当 pi 缺省发的那个数用，不是这个模型的真实上限：describeModels 里是 null。
+   * @param {string} id @param {{ contextWindow: number }} over @returns {PiModel | null} 提供方一个模型都没有是 null
    */
-  cloneModel(id, over = {}) {
+  cloneModel(id, over) {
     const base = this.#own.find((model) => model.id === this.#family.check.model) ?? this.#own[0]
-    return base === undefined ? null : { ...base, id, name: id, ...(over.contextWindow === undefined ? {} : { contextWindow: over.contextWindow }) }
+    if (base === undefined) return null
+    this.#cloned.add(id)
+    return { ...base, id, name: id, contextWindow: over.contextWindow }
   }
 
-  /** 模型表里目录要用的几样（上限、协议、收不收温度）；推理档位经 resolveModel 问 DSH 的适配器。 @returns {KeyRouteModel[]} */
+  /** 模型表里目录要用的几样（上限、协议、收不收温度；查不到的上限是 null）；推理档位经 resolveModel 问 DSH 的适配器。 @returns {KeyRouteModel[]} */
   describeModels() {
+    const own = new Set(this.#own.map((model) => model.id))
     return this.#models.map((model) => ({
       id: model.id, name: model.name, api: String(model.api ?? ''),
       contextWindow: typeof model.contextWindow === 'number' ? model.contextWindow : null,
-      maxOutput: typeof model.maxTokens === 'number' ? model.maxTokens : null,
-      supportsTemperature: /** @type {{ supportsTemperature?: unknown } | undefined} */ (model.compat)?.supportsTemperature !== false,
+      maxOutput: typeof model.maxTokens === 'number' && (own.has(model.id) || !this.#cloned.has(model.id)) ? model.maxTokens : null,
+      supportsTemperature: /** @type {{ supportsTemperature?: unknown } | undefined} */ (model.compat)?.supportsTemperature !== false && this.#family.acceptsTemperature(model),
     }))
   }
 

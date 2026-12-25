@@ -103,6 +103,17 @@ export function maxOutputFor(settings, real) {
   return typeof real.maxOutput === 'number' ? Math.min(settings.maxOutput, real.maxOutput) : settings.maxOutput
 }
 
+/**
+ * DSH 的压缩把 defaultMaxTokens 整份算作预留，还要再留 65536 的余量：窗口 − 输出上限 − 65536 必须大于 0，不然切到这个模型就失败、
+ * 自动压缩也再不跑。这里把输出上限夹到留得出余量；一点也留不出是 undefined（不写这一项，DSH 就不预留）。
+ * @param {number | undefined} maxOutput @param {number | undefined} contextWindow 最终交给 DSH 的窗口；没有就不夹
+ */
+export function reservableOutput(maxOutput, contextWindow) {
+  if (maxOutput === undefined || contextWindow === undefined) return maxOutput
+  const most = Math.min(maxOutput, contextWindow - MIN_CONTEXT_WINDOW)
+  return most < 1 ? undefined : most
+}
+
 /** @param {string} message */
 const bad = (message) => new ServiceError(ERROR_CODES.BAD_REQUEST, message)
 /** 必填的模型 id。 @param {unknown} value @param {string} name @returns {string} */

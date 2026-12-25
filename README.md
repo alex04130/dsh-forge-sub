@@ -284,7 +284,8 @@ OpenCode Go 的几把 API key 是一个号池（池 `key`），一条模型路�
 `providers/model-settings.js` 在四条 key 与登录路由（`forge-grok`、`forge-chatgpt-codex`、`forge-kimi`、`forge-opencode`）的适配器外面包一层，照 `settings.json` 改 DSH 看到的目录与发出去的请求：
 
 - 参数按「实际模型」存：显示名、上下文窗口、缺省推理档、输出上限、温度、初始提示词。人在 DSH 里选的档盖过这里的缺省档。没设的一项什么也不改；不合法的一项当没设，绝不让路由列不出来。
-- ChatGPT 那条线不收温度与输出上限，设了不发。温度由这一层加进请求，不进 DSH 的会话日志。
+- 输出上限会夹到「生效的上下文 − 65537」以内：DSH 的压缩把它整份算作预留，再大就切不到这个模型、自动压缩也不跑。
+- ChatGPT 那条线不收温度与输出上限，设了不发。温度只发给确知收的模型：OpenCode 看线上清单，Kimi 的现在都不发（`KIMI_TEMPERATURE_MODELS` 是空的）。温度由这一层加进请求，不进 DSH 的会话日志。
 - 初始提示词是 DSH 系统提示词里的一段（`forge-subscription-model-prompt`），会话用哪个模型就加哪一份，花括号不替换。
 - 映射（「请求名 → 实际模型」）只决定归哪一行、用哪份参数，不改发给供应商的名字。
 - 手动加的模型：Grok、ChatGPT 由这一层列出来，Kimi、OpenCode 交给内层；OpenCode 只能加线上清单里有的。
@@ -317,7 +318,7 @@ OpenCode Go 的几把 API key 是一个号池（池 `key`），一条模型路�
 | `POST /models/{enable,disable}` | `{provider, model}` 或 `{targets: [{provider, model}]}` | 启停，一个或一批。本模块自己的路由（`forge-grok`、`forge-chatgpt-codex`、`forge-kimi`、`forge-opencode`）照办：停用的模型不列，直接请求拒绝。DSH 自己的路由（如 `kimi-coding`、`deepseek-official`）与官方 runtime 不看它，在那里只是登记 |
 | `POST /models/settings` | `{model, patch}` | 一个实际模型的参数；`null` 清掉一项 |
 | `POST /models/mapping` | `{provider, request, model}` | 请求名归到哪个实际模型 |
-| `POST /models/custom` | `{provider, model, contextWindow?, remove?}` | 手动加、删一个模型 |
+| `POST /models/custom` | `{provider, model, contextWindow?, remove?}` | 手动加、删一个模型；加 Kimi 的必须给 `contextWindow` |
 | `GET /usage?days=1\|7\|30` | | 每个路由、模型的次数与 token |
 | `POST /models/policy` | `{limits?, allowlist?}` | 读写额度池与 allowlist（契约扩展） |
 | `GET /describe` | | 版本、状态目录、各家能力、告警 |
