@@ -2,8 +2,10 @@
 //
 //   <stateDir>/accounts.json    账号登记（人改的：别名、置顶、停用、倍数；移除后的墓碑；「设为当前」的切号记录）
 //   <stateDir>/readings.json    额度读数（机器写的：每次刷新的结果与失败原因）
-//   <stateDir>/settings.json    每供应商的自动切换开关、模型启停、limits、allowlist、本地登记的模型
+//   <stateDir>/settings.json    每供应商的自动切换开关、模型启停、limits、allowlist、人加的模型；
+//                               另有可选的总闸、模型参数、映射（core/model-settings.js 读，坏的当没有）
 //   <stateDir>/selection.json   冷却表与会话游标
+//   <stateDir>/usage.json       用量统计（host/usage.js 自己管：几个进程共用，落盘时加锁合并，不经这里的 json-store）
 //
 // 人改的和机器写的分文件存，互不覆盖。这里不存任何密钥：key 型账号只记凭据引用名与指纹。
 import { lstat, readdir, rm } from 'node:fs/promises'
@@ -12,6 +14,7 @@ import { isAbsolute, join, resolve, sep } from 'node:path'
 import { openJsonStore } from './json-store.js'
 import { PROVIDER_IDS, accountIdFor, poolInfo, poolOf } from '../core/ids.js'
 import { currentOfPool } from '../core/selection.js'
+import { autoSwitchAllOf } from '../core/model-settings.js'
 
 export const STATE_DIR_NAME = 'forge-subscription'
 
@@ -71,7 +74,11 @@ export function resolveStateDir(options = {}) {
  *   limits: Record<string, { models: string[] }>,
  *   allowlist: Record<string, string[]>,
  *   localModels: Record<string, any[]>,
+ *   autoSwitchAll?: boolean,
+ *   modelSettings?: Record<string, import('../core/model-settings.js').ModelSettings>,
+ *   modelMappings?: Record<string, Record<string, string>>,
  * }} SettingsFile
+ *   后三项是可选的：旧文件没有，不在校验里（坏了只当没有，不让整份作废），一律经 core/model-settings.js 读。
  * @typedef {{ version: 1, cooldowns: any[], cursors: Record<string, string> }} SelectionFile
  */
 
@@ -130,11 +137,22 @@ export async function openState(options) {
       return [...accounts.warnings, ...readings.warnings, ...settings.warnings, ...selection.warnings]
     },
     /**
-     * 自动切换开关：没设置过的供应商缺省为关（主人 2026-12-05：「自动切换默认是关，但是可以打开」）；settings.json 里明写了 true 才开，
-     * 明写的 true、false 照旧。
+     * 这家此刻换不换号：总闸开着，而且本家开着。凡判断换不换号的都用它。
      * @param {string} provider
      */
     autoSwitch(provider) {
+      return autoSwitchAllOf(settings.get()) && this.autoSwitchOwn(provider)
+    },
+    /** 「允许自动换号」总闸（没设过是开）。 */
+    autoSwitchAll() {
+      return autoSwitchAllOf(settings.get())
+    },
+    /**
+     * 本家自己的自动切换开关：没设置过的供应商缺省为关（主人 2026-12-05：「自动切换默认是关，但是可以打开」）；settings.json 里明写了 true 才开，
+     * 明写的 true、false 照旧。
+     * @param {string} provider
+     */
+    autoSwitchOwn(provider) {
       return settings.get().autoSwitch[provider] === true
     },
     async flush() {

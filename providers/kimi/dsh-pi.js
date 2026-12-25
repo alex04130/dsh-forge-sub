@@ -272,6 +272,15 @@ export class DshPiInner {
     return true
   }
 
+  /**
+   * 照提供方自己的一个模型（自查用的那一个，没有就是头一个）拼一个别的 id 的：人手动加的模型用。拼出来的交给 setExtraModels。
+   * @param {string} id @param {{ contextWindow?: number }} [over] @returns {PiModel | null} 提供方一个模型都没有是 null
+   */
+  cloneModel(id, over = {}) {
+    const base = this.#own.find((model) => model.id === this.#family.check.model) ?? this.#own[0]
+    return base === undefined ? null : { ...base, id, name: id, ...(over.contextWindow === undefined ? {} : { contextWindow: over.contextWindow }) }
+  }
+
   /** 模型表里目录要用的几样（上限、协议、收不收温度）；推理档位经 resolveModel 问 DSH 的适配器。 @returns {KeyRouteModel[]} */
   describeModels() {
     return this.#models.map((model) => ({

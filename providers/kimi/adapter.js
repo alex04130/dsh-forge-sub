@@ -34,6 +34,7 @@ import { EXCLUSION, FAILURE, NEXT_KEY_BLOCKED, NO_CURRENT_ACCOUNT, ROTATION } fr
 import { RETRY_AFTER_CAP_MS, RETRY_POLICY } from '../retry-policy.js'
 import { describeRefusals } from './dsh-pi.js'
 import { KIMI_FAMILY } from './family.js'
+import { effortsOf } from '../../core/models.js'
 
 /** @import { KeyRouteFamily, KimiInnerState, InnerChunk, InnerFailure, Observed, ModelInfo } from '../../types/kimi-route.js' */
 /** @import { KeyPool, KeyFailure } from '../../types/state.js' */
@@ -97,15 +98,47 @@ export const kimiRouteStatus = (state) => keyRouteState(KIMI_FAMILY, state)
  * 宿主 GET /models（服务的 models()）里 Kimi 一栏的目录（3.7）：内层可用时就是内层的目录（不按号池过滤：停用的模型也列着，好启用回来）；
  * 不可用时是 { error: 「forge-kimi 不可用：…」}，那一栏是查不到（state 'unknown'，reason 就是这一句）。OpenCode 的另见 ../opencode/catalog.js。
  * @param {KimiInnerState} state
- * @returns {Promise<{ models: Array<{ id: string, label: string }> } | { error: string }>}
+ * @returns {Promise<{ models: import('../../core/models.js').RawModel[] } | { error: string }>}
  */
 export async function kimiCatalog(state) {
   if (!state.ok) return { error: 'forge-kimi 不可用：' + state.reason }
   try {
     const models = await state.inner.listModels(KIMI_ROUTE)
-    return { models: models.map((model) => ({ id: model.id, label: typeof model.name === 'string' && model.name !== '' ? model.name : model.id })) }
+    // 上限、收不收温度来自模型表，推理档位问 DSH 的适配器；内层没给（假内层）或读不到就不写，不编
+    const known = new Map((state.inner.describeModels?.() ?? []).map((model) => [model.id, model]))
+    return { models: await Promise.all(models.map(async (model) => {
+      const row = { id: model.id, label: typeof model.name === 'string' && model.name !== '' ? model.name : model.id }
+      const facts = known.get(model.id)
+      if (facts === undefined) return row
+      const info = await state.inner.resolveModel(KIMI_ROUTE, model.id).catch(() => null)
+      return { ...row, contextWindow: facts.contextWindow, maxOutput: facts.maxOutput, supportsTemperature: facts.supportsTemperature, ...(info === null ? {} : effortsOf(info)) }
+    })) }
   } catch (error) {
     return { error: 'forge-kimi 的模型目录读不到（' + messageOf(error) + '）' }
+  }
+}
+
+/**
+ * 人手动加的 Kimi 模型：照目录里那个模型的样子拼好交给内层，之后列得出、解析得出、发得出。Kimi 没有匿名的线上清单可对，
+ * 填错的 id 由上游报不认识。
+ * @param {{ inner: () => Promise<KimiInnerState>, locals: () => ReadonlyArray<{ id: string, contextWindow?: number }> }} options locals：每次现读
+ */
+export function createKimiLocals({ inner, locals }) {
+  /** 照此刻的设置换掉内层多出来的那几条；回模型表变了没有。从不抛。 */
+  const sync = async () => {
+    try {
+      const state = await inner()
+      if (!state.ok || state.inner.cloneModel === undefined) return false
+      const extra = locals().flatMap((entry) => state.inner.cloneModel?.(entry.id, entry) ?? [])
+      return state.inner.setExtraModels?.(extra) ?? false
+    } catch {
+      return false
+    }
+  }
+  return {
+    settingsChanged: sync,
+    /** 解析或发一个模型之前（刚启动、设置才打开）。 @param {string} model */
+    ensure: async (model) => { if (locals().some((entry) => entry.id === model)) await sync() },
   }
 }
 

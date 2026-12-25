@@ -1424,7 +1424,7 @@ test('守门：按池复用只有两个口子——dsh-pi.js 去掉注释后 new
   assert.deepEqual(runs, ['#streamIn', 'step', '#enter'])
   assert.match(source.text, /#streamIn\(context, options\) \{[\s\S]*const step = \(call\) => this\.#als\.run\(context/, 'step 定义在 #streamIn 里')
   assert.deepEqual(Object.keys(dshPiExports).sort(), ['DshPiInner', 'cannedResponse', 'checkLoaded', 'describeRefusals', 'loadDshPi'])
-  assert.deepEqual(Object.getOwnPropertyNames(DshPiInner.prototype).sort(), ['attempt', 'constructor', 'describeModels', 'listModels', 'resolveModel', 'setExtraModels', 'stats'])
+  assert.deepEqual(Object.getOwnPropertyNames(DshPiInner.prototype).sort(), ['attempt', 'cloneModel', 'constructor', 'describeModels', 'listModels', 'resolveModel', 'setExtraModels', 'stats'])
   assert.deepEqual(Object.getOwnPropertyNames(DshPiInner).sort(), ['length', 'name', 'prototype'])
   const inner = setup().inner
   assert.deepEqual(Object.keys(inner), [])

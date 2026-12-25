@@ -395,7 +395,7 @@ function routeStatusView(value) {
  * 供应商归一。供应商级状态是「已启用账号」的汇总：
  * 有任何可用 → available；已启用的账号全部 blocked → blocked；其余 → unknown（必须带 reason）。
  * pools：这一家的账号池（服务层给出），原样带到契约里；没有池的供应商是空表。routeStatus：插件自己的路由能不能用（只有给了、形状对才带）。
- * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, pools?: unknown, routeStatus?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } }} provider
+ * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, autoSwitchOwn?: boolean, pools?: unknown, routeStatus?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } }} provider
  * @param {{ now: number, cooldowns?: ReadonlyArray<Cooldown> }} context
  */
 export function normalizeProvider(provider, context) {
@@ -430,6 +430,8 @@ export function normalizeProvider(provider, context) {
     ...(reason === null ? {} : { reason }),
     // 自动切换缺省是关（主人 2026-12-05）：来源没给就是关。
     autoSwitch: provider.autoSwitch === true,
+    // 本家自己存的那个开关（总闸关着时它照旧，生效的是上面那个）；来源没给就同生效值。
+    autoSwitchOwn: (provider.autoSwitchOwn ?? provider.autoSwitch) === true,
     availableCount,
     accounts,
     aggregate: aggregateAccounts(accounts, context.now),
@@ -443,9 +445,10 @@ export function normalizeProvider(provider, context) {
  * 聚合成对外契约。sources 没给的供应商按 unknown 补上（不许消失）。
  * @param {{
  *   now: number,
- *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, pools?: unknown, routeStatus?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } } | undefined>,
+ *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, autoSwitchOwn?: boolean, pools?: unknown, routeStatus?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } } | undefined>,
  *   cooldowns?: ReadonlyArray<Cooldown>,
- * }} input
+ *   autoSwitchAll?: boolean,
+ * }} input  autoSwitchAll：「允许自动换号」总闸，没给是开
  */
 export function buildInventory(input) {
   const now = finite(input?.now)
@@ -457,6 +460,7 @@ export function buildInventory(input) {
     at: new Date(now).toISOString(),
     providers,
     autoSwitch: Object.fromEntries(providers.map((provider) => [provider.id, provider.autoSwitch])),
+    autoSwitchAll: input.autoSwitchAll !== false,
     availableCount: providers.reduce((sum, provider) => sum + provider.availableCount, 0),
   }
 }

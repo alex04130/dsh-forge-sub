@@ -1,17 +1,19 @@
 // @ts-check
 // providers/opencode/catalog：forge-opencode 的模型目录（models-page-plan 2.2）。两个来源：
 //   - 线上清单：匿名读 OPENCODE_MODELS_URL，不带 key、不带 cookie、不写任何头。成功缓存 10 分钟，失败缓存 1 分钟，同时只有一次请求。
-//   - pi 的表：内层的模型表（DSH 装着的那份 pi-ai 认得、协议放行、不拿内容去训练的），真能调用的以它为准；随 DSH 的版本走，个数与 id 不写死。
+//   - pi 的表：内层的模型表（DSH 装着的那份 pi-ai 认得、协议放行的），真能调用的以它为准；随 DSH 的版本走，个数与 id 不写死。
 //
 // 三处用它：
 //   models()   GET /models 里 OpenCode 一栏：线上 ∩ pi 的表是目录（catalog）；线上读不到就退回 pi 的表（fallback）并写明。线上有、pi 还不认识、
 //              协议又放行的进 addable，人可以手动加。
 //   offered()  DSH 模型选择器里列哪些：只看手上已有的，从不等联网——还没读到过线上清单就是 pi 的表，读到过就减去线上已经下架的。
 //              顺手在后台把线上清单读新；读到后要列的变了，调一次 onChange（插件据此发「模型更新」）。
-//   ensure()   人加的模型（设置里 localModels.opencode）只有线上清单拼得出来：解析或发这种模型之前等清单到手，交给内层（setExtraModels）。
+//   ensure()   人加的模型（设置里 localModels.opencode）与会拿内容去训练的那几个（主人要它们列着、缺省启用，而 pi 的表里没有），只有线上清单
+//              拼得出来：解析或发内层还不认识的模型之前等清单到手，交给内层（setExtraModels）。
 // 人加的模型的地址取自线上清单，key 会发到那里去：只收 OpenCode 自己的 https 地址，别的不收。
 // 线上清单的格式不是公开承诺的接口：认不出的行跳过，一行都认不出就当读不到。
-import { OPENCODE_APIS, OPENCODE_FAMILY, HIDE_TRAINING_MODELS, allowsApi, isTrainingId } from './family.js'
+import { effortsOf } from '../../core/models.js'
+import { OPENCODE_FAMILY, LIST_TRAINING_MODELS, allowsApi, isTrainingId } from './family.js'
 
 /** @import { KimiInner, KimiInnerState, KeyRouteModel, PiModel } from '../../types/kimi-route.js' */
 
@@ -30,8 +32,8 @@ const LEVELS = Object.freeze(['off', 'minimal', 'low', 'medium', 'high', 'xhigh'
  * @typedef {{
  *   id: string, name: string, series: string | null, api: string | null, baseUrl: string | null,
  *   contextWindow: number | null, maxOutput: number | null, reasoning: boolean, efforts: string[],
- *   supportsTemperature: boolean, monthlyUsage: Record<string, number> | null, cost: { input: number, output: number, cacheRead: number, cacheWrite: number },
- * }} OnlineModel  线上清单里一个能列的对话模型。api 是 pi 的协议名（不认识是 null）；monthlyUsage 是 go.monthly_usage 原样（套餐 → 每月美元）
+ *   supportsTemperature: boolean, training: boolean, monthlyUsage: Record<string, number> | null, cost: { input: number, output: number, cacheRead: number, cacheWrite: number },
+ * }} OnlineModel  线上清单里一个能列的对话模型。api 是 pi 的协议名（不认识是 null）；training：内容会拿去训练；monthlyUsage 是 go.monthly_usage 原样（套餐 → 每月美元）
  * @typedef {{ at: number, models: OnlineModel[] } | { at: number, error: string }} OnlineRead
  * @typedef {{ warn: (...args: unknown[]) => void }} Logger
  */
@@ -49,7 +51,7 @@ const messageOf = (error) => (error instanceof Error ? error.message : String(er
 export const opencodeSeriesOf = (id) => /^[a-z]+/.exec(id)?.[0] ?? null
 
 /**
- * 线上清单 → 能列的对话模型：不是对话的（决策、向量）、会拿内容去训练的都不要。正文不是预期的样子、一行都认不出就抛。
+ * 线上清单 → 能列的对话模型：不是对话的（决策、向量）不要；会拿内容去训练的照列、带 training（LIST_TRAINING_MODELS）。正文不是预期的样子、一行都认不出就抛。
  * @param {unknown} payload @returns {OnlineModel[]}
  */
 export function parseOnlineModels(payload) {
@@ -63,7 +65,8 @@ export function parseOnlineModels(payload) {
     if (typeof id !== 'string' || id === '' || typeof type !== 'string') continue
     recognized += 1
     const go = record(row.go)
-    if (type !== 'chat' || isTrainingId(id) || (HIDE_TRAINING_MODELS && go.training === true)) continue
+    const training = go.training === true || isTrainingId(id)
+    if (type !== 'chat' || (training && !LIST_TRAINING_MODELS)) continue
     const recommended = typeof row.recommended_api === 'string' ? row.recommended_api : ''
     const baseUrl = record(record(row.api)[recommended]).base_url
     const reasoning = record(record(row.capabilities).reasoning)
@@ -81,6 +84,7 @@ export function parseOnlineModels(payload) {
       reasoning: reasoning.supported === true,
       efforts: (Array.isArray(reasoning.effort) ? reasoning.effort : []).filter((level) => typeof level === 'string'),
       supportsTemperature: record(row.capabilities).temperature !== false,
+      training,
       monthlyUsage: usage.length === 0 ? null : Object.fromEntries(usage),
       cost: { input: price(record(cost.input).price), output: price(record(cost.output).price), cacheRead: price(cache.read), cacheWrite: price(cache.write) },
     })
@@ -116,7 +120,7 @@ export function toPiModel(model) {
  * @param {{
  *   inner: () => Promise<KimiInnerState>,
  *   fetch: (url: string, init?: RequestInit) => Promise<Response>,
- *   locals?: () => ReadonlyArray<{ id?: unknown }>,
+ *   locals?: () => ReadonlyArray<{ id?: unknown, contextWindow?: unknown }>,
  *   onChange?: () => void,
  *   now?: () => number,
  *   logger?: Logger,
@@ -126,11 +130,12 @@ export function toPiModel(model) {
  */
 export function createOpencodeCatalog(options) {
   const now = options.now ?? Date.now
-  const locals = () => {
+  /** 人加的模型 → 他填的上下文（没填是 undefined）。 @returns {Map<string, number | undefined>} */
+  const localWindows = () => {
     try {
-      return (options.locals?.() ?? []).map((entry) => entry?.id).filter((id) => typeof id === 'string')
+      return new Map((options.locals?.() ?? []).flatMap((entry) => (typeof entry?.id === 'string' ? [[entry.id, positive(entry.contextWindow) ?? undefined]] : [])))
     } catch {
-      return []
+      return new Map()
     }
   }
   /** 最近一次读的结果（成败都记）。 @type {OnlineRead | null} */
@@ -172,11 +177,16 @@ export function createOpencodeCatalog(options) {
     return state.ok ? state.inner : null
   }
 
-  /** 照手上的线上清单与人加的几条，把内层自己没有的交给它。回模型表变了没有。 @param {KimiInner} inner */
+  /** 照手上的线上清单，把内层自己没有的交给它：人加的几条，与会拿内容去训练的（自动收，不用人加）。回模型表变了没有。 @param {KimiInner} inner */
   function syncExtras(inner) {
     if (known === null) return false
-    const wanted = new Set(locals())
-    return inner.setExtraModels?.(known.filter((model) => wanted.has(model.id) && buildable(model)).map(toPiModel)) ?? false
+    const wanted = localWindows()
+    return inner.setExtraModels?.(known.filter((model) => (wanted.has(model.id) || model.training) && buildable(model)).map((model) => {
+      const pi = toPiModel(model)
+      // 人加的时候填了更小的上下文就照人填的；更大的没有用，照真实的
+      const window = wanted.get(model.id)
+      return window === undefined ? pi : { ...pi, contextWindow: Math.min(window, /** @type {number} */ (model.contextWindow)) }
+    })) ?? false
   }
 
   /** @param {OnlineModel[]} models */
@@ -210,22 +220,17 @@ export function createOpencodeCatalog(options) {
    * @param {KimiInner} inner @param {KeyRouteModel} model @param {OnlineModel | undefined} seen
    */
   async function rowOf(inner, model, seen) {
-    /** @type {any} */
-    let reasoning
-    try {
-      reasoning = (await inner.resolveModel(OPENCODE_FAMILY.route, model.id)).reasoning
-    } catch {
-      // 推理档读不到：这一行不写档位，别的照写
-    }
+    // 推理档读不到：这一行的档位是空的，别的照写
+    const info = await inner.resolveModel(OPENCODE_FAMILY.route, model.id).catch(() => ({}))
     return {
       id: model.id,
       label: seen?.name ?? model.name,
       series: opencodeSeriesOf(model.id),
       contextWindow: model.contextWindow,
       maxOutput: model.maxOutput,
-      efforts: (Array.isArray(reasoning?.efforts) ? reasoning.efforts : []).map((/** @type {any} */ effort) => effort?.id).filter((/** @type {unknown} */ id) => typeof id === 'string'),
-      defaultEffort: typeof reasoning?.defaultEffort === 'string' ? reasoning.defaultEffort : null,
+      ...effortsOf(info),
       supportsTemperature: model.supportsTemperature && seen?.supportsTemperature !== false,
+      ...(seen?.training === true || isTrainingId(model.id) ? { training: true } : {}),
       monthlyUsage: seen?.monthlyUsage ?? null,
     }
   }
@@ -244,11 +249,11 @@ export function createOpencodeCatalog(options) {
       }
       const byId = new Map(result.models.map((model) => [model.id, model]))
       const have = new Set(mine.map((model) => model.id))
-      const added = new Set(locals())
+      const added = localWindows()
       return {
         models: await Promise.all(mine.filter((model) => byId.has(model.id)).map((model) => rowOf(inner, model, byId.get(model.id)))),
         addable: result.models.filter((model) => !have.has(model.id) && !added.has(model.id) && buildable(model)).map((model) => ({
-          id: model.id, label: model.name, series: model.series, contextWindow: model.contextWindow, maxOutput: model.maxOutput, efforts: [...model.efforts], monthlyUsage: model.monthlyUsage,
+          id: model.id, label: model.name, series: model.series, contextWindow: model.contextWindow, maxOutput: model.maxOutput, efforts: [...model.efforts], monthlyUsage: model.monthlyUsage, ...(model.training ? { training: true } : {}),
         })),
       }
     },
@@ -257,18 +262,21 @@ export function createOpencodeCatalog(options) {
       if (!disposed) void online()
       return offeredOf(ids)
     },
-    /** 解析或发一个模型之前：人加的、内层还没有的，等线上清单到手拼好；别的当场回。从不抛（拼不出来由内层报不认识这个模型）。 @param {string} model */
+    /** 解析或发一个模型之前：内层还不认识的（人加的、会拿内容去训练的），等线上清单到手拼好；认识的当场回。从不抛（拼不出来由内层报不认识这个模型）。 @param {string} model */
     async ensure(model) {
-      if (!locals().includes(model)) return
       const inner = await usableInner()
       if (inner === null || (inner.describeModels?.() ?? []).some((entry) => entry.id === model)) return
       await online()
       syncExtras(inner)
     },
-    /** 人加、删了模型（设置变了）：照手上的清单当场换掉内层多出来的那几条。 */
+    /** 线上清单没说这个模型不收温度。只看手上已有的，不等。 @param {string} model */
+    supportsTemperature(model) {
+      return known?.find((entry) => entry.id === model)?.supportsTemperature !== false
+    },
+    /** 人加、删了模型（设置变了）：照手上的清单当场换掉内层多出来的那几条；回模型表变了没有。 */
     async settingsChanged() {
       const inner = await usableInner()
-      if (inner !== null) syncExtras(inner)
+      return inner !== null && syncExtras(inner)
     },
     dispose() { disposed = true },
   }

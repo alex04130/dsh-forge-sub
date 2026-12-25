@@ -16,13 +16,16 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Config as ConfigSchema, DEFAULTS, normalizeConfig } from './host/config.js'
-import { API_METHODS, createService } from './host/service.js'
+import { API_METHODS, SETTINGS_ROUTES, createService } from './host/service.js'
+import { createUsage } from './host/usage.js'
+import { localModelsOf } from './core/model-settings.js'
+import { modelPrompt, withModelSettings } from './providers/model-settings.js'
 import { registerAssets, registerRoutes } from './host/routes.js'
 import { KEY_PROVIDERS } from './providers/key/index.js'
 import { createRuntimeProviders } from './providers/runtime/index.js'
 import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/index.js'
 import { createChatgptProvider, createCodexVersionSource, CHATGPT_PROVIDER } from './providers/chatgpt/index.js'
-import { createKeyRouteAdapter, createKimiAdapter, keyRouteState, keyRouteWarning, kimiCatalog } from './providers/kimi/adapter.js'
+import { createKeyRouteAdapter, createKimiAdapter, createKimiLocals, keyRouteState, keyRouteWarning, kimiCatalog } from './providers/kimi/adapter.js'
 import { loadDshPi } from './providers/kimi/dsh-pi.js'
 import { KIMI_FAMILY } from './providers/kimi/family.js'
 import { OPENCODE_FAMILY } from './providers/opencode/family.js'
@@ -93,16 +96,23 @@ export function apply(ctx, rawConfig, testDeps = {}) {
   const keyRoutes = [kimiRoute, opencodeRoute]
   /** 这条路由登记着就让 DSH 重新列它的模型。 @param {typeof kimiRoute} entry */
   const keyRouteChanged = (entry) => { if (entry.registered && ctx.get('llm') !== undefined) ctx.emit('llm/models-updated', entry.family.route) }
-  /** 设置里 OpenCode 手动加的模型：服务就绪（状态打开）之后才有。 @type {() => any[]} */
-  let opencodeLocals = () => []
+  /** 此刻的设置文件（模型参数、映射、人加的模型）：状态打开之后才有，每次现读。 @type {() => import('./core/model-settings.js').SettingsLike | null} */
+  let settingsNow = () => null
+  /** 人加的模型。 @param {string} provider */
+  const localsOf = (provider) => localModelsOf(settingsNow() ?? {}, provider)
   const opencodeCatalog = createOpencodeCatalog({
     inner: () => opencodeRoute.inner,
     fetch: (...args) => globalThis.fetch(...args),
-    locals: () => opencodeLocals(),
+    locals: () => localsOf(OPENCODE_FAMILY.provider),
     onChange: () => keyRouteChanged(opencodeRoute),
     logger,
   })
   ctx.effect(() => () => opencodeCatalog.dispose(), 'forge-subscription: opencode catalog')
+  const kimiLocals = createKimiLocals({ inner: () => kimiRoute.inner, locals: () => localsOf(KIMI_FAMILY.provider) })
+  /** 人加、删了模型：先换掉内层的模型表，变了再请 DSH 重列一次。 @param {typeof kimiRoute} entry */
+  const syncLocals = (entry) => {
+    void (entry === kimiRoute ? kimiLocals : opencodeCatalog).settingsChanged().then((changed) => { if (changed) keyRouteChanged(entry) }).catch(() => { /* 用到那个模型之前还会再换一次（ensure） */ })
+  }
 
   // Grok 的令牌管理与目录缓存只有一份：服务层（登录、额度、面板的模型目录）与模型路由共用。
   const grok = createGrokProvider({ clientVersion: config.grokClientVersion, baseUrl: config.grokBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
@@ -126,8 +136,11 @@ export function apply(ctx, rawConfig, testDeps = {}) {
     if (ctx.get('llm') === undefined) return
     if (provider === GROK_PROVIDER) ctx.emit('llm/models-updated', GROK_ROUTE)
     if (provider === CHATGPT_PROVIDER) for (const route of chatgptRoutes) ctx.emit('llm/models-updated', route)
-    for (const entry of keyRoutes) if (provider === entry.family.provider) keyRouteChanged(entry)
-    if (provider === OPENCODE_FAMILY.provider) void opencodeCatalog.settingsChanged()
+    for (const entry of keyRoutes) {
+      if (provider !== entry.family.provider) continue
+      keyRouteChanged(entry)
+      syncLocals(entry)
+    }
     if (provider === CLAUDE_PROVIDER && claudeRegistered) ctx.emit('llm/models-updated', CLAUDE_ROUTE)
   }
   /** forge-claude 此刻登记着（只在桥开着时会是 true）。 */
@@ -141,8 +154,15 @@ export function apply(ctx, rawConfig, testDeps = {}) {
   const accountsDir = join(stateDir, 'accounts')
   // 官方 runtime 子进程（盘点、登录与 forge-claude 的 CLI）的工作目录：状态目录下的一个空目录。
   const runtimeCwd = join(stateDir, 'runtime-cwd')
+  // 用量统计：从 DSH 的 llm/stream 记，所有路由都算；和服务就不就绪无关，记不成也不影响模型调用（host/usage.js）。
+  const usage = createUsage({ file: join(stateDir, 'usage.json'), logger })
+  ctx.effect(() => () => usage.flush(), 'forge-subscription: flush usage')
+  ctx.on('llm/stream', (/** @type {any} */ options, /** @type {() => AsyncIterable<any>} */ next) => usage.watch(options, next()))
+  /** DSH 的系统提示词服务在不在：在才有初始提示词可设。 */
+  let promptRegistered = false
   const ready = openState({ stateDir }).then(async (state) => {
-    opencodeLocals = () => state.settings.get().localModels.opencode ?? []
+    settingsNow = () => state.settings.get()
+    for (const entry of keyRoutes) syncLocals(entry)
     for (const warning of state.warnings()) logger.warn('forge-subscription: ' + warning)
     // forge-claude 起 CLI 时不建工作目录，盘点只在读数时才建：第一个请求可能早于任何一次读数，桥开着就在就绪之前建好。建不了只告警（只写错误码）。
     if (bridgeOn) {
@@ -210,6 +230,8 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       }),
       // 本模块登记给 DSH 的路由（下面 inject(['llm']) 里那三处）：启停在它们上面照办，models() 每家的 enforcedOn 照这个写。
       ownRoutes: Object.freeze([GROK_ROUTE, ...CHATGPT_ROUTES, ...keyRoutes.map((entry) => entry.family.route), ...(bridgeOn ? [CLAUDE_ROUTE] : [])]),
+      usage,
+      promptSupported: () => promptRegistered,
       // 桥：开没开（关着时服务不为 claude 置顶、不因额度事件写读数）与此刻表（面板的 servingSessions）。
       bridgeClaudeEnabled: () => bridgeOn,
       servingSessions: () => (registry === null ? [] : registry.rows()),
@@ -270,6 +292,11 @@ export function apply(ctx, rawConfig, testDeps = {}) {
   const panel = Object.freeze({
     switches: async () => (await ready).panel.switches(),
     servingSessions: async () => (await ready).panel.servingSessions(),
+    setModelSettings: async (body) => (await ready).panel.setModelSettings(body),
+    setModelMapping: async (body) => (await ready).panel.setModelMapping(body),
+    setCustomModel: async (body) => (await ready).panel.setCustomModel(body),
+    setAutoSwitchAll: async (body) => (await ready).panel.setAutoSwitchAll(body),
+    usage: async (query) => (await ready).panel.usage(query),
   })
 
   /** 桥开着时：驱动（SDK 只载一次，插件重载才重来）与建一份适配器、会话表的办法（在 inject(['llm']) 里用）。 */
@@ -387,10 +414,30 @@ export function apply(ctx, rawConfig, testDeps = {}) {
 
   ctx.provide('forgeSubscription', api)
   ctx.inject(['connection'], (scoped) => { registerRoutes(scoped, api, panel); registerAssets(scoped, fileURLToPath(new URL('./client/assets/', import.meta.url))) })
+  // 初始提示词：给 DSH 的系统提示词加一段，按会话此刻选的模型给文字，只管本模块的路由；interpolate:false 让主人写的花括号照原样。
+  // DSH 每次组装都现问，改了下一次组装就跟着变；没有这个服务就不登记，页上不画这一格。
+  const promptRoutes = Object.freeze(Object.fromEntries(Object.entries(SETTINGS_ROUTES).map(([provider, { route }]) => [route, provider])))
+  ctx.inject(['systemPrompt'], (scoped) => {
+    scoped.effect(() => { promptRegistered = true; return () => { promptRegistered = false } }, 'forge-subscription: model prompt')
+    scoped.systemPrompt.section({
+      name: 'forge-subscription-model-prompt', order: 50, interpolate: false,
+      text: (/** @type {any} */ context) => modelPrompt(context?.modelSelection, promptRoutes, settingsNow()),
+    })
+  })
+  /**
+   * 人加的模型里此刻能用的（Grok、ChatGPT：由外包层列出来）：这个池有启用的账号，没停用，allowlist 放行。
+   * @param {string} provider @param {string} [pool]
+   */
+  const usableLocals = (provider, pool) => async (/** @type {string[]} */ ids) => {
+    const accounts = await nativeHost.accounts(provider, pool)
+    return accounts.some((account) => account.enabled) ? nativeHost.usableModels(provider, ids, pool) : []
+  }
+  /** 登记之前包上人设的模型参数（providers/model-settings.js）。 @param {any} adapter @param {string} provider @param {object} more */
+  const tuned = (adapter, provider, more) => withModelSettings(adapter, { provider, settings: () => settingsNow(), ready: () => ready, sampling: SETTINGS_ROUTES[provider].sampling, logger, ...more })
   ctx.inject(['llm'], (scoped) => {
     const adapter = grok.createAdapter({ host: nativeHost })
     scoped.effect(() => () => adapter.dispose(), 'forge-subscription: dispose grok adapter')
-    scoped.llm.registerAdapter([GROK_ROUTE], adapter)
+    scoped.llm.registerAdapter([GROK_ROUTE], tuned(adapter, GROK_PROVIDER, { usableLocals: usableLocals(GROK_PROVIDER) }))
     // ChatGPT：每个池一个适配器实例、一条路由，一个池的请求在构造上就落不到别的池的账号上，replayState 也不会交错。
     for (const route of CHATGPT_ROUTES) {
       const pool = /** @type {{ pool: string }} */ (poolOfRoute(route)).pool
@@ -401,20 +448,24 @@ export function apply(ctx, rawConfig, testDeps = {}) {
         chatgptRoutes.add(route)
         return () => { chatgptRoutes.delete(route); routed.dispose() }
       }, 'forge-subscription: dispose chatgpt adapter ' + route)
-      scoped.llm.registerAdapter([route], routed)
+      scoped.llm.registerAdapter([route], tuned(routed, CHATGPT_PROVIDER, { usableLocals: usableLocals(CHATGPT_PROVIDER, pool) }))
     }
     // key 池各一条（Kimi、OpenCode）：同步登记（同 Grok），不等内层载好——内层是加载时开始的那个 promise，列模型、发请求时才等它。
     // 载不到或自查不过时照样登记：不列模型，stream 与 resolveModel 抛 NO_ADAPTER 写明原因（主人：「查不到就是查不到」）。
     for (const entry of keyRoutes) {
       const { family } = entry
       const shared = { pool: keyPoolHost(family), inner: () => entry.inner, retryPolicy: RETRY_POLICY, now: Date.now, logger }
-      const adapter = entry === kimiRoute ? createKimiAdapter(shared)
+      const adapter = entry === kimiRoute ? createKimiAdapter({ ...shared, ensureModel: kimiLocals.ensure })
         : createKeyRouteAdapter(family, { ...shared, offered: opencodeCatalog.offered, ensureModel: opencodeCatalog.ensure })
       scoped.effect(() => {
         entry.registered = true
         return () => { entry.registered = false; adapter.dispose() }
       }, 'forge-subscription: dispose ' + family.provider + ' adapter')
-      scoped.llm.registerAdapter([family.route], adapter)
+      const inner = () => (entry.state?.ok === true ? entry.state.inner : null)
+      scoped.llm.registerAdapter([family.route], tuned(adapter, family.provider, {
+        limits: (/** @type {string} */ model) => inner()?.describeModels?.().find((known) => known.id === model),
+        supportsTemperature: (/** @type {string} */ model) => inner()?.describeModels?.().find((known) => known.id === model)?.supportsTemperature !== false && (entry !== opencodeRoute || opencodeCatalog.supportsTemperature(model)),
+      }))
     }
     // 订阅桥一条（开着时）：同步登记，不等 SDK 载好；载不到时照样登记，不列模型，stream 与 resolveModel 抛 NO_ADAPTER 写明原因（G24）。
     // 收尾（插件重载、llm 服务换代）：在途的流以 TRANSPORT 结束、之后旧对象不再交出任何东西（G38），再关全部原生。

@@ -37,11 +37,35 @@ export function seriesOf(id) {
   return { series, ...(effort === null ? {} : { subSeries: effort[2] }) }
 }
 
+/** 大系列（「模型」页的分组）：id 里先认出哪个就是哪个，都不是归 other。 */
+export const FAMILIES = Object.freeze(['deepseek', 'gpt', 'claude', 'gemini', 'kimi', 'grok', 'glm', 'qwen', 'minimax', 'mimo', 'other'])
+const FAMILY_WORDS = Object.freeze(/** @type {Array<[string, RegExp]>} */ ([
+  ['deepseek', /deepseek/], ['gpt', /(^|[^a-z])(gpt|codex|o\d)(?![a-z])/], ['claude', /claude|(^|[^a-z])(opus|sonnet|haiku|fable)(?![a-z])/], ['gemini', /gemini/],
+  ['kimi', /kimi|moonshot/], ['grok', /grok/], ['glm', /(^|[^a-z])glm/], ['qwen', /qwen|(^|[^a-z])qwq/], ['minimax', /minimax/], ['mimo', /(^|[^a-z])mimo/],
+]))
+/** 模型 id 归哪个大系列。只给「模型与提供商」页分组用；seriesOf 是更细的那一种，别的地方在用，两个互不相干。 @param {string} id */
+export function familyOf(id) {
+  const lower = String(id).toLowerCase()
+  return FAMILY_WORDS.find(([, words]) => words.test(lower))?.[0] ?? 'other'
+}
+
 /**
  * @typedef {{ id: string, label?: string | null, series?: string | null, subSeries?: string | null, contextWindow?: number | null, maxOutput?: number | null,
- *   efforts?: string[], defaultEffort?: string | null, supportsTemperature?: boolean, monthlyUsage?: Record<string, number> | null }} RawModel
- *   后四项来源给了才带出来：真实的推理档位（从低到高）与缺省档、收不收温度、每月额度（美元，套餐 → 数，原样）。
+ *   efforts?: string[], defaultEffort?: string | null, supportsTemperature?: boolean, training?: boolean, monthlyUsage?: Record<string, number> | null }} RawModel
+ *   后五项来源给了才带出来：真实的推理档位（从低到高）与缺省档、收不收温度、内容会不会拿去训练、每月额度（美元，套餐 → 数，原样）。
  */
+
+/**
+ * DSH 的精确模型信息里的推理档位 → 目录行的 efforts、defaultEffort（从低到高，次序照适配器交给 DSH 的）。
+ * @param {any} info
+ */
+export function effortsOf(info) {
+  const efforts = Array.isArray(info.reasoning?.efforts) ? info.reasoning.efforts : []
+  return {
+    efforts: efforts.map((/** @type {any} */ effort) => effort?.id).filter((/** @type {unknown} */ id) => typeof id === 'string'),
+    defaultEffort: typeof info.reasoning?.defaultEffort === 'string' ? info.reasoning.defaultEffort : null,
+  }
+}
 
 /**
  * @param {RawModel} model
@@ -60,6 +84,7 @@ function normalizeModel(model, source, enabled) {
     maxOutput: positiveInt(model.maxOutput),
     ...(Array.isArray(model.efforts) ? { efforts: model.efforts.filter((effort) => typeof effort === 'string'), defaultEffort: text(model.defaultEffort) } : {}),
     ...(typeof model.supportsTemperature === 'boolean' ? { supportsTemperature: model.supportsTemperature } : {}),
+    ...(model.training === true ? { training: true } : {}),
     ...(model.monthlyUsage !== null && typeof model.monthlyUsage === 'object' ? { monthlyUsage: { ...model.monthlyUsage } } : {}),
     source,
     enabled,

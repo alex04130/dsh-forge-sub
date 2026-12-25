@@ -27,6 +27,8 @@ export interface KimiInner {
   resolveModel: (provider: string, model: string, signal?: AbortSignal) => Promise<ModelInfo>
   /** 只有真内层（dsh-pi.js）给：提供方自己没有的几个模型，整份换掉上一次给的；回模型表变了没有。 */
   setExtraModels?: (extra: PiModel[]) => boolean
+  /** 只有真内层给：照提供方自己的一个模型拼一个别的 id 的（人手动加的模型），交给 setExtraModels。 */
+  cloneModel?: (id: string, over?: { contextWindow?: number }) => PiModel | null
   /** 只有真内层给：模型表里目录要用的几样。 */
   describeModels?: () => KeyRouteModel[]
 }

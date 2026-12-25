@@ -13,7 +13,8 @@
 import { grokDeviceLogin } from './oauth.js'
 import { createTokenManager, isGrokAuthError, GROK_AUTH_CODES } from './tokens.js'
 import { createCatalog, usableRow } from './catalog.js'
-import { createGrokAdapter } from './adapter.js'
+import { GROK_ROUTE, createGrokAdapter, resolvedInfo } from './adapter.js'
+import { effortsOf } from '../../core/models.js'
 import { DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, GrokWireError, userAgent, validateBaseUrl } from './wire.js'
 
 export { grokDeviceLogin, parseBundle, buildBundle } from './oauth.js'
@@ -124,7 +125,7 @@ export function createGrokProvider(options = {}) {
       try {
         const rows = await catalog.rows(accountKey, accessor)
         return rows.filter((row) => row.hidden !== true && usableRow(row)).map((row) => ({
-          id: row.id, label: row.name, contextWindow: row.contextWindow,
+          id: row.id, label: row.name, contextWindow: row.contextWindow, ...effortsOf(resolvedInfo(GROK_ROUTE, row)),
           ...(row.maxCompletionTokens === undefined ? {} : { maxOutput: row.maxCompletionTokens }),
         }))
       } catch (error) {

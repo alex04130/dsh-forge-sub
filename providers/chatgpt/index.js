@@ -19,9 +19,10 @@
 // 来源由插件入口建好交进来（配置里写了版本就是固定的，否则跟着 Codex 的正式发布走），这里不起任何计时器、不发查询。
 import { codexBrowserLogin, codexDeviceLogin, identityOfBundle, parseCodexBundle, revokeCodexToken, sameIdentity } from './codex-oauth.js'
 import { CHATGPT_AUTH_CODES, ChatgptAuthError, createTokenManager, isChatgptAuthError } from './tokens.js'
-import { createCatalog, listable } from './catalog.js'
+import { createCatalog, listable, modelInfo } from './catalog.js'
+import { effortsOf } from '../../core/models.js'
 import { fetchQuota } from './quota.js'
-import { createChatgptAdapter, CODEX_POOL } from './adapter.js'
+import { CHATGPT_PROVIDER, createChatgptAdapter, CODEX_POOL } from './adapter.js'
 import { fixedCodexVersion } from './codex-version.js'
 import { ChatgptWireError, CODEX_BASELINE_VERSION, DEFAULT_BASE_URL, ORIGINATOR, userAgent, validateBaseUrl } from './wire.js'
 
@@ -206,7 +207,7 @@ export function createChatgptProvider(options = {}) {
       const { accessor, accountKey } = requireSecret(slot, call)
       try {
         const rows = await catalog.rows(accountKey, authOf(accountKey, accessor))
-        return rows.filter(listable).map((row) => ({ id: row.id, label: row.name, contextWindow: row.contextWindow }))
+        return rows.filter(listable).map((row) => ({ id: row.id, label: row.name, contextWindow: row.contextWindow, ...effortsOf(modelInfo(CHATGPT_PROVIDER, row)) }))
       } catch (error) {
         throw quotaError(error)
       }

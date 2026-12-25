@@ -65,11 +65,10 @@ export async function opencodeChecks({ load }) {
       assert.equal(state.ok, true, state.ok ? '' : state.reason)
       assert.deepEqual(state.warnings, [])
     }],
-    ['opencode：模型表里只有放行的协议、没有拿内容去训练的，每种协议测的那个模型都在；GLM 走 completions，收 low 以上的推理档', clean(async () => {
+    ['opencode：模型表里只有放行的协议，每种协议测的那个模型都在；GLM 走 completions，收 low 以上的推理档', clean(async () => {
       const models = state.inner.describeModels()
       for (const model of models) {
         assert.ok(Object.hasOwn(OPENCODE_APIS, model.api), model.id + ' ' + model.api)
-        assert.ok(!model.id.includes('contributor'), model.id)
         assert.ok(model.contextWindow > 0 && model.maxOutput > 0, model.id)
       }
       for (const name of PROTOCOL_NAMES) assert.equal(models.find((/** @type {any} */ model) => model.id === PROTOCOLS[name].model)?.api, name)

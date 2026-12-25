@@ -42,7 +42,7 @@ export async function run(h) {
   h.evidence('picker', resolved)
   const glm = resolved.filter((m) => m.id.startsWith('glm-'))
   h.check('模型选择器：有 forge-opencode，列着 GLM 5.3 与 5.3 Flash，每个模型都解析得出', provider?.name === ROUTE && ['glm-5.3', 'glm-5.3-flash'].every((id) => glm.some((m) => m.id === id)) && resolved.every((m) => m.error === null), { name: provider?.name ?? null, glm, broken: resolved.filter((m) => m.error !== null) })
-  h.check('模型选择器：不列 Gemini 与拿内容去训练的', !resolved.some((m) => /gemini|contributor/.test(m.id)), { ids: resolved.map((m) => m.id) })
+  h.check('模型选择器：不列 Gemini', !resolved.some((m) => /gemini/.test(m.id)), { ids: resolved.map((m) => m.id) })
   const page = (await api.models()).providers.find((/** @type {any} */ p) => p.id === 'opencode')
   const glmRow = page?.models.find((/** @type {any} */ m) => m.id === 'glm-5.3') ?? null
   h.evidence('models-page', page)

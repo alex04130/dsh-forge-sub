@@ -163,7 +163,7 @@ test('runtimePools.claude 随服务返回：两层的号池（选号、失败、
   assert.deepEqual(await h.pool.accounts(), [{ accountId: A, label: 'Claude 1', enabled: true, current: true, auth: 'login' }])
   assert.deepEqual(Object.keys(h.api).sort(), [...API_METHODS].sort())
   assert.ok(!API_METHODS.includes('servingSessions'))
-  assert.deepEqual(Object.keys(h.service.panel).sort(), ['servingSessions', 'switches'])
+  assert.deepEqual(Object.keys(h.service.panel).sort(), ['servingSessions', 'setAutoSwitchAll', 'setCustomModel', 'setModelMapping', 'setModelSettings', 'switches', 'usage'])
 })
 
 test('onCurrentChanged：面板设为当前、Leader 设为当前各回调恰好一次，by 取那条切号记录的来源', async (t) => {

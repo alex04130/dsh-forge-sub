@@ -19,10 +19,10 @@ export const OPENCODE_APIS = Object.freeze({
   'anthropic-messages': 'x-api-key',
 })
 
-/** 会拿内容去训练的模型不列（计划第 4 节第 6 条；想列就改成 false）。 */
-export const HIDE_TRAINING_MODELS = true
-/** 只看 id 认得出的那些（线上清单另有明写的 go.training）。 @param {string} id */
-export const isTrainingId = (id) => HIDE_TRAINING_MODELS && id.includes('contributor')
+/** 会拿内容去训练的模型列不列：列，缺省启用（主人 2026-12-25：「去训练开着」），行上带 training: true。想不列就改成 false。 */
+export const LIST_TRAINING_MODELS = true
+/** 只看 id 认得出的会拿内容去训练的（线上清单另有明写的 go.training）。 @param {string} id */
+export const isTrainingId = (id) => id.includes('contributor')
 
 /** 这种协议放不放行。 @param {unknown} api */
 export const allowsApi = (api) => typeof api === 'string' && Object.hasOwn(OPENCODE_APIS, api)
@@ -37,7 +37,7 @@ export const OPENCODE_FAMILY = Object.freeze({
   piFactory: 'opencodeGoProvider',
   // 各模型自带地址（按协议不同）；测试改道时只换来源，路径留着
   modelBaseUrl: (model, override) => (override === undefined ? model.baseUrl : new URL(override).origin + new URL(model.baseUrl).pathname),
-  allows: (model) => allowsApi(model.api) && !isTrainingId(model.id),
+  allows: (model) => allowsApi(model.api) && (LIST_TRAINING_MODELS || !isTrainingId(model.id)),
   keyHeader: (model) => OPENCODE_APIS[String(model.api)] ?? null,
   classify: classifyOpencodeFailure,
   toKeyFailure: toOpencodeKeyFailure,

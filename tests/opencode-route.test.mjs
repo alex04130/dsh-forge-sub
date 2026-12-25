@@ -59,10 +59,11 @@ test('交给号池的失败：额度用尽 ACCOUNT_QUOTA（有重置时间才带
 
 // ── 线上清单 ──
 
-test('线上清单：只留对话模型，不拿内容去训练；协议、上限、推理档、每月额度照原样；系列是 id 开头那段字母', () => {
+test('线上清单：只留对话模型，会拿内容去训练的照列、标着；协议、上限、推理档、每月额度照原样；系列是 id 开头那段字母', () => {
   const models = parseOnlineModels(ONLINE)
   const ids = models.map((model) => model.id)
-  assert.deepEqual([...ids].sort(), ['claude-haiku-5-5', 'deepseek-v4-pro', 'gemini-4-argon', 'glm-5.3', 'glm-5.3-fast', 'glm-5.3-flash', 'glm-5.4', 'gpt-6-luna', 'grok-4.7', 'kimi-k3', 'minimax-m4', 'qwen3.7-plus', 'qwen4-max', 'subq-savant-1.5'])
+  assert.deepEqual([...ids].sort(), ['beam-contributor', 'claude-haiku-5-5', 'deepseek-v4-pro', 'gemini-4-argon', 'glm-5.3', 'glm-5.3-fast', 'glm-5.3-flash', 'glm-5.4', 'gpt-6-luna', 'grok-4.7', 'iceman-contributor-free', 'kimi-k3', 'minimax-m4', 'qwen3.7-plus', 'qwen4-max', 'subq-savant-1.5'])
+  assert.deepEqual(models.filter((model) => model.training).map((model) => model.id).sort(), ['beam-contributor', 'iceman-contributor-free'])
   const glm = models.find((model) => model.id === 'glm-5.3')
   assert.deepEqual([glm.series, glm.api, glm.baseUrl, glm.monthlyUsage], ['glm', 'openai-completions', 'https://opencode.ai/inference/go/openai/v1', { go: 200, 'go-plus': 400, 'go-teams': 205 }])
   assert.equal(models.find((model) => model.id === 'claude-haiku-5-5').api, 'anthropic-messages')
@@ -140,10 +141,10 @@ const drain = async (iterable) => {
   return { text: chunks.filter((chunk) => chunk.type === 'text-delta').map((chunk) => chunk.text).join(''), finish: chunks.at(-1)?.reason, chunks }
 }
 
-test('内层：模型表只有放行的三种协议、不拿内容去训练的；各模型用自己的地址，改道只换来源、路径留着', async () => {
+test('内层：模型表只有放行的三种协议（会拿内容去训练的照收）；各模型用自己的地址，改道只换来源、路径留着', async () => {
   const { inner, seen } = innerHarness()
   assert.deepEqual(inner.describeModels().map((model) => [model.id, model.api, model.supportsTemperature]), [
-    ['glm-5.3', 'openai-completions', true], ['glm-5.3-flash', 'openai-completions', true], ['glm-0.9', 'openai-completions', true], ['gpt-6-luna', 'openai-responses', false], ['claude-haiku-5-5', 'anthropic-messages', true]])
+    ['glm-5.3', 'openai-completions', true], ['glm-5.3-flash', 'openai-completions', true], ['glm-0.9', 'openai-completions', true], ['gpt-6-luna', 'openai-responses', false], ['claude-haiku-5-5', 'anthropic-messages', true], ['beam-contributor', 'openai-completions', true]])
   assert.equal((await drain(inner.attempt(keyOf('a'), () => {}).stream(request('glm-5.3')))).text, 'ok ' + keyOf('a'))
   assert.equal((await drain(inner.attempt(keyOf('b'), () => {}).stream(request('claude-haiku-5-5')))).text, 'ok ' + keyOf('b'))
   assert.deepEqual(seen.map((entry) => entry.url), ['https://opencode.ai/inference/go/openai/v1/chat/completions', 'https://opencode.ai/inference/go/anthropic/chat/completions'])
@@ -197,7 +198,8 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
 test('目录：线上 ∩ pi 的表；上限照 pi 的，名字与每月额度照线上的；线上有、pi 不认识、协议放行的进 addable；匿名读，不写任何头', async () => {
   const h = catalogHarness()
   const result = await h.catalog.models()
-  assert.deepEqual(result.models.map((model) => model.id), ['glm-5.3', 'glm-5.3-flash', 'gpt-6-luna', 'claude-haiku-5-5'], '线上下架的 glm-0.9 不在')
+  assert.deepEqual(result.models.map((model) => model.id), ['glm-5.3', 'glm-5.3-flash', 'gpt-6-luna', 'claude-haiku-5-5', 'beam-contributor', 'iceman-contributor-free'], '线上下架的 glm-0.9 不在；会拿内容去训练的都在，pi 不认识的那个也不用人加')
+  assert.deepEqual(result.models.filter((model) => 'training' in model).map((model) => [model.id, model.training]), [['beam-contributor', true], ['iceman-contributor-free', true]])
   const [glm] = result.models
   assert.deepEqual([glm.label, glm.series, glm.contextWindow, glm.maxOutput, glm.monthlyUsage.go], ['GLM-5.3', 'glm', 200_000, 32_000, 200])
   const addable = result.addable.map((model) => model.id)
@@ -215,7 +217,7 @@ test('目录：线上读不到（状态码、坏正文、连不上）就退回 p
     assert.match(result.error, why)
     assert.equal(result.models, undefined)
     assert.deepEqual(result.fallback.map((model) => [model.id, model.monthlyUsage])[0], ['glm-5.3', null])
-    assert.equal(result.fallback.length, 5)
+    assert.equal(result.fallback.length, 6)
     h.clock.now += 59_000
     await h.catalog.models()
     assert.equal(h.calls.length, 1)
@@ -248,11 +250,10 @@ test('选择器：不等联网——先列 pi 的表，读到线上清单后去�
   assert.deepEqual(await broken.catalog.models(), { error: 'forge-opencode 不可用：载不到 DSH 的 pi 包' })
 })
 
-test('人加的模型：要用之前等线上清单到手、交给内层，之后能解析、能发；从 addable 里去掉；拿掉设置就又不认识；没加过的不为它联网', async () => {
+test('人加的模型：要用之前等线上清单到手、交给内层，之后能解析、能发；从 addable 里去掉；拿掉设置就又不认识；内层认识的不为它联网', async () => {
   const locals = ['glm-5.4']
   const h = catalogHarness({ locals })
   await h.catalog.ensure('glm-5.3')
-  await h.catalog.ensure('glm-7')
   assert.equal(h.calls.length, 0)
   await h.catalog.ensure('glm-5.4')
   assert.equal(h.calls.length, 1)

@@ -1263,7 +1263,7 @@ test('插件入口：有 DSH 的模型服务时登记 forge-grok，卸载时撤�
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
   apply(ctx, { stateDir: dir, grokClientVersion: '1.0.99', commands: isolated.commands })
-  assert.deepEqual(listened, [], '插件入口不听 DSH 的任何事件')
+  assert.deepEqual(listened, ['llm/stream'], '插件入口只听一个 DSH 事件：记用量')
   // 另两条是 ChatGPT 常规登录的路由（见 chatgpt-adapter.test.mjs）与 Kimi key 池的 forge-kimi（见 kimi-plugin.test.mjs）。
   assert.deepEqual(registered.map((entry) => entry.routes), [[GROK_ROUTE], ['forge-chatgpt-codex'], ['forge-kimi'], ['forge-opencode']])
   const { routes, adapter } = registered[0]

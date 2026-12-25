@@ -194,6 +194,7 @@ async function loadPlugin(dir, commands) {
     provide: (name, value) => { services[name] = value },
     effect: (fn) => { disposers.push(fn()) },
     emit: () => {},
+    on: () => () => {},
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
   apply(ctx, { stateDir: dir, commands })

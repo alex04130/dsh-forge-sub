@@ -1121,6 +1121,7 @@ test('插件入口：有 DSH 的模型服务时登记 forge-chatgpt-codex（每�
     provide: (name, value) => { services[name] = value },
     effect: (fn) => { disposers.push(fn()) },
     emit: (...args) => { emitted.push(args) },
+    on: () => () => {},
     inject: (deps, callback) => { if (deps.every((name) => services[name] !== undefined)) callback({ ...ctx, ...services }) },
   }
   apply(ctx, { stateDir: dir, commands: isolated.commands })

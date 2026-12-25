@@ -3,6 +3,7 @@
 //
 // 运行期会变的设置（每供应商的自动切换、模型启停等）不在这里，在状态目录的 settings.json 里。
 import { DEFAULT_BASE_URL, DEFAULT_CLIENT_VERSION, validateBaseUrl } from '../providers/grok/wire.js'
+import { MIN_CONTEXT_WINDOW } from '../core/model-settings.js'
 import { DEFAULT_BASE_URL as CHATGPT_BASE_URL, validateBaseUrl as validateChatgptBaseUrl } from '../providers/chatgpt/wire.js'
 
 // 真实发布过的 Grok CLI 版本号的样子（代理按真实版本放行，门槛会涨）。
@@ -34,7 +35,6 @@ const BRIDGE_DEFAULTS = Object.freeze({
   delegatingTools: Object.freeze(['subagent', 'subagent_fork', 'forge_agent_spawn', 'wait_agent']),
 })
 /** DSH 的压缩要窗口大于 65536（MB §3.0：compaction-basic 会让人切不进来）。 */
-const MIN_CONTEXT_WINDOW = 65_537
 
 export const DEFAULTS = Object.freeze({
   /** 状态目录；空字符串表示用缺省位置 <DSH 家目录>/state/forge-subscription。 */

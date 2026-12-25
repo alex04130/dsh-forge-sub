@@ -39,11 +39,13 @@ async function readBody(request) {
   }
 }
 
+/** @typedef {ReturnType<typeof import('./service.js').createService>['panel']} PanelMethods */
+
 /**
  * 路由表：纯数据，方便测试与文档对照。
  * @param {ReturnType<typeof import('./service.js').createService>['api']} api
- * @param {{ switches: () => unknown, servingSessions: () => unknown }} panel 只给面板路由用的方法（服务的 panel；不进 ctx.forgeSubscription）
- * @returns {Array<{ path: string, method: 'GET' | 'POST', handle: (body: Record<string, unknown>) => unknown }>}
+ * @param {PanelMethods} panel 只给面板路由用的方法（服务的 panel；不进 ctx.forgeSubscription）
+ * @returns {Array<{ path: string, method: 'GET' | 'POST', handle: (body: Record<string, unknown>, query: URLSearchParams) => unknown }>}
  */
 export function routeTable(api, panel) {
   return [
@@ -59,6 +61,12 @@ export function routeTable(api, panel) {
     { path: '/models', method: 'GET', handle: () => api.models() },
     { path: '/models/enable', method: 'POST', handle: (body) => api.setModel(body, true) },
     { path: '/models/disable', method: 'POST', handle: (body) => api.setModel(body, false) },
+    // 「模型与提供商」页（契约 §6）：参数、映射、人加的模型、总闸、用量。只有这几条路由，进程内服务里没有对应的方法。
+    { path: '/models/settings', method: 'POST', handle: (body) => panel.setModelSettings(body) },
+    { path: '/models/mapping', method: 'POST', handle: (body) => panel.setModelMapping(body) },
+    { path: '/models/custom', method: 'POST', handle: (body) => panel.setCustomModel(body) },
+    { path: '/settings/auto-switch', method: 'POST', handle: (body) => panel.setAutoSwitchAll(body) },
+    { path: '/usage', method: 'GET', handle: (_body, query) => panel.usage({ days: query.get('days') ?? undefined }) },
     // 登录：一次登录是宿主里的一个会话，面板轮询它的状态、贴回代码、取消。
     { path: '/login/start', method: 'POST', handle: (body) => api.loginStart(body) },
     { path: '/login/status', method: 'POST', handle: (body) => api.loginStatus(body) },
@@ -81,7 +89,7 @@ export function routeTable(api, panel) {
 
 /**
  * 把一条路由包成 Fetch 风格的处理函数（Request → Response）。
- * @param {{ method: 'GET' | 'POST', handle: (body: Record<string, unknown>) => unknown }} route
+ * @param {{ method: 'GET' | 'POST', handle: (body: Record<string, unknown>, query: URLSearchParams) => unknown }} route
  * @param {{ warn: (...args: unknown[]) => void }} logger
  */
 export function toFetchHandler(route, logger) {
@@ -93,7 +101,7 @@ export function toFetchHandler(route, logger) {
         if ('error' in read) return read.error
         body = read.value
       }
-      return json(200, await route.handle(body))
+      return json(200, await route.handle(body, new URL(request.url).searchParams))
     } catch (error) {
       const { status, body } = toErrorResponse(error)
       if (status >= 500 && body.error.code === 'INTERNAL') logger.warn('forge-subscription: 路由处理失败', error)
@@ -106,7 +114,7 @@ export function toFetchHandler(route, logger) {
  * 注册全部路由。每条都包在 ctx.effect 里，随插件卸载自动注销。
  * @param {any} ctx 已注入 connection 的上下文
  * @param {ReturnType<typeof import('./service.js').createService>['api']} api
- * @param {{ switches: () => unknown, servingSessions: () => unknown }} panel
+ * @param {PanelMethods} panel
  */
 export function registerRoutes(ctx, api, panel) {
   const logger = ctx.logger('forge-subscription')

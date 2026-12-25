@@ -21,7 +21,8 @@
 import { PROVIDERS, accountIdFor, canonicalProviderId, keyPoolOf, loginKindOf, poolIdsOf, poolInfo, poolOf, poolRotation, providerInfo } from '../core/ids.js'
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
 import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS, windowAgeOf } from '../core/inventory.js'
-import { buildModels, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
+import { buildModels, familyOf, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
+import { MIN_CONTEXT_WINDOW, actualModelOf, localModelsOf, mappingsOf, modelSettingsOf, patchModelSettings, requireContextWindow, requireModelId, withEntry } from '../core/model-settings.js'
 import { EVIDENCE_MAX_AGE_MS, createQuotaFreshness, ageOf } from '../core/freshness.js'
 import { EXCLUSION, FAILURE, ROTATION, accountsOfPool, createSelector, currentOfPool, routeAccounts, windowKey } from '../core/selection.js'
 import { quotaChanged } from '../providers/chatgpt/quota.js'
@@ -63,6 +64,20 @@ export const ONLY_ACCOUNT_REASON = 'only-account'
  * @typedef {{ models?: import('../core/models.js').RawModel[], error?: string, fallback?: import('../core/models.js').RawModel[], addable?: any[] }} KeyRouteCatalog
  *   models 与 error 二选一；fallback 只跟着 error（线上读不到时用的内置表）；addable 是线上有、内层还不认识、可以手动加的。
  */
+/**
+ * 人设的模型参数在哪几家的哪条路由上照办（插件入口在登记它们之前包上 providers/model-settings.js 的 withModelSettings）；
+ * sampling：收不收输出上限与温度（ChatGPT 的线上不收）。
+ * @type {Readonly<Record<string, { route: string, sampling: boolean }>>}
+ */
+export const SETTINGS_ROUTES = Object.freeze({
+  chatgpt: { route: 'forge-chatgpt-codex', sampling: false },
+  opencode: { route: 'forge-opencode', sampling: true },
+  kimi: { route: 'forge-kimi', sampling: true },
+  grok: { route: 'forge-grok', sampling: true },
+})
+/** 一次启停至多这么多个。 */
+const MAX_TARGETS = 500
+const USAGE_DAYS = Object.freeze([1, 7, 30])
 /** 额度事件触发的读数刷新：每个登录账号至多这么久一次（status 'rejected' 当场刷新；方案 3.5、G10）。 */
 export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
 
@@ -85,6 +100,8 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *   claudeStatus?: () => string | string[] | null,
  *   claudeRoute?: () => unknown,
  *   ownRoutes?: readonly string[],
+ *   usage?: { read: (days: number) => Promise<{ since: number | null, days: number, from: string, rows: any[] }> },
+ *   promptSupported?: () => boolean,
  *   bridgeClaudeEnabled?: () => boolean,
  *   servingSessions?: () => ReadonlyArray<import('../types/runtime-pool.js').ServingRow>,
  *   orphanGuard?: () => { state: 'idle' | 'active' | 'unavailable', reason?: string },
@@ -102,6 +119,7 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *           claudeStatus、claudeRoute：forge-claude 的同样两样（G24：SDK 载不到、自查不过时写明原因；claudeStatus 可以是几句；插件入口只在桥开着时给）。
  *           ownRoutes：插件入口登记给 DSH 的本模块路由（forge-grok、forge-chatgpt-codex、forge-kimi、forge-opencode），启停在它们上面照办；models() 每家的
  *           enforcedOn 就是其中归到这一家的。不给是没有（启停只是登记）。
+ *           usage：用量统计（host/usage.js 的 createUsage），GET /usage 读它；不给就是没有记录。promptSupported：初始提示词落不落得下去（DSH 有没有系统提示词服务）。
  *           bridgeClaudeEnabled：桥（forge-claude）开没开（配置的 bridge.claude.enabled，B11 接上；不给是关）。关着时服务不为 claude 置顶，
  *           也不因额度事件写读数、刷新读数。
  *           servingSessions：桥的此刻表（本进程的 BridgeRegistry 给的 ServingRow，B11 接上）；panel.servingSessions() 只交它给的行。不给是空表。
@@ -711,11 +729,11 @@ export function createService(deps) {
   }
 
   function buildSources() {
-    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, pools: ReturnType<typeof poolsOf>, login: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean }, routeStatus?: unknown }>} */
+    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, autoSwitchOwn: boolean, pools: ReturnType<typeof poolsOf>, login: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean }, routeStatus?: unknown }>} */
     const sources = {}
     for (const info of PROVIDERS) {
       const accounts = allAccounts().filter((account) => account.provider === info.id).map(rawAccount)
-      sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), pools: poolsOf(info.id), login: loginInfo(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
+      sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), autoSwitchOwn: state.autoSwitchOwn(info.id), pools: poolsOf(info.id), login: loginInfo(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
       const own = keyRoute(info.id)
       const routeStatus = own !== undefined ? routeStatusOf(own.state, own.route) : info.id === CLAUDE ? routeStatusOf(deps.claudeRoute, 'forge-claude') : undefined
       if (routeStatus !== undefined) sources[info.id].routeStatus = routeStatus
@@ -726,7 +744,7 @@ export function createService(deps) {
   /** 只归一、不发现、不触发刷新（给写操作之后回显用）。 */
   function snapshot() {
     const at = now()
-    const built = buildInventory({ now: at, sources: buildSources(), cooldowns: selector.cooldowns() })
+    const built = buildInventory({ now: at, sources: buildSources(), cooldowns: selector.cooldowns(), autoSwitchAll: state.autoSwitchAll() })
     // 在用超额（此刻还算数的，见 usingOverage）的号（claude）在盘点里带 usingOverage: true：窗口照实显示（套餐额度可能已用尽），面板另写「在用超额」。
     return {
       ...built,
@@ -866,6 +884,33 @@ export function createService(deps) {
 
   const effectiveLimits = () => ({ ...derivedLimits(), ...state.settings.get().limits })
 
+  /** models()（GET /models）里一家的目录从哪来。 @param {string} provider */
+  async function catalogOf(provider) {
+    // secret 型（原生接入）的目录来自它自己的接口；没有这种账号时，key 型照旧看 DSH 的路由。
+    // Kimi、OpenCode 的目录由它们自己的 key 池路由给（kimi-key-route-plan 3.7、models-page-plan 2.2）：DSH 里归到 kimi 的路由也包括本插件自己的 forge-kimi，
+    // 而且那份是按号池过滤过的，停用的模型就看不到、启用不回来。
+    const native = secretStorage(provider) && allAccounts().some((account) => account.provider === provider && isSecretRecord(account))
+    const ownCatalog = keyRoute(provider)?.catalog
+    if (typeof ownCatalog === 'function') return keyRouteModels(ownCatalog)
+    return providerInfo(provider)?.kind === 'key' && !native ? hostCatalog(provider) : providerCatalog(provider)
+  }
+
+  /**
+   * 人设的参数在这家的一行上哪几样真的管用（models-page-plan 2.5）；页上不管用的不画。没有本模块自己的路由照办的家（和桥 forge-claude）全是否。
+   * @param {string} provider @param {{ contextWindow: number | null, efforts?: string[], supportsTemperature?: boolean }} row
+   */
+  function supportsOf(provider, row) {
+    const route = SETTINGS_ROUTES[provider]
+    const on = route !== undefined && (deps.ownRoutes ?? []).includes(route.route)
+    return {
+      contextWindow: on && (row.contextWindow === null || row.contextWindow > MIN_CONTEXT_WINDOW),
+      effort: on && (row.efforts ?? []).length > 0,
+      maxOutput: on && route.sampling,
+      temperature: on && route.sampling && row.supportsTemperature !== false,
+      prompt: on && deps.promptSupported?.() === true,
+    }
+  }
+
   async function models() {
     await discover()
     // 额度池（哪个模型吃哪个池）要靠 agy 的用量输出推导：还没读到过就先读一次；读不到不影响目录本身。
@@ -877,19 +922,13 @@ export function createService(deps) {
     /** @type {Record<string, { catalog?: any[] | null, catalogError?: string | null, local?: any[], fallback?: any[], addable?: any[] }>} */
     const sources = {}
     for (const info of PROVIDERS) {
-      // secret 型（原生接入）的目录来自它自己的接口；没有这种账号时，key 型照旧看 DSH 的路由。
-      // Kimi、OpenCode 的目录由它们自己的 key 池路由给（kimi-key-route-plan 3.7、models-page-plan 2.2）：DSH 里归到 kimi 的路由也包括本插件自己的 forge-kimi，
-      // 而且那份是按号池过滤过的，停用的模型就看不到、启用不回来。
-      const native = secretStorage(info.id) && allAccounts().some((account) => account.provider === info.id && isSecretRecord(account))
-      const ownCatalog = keyRoute(info.id)?.catalog
-      const result = typeof ownCatalog === 'function' ? await keyRouteModels(ownCatalog)
-        : info.kind === 'key' && !native ? await hostCatalog(info.id) : await providerCatalog(info.id)
+      const result = await catalogOf(info.id)
       sources[info.id] = {
         catalog: 'models' in result && result.models !== undefined ? result.models : null,
         catalogError: 'error' in result ? result.error : null,
         ...('fallback' in result && result.fallback !== undefined ? { fallback: result.fallback } : {}),
         ...('addable' in result && result.addable !== undefined ? { addable: result.addable } : {}),
-        local: settings.localModels[info.id] ?? [],
+        local: localModelsOf(settings, info.id),
       }
     }
     const built = buildModels({ now: now(), sources, disabled: settings.disabledModels, limits: effectiveLimits(), allowlist: settings.allowlist })
@@ -899,7 +938,19 @@ export function createService(deps) {
     const ownRoutes = Array.isArray(deps.ownRoutes) ? deps.ownRoutes : []
     return {
       ...built,
-      providers: built.providers.map((provider) => ({ ...provider, enforcedOn: ownRoutes.filter((route) => canonicalProviderId(route) === provider.id) })),
+      providers: built.providers.map((provider) => {
+        const custom = new Set(localModelsOf(settings, provider.id).map((entry) => entry.id))
+        return {
+          ...provider,
+          models: provider.models.map((row) => {
+            const actualModel = actualModelOf(settings, provider.id, row.id)
+            return { ...row, family: familyOf(actualModel), actualModel, efforts: row.efforts ?? [], defaultEffort: row.defaultEffort ?? null, supports: supportsOf(provider.id, row), custom: custom.has(row.id) }
+          }),
+          enforcedOn: ownRoutes.filter((route) => canonicalProviderId(route) === provider.id),
+        }
+      }),
+      // 人设的参数，按实际模型；上面每一行写的都是目录的真实值，不混进人设的。
+      modelSettings: modelSettingsOf(settings),
     }
   }
 
@@ -1359,20 +1410,115 @@ export function createService(deps) {
     const provider = requireProvider(body?.provider)
     if (typeof body?.enabled !== 'boolean') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'enabled 必须是布尔值')
     await state.settings.update((file) => (file.autoSwitch[provider] === body.enabled ? file : { ...file, autoSwitch: { ...file.autoSwitch, [provider]: body.enabled } }))
-    return { ok: true, provider, autoSwitch: state.autoSwitch(provider), inventory: snapshot() }
+    return { ok: true, provider, autoSwitch: state.autoSwitch(provider), autoSwitchOwn: state.autoSwitchOwn(provider), inventory: snapshot() }
   }
 
-  /** @param {{ provider?: unknown, model?: unknown }} body @param {boolean} enabled */
+  /**
+   * 启用、停用模型：一个（{ provider, model }）或一批（{ targets: [{ provider, model }] }，一次写盘；有一个不合法就一个也不改）。
+   * @param {{ provider?: unknown, model?: unknown, targets?: unknown }} body @param {boolean} enabled
+   */
   async function setModel(body, enabled) {
-    const provider = requireProvider(body?.provider)
-    const model = typeof body?.model === 'string' ? body.model : ''
+    const many = body?.targets !== undefined
+    if (many && (!Array.isArray(body.targets) || body.targets.length === 0 || body.targets.length > MAX_TARGETS)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'targets 必须是 1～' + MAX_TARGETS + ' 个 { provider, model }')
+    const targets = (many ? /** @type {any[]} */ (body.targets) : [body]).map((target) => ({ provider: requireProvider(target?.provider), model: typeof target?.model === 'string' ? target.model : '' }))
     await state.settings.update((file) => {
-      const next = setModelEnabled(file.disabledModels, provider, model, enabled)
+      const next = targets.reduce((disabled, target) => setModelEnabled(disabled, target.provider, target.model, enabled), file.disabledModels)
       return JSON.stringify(next) === JSON.stringify(file.disabledModels) ? file : { ...file, disabledModels: next }
     })
     // 原生路由只列启用的模型：让 DSH 重新列一次。
+    for (const provider of new Set(targets.map((target) => target.provider))) notifyAccounts(provider)
+    return { ok: true, ...(many ? { targets } : targets[0]), enabled, models: await models() }
+  }
+
+  // ── 「模型与提供商」页的写接口（只经面板路由）──────────────────────────
+
+  /** 改一个实际模型的参数（几家共用一份）。 @param {{ model?: unknown, patch?: unknown }} body */
+  async function setModelSettings(body) {
+    const model = requireModelId(body?.model, 'model')
+    await state.settings.update((file) => ({ ...file, modelSettings: patchModelSettings(file, model, body?.patch) }))
+    for (const provider of Object.keys(SETTINGS_ROUTES)) notifyAccounts(provider)
+    return { ok: true, model, models: await models() }
+  }
+
+  /** 一家的一个请求名归到哪个实际模型；model 为 null 或就是请求名是恢复同名。 @param {{ provider?: unknown, request?: unknown, model?: unknown }} body */
+  async function setModelMapping(body) {
+    const provider = requireProvider(body?.provider)
+    const request = requireModelId(body?.request, 'request')
+    if (body?.model === undefined) throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'model 必填：实际模型的 id，或 null（恢复同名）')
+    const model = body.model === null ? null : requireModelId(body.model, 'model')
+    await state.settings.update((file) => ({ ...file, modelMappings: mapped(file, provider, request, model === request ? null : model) }))
     notifyAccounts(provider)
-    return { ok: true, provider, model, enabled, models: await models() }
+    return { ok: true, provider, request, model: model ?? request, models: await models() }
+  }
+
+  /** 换掉一条映射之后的整张表。 @param {any} file @param {string} provider @param {string} request @param {string | null} model */
+  function mapped(file, provider, request, model) {
+    const all = Object.fromEntries(PROVIDERS.map((info) => [info.id, mappingsOf(file, info.id)]).filter(([, table]) => Object.keys(table).length > 0))
+    const table = withEntry(mappingsOf(file, provider), request, model)
+    return withEntry(all, provider, Object.keys(table).length === 0 ? null : table)
+  }
+
+  /**
+   * 手动加、删一个模型。只有本模块自己的路由照办的几家能加；OpenCode 只能加线上清单里有的（协议与地址要照那一条，猜不得）。
+   * 删掉时一并删它的映射与停用记录；参数按实际模型存着，别家可能也在用，不删。
+   * @param {{ provider?: unknown, model?: unknown, contextWindow?: unknown, remove?: unknown }} body
+   */
+  async function setCustomModel(body) {
+    const provider = requireProvider(body?.provider)
+    const model = requireModelId(body?.model, 'model')
+    if (body?.remove !== undefined && typeof body.remove !== 'boolean') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'remove 必须是布尔值')
+    /** @param {any} file @param {any[]} list */
+    const withLocals = (file, list) => ({ ...file, localModels: withEntry(file.localModels, provider, list.length === 0 ? null : list) })
+    if (body?.remove === true) {
+      if (!localModelsOf(state.settings.get(), provider).some((entry) => entry.id === model)) throw new ServiceError(ERROR_CODES.NOT_FOUND, '没有手动加过这个模型：' + model)
+      await state.settings.update((file) => ({
+        ...withLocals(file, localModelsOf(file, provider).filter((entry) => entry.id !== model)),
+        modelMappings: mapped(file, provider, model, null),
+        disabledModels: setModelEnabled(file.disabledModels, provider, model, true),
+      }))
+    } else {
+      if (SETTINGS_ROUTES[provider] === undefined || !(deps.ownRoutes ?? []).includes(SETTINGS_ROUTES[provider].route)) {
+        throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这家的模型不走本模块的路由，不能在这里加')
+      }
+      const contextWindow = requireContextWindow(body?.contextWindow)
+      const known = /** @type {any} */ (await catalogOf(provider))
+      const taken = [...(known.models ?? known.fallback ?? []), ...localModelsOf(state.settings.get(), provider)].some((entry) => entry.id === model)
+      if (taken) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这家已经有这个模型：' + model)
+      if (known.addable !== undefined && !known.addable.some((/** @type {any} */ entry) => entry.id === model)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '线上清单里没有这个模型，或它的协议用不了：' + model)
+      if (known.addable === undefined && provider === 'opencode') throw new ServiceError(ERROR_CODES.QUOTA_UPSTREAM_UNREACHABLE, '现在加不了：' + (known.error ?? 'OpenCode 的线上模型清单读不到'))
+      await state.settings.update((file) => {
+        const list = localModelsOf(file, provider)
+        return list.some((entry) => entry.id === model) ? file : withLocals(file, [...list, { id: model, ...(contextWindow === undefined ? {} : { contextWindow }) }])
+      })
+    }
+    notifyAccounts(provider)
+    return { ok: true, provider, model, removed: body?.remove === true, models: await models() }
+  }
+
+  /** 「允许自动换号」总闸：关着时哪一家都不换，各家自己的开关原样留着。 @param {{ enabled?: unknown }} body */
+  async function setAutoSwitchAll(body) {
+    const enabled = body?.enabled
+    if (typeof enabled !== 'boolean') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'enabled 必须是布尔值')
+    await state.settings.update((file) => (file.autoSwitchAll === enabled ? file : { ...file, autoSwitchAll: enabled }))
+    return { ok: true, autoSwitchAll: state.autoSwitchAll(), inventory: snapshot() }
+  }
+
+  /** 最近几天的用量。每行补上归哪一家（认不出是 null）、实际模型与大系列。 @param {{ days?: unknown }} query */
+  async function usage(query) {
+    const days = Number(query?.days ?? 1)
+    if (!USAGE_DAYS.includes(days)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'days 只能是 ' + USAGE_DAYS.join('、'))
+    if (deps.usage === undefined) return { since: null, days, rows: [] }
+    const read = await deps.usage.read(days)
+    const settings = state.settings.get()
+    return {
+      ...read,
+      since: read.since === null ? null : new Date(read.since).toISOString(),
+      rows: read.rows.map((row) => {
+        const provider = canonicalProviderId(row.route)
+        const actualModel = provider === null ? row.model : actualModelOf(settings, provider, row.model)
+        return { ...row, provider, actualModel, family: familyOf(actualModel) }
+      }),
+    }
   }
 
   /** @param {{ limits?: unknown, allowlist?: unknown }} body */
@@ -1988,7 +2134,7 @@ export function createService(deps) {
   })
 
   /** 只给面板路由用的方法（不在 API_METHODS 里，不进 ctx.forgeSubscription）。 */
-  const panel = Object.freeze({ switches, servingSessions })
+  const panel = Object.freeze({ switches, servingSessions, setModelSettings, setModelMapping, setCustomModel, setAutoSwitchAll, usage })
 
   /**
    * 桥（forge-claude）要的另几样（B11，只在进程内，插件入口只在 bridge.claude.enabled 时用）：
