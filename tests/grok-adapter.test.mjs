@@ -788,6 +788,7 @@ test('路由：目录按账号缓存；失败时用内置目录并负缓存，�
   // 面板的模型目录走同一份缓存。
   const panel = await h.api.models()
   assert.deepEqual(panel.providers.find((p) => p.id === 'grok').models.map((m) => [m.id, m.contextWindow, m.maxOutput, m.source]), [['grok-4.6', 500000, 64000, 'catalog']])
+  assert.deepEqual(panel.providers.find((p) => p.id === 'grok').models.map((m) => [m.efforts, m.defaultEffort]), [[['low', 'high'], 'high']])
   assert.equal(modelsCalls(), 1)
 
   // 过了缓存期，目录接口坏了：用上一次的目录；负缓存期内不再去打。

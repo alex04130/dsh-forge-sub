@@ -462,6 +462,9 @@ test('路由 forge-chatgpt-codex：目录、模型信息、块的形状与用量
     provider: CODEX_ROUTE, id: MODEL, name: 'GPT-6.2-Sol', inputModalities: ['text'], context: { contextWindow: 500000 },
     reasoning: { efforts: [{ id: 'low', name: 'Low' }, { id: 'medium', name: 'Medium' }, { id: 'high', name: 'High' }], defaultEffort: 'low' },
   })
+  // 面板的模型目录带真实的档位与缺省档；这条线不收温度与输出上限。
+  const row = (await h.api.models()).providers.find((p) => p.id === 'chatgpt').models.find((m) => m.id === MODEL)
+  assert.deepEqual([row.efforts, row.defaultEffort, row.supports.temperature, row.supports.maxOutput], [['low', 'medium', 'high'], 'low', false, false])
   // 认不出的模型也有上下文窗口（没有它 DSH 切不过来）；不声明 defaultMaxTokens（这条线不收输出上限）。
   const unknown = await h.adapter.resolveModel(CODEX_ROUTE, 'gpt-unknown')
   assert.deepEqual([unknown.context.contextWindow, 'defaultMaxTokens' in unknown], [272000, false])

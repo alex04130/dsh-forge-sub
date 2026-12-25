@@ -84,6 +84,8 @@ DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品
 - `rows/d03-panels.mjs`：要带 `--browser`（把主人缓存里的无头浏览器只读挂回沙箱）。面板与侧栏入口、Kimi 详情页与 API key 弹窗（US2：弹窗开着时背后的 `.fsub-scroll` 有 `inert` 属性、关掉后没有、焦点回到打开它的按钮）、浮动小人的气泡、模型选择器里列出的路由、浏览器控制台。
 - `rows/d03-opencode.mjs`（models-page P1）：forge-opencode 两把现编的 key。选择器目录与 `GET /models`、三种协议各一轮带一次 `read` 的对话（key 在哪个头、User-Agent、工具结果交回）、限速不换号、额度用尽关着不换与开着换、key 被拒不换。
   17 条检查；2026-12-25 在 0.4.0-alpha.1、0.3.0-rc.4、0.2.3-alpha.2 上各过一遍。它的假回答在 `tests/fixtures/opencode/`。同一天 `d03-load` 加了 forge-opencode 两条，成 18 条。
+- `rows/d03-model-settings.mjs`（models-page P2）：经面板的 HTTP 路由给四条路由各设一套参数，核 DSH 的目录与假上游收到的正文（温度、输出上限、初始提示词、缺省推理档）；人加的模型、会拿内容去训练的模型、换号总闸、`GET /usage`；
+  最后往 `settings.json` 写坏设置再重载，四条路由照样列得出。35 条检查，2026-12-25 在 0.4.0-alpha.1、0.3.0-rc.4、0.2.3-alpha.2 上各过一遍。
 - 三行一起跑时：`rows/d03-load.mjs rows/d03-routes.mjs rows/d03-panels.mjs --browser`。
 
 DSH 0.4 加的（V4-S1，2026-12-24；提交 9d61cf4 上跑，全部成立）：

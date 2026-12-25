@@ -273,11 +273,26 @@ sh tools/dsh-contract/run.sh <安装前缀>…
 OpenCode Go 的几把 API key 是一个号池（池 `key`），一条模型路由 `forge-opencode`。选 key、换 key、交给 DSH 的失败、「主动换号」的开关与上面 Kimi 的完全一样，用的是同一份代码：`providers/kimi/` 的内层与适配器按「家」收参数（`providers/kimi/family.js`、`providers/opencode/family.js`）。两家各载入、各自查，一家不可用不影响另一家。请求同样由 DSH 自带的 pi 适配器发出，提供方是 pi 的 `opencodeGoProvider`，线上报 DSH 自己的名字。不同的只有这些：
 
 - **协议。** 放行三种，写在 `providers/opencode/family.js` 的 `OPENCODE_APIS`：`openai-completions`（GLM、DeepSeek、Kimi 等）、`openai-responses`（GPT、Grok 等）、`anthropic-messages`（Claude、Qwen 等，key 放 `x-api-key`）。Gemini 那一种没放行，那些模型不列。
-- **模型。** 能调用的以 DSH 装着的 pi 的表为准（0.2.3-alpha.2 上 GLM 只有 5.3 与 5.3 Flash，0.3.0-rc.4 与 0.4.0-alpha.1 上另有 5.3 Fast 与 5.4），再减去线上清单里已经下架的、会拿内容去训练的。线上清单是匿名读 `https://opencode.ai/inference/go/v1/models`（不带 key；成功缓存 10 分钟，失败 1 分钟），没有 key 时不为选择器去读。读不到时模型选择器照列 pi 的表，`GET /models` 那一栏写明读不到、列的是内置表。这份清单的格式不是公开承诺的接口。
+- **模型。** 能调用的以 DSH 装着的 pi 的表为准（0.2.3-alpha.2 上 GLM 只有 5.3 与 5.3 Flash，0.3.0-rc.4 与 0.4.0-alpha.1 上另有 5.3 Fast 与 5.4），再减去线上清单里已经下架的。清单里标着会拿内容去训练的几个照列、缺省启用，`GET /models` 的行上带 `training: true`（主人 2026-12-25：「去训练开着」；常量是 `family.js` 的 `LIST_TRAINING_MODELS`）；pi 的表里没有它们，线上清单读到之后才出现。线上清单是匿名读 `https://opencode.ai/inference/go/v1/models`（不带 key；成功缓存 10 分钟，失败 1 分钟），没有 key 时不为选择器去读。读不到时模型选择器照列 pi 的表，`GET /models` 那一栏写明读不到、列的是内置表。这份清单的格式不是公开承诺的接口。
 - **额度用尽。** 只有 429 而且错误类型是 `GoUsageLimitError` 才算，才会换号。普通限速、`FreeUsageLimitError`、`BudgetLimitError`、402、403、服务端错误都不换。401 且类型是 `AuthError`（或读不出类型）算 key 被拒：冷却一小时，不换号。这几个类型名照 OpenCode 的源码，真实的额度错误还没见过；认不出就当普通失败，不换号。
 - **额度读数。** `GET https://opencode.ai/zen/go/v1/usage` 的 `rolling` 就是 5 小时窗口，读出来是 `5h`。
 
 验过的版本与 `forge-kimi` 共用一张表（`forgeKimiTested`），`tools/dsh-contract` 每一对里有它的 15 条；整机行是 `tools/bridge-harness/rows/d03-opencode.mjs`。
+
+## 模型参数、映射与用量
+
+`providers/model-settings.js` 在四条 key 与登录路由（`forge-grok`、`forge-chatgpt-codex`、`forge-kimi`、`forge-opencode`）的适配器外面包一层，照 `settings.json` 改 DSH 看到的目录与发出去的请求：
+
+- 参数按「实际模型」存：显示名、上下文窗口、缺省推理档、输出上限、温度、初始提示词。人在 DSH 里选的档盖过这里的缺省档。没设的一项什么也不改；不合法的一项当没设，绝不让路由列不出来。
+- ChatGPT 那条线不收温度与输出上限，设了不发。温度由这一层加进请求，不进 DSH 的会话日志。
+- 初始提示词是 DSH 系统提示词里的一段（`forge-subscription-model-prompt`），会话用哪个模型就加哪一份，花括号不替换。
+- 映射（「请求名 → 实际模型」）只决定归哪一行、用哪份参数，不改发给供应商的名字。
+- 手动加的模型：Grok、ChatGPT 由这一层列出来，Kimi、OpenCode 交给内层；OpenCode 只能加线上清单里有的。
+- 「允许自动换号」有一个总闸（缺省开），关上时哪一家都不自动换；每家自己的开关照旧，缺省关。
+
+用量由 `host/usage.js` 从 DSH 的 `llm/stream` 事件里数：每个路由、模型每天的次数与 token，留 90 天，至多 5 秒写一次盘。它只旁观，自己出什么错都不影响那条流。不记内容、会话与账号。
+
+整机行是 `tools/bridge-harness/rows/d03-model-settings.mjs`。
 
 ## HTTP 路由（面板用，仅 owner）
 
@@ -296,9 +311,14 @@ OpenCode Go 的几把 API key 是一个号池（池 `key`），一条模型路�
 | `POST /credentials/unset` | `{accountId}` | 从 DSH 凭据库删掉这把 key |
 | `GET /assets/<文件>` | | 小人图片 |
 | `POST /providers/auto-switch` | `{provider, enabled}` | 按供应商开关自动切换（面板的「主动换号」）；没设过的一家是关 |
+| `POST /settings/auto-switch` | `{enabled}` | 自动切换的总闸，缺省开 |
 | `POST /cooldown/clear` | `{accountId, provider?, model?}` | 清除冷却（契约扩展） |
 | `GET /models` | | 模型目录。`source` 为 `catalog` / `local` / `fallback`；每家的 `enforcedOn` 是这一家照办启停的本模块路由（空的就是只登记）。OpenCode 的行另带推理档、每月额度，那一栏另带 `addable`，见 `docs/panel-contract.md` |
-| `POST /models/{enable,disable}` | `{provider, model}` | 启停。本模块自己的路由（`forge-grok`、`forge-chatgpt-codex`、`forge-kimi`、`forge-opencode`）照办：停用的模型不列，直接请求拒绝。DSH 自己的路由（如 `kimi-coding`、`deepseek-official`）与官方 runtime 不看它，在那里只是登记 |
+| `POST /models/{enable,disable}` | `{provider, model}` 或 `{targets: [{provider, model}]}` | 启停，一个或一批。本模块自己的路由（`forge-grok`、`forge-chatgpt-codex`、`forge-kimi`、`forge-opencode`）照办：停用的模型不列，直接请求拒绝。DSH 自己的路由（如 `kimi-coding`、`deepseek-official`）与官方 runtime 不看它，在那里只是登记 |
+| `POST /models/settings` | `{model, patch}` | 一个实际模型的参数；`null` 清掉一项 |
+| `POST /models/mapping` | `{provider, request, model}` | 请求名归到哪个实际模型 |
+| `POST /models/custom` | `{provider, model, contextWindow?, remove?}` | 手动加、删一个模型 |
+| `GET /usage?days=1\|7\|30` | | 每个路由、模型的次数与 token |
 | `POST /models/policy` | `{limits?, allowlist?}` | 读写额度池与 allowlist（契约扩展） |
 | `GET /describe` | | 版本、状态目录、各家能力、告警 |
 | `POST /pools/current` | `{provider, pool}` | 一个池的当前账号（leader 接口） |
@@ -326,12 +346,13 @@ Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度
 |---|---|
 | `accounts.json` | 账号登记：别名、置顶、停用、倍数、所在的池，被移除账号的记录，以及切号记录（`switches`，最近 200 条：「设为当前」、新登录或新 key 进空池，和 Kimi 号池自己写的 `by:'auto'`，后者带 `reason`：`quota-exhausted` 是额度用尽自动换，`only-key` 是加载时给唯一的一把 key 设为当前） |
 | `readings.json` | 额度读数与上次刷新失败的原因 |
-| `settings.json` | 每供应商的自动切换（没设过是关）、模型启停、额度池、allowlist |
+| `settings.json` | 每供应商的自动切换（没设过是关）、模型启停、额度池、allowlist、人加的模型（`localModels`）；设过才有的三项：`autoSwitchAll`（总闸，没有是开）、`modelSettings`、`modelMappings` |
+| `usage.json` | 每天每个路由、模型的次数与 token，留 90 天 |
 | `selection.json` | 冷却表与会话游标 |
 | `accounts/` | 面板加的账号各自的专用目录（官方工具的登录状态在里面，由官方工具自己管理）；Grok 与 ChatGPT 的登录账号没有目录 |
 | `runtime-cwd/` | 官方 runtime 子进程的工作目录（空目录） |
 
-四个 JSON 文件里没有任何密钥或 token：key、Claude 长期 token 与 Grok、ChatGPT 的凭据包只在 DSH 凭据库里，这里只记引用名。
+这些 JSON 文件里没有任何密钥或 token：key、Claude 长期 token 与 Grok、ChatGPT 的凭据包只在 DSH 凭据库里，这里只记引用名。
 
 ## 不变的规则
 

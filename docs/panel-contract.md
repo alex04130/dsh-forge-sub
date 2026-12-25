@@ -174,13 +174,43 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 
 ### 告警 `GET /describe` 的 `warnings`
 
-`GET /models` 里的一行模型是 `{ id, label, series, subSeries?, contextWindow, maxOutput, source, enabled }`，`source` 是 `catalog`、`local`（人加的）或 `fallback`（线上读不到时用的内置表）。opencode 的行另带（别的家来源给了才有）：
+`GET /models` 里的一行模型是 `{ id, label, series, subSeries?, contextWindow, maxOutput, source, enabled }`，`source` 是 `catalog`、`local`（人加的）或 `fallback`（线上读不到时用的内置表）。这些是目录原来的值，人设的参数不改它们，在顶层的 `modelSettings` 里。每一行另带：
 
-- `efforts`：真实的推理档，从低到高（字符串数组）；`defaultEffort`：缺省档，没有是 null。
+- `family`：大系列的代号（小写，全部见 `core/models.js` 的 `FAMILIES`），认不出是 `other`。
+- `actualModel`：归到的实际模型；没有映射就是 `id`。参数按它存、按它取。
+- `efforts`：真实的推理档，从低到高（字符串数组），不知道是空的；`defaultEffort`：缺省档，没有是 null。
+- `supports`：`{ contextWindow, effort, maxOutput, temperature, prompt }`，各是布尔值：这几样设了在这一行的路由上管不管用。false 的不画控件。chatgpt 的线上不收温度与输出上限；没有本模块路由的家全是 false。
+- `custom`：是不是人加的。
+- `training: true`：发给它的内容会被拿去训练（OpenCode 的几个）。照列、缺省启用；别的行没有这个字段。
+
+顶层另带 `modelSettings`：`{ "<实际模型>": { label?, contextWindow?, defaultEffort?, maxOutput?, temperature?, prompt? } }`，只有设过的、合法的。
+
+opencode 的行另带（别的家来源给了才有）：
+
 - `supportsTemperature`：收不收温度。
 - `monthlyUsage`：每月额度（美元），`{ "go": 200, "go-plus": 400, "go-teams": 205 }` 原样；线上清单没有它时不带，照「查不到」写，不写成 0。
 
 那一家的一栏另带 `addable`：线上有、DSH 这一版的 pi 还不认识、可以手动加的模型 `[{ id, label, series, contextWindow, maxOutput, efforts, monthlyUsage }]`。线上清单读不到时那一栏是 `state: "unknown"`，`reason` 写明，`models` 是内置表，不带 `addable`。
+
+写模型设置的几条（失败回 400 `BAD_REQUEST`，写明哪一项不对，什么也不改）。前三条连同启停回整份新目录 `models`（与 `GET /models` 同形）：
+
+| 路由 | 请求体 | 返回 |
+|---|---|---|
+| `POST /models/settings` | `{ model, patch }`，`model` 是实际模型；`patch` 里给了的项才动，`null` 是清掉那一项 | `{ ok, model, models }` |
+| `POST /models/mapping` | `{ provider, request, model }`，`model` 是 `null` 或与 `request` 相同是恢复同名 | `{ ok, provider, request, model, models }` |
+| `POST /models/custom` | `{ provider, model, contextWindow? }` 加，`{ provider, model, remove: true }` 删 | `{ ok, provider, model, removed, models }` |
+| `POST /models/enable` `disable` | `{ provider, model }`，或一批 `{ targets: [{ provider, model }] }`（至多 500 个，一次写盘，有一个不合法就一个也不改） | `{ ok, provider, model, enabled, models }`；一批的是 `{ ok, targets, enabled, models }` |
+
+- 各项的范围：`label` 至多 80 字；`contextWindow` 整数、不小于 65537（DSH 的压缩再小就跑不动）；`maxOutput` 正整数；`temperature` 0～2；`prompt` 至多 20000 字；`defaultEffort` 是一个档的名字，那条路由上的模型没有这一档时不管用、照目录的缺省。
+- 映射只决定归哪一行、用哪份参数，发给供应商的名字不变。
+- 人加的模型：grok、chatgpt、kimi 的名字随便填；opencode 只能加那一栏 `addable` 里有的，线上清单读不到时加不了。别的家回 `ACTION_UNSUPPORTED`。删掉时它的映射与停用记录一并删，参数留着（按实际模型存，别家可能在用）。
+- 初始提示词经 DSH 的系统提示词段落加进去，原样，不替换 `{{…}}`。温度不进 DSH 的会话日志。
+
+**用量 `GET /usage?days=1|7|30`**：`{ since, days, from, rows }`。`since` 是开始记的时刻（ISO），一次都没记过是 null；`from` 是从哪一天算起（本机的日期，含今天）；别的 `days` 回 400。一行是一个「路由 / 模型」：`{ route, model, provider, actualModel, family, calls, failed, noUsage, input, output, cacheRead, cacheWrite, reasoning }`。
+
+- DSH 里所有路由都记，`provider` 认不出是 null。
+- `calls` 是发出去的次数，DSH 自己的重试各算一次；`failed` 是其中出错的，人取消的不算。
+- `noUsage` 是正常结束、但上游没报 token 的次数：等于 `calls` 减 `failed` 时，token 写「查不到」，不写 0。
 
 `GET /describe` 回插件的说明（`name`、`version`、各家 `capabilities`、`autoSwitch` 等），其中 `warnings` 是给人看的几句（字符串数组，原文）。forge-claude 在订阅桥开着时可能加两句：SDK 载不到、自查不过时「forge-claude 不可用：<原因>」（与 claude 一家 `routeStatus` 的 `reason` 同一个原因）；DSH 进程的环境里关了 SDK 的工具清单预送时，一句以「forge-claude：DSH 进程的环境里设了 …」开头、说明后果与去掉那个变量的话。读它出错时是一句「forge-claude 的状态读不到（…）」。桥关着时没有这几句。forge-kimi、forge-opencode 的同类告警各以自己的路由名开头。
 
@@ -193,6 +223,9 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 | `POST /accounts/rename` | `{ accountId, label }` | 同上 |
 | `POST /cooldown/clear` | `{ accountId, provider? }` | `{ ok, cleared, inventory }` |
 | `POST /providers/auto-switch` | `{ provider, enabled }` | `{ ok, provider, autoSwitch, inventory }` |
+| `POST /settings/auto-switch` | `{ enabled }` | `{ ok, autoSwitchAll, inventory }` |
+
+`settings/auto-switch` 是「允许自动换号」的总闸，缺省开。盘点顶层的 `autoSwitchAll` 是它，每一家的 `autoSwitchOwn` 是本家开关自己的值，`autoSwitch` 是生效的值：总闸开着而且本家开着才是 true。总闸关上不动各家的开关。
 
 `providers/auto-switch` 打开或关上这一家的「主动换号」（第 1 节 Provider 的 `autoSwitch`；claude 的也是这一条）；`enabled` 不是布尔值回 400 `BAD_REQUEST`，不认识的供应商回 404 `UNKNOWN_PROVIDER`。面板点开关时立刻显示要改成的样子、转为忙，宿主回答后换上带回的盘点；失败就退回原来的样子，把 `message` 写在开关下面。
 
