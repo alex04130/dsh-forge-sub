@@ -358,6 +358,8 @@ Forge（`@forge/core`）经同一个服务查额度、切号、听额度事件�
 | `poolSnapshot` `onPoolChange` | 各池的分档（`ok`、`low`、`exhausted`）、当前号、最紧的窗口；分档类的格子变了才提醒 |
 | `setSessionOptions` `clearSessionOptions` `sessionOptionsOf` | 按会话的选项；此刻一个也没有，设哪个都是 `UNKNOWN_OPTION` |
 
+**看它接上了没有**：`POST /api/forge-core/call`，正文 `{"verb":"member.list","args":{}}`，看走本模块路由的成员那一格 `data.members[].quota`：接上了是 `live`（或 `stale`、带别的原因的 `unknown`），没接上是 `unknown`、`reason` 为 `SUBSCRIPTION_ABSENT`。`system.health` 的 `features.forgeSubscription` 只说服务在不在，接缝是旧版时也是 `true`；`GET /describe` 是给面板的，不带 `seam`。
+
 **事件日志**是状态目录里的 `events.json`（`{ version, epoch, nextSeq, events }`，最近 2000 条，`host/seam-log.js`）：先写盘再提醒监听者，重启后读得回。七种：`quota.exhausted`、`quota.low`（某个窗口剩 10% 及以下，每个窗口一个周期一次）、`quota.reset`、`account.switched`、`account.needs_login`、`account.login_restored`、`quota.recheck.gave_up`。几个 DSH 进程共用一份日志，但监听者只听得到本进程写的。用尽之后到点重查额度，只在有人听事件时才做，停用的号等启用之后再查；没装 Forge 时不起定时器，不多发请求。
 
 key、令牌、cookie、邮箱、凭据引用名都不经接缝交出去，也不写进事件日志。没改过名的 key（名字就是引用名）在接缝里只写家名。

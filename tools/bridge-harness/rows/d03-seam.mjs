@@ -64,6 +64,13 @@ export async function run(h) {
     h.check(`Leader 预设的会话跑在 ${ROUTE} 上，第 ${n} 轮答完`, endView(r.end).kind === 'completed' && r.text.includes(ANSWER.opencode), { end: endView(r.end), text: r.text.slice(0, 200) })
   }
 
+  // system.health 的 features.forgeSubscription 只说服务在不在；接缝接没接上看成员的额度：没接上（旧版、不答）是 unknown/SUBSCRIPTION_ABSENT。
+  const members = await until(async () => { const r = await forge('member.list'); return r.envelope?.ok === true ? r.envelope.data : null }, { timeoutMs: 30_000, what: 'Forge 的 member.list' })
+  h.evidence('member-list', members)
+  const mine = members.members?.find((/** @type {any} */ m) => m.sessionId === onRoute)
+  h.check('Forge 的 member.list：这个 Leader 的额度是经接缝读的，live，5 小时剩 80%', mine?.quota?.state === 'live' && mine.quota.value.source === 'forgeSubscription' && mine.quota.value.accountId === a
+    && mine.quota.value.windows.some((/** @type {any} */ w) => w.kind === '5h' && w.remainingPercent === 80), mine?.quota ?? members)
+
   if (c.rowConfig.tools !== false) await tools()
   async function tools() {
     const s = await openStage(h)
@@ -144,6 +151,12 @@ export async function run(h) {
     const seen = await until(async () => { const r = await forge('quota.inventory', { provider: 'opencode' }); return r.envelope?.data?.pools?.length > 0 ? r.envelope.data : null }, { timeoutMs: 30_000, what: '重载之后 Forge 又问得到额度' })
     h.check('订阅模块重载之后 Forge 又接上了接缝：额度照样问得到', seen.pools[0].accounts.every((/** @type {any} */ x) => x.windows?.length > 0), seen)
   }
+
+  // Forge 的事件里也没有出错的：除了导入的 quota.*（用尽本来就带原因），带 error 的一条都没有；system.degraded 只有可选服务来去那一种
+  const said = (await forge('event.list', { filter: {}, limit: 200 })).envelope
+  h.evidence('forge-events', said)
+  const bad = (said?.data?.events ?? []).filter((/** @type {any} */ e) => ((e.error ?? null) !== null && !e.type.startsWith('quota.')) || (e.type === 'system.degraded' && e.data?.reason !== 'optional-service'))
+  h.check('Forge 的事件里没有出错的', said?.ok === true && said.data.events?.length > 0 && bad.length === 0, { bad, count: said?.data?.events?.length ?? said })
 
   const lines = readFileSync(mainLog(h), 'utf8').split('\n')
   const thrown = lines.filter((l) => /Unhandled|uncaught|TypeError|ReferenceError|^\s+at /i.test(l)).map((l) => l.slice(0, 400))
