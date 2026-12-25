@@ -879,7 +879,7 @@ const MUTATIONS = [
   },
   {
     name: "models-unknown-as-zero", rule: "上下文查不到写「查不到」，不写成数字", expect: "上下文查不到，没有写「查不到」",
-    from: "value: isNum(set[field]) ? compact(set[field]) : null })", to: "value: compact(0) })",
+    from: "value: own === null ? null : compact(own) })", to: "value: compact(0) })",
   },
   {
     name: "models-optimistic-missing", rule: "存的时候先显示目标值", expect: "存的时候先显示目标值、转为忙",
