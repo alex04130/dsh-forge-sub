@@ -25,7 +25,7 @@ export interface KeyPool {
    * POOL_EXHAUSTED 的 details：excluded（候选里被排除的与原因）、cooling（池里冷却中的 key 与原因）、有冷却时 earliestRecoveryMs（毫秒时刻）；
    * 这一次只按当前 key 选的（没有当前 key、关着自动切换、当前 key 因被拒或取不到在冷却）另带 rotation: 'none'（路由据此认出「关着」）。
    */
-  acquire: (req: { model: string, purpose?: string }) => Promise<{ bindingId: string, accountId: string }>
+  acquire: (req: { model: string, purpose?: string, /** 只供观察（接缝的 servingSessions），不参与选号 */ sessionId?: string }) => Promise<{ bindingId: string, accountId: string }>
   /** 每次请求一次，不缓存；引用名没有值抛 MISSING_CREDENTIAL，DSH 的凭据服务此刻不在或读的时候抛了抛 CREDENTIALS_UNAVAILABLE（路由不为它记冷却）；错误里不带 key，也不带引用名。 */
   resolveKey: (accountId: string) => Promise<string>
   /**

@@ -11,15 +11,11 @@
 //
 // 记录出任何错都不影响流：块原样转交，消费者提前停时把 return() 传下去。
 // 先在内存里攒，约 5 秒落一次盘（usage.json，留 90 天）。几个 DSH 进程共用一个状态目录：落盘时拿锁、重读文件、把自己这一段的增量加上去，不整份盖。
-import { mkdir, open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { readFile, rename, writeFile } from 'node:fs/promises'
+import { withFileLock } from '../store/file-lock.js'
 
 const FLUSH_MS = 5_000
 const KEEP_DAYS = 90
-/** 锁放了这么久还在，就是拿着它的进程死了。 */
-const STALE_LOCK_MS = 10_000
-const LOCK_WAIT_MS = 3_000
-const LOCK_STEP_MS = 25
 const DAY_MS = 24 * 60 * 60_000
 /** 一次调用要加的几项；token 的四加一项对应 DSH TokenUsage 的键。 */
 const TOKENS = Object.freeze({ input: 'inputTokens', output: 'outputTokens', cacheRead: 'cacheReadTokens', cacheWrite: 'cacheWriteTokens', reasoning: 'reasoningTokens' })
@@ -71,7 +67,6 @@ function addDays(into, more) {
 export function createUsage(options) {
   const now = options.now ?? Date.now
   const { file } = options
-  const lock = file + '.lock'
   /** 还没落盘的增量。 @type {UsageDays} */
   let pending = {}
   /** 增量里最早那一次的时刻。 @type {number | null} */
@@ -111,39 +106,13 @@ export function createUsage(options) {
     }
   }
 
-  /** 拿着锁做一件事。别的进程拿着就等，等过头抛。 @param {() => Promise<void>} act */
-  async function locked(act) {
-    await mkdir(dirname(file), { recursive: true })
-    const deadline = Date.now() + LOCK_WAIT_MS
-    for (;;) {
-      try {
-        await (await open(lock, 'wx', 0o600)).close()
-        break
-      } catch (error) {
-        if (/** @type {any} */ (error)?.code !== 'EEXIST') throw error
-        const held = await stat(lock).catch(() => null)
-        if (held !== null && Date.now() - held.mtimeMs > STALE_LOCK_MS) {
-          await rm(lock, { force: true })
-          continue
-        }
-        if (Date.now() > deadline) throw new Error('等不到 usage.json 的锁')
-        await new Promise((resolve) => setTimeout(resolve, LOCK_STEP_MS))
-      }
-    }
-    try {
-      await act()
-    } finally {
-      await rm(lock, { force: true })
-    }
-  }
-
   async function write() {
     if (since === null) return
     const batch = { days: pending, since }
     pending = {}
     since = null
     try {
-      await locked(async () => {
+      await withFileLock(file, async () => {
         const stored = await load()
         /** @type {UsageDays} */
         const days = {}

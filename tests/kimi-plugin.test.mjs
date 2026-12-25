@@ -43,7 +43,10 @@ test('插件入口：登记 forge-kimi（选择器里叫 forge-kimi）；测试�
   const emitted = []
   const logged = []
   const secrets = {}
+  /** 登记到共享通道上的 HTTP 路由，按「方法 路径」收。 @type {Map<string, (request: Request) => Promise<Response>>} */
+  const http = new Map()
   const services = {
+    connection: { fetch: { register: (spec) => { for (const method of spec.methods) http.set(method + ' ' + spec.path, spec.fetch); return () => {} } } },
     llm: { registerAdapter: (routes, adapter) => { registered.push({ routes, adapter }); return () => {} }, listProviders: () => [], listModels: async () => [] },
     credentials: {
       resolve: async (ref) => (secrets[ref] === undefined ? undefined : { value: secrets[ref] }),
@@ -79,8 +82,9 @@ test('插件入口：登记 forge-kimi（选择器里叫 forge-kimi）；测试�
   assert.ok(described.warnings.includes(sentence), JSON.stringify(described.warnings))
   assert.ok(logged.includes('forge-subscription: ' + sentence), JSON.stringify(logged))
   assert.equal(logged.filter((line) => line.includes('forge-kimi')).length, 1, '只记一行')
-  // models()（GET /models）里 Kimi 一栏：查不到，原因同一句（面板不读它，人看到的是盘点的 routeStatus）
-  const models = await services.forgeSubscription.models()
+  // GET /models 里 Kimi 一栏：查不到，原因同一句（面板不读它，人看到的是盘点的 routeStatus）；进程内的 models() 是接缝的数组
+  const models = await (await http.get('GET /api/subscription/models')(new Request('http://127.0.0.1/api/subscription/models'))).json()
+  assert.deepEqual(await services.forgeSubscription.models(), [])
   const kimi = models.providers.find((provider) => provider.id === 'kimi')
   assert.deepEqual([kimi.state, kimi.reason], ['unknown', sentence])
   // 启停在哪里照办：本模块登记的三条路由各归各家；别的家（只有 DSH 自己的路由或官方 runtime）只是登记

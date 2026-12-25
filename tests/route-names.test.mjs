@@ -244,7 +244,7 @@ test('插件：面板路由 GET /bridge/sessions 登记在 /api/subscription 下
   const off = load(join(dir, 'off'), false)
   assert.deepEqual(await off.get(), empty)
   assert.ok(!off.routes.has('POST /api/subscription/bridge/sessions'), '只认 GET')
-  assert.equal(off.services.forgeSubscription.servingSessions, undefined, '不进 ctx.forgeSubscription')
+  assert.deepEqual(await off.services.forgeSubscription.servingSessions({}), { active: [], last: [] }, '进程内的是接缝那一个，形状另是一种')
   // 官方 runtime 一个账号也没盘点到：没有起任何官方 CLI。
   assert.deepEqual(runtimeAccountsOf(await off.services.forgeSubscription.inventory()), [])
 

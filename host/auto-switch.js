@@ -103,7 +103,7 @@ export class AutoSwitch {
   /** @param {string[]} models */
   usableModels = (models) => this.#deps.inner.usableModels(models)
 
-  /** @param {{ model: string, purpose?: string }} req */
+  /** @param {{ model: string, purpose?: string, sessionId?: string }} req */
   acquire = async (req) => {
     const begun = await this.#deps.inner.acquire(req)
     this.#bindings.set(begun.bindingId, { accountId: begun.accountId, model: req.model })

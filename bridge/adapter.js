@@ -7,7 +7,7 @@
 //   1. 进来先查 signal.aborted（已中止：不选号、不起进程，抛 ABORTED）；适配器已收尾（插件重载）抛 TRANSPORT；运行时载不到（G24）抛 NO_ADAPTER。
 //      选号、起原生（driver.open/oneShot 可能要等到初始化时限）的等待里按停：当场抛 ABORTED；signal 也交给驱动（推第一条之前查），
 //      随后才起好的原生由会话表拒收、关掉，选号与名额放回。
-//   2. 选号 pool.acquire({ model, purpose? })：不交 sessionId。选不出号的映射见 selectionFailure（没有当前号 → MISSING_CREDENTIAL，G8 那一套）。
+//   2. 选号 pool.acquire({ model, purpose?, sessionId? })：sessionId 只供观察（接缝的 servingSessions），不参与选号。选不出号的映射见 selectionFailure（没有当前号 → MISSING_CREDENTIAL，G8 那一套）。
 //   3. 带 purpose 或没有 sessionId 的走一次性路径（MB §2.6）：照 transcript.js 的 oneShot 把历史写成一段文字，driver.oneShot 起临时进程，
 //      会话表给一次性名额（registry.reserve one-shot），临时进程关掉之后才放名额。
 //   4. 主路径：registry.begin → reconcile(账本, 状态, 请求)，plan.ledger 存回会话。rebuild：先关旧原生，占主请求名额，号池 launch 给槽目录，
@@ -303,7 +303,7 @@ class BridgeRun {
     if (this.#signal?.aborted) throw new BridgeError('请求已取消', 'ABORTED', { cause: this.#signal.reason })
     try {
       // 不和取消信号赛跑：拿到的绑定由 #end 放掉。
-      this.#binding = await this.#pool.acquire({ model, ...(typeof purpose === 'string' && purpose !== '' ? { purpose } : {}) })
+      this.#binding = await this.#pool.acquire({ model, ...(typeof purpose === 'string' && purpose !== '' ? { purpose } : {}), ...(typeof this.#request?.sessionId === 'string' ? { sessionId: this.#request.sessionId } : {}) })
     } catch (error) {
       throw await adapter.selectionFailure(error)
     }

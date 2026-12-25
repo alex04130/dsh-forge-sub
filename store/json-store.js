@@ -48,6 +48,9 @@ export async function openJsonStore(options) {
   let lastWriteError = null
   let seq = 0
 
+  /** @type {Set<(next: T, previous: T) => void>} */
+  const watchers = new Set()
+
   function persist() {
     const snapshot = JSON.stringify(value, null, 2) + '\n'
     const tmp = options.file + '.tmp-' + process.pid + '-' + (seq += 1)
@@ -81,12 +84,24 @@ export async function openJsonStore(options) {
     async update(fn) {
       const next = fn(value)
       if (next === value) return value
+      const previous = value
       value = next
+      for (const watcher of watchers) {
+        try { watcher(next, previous) } catch { /* 旁观者出错不影响写盘 */ }
+      }
       await persist()
       if (lastWriteError !== null) {
         throw Object.assign(new Error('写入状态文件失败：' + String(/** @type {any} */ (lastWriteError)?.message ?? lastWriteError)), { code: 'STATE_WRITE_FAILED' })
       }
       return value
+    },
+    /**
+     * 内存里的值每次变了就同步调一次（在 update 里、写盘之前）。旁观者不得改值，也不得在里面再 update 同一份。
+     * @param {(next: T, previous: T) => void} watcher @returns {() => void} 不再看
+     */
+    watch(watcher) {
+      watchers.add(watcher)
+      return () => { watchers.delete(watcher) }
     },
     /** 等所有排队中的写入结束（卸载时调用）。 */
     async flush() {

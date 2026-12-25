@@ -734,8 +734,8 @@ test('Kimi 用量换了写法：读到的窗口整份换掉，旧写法的窗口
 
 test('DeepSeek 只有 API key 账号：没有 DSH 自己登录的那一行，那一行以前的 id 就是不认识的账号', async (t) => {
   const h = await harness(t)
-  // 服务交出的东西里没有 DSH 账号那一份（keyPools 是 Kimi key 池给它自己的路由用的，runtimePools 是桥的号池，bridge 是桥另要的几样，都只在进程内；panel 只给面板路由）。
-  assert.deepEqual(Object.keys(h.service).sort(), ['api', 'bridge', 'close', 'keyPools', 'native', 'panel', 'runtimePools'])
+  // 服务交出的东西里没有 DSH 账号那一份（keyPools 是 Kimi key 池给它自己的路由用的，runtimePools 是桥的号池，bridge 是桥另要的几样，都只在进程内；panel 只给面板路由；seam 是进程内服务用的接缝，recheck 给测试拨钟用）。
+  assert.deepEqual(Object.keys(h.service).sort(), ['api', 'bridge', 'close', 'keyPools', 'native', 'panel', 'recheck', 'runtimePools', 'seam'])
   const deepseek = byId(await h.api.inventory(), 'deepseek')
   assert.deepEqual(deepseek.accounts.map((account) => [account.origin, account.auth, account.label]), [['credential', 'api-key', 'DEEPSEEK_API_KEY']])
   assert.deepEqual(deepseek.login.methods, [{ id: 'api-key', label: 'API key', kind: 'api-key' }])

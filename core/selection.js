@@ -345,7 +345,14 @@ export function cooldownBlocks(entry, provider, accountId, model, now) {
  *   maxCooldownMs?: number,
  *   maxCursors?: number,
  *   onChange?: (state: { cooldowns: CooldownEntry[], cursors: Record<string, string> }) => void,
+ *   onCooldown?: (entry: CooldownEntry, error: { code?: string, message?: string, retryAfterMs?: number | null }, trace: Trace) => void,
+ *   onServed?: (served: { sessionId: string, provider: string, pool: string | null, accountId: string, model: string }) => void,
  * }} [options]
+ *   onCooldown：刚为一次失败记下一条冷却（同步，在换号判定之前）；onServed：一次请求出了内容。两样都只给旁观者（host/seam.js），选号不看。
+ */
+/**
+ * 一次请求是谁发的，只供观察（key 池与桥的请求不按会话选号，会话 id 只放在这里）。
+ * @typedef {{ sessionId?: string, purpose?: string }} Trace
  */
 export function createSelector(options = {}) {
   const now = typeof options.now === 'function' ? options.now : Date.now
@@ -384,7 +391,7 @@ export function createSelector(options = {}) {
     return times.length === 0 ? undefined : Math.min(...times)
   }
 
-  function record(bindingRecord, classification, failedBeforeOutput) {
+  function record(bindingRecord, classification, failedBeforeOutput, error) {
     if (classification.cooldownMs === null) return null
     /** @type {CooldownEntry} */
     const entry = {
@@ -400,6 +407,7 @@ export function createSelector(options = {}) {
     cooldowns = cooldowns.filter((old) => !(old.provider === entry.provider && old.accountId === entry.accountId && old.scope === entry.scope && old.model === entry.model))
     cooldowns.push(entry)
     changed()
+    options.onCooldown?.({ ...entry }, error ?? {}, bindingRecord.trace ?? {})
     return { ...entry }
   }
 
@@ -414,7 +422,7 @@ export function createSelector(options = {}) {
      * @param {{
      *   provider: string, model: string, sessionId?: string, candidates: Candidate[],
      *   allowlist?: Record<string, string[]> | null, limits?: Record<string, { models?: string[] }> | null,
-     *   pool?: string | null, rotation?: 'auto' | 'none', origin?: string,
+     *   pool?: string | null, rotation?: 'auto' | 'none', origin?: string, trace?: Trace,
      * }} request
      * @returns {{ bindingId: string, provider: string, model: string, accountId: string, candidates: string[], pool: string | null, rotation: 'auto' | 'none' }}
      */
@@ -469,6 +477,8 @@ export function createSelector(options = {}) {
         tried: new Set([ordered[0].accountId]),
         committed: false,
         origin: typeof request.origin === 'string' ? request.origin : null,
+        trace: { ...(request.sessionId === undefined ? {} : { sessionId: request.sessionId }), ...request.trace },
+        since: now(),
       })
       return { bindingId, provider: request.provider, model: request.model, accountId: ordered[0].accountId, candidates: ordered.map((candidate) => candidate.accountId), pool, rotation }
     },
@@ -493,10 +503,10 @@ export function createSelector(options = {}) {
       const classification = classifyFailure(error?.code, bindingRecord.provider, error?.retryAfterMs, error?.message)
       if (classification.action === 'throw') return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown: null }
       if (bindingRecord.rotation === ROTATION.none) {
-        const kept = PINNED_COOLDOWN_REASONS.has(classification.reason) ? record(bindingRecord, classification, true) : null
+        const kept = PINNED_COOLDOWN_REASONS.has(classification.reason) ? record(bindingRecord, classification, true, error) : null
         return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown: kept, suppressed: true }
       }
-      const cooldown = record(bindingRecord, classification, true)
+      const cooldown = record(bindingRecord, classification, true, error)
       if (classification.reason !== FAILURE.QUOTA_EXCEEDED || !autoSwitch(bindingRecord.provider)) return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown, suppressed: true }
       /** @param {string} accountId */
       const untried = (accountId) => !bindingRecord.tried.has(accountId) && options?.skip?.has(accountId) !== true && !isCooling(bindingRecord.provider, accountId, bindingRecord.model)
@@ -522,7 +532,7 @@ export function createSelector(options = {}) {
       if (bindingRecord === undefined) throw new Error('unknown binding: ' + bindingId)
       const classification = classifyFailure(error?.code, bindingRecord.provider, error?.retryAfterMs, error?.message)
       const keep = classification.action === 'switch' && (bindingRecord.rotation !== ROTATION.none || PINNED_COOLDOWN_REASONS.has(classification.reason))
-      const cooldown = keep ? record(bindingRecord, classification, false) : null
+      const cooldown = keep ? record(bindingRecord, classification, false, error) : null
       return { action: /** @type {const} */ ('throw'), code: classification.reason, cooldown }
     },
 
@@ -545,6 +555,16 @@ export function createSelector(options = {}) {
         // 游标没变就不交给 onChange：模型桥每一步都会 commit，不能每一步都落一次盘。
         if (!unchanged) changed()
       }
+      const { sessionId } = bindingRecord.trace
+      if (typeof sessionId === 'string') options.onServed?.({ sessionId, provider: bindingRecord.provider, pool: bindingRecord.pool, accountId: bindingRecord.current, model: bindingRecord.model })
+    },
+
+    /** 在途的请求里知道是哪个会话发的那些（只含本进程；对外 acquire 开的不算，它不走本模块的路由）。 */
+    active() {
+      return [...bindings.values()].filter((entry) => typeof entry.trace.sessionId === 'string' && entry.origin === null).map((entry) => ({
+        sessionId: /** @type {string} */ (entry.trace.sessionId), provider: entry.provider, pool: entry.pool, accountId: entry.current, model: entry.model,
+        committed: entry.committed, since: entry.since, ...(typeof entry.trace.purpose === 'string' ? { purpose: entry.trace.purpose } : {}),
+      }))
     },
 
     /** 请求结束（无论成败）后释放。 @param {string} bindingId */
@@ -571,7 +591,7 @@ export function createSelector(options = {}) {
       if (poolRotation(target.provider, target.pool ?? null) === ROTATION.none) return null
       const classification = classifyFailure(error?.code, target.provider, error?.retryAfterMs, error?.message)
       if (classification.action === 'throw') return null
-      return record({ provider: target.provider, model: target.model, current: target.accountId }, classification, false)
+      return record({ provider: target.provider, model: target.model, current: target.accountId }, classification, false, error)
     },
 
     /** 当前仍有效的冷却。 */

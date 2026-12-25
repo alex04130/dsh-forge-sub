@@ -18,7 +18,7 @@
 // 给 leader 的切号接口只有三样：查一个池的当前账号、把一个账号设为它所在池的当前账号（记一条切号记录）、看哪个会话最近在哪个账号上。
 // 没有「额度用尽时自动换下一个」的方法，不换号的池在这里也就不存在自动轮换。key 池（Kimi、OpenCode）的路由用的 KeyPool 由 keyPools 给出（只在进程内），
 // 只有它会在明确的额度用尽、这家开着自动切换时自己换池的当前 key（host/auto-switch.js）。
-import { PROVIDERS, accountIdFor, canonicalProviderId, keyPoolOf, loginKindOf, poolIdsOf, poolInfo, poolOf, poolRotation, providerInfo } from '../core/ids.js'
+import { PROVIDERS, ROUTES, accountIdFor, canonicalProviderId, keyPoolOf, loginKindOf, poolIdsOf, poolInfo, poolOf, poolRotation, providerInfo } from '../core/ids.js'
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
 import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS, windowAgeOf } from '../core/inventory.js'
 import { buildModels, familyOf, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
@@ -35,6 +35,8 @@ import { CredentialKeyPool } from './key-pool.js'
 import { AutoSwitch } from './auto-switch.js'
 import { SlotRuntimePool } from './runtime-pool.js'
 import { RuntimeAutoSwitch } from './runtime-switch.js'
+import { createSeam } from './seam.js'
+import { createEventLog } from './seam-log.js'
 import { randomBytes } from 'node:crypto'
 import { mkdir, rm } from 'node:fs/promises'
 import { basename, join, resolve, sep } from 'node:path'
@@ -104,6 +106,7 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *   promptSupported?: () => boolean,
  *   bridgeClaudeEnabled?: () => boolean,
  *   servingSessions?: () => ReadonlyArray<import('../types/runtime-pool.js').ServingRow>,
+ *   recordEvents?: boolean,
  *   orphanGuard?: () => { state: 'idle' | 'active' | 'unavailable', reason?: string },
  *   env?: Record<string, string | undefined>,
  *   home?: string,
@@ -124,6 +127,7 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *           也不因额度事件写读数、刷新读数。
  *           servingSessions：桥的此刻表（本进程的 BridgeRegistry 给的 ServingRow，B11 接上）；panel.servingSessions() 只交它给的行。不给是空表。
  *           orphanGuard：桥的孤儿防护的状态（C1；只在桥开着时给），此刻表的回答带上 orphanGuard（与不可用时的 orphanGuardReason）。
+ *           recordEvents：额度事件记不记进 events.json（host/seam-log.js；插件入口开着，不给是不记）。
  *           env、home：claude 缺省槽的目录照 claudeDefaultConfigDir 解析（同盘点）；不给是本进程的环境与家目录。
  */
 export function createService(deps) {
@@ -152,14 +156,19 @@ export function createService(deps) {
    */
   const headerQuota = new Map()
 
+  /** 给 Forge 的接缝（host/seam.js），在下面方法都有了之后建。 @type {ReturnType<typeof createSeam> | null} */
+  let seam = null
   const selector = createSelector({
     now,
     autoSwitch: (provider) => state.autoSwitch(provider),
     cooldowns: state.selection.get().cooldowns,
     cursors: state.selection.get().cursors,
     onChange: (next) => {
-      state.selection.update(() => ({ version: 1, cooldowns: next.cooldowns, cursors: next.cursors })).catch((error) => warn('forge-subscription: 写冷却表失败', error))
+      state.selection.update((file) => ({ ...file, version: 1, cooldowns: next.cooldowns, cursors: next.cursors })).catch((error) => warn('forge-subscription: 写冷却表失败', error))
+      seam?.selectionChanged()
     },
+    onCooldown: (entry, error, trace) => seam?.onCooldown(entry, error, trace),
+    onServed: (step) => seam?.onServed(step),
   })
 
   /**
@@ -198,7 +207,6 @@ export function createService(deps) {
       return next
     })
   }
-  pinOnlyKeys().catch((error) => warn('forge-subscription: 加载时给唯一的一把 key 置顶，写盘失败', error))
 
   /**
    * 桥的那一家（claude，不分池）的唯一账号置顶（claude-bridge 方案 G5）：桥开着、这一家没有当前号、只有一个启用账号、又从没有过切号记录
@@ -959,14 +967,19 @@ export function createService(deps) {
 
   // ── 对外方法 ───────────────────────────────────────────────────────────
 
-  async function inventory() {
-    await discover()
-    for (const account of allAccounts()) {
+  /** 这几个号里过了期的读数各在后台读一次（调用了就算有人在看）。 @param {readonly import('../store/state.js').AccountRecord[]} accounts */
+  function touch(accounts) {
+    for (const account of accounts) {
       if (!account.enabled || !present.has(readingKey(account.provider, account.accountId))) continue
       // 响应头刚确认过的读数算新的：不为它再去读一次 wham/usage。
       const current = currentReading(account.provider, account.accountId)
       freshness.touch({ provider: account.provider, accountId: account.accountId, fetchedAt: current?.fetchedAt ?? null, windows: current?.windows ?? [] })
     }
+  }
+
+  async function inventory() {
+    await discover()
+    touch(allAccounts())
     return snapshot()
   }
 
@@ -974,17 +987,19 @@ export function createService(deps) {
    * 强制刷新。指定了单个账号而没拿到实时读数时直接失败（不把旧值包装成成功）；
    * 批量刷新时逐个上报：refreshed / skipped（这家查不了）/ failures（查了但失败）。
    * @param {{ provider?: unknown, accountId?: unknown }} [scope]
+   * @param {(record: import('../store/state.js').AccountRecord) => boolean} [skip] 这几个不用现查（盘上的还新），算进 skipped；只有接缝给
    */
-  async function refresh(scope = {}) {
+  async function refresh(scope = {}, skip = () => false) {
     await discover()
     const provider = scope?.provider === undefined || scope.provider === null ? null : requireProvider(scope.provider)
     const single = typeof scope?.accountId === 'string' && scope.accountId !== ''
-    const targets = single
+    const wanted = single
       ? [requireAccount({ provider: provider ?? undefined, accountId: scope.accountId })]
       : allAccounts().filter((account) => (provider === null || account.provider === provider) && account.enabled)
+    const targets = wanted.filter((account) => !skip(account))
     const fetchable = targets.filter((account) => canFetch(account.provider, account.accountId) && present.has(readingKey(account.provider, account.accountId)))
-    const skipped = targets.filter((account) => !fetchable.includes(account)).map((account) => ({ provider: account.provider, accountId: account.accountId }))
-    if (single && fetchable.length === 0) {
+    const skipped = wanted.filter((account) => !fetchable.includes(account)).map((account) => ({ provider: account.provider, accountId: account.accountId }))
+    if (single && targets.length > 0 && fetchable.length === 0) {
       throw new ServiceError(ERROR_CODES.QUOTA_UNAVAILABLE, '这个账号的额度没有可以现查的官方接口', { provider: targets[0].provider, accountId: targets[0].accountId })
     }
     const results = await Promise.allSettled(fetchable.map((account) => freshness.forceFresh([{ provider: account.provider, accountId: account.accountId }])))
@@ -1179,6 +1194,7 @@ export function createService(deps) {
         registered = true
         // 重新登录过了：之前因为登录失效记下的冷却不再成立（额度、限流的冷却照旧）。
         selector.clearCooldown({ provider, accountId, reasons: [FAILURE.AUTH, FAILURE.INVALID_CREDENTIAL, FAILURE.MISSING_CREDENTIAL] })
+        seam?.relogged(provider, accountId)
         await clearBridgeAuthLost(provider, accountId)
         // 向官方工具再确认一次：读这个账号。它说没登录，这次登录就不算成。别的读取失败不算登录失败（比如长期 token 读不了额度）。
         try {
@@ -1291,6 +1307,7 @@ export function createService(deps) {
     const fresh = existing === undefined && findRecord(provider, accountId) === undefined
     const label = pooled && fresh ? nextLabel(provider) : null
     await credentials.set(ref, value)
+    seam?.relogged(provider, accountId)
     const key = readingKey(provider, accountId)
     await state.accounts.update((file) => (file.removed.includes(key) ? { ...file, removed: file.removed.filter((entry) => entry !== key) } : file))
     await discover()
@@ -1394,16 +1411,17 @@ export function createService(deps) {
    * 把一个账号设为它所在池的当前账号（同一家、同一个池里别的取消置顶），记一条切号记录，通知 DSH 重新列模型。
    * 只用当前号的池（不换号的池、key 池）里，停用的号不能设为当前（停用的号置顶了也不算当前号，设了等于没设：key 池的路由随之每个请求都失败）。
    * @param {import('../store/state.js').AccountRecord} record @param {'panel' | 'leader'} by
+   * @param {string} [actorSessionId] leader 切号时调用的那个会话，记进切号记录
    * @returns {Promise<string | null>} 之前的当前账号
    */
-  async function applyCurrent(record, by) {
+  async function applyCurrent(record, by, actorSessionId) {
     const pool = poolOf(record)
     if (!record.enabled && onlyCurrentPool(record)) {
       const keyed = pool !== null && pool === keyPoolOf(record.provider)
       throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, keyed ? '这把 key 已停用：先启用它，再设为当前' : '这个账号已停用：先启用它，再设为当前')
     }
     const from = currentOfPool(allAccounts(), record.provider, pool)?.accountId ?? null
-    await state.accounts.update((file) => pinAccount(file, { provider: record.provider, accountId: record.accountId }, { by, at: now() }))
+    await state.accounts.update((file) => pinAccount(file, { provider: record.provider, accountId: record.accountId }, { by, at: now(), ...(actorSessionId === undefined ? {} : { actorSessionId }) }))
     notifyAccounts(record.provider)
     return from
   }
@@ -1681,11 +1699,14 @@ export function createService(deps) {
       return
     }
     headerQuota.set(key, at)
-    await state.readings.update((file) => ({
+    await writeFromRequest((file) => ({
       ...file,
       readings: { ...file.readings, [key]: { ...(file.readings[key] ?? {}), fetchedAt: at, windows, lastError: null } },
     }))
   }
+
+  /** 请求引出来的读数改动（响应头、桥的事件、请求发现登录失效）：接缝的事件据此写来源。 @param {Parameters<typeof state.readings.update>[0]} fn */
+  const writeFromRequest = (fn) => (seam === null ? state.readings.update(fn) : seam.viaRequest(() => state.readings.update(fn)))
 
   /**
    * 模型请求发现这个账号的登录已经失效：记进读数的 lastError，面板据此显示「需要重新登录」。
@@ -1695,7 +1716,7 @@ export function createService(deps) {
     if (findRecord(provider, accountId) === undefined) return
     const key = readingKey(provider, accountId)
     const at = now()
-    await state.readings.update((file) => {
+    await writeFromRequest((file) => {
       const previous = file.readings[key] ?? { fetchedAt: null, windows: [] }
       return { ...file, readings: { ...file.readings, [key]: { ...previous, lastError: { code: ERROR_CODES.QUOTA_AUTH_REQUIRED, message: String(message).slice(0, 500), at } } } }
     })
@@ -1845,7 +1866,7 @@ export function createService(deps) {
     // 变了才写；仍在用超额时，换了重置时刻（新的一个窗口）、或没给重置时刻（只按时限算，记下这次的时刻）也写。
     const overageChanged = overage !== null && (stored?.using !== overage || (overage && (until === null || stored?.until !== until)))
     if (windows !== null || overageChanged) {
-      await state.readings.update((file) => {
+      await writeFromRequest((file) => {
         const previous = file.readings[key] ?? { fetchedAt: null, windows: [] }
         return {
           ...file,
@@ -1876,7 +1897,7 @@ export function createService(deps) {
     const key = readingKey(CLAUDE, accountId)
     const at = now()
     const text = String(message).slice(0, 500)
-    await state.readings.update((file) => {
+    await writeFromRequest((file) => {
       const previous = file.readings[key] ?? { fetchedAt: null, windows: [] }
       return { ...file, readings: { ...file.readings, [key]: { ...previous, lastError: { code: ERROR_CODES.QUOTA_AUTH_REQUIRED, message: text, at }, bridgeAuthLost: { at, message: text } } } }
     })
@@ -1997,13 +2018,18 @@ export function createService(deps) {
    * @param {{ provider?: unknown, pool?: unknown, accountId?: unknown, by?: unknown }} body by：'leader'（缺省）或 'panel'
    */
   async function setCurrent(body) {
+    const { provider, pool, from } = await switchCurrent(body)
+    return { ok: true, provider, pool, from, current: currentView(currentOfPool(allAccounts(), provider, pool)), inventory: snapshot() }
+  }
+
+  /** @param {{ provider?: unknown, pool?: unknown, accountId?: unknown, by?: unknown }} body @param {string} [actorSessionId] */
+  async function switchCurrent(body, actorSessionId) {
     const { provider, pool } = requirePoolScope(body)
     const by = body?.by === undefined || body.by === null ? 'leader' : body.by
     if (by !== 'leader' && by !== 'panel') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'by 只能是 leader 或 panel')
     const record = requireAccount({ provider, accountId: body?.accountId })
     if (poolOf(record) !== pool) throw new ServiceError(ERROR_CODES.BAD_REQUEST, '这个账号不在这个池里', { pool: poolOf(record) })
-    const from = await applyCurrent(record, by)
-    return { ok: true, provider, pool, from, current: currentView(currentOfPool(allAccounts(), provider, pool)), inventory: snapshot() }
+    return { provider, pool, from: await applyCurrent(record, by, actorSessionId) }
   }
 
   /**
@@ -2023,7 +2049,7 @@ export function createService(deps) {
 
   /**
    * 切号记录（accounts.json 的 switches），给面板的「最近切号」用：旧的在前，照盘上的留存（最多 MAX_SWITCHES 条）。
-   * 只经 HTTP 路由 GET /switches（见下面的 panel），不进 ctx.forgeSubscription：02 §2.1 的 switches 方法留到以后。
+   * 只经 HTTP 路由 GET /switches（见下面的 panel）；进程内服务的 switches() 是接缝那一个（host/seam.js，回 account.switched 事件）。
    * from / to 带上账号现在的名字（账号记录的 label，可能就是引用名，02:155 允许）；账号记录已经没有了（移除了）的 label 为 null，
    * 不拿引用名或别的什么去补。时刻写成 ISO；形状不对、画不出来的条目（不是对象、没有 provider 或 to）不交出去。
    * reason 只在 by 是 auto 时交出（契约 §4）：本模块只给 auto 写原因，盘上别的条目带着的（手改过、别的版本写的）不交出去。
@@ -2177,5 +2203,56 @@ export function createService(deps) {
     },
   })
 
-  return { api, panel, native, keyPools, runtimePools, bridge, close: () => { logins.close(); return state.flush() } }
+  // ── 给 Forge 的接缝 ────────────────────────────────────────────────────────
+
+  /**
+   * 一次请求此刻会落在哪个号上：走那条路由真选号的那一份，开一个绑定、立刻放掉（选号引擎的 begin 与 release 不留痕迹）。
+   * 选不出是 accountId null，带最早的恢复时刻（知道才有）。
+   * @param {string} route @param {string} model
+   */
+  async function probe(route, model) {
+    const { provider, pool, kind } = ROUTES[route]
+    const via = kind === 'key' ? keyPools[provider] : kind === 'bridge' ? runtimePools.claude
+      : { acquire: async () => acquireNative({ provider, pool, model }), release: async (/** @type {string} */ bindingId) => selector.release(bindingId) }
+    try {
+      const { bindingId, accountId } = await via.acquire({ model })
+      await via.release(bindingId)
+      return { accountId, recoveryAt: null }
+    } catch (error) {
+      if (!(error instanceof ServiceError)) throw error
+      const at = /** @type {any} */ (error.details)?.earliestRecoveryMs
+      return { accountId: null, recoveryAt: typeof at === 'number' ? at : null }
+    }
+  }
+
+  const opened = seam = createSeam({
+    now, warn, state,
+    log: createEventLog({ file: join(state.dir, 'events.json'), now, warn }),
+    record: deps.recordEvents === true,
+    ownRoutes: deps.ownRoutes ?? [],
+    llm: deps.llm,
+    describe, inventory, snapshot, discover, touch, refresh,
+    forceFresh: (target) => freshness.forceFresh([target]),
+    canFetch,
+    readingOf: currentReading,
+    needsLogin: needsLoginOf,
+    candidates: candidatesFor,
+    blockingCandidates: (provider) => (provider === CLAUDE ? claudeCandidates() : candidatesFor(provider)),
+    limits: effectiveLimits,
+    // 直连的路由只用原生登录的号，key 池只用 key，桥用它这一家的号
+    isRouteAccount: (record) => (record.provider === CLAUDE ? record.source.kind === 'runtime-slot' : record.source.kind === 'credential-ref' ? keyPoolOf(record.provider) !== null : isSecretRecord(record)),
+    autoSwitch: (provider) => state.autoSwitch(provider),
+    probe,
+    poolScope: requirePoolScope,
+    setCurrent: switchCurrent,
+    isModelEnabled,
+    cooldowns: () => selector.cooldowns(),
+    active: () => selector.active(),
+    bridgeRows: () => servingSessions().sessions,
+  })
+
+  // 在接缝开始看账号登记之后，这一次置顶也有事件
+  pinOnlyKeys().catch((error) => warn('forge-subscription: 加载时给唯一的一把 key 置顶，写盘失败', error))
+
+  return { api, panel, seam: opened.seam, recheck: opened.recheck, native, keyPools, runtimePools, bridge, close: async () => { logins.close(); await opened.close(); await state.flush() } }
 }

@@ -5,6 +5,7 @@
 //   <stateDir>/settings.json    每供应商的自动切换开关、模型启停、limits、allowlist、人加的模型；
 //                               另有可选的总闸、模型参数、映射（core/model-settings.js 读，坏的当没有）
 //   <stateDir>/selection.json   冷却表与会话游标
+//   <stateDir>/events.json      额度事件日志（host/seam-log.js 自己管：几个进程共用，加锁追加）
 //   <stateDir>/usage.json       用量统计（host/usage.js 自己管：几个进程共用，落盘时加锁合并，不经这里的 json-store）
 //
 // 人改的和机器写的分文件存，互不覆盖。这里不存任何密钥：key 型账号只记凭据引用名与指纹。
@@ -58,9 +59,10 @@ export function resolveStateDir(options = {}) {
  *   source: AccountSource,
  *   createdAt: number,
  * }} AccountRecord
- * @typedef {{ at: number, by: 'panel' | 'leader' | 'login' | 'auto', provider: string, pool: string | null, from: string | null, to: string, reason?: string }} SwitchEntry
+ * @typedef {{ at: number, by: 'panel' | 'leader' | 'login' | 'auto', provider: string, pool: string | null, from: string | null, to: string, reason?: string, actorSessionId?: string }} SwitchEntry
  *   一次「设为当前」：谁（面板、leader、登录后自动、本模块自己）、何时、哪一家哪个池、从哪个账号换到哪个账号（from 为 null 是之前没有当前号）。
  *   reason：为什么换（可选）。by 'auto' 只由本模块自己写：'quota-exhausted'（额度用尽，全局切号）、'only-key'（加载时池里只有一把 key）、'only-account'（桥开着时 claude 只有一个启用账号）。
+ *   actorSessionId：leader 经接缝切号时，调用的那个会话（可选）。
  * @typedef {{ version: 1, accounts: AccountRecord[], removed: string[], switches?: SwitchEntry[], currentCleared?: string[] }} AccountsFile
  *   removed：被用户移除的「provider:accountId」，发现逻辑不会把它们加回来。
  *   currentCleared：人取消过当前号（取消置顶、停用、移除了当前号）的池：claude 记家名 'claude'，有它就不再做 'only-account' 置顶；key 池记「家/池」（如 'kimi/key'），有它加载时就不再做 'only-key' 置顶（host/service.js）。
@@ -79,7 +81,8 @@ export function resolveStateDir(options = {}) {
  *   modelMappings?: Record<string, Record<string, string>>,
  * }} SettingsFile
  *   后三项是可选的：旧文件没有，不在校验里（坏了只当没有，不让整份作废），一律经 core/model-settings.js 读。
- * @typedef {{ version: 1, cooldowns: any[], cursors: Record<string, string> }} SelectionFile
+ * @typedef {{ version: 1, cooldowns: any[], cursors: Record<string, string>, served?: Record<string, { provider: string, pool: string | null, accountId: string, model: string, at: number }> }} SelectionFile
+ *   served：每个会话上一步落在哪个号上（接缝的 servingSessions().last，只供观察、不参与选号）；旧文件没有。
  */
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -224,7 +227,7 @@ export const SWITCH_SOURCES = Object.freeze(['panel', 'leader', 'login', 'auto']
  * 纯函数：账号不在、或它已经是这个池唯一的置顶时返回同一个引用（不写盘、不记录）。不管启停：停用的号置顶了也不算当前号。
  * @param {AccountsFile} file
  * @param {{ provider: string, accountId: string }} target
- * @param {{ by: 'panel' | 'leader' | 'login' | 'auto', at: number, reason?: string }} [audit]
+ * @param {{ by: 'panel' | 'leader' | 'login' | 'auto', at: number, reason?: string, actorSessionId?: string }} [audit]
  * @returns {AccountsFile}
  */
 export function pinAccount(file, target, audit) {
@@ -241,7 +244,7 @@ export function pinAccount(file, target, audit) {
   const accounts = file.accounts.map((account) => (settled(account) ? account : { ...account, pinned: account.accountId === record.accountId }))
   if (audit === undefined) return { ...file, accounts }
   /** @type {SwitchEntry} */
-  const entry = { at: audit.at, by: audit.by, provider: record.provider, pool, from: from?.accountId ?? null, to: record.accountId, ...(typeof audit.reason === 'string' ? { reason: audit.reason } : {}) }
+  const entry = { at: audit.at, by: audit.by, provider: record.provider, pool, from: from?.accountId ?? null, to: record.accountId, ...(typeof audit.reason === 'string' ? { reason: audit.reason } : {}), ...(typeof audit.actorSessionId === 'string' ? { actorSessionId: audit.actorSessionId } : {}) }
   const previous = Array.isArray(file.switches) ? file.switches : []
   return { ...file, accounts, switches: [...previous, entry].slice(-MAX_SWITCHES) }
 }

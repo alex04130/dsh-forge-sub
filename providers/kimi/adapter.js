@@ -324,7 +324,7 @@ export function createKeyRouteAdapter(family, options) {
     let binding
     try {
       // 不和取消信号赛跑：拿到的绑定必须由下面的 finally 放掉。
-      binding = await pool.acquire({ model, ...(typeof options?.purpose === 'string' ? { purpose: options.purpose } : {}) })
+      binding = await pool.acquire({ model, ...(typeof options?.purpose === 'string' ? { purpose: options.purpose } : {}), ...(typeof options?.sessionId === 'string' ? { sessionId: options.sessionId } : {}) })
     } catch (error) {
       throw selectionFailure(error)
     }

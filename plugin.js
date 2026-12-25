@@ -16,6 +16,7 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Config as ConfigSchema, DEFAULTS, normalizeConfig } from './host/config.js'
+import { SEAM_METHODS } from './host/seam.js'
 import { API_METHODS, SETTINGS_ROUTES, createService } from './host/service.js'
 import { createUsage } from './host/usage.js'
 import { localModelsOf } from './core/model-settings.js'
@@ -232,6 +233,7 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       // 本模块登记给 DSH 的路由（下面 inject(['llm']) 里那三处）：启停在它们上面照办，models() 每家的 enforcedOn 照这个写。
       ownRoutes: Object.freeze([GROK_ROUTE, ...CHATGPT_ROUTES, ...keyRoutes.map((entry) => entry.family.route), ...(bridgeOn ? [CLAUDE_ROUTE] : [])]),
       usage,
+      recordEvents: true,
       promptSupported: () => promptRegistered,
       // 桥：开没开（关着时服务不为 claude 置顶、不因额度事件写读数）与此刻表（面板的 servingSessions）。
       bridgeClaudeEnabled: () => bridgeOn,
@@ -247,6 +249,11 @@ export function apply(ctx, rawConfig, testDeps = {}) {
 
   /** 进程内服务的外壳：一个普通对象，每个方法都先等就绪（因此全部是异步的）。 */
   const api = Object.freeze(Object.fromEntries(API_METHODS.map((method) => [method, async (...args) => (await ready).api[method](...args)])))
+  /**
+   * 交给别的插件的那一份（ctx.forgeSubscription）：上面的方法，加给 Forge 的接缝（host/seam.js、types/seam.d.ts）。两边同名的以接缝的为准：
+   * 不带邮箱与引用名，models() 是一行一个模型的数组。HTTP 路由用的仍是上面那份 api，形状不变。
+   */
+  const service = Object.freeze({ ...api, ...Object.fromEntries(SEAM_METHODS.map((method) => [method, async (...args) => (await ready).seam[method](...args)])) })
 
   /**
    * 模型路由要的那几个方法（只在进程内）：同样先等服务就绪。Grok 与 ChatGPT 的路由共用；ChatGPT 的另带账号池。
@@ -413,7 +420,7 @@ export function apply(ctx, rawConfig, testDeps = {}) {
 
   ctx.effect(() => () => ready.then((service) => service.close(), () => {}), 'forge-subscription: flush state')
 
-  ctx.provide('forgeSubscription', api)
+  ctx.provide('forgeSubscription', service)
   ctx.inject(['connection'], (scoped) => { registerRoutes(scoped, api, panel); registerAssets(scoped, fileURLToPath(new URL('./client/assets/', import.meta.url))) })
   // 初始提示词：给 DSH 的系统提示词加一段，按会话此刻选的模型给文字，只管本模块的路由；interpolate:false 让主人写的花括号照原样。
   // DSH 每次组装都现问，改了下一次组装就跟着变；没有这个服务就不登记，页上不画这一格。

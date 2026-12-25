@@ -63,6 +63,12 @@ export function keyFailureKind(failure, provider) {
  *   credentials：DSH 的凭据服务（每次现取）；reportAuthLost：把这个号标成「key 被拒」（记进读数的 lastError，面板据此提示更换 key）。
  */
 
+/** 一次请求是谁发的（只供观察）。 @param {{ sessionId?: string, purpose?: string }} req */
+export const traceOf = (req) => ({
+  ...(typeof req.sessionId === 'string' && req.sessionId !== '' ? { sessionId: req.sessionId } : {}),
+  ...(typeof req.purpose === 'string' && req.purpose !== '' ? { purpose: req.purpose } : {}),
+})
+
 /** @implements {KeyPool} */
 export class CredentialKeyPool {
   /** @type {CredentialKeyPoolDeps} */
@@ -171,7 +177,7 @@ export class CredentialKeyPool {
     return models.filter((model) => this.#deps.isModelEnabled(model) && (!Array.isArray(allowlist?.[model]) || allowlist[model].some((accountId) => serving.has(accountId))))
   }
 
-  /** @param {{ model: string, purpose?: string }} req */
+  /** sessionId 只供观察（谁在用哪把 key），不参与选号。 @param {{ model: string, purpose?: string, sessionId?: string }} req */
   acquire = async (req) => {
     const { provider, pool, selector } = this.#deps
     if (typeof req?.model !== 'string' || req.model === '') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'model 必填')
@@ -203,6 +209,7 @@ export class CredentialKeyPool {
         allowlist,
         limits,
         ...(onlyCurrent ? { rotation: ROTATION.none } : {}),
+        trace: traceOf(req),
       })
     } catch (error) {
       if (error instanceof ServiceError && error.code === ERROR_CODES.POOL_EXHAUSTED) throw this.#withCooling(error, members, req.model)

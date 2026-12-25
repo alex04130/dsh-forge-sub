@@ -40,7 +40,7 @@ export interface RuntimePool {
    * 开：当前号因额度不能用（整号冷却，或这个模型冷却）时落到排序里的下一个号。失败抛 POOL_EXHAUSTED 等；POOL_EXHAUSTED 的 details 带 excluded、
    * cooling: [{accountId, reason}]、有冷却时 earliestRecoveryMs（毫秒时刻）。
    */
-  acquire: (req: { model: string, purpose?: string }) => Promise<{ bindingId: string, accountId: string }>
+  acquire: (req: { model: string, purpose?: string, /** 只供观察（接缝的 servingSessions），不参与选号 */ sessionId?: string }) => Promise<{ bindingId: string, accountId: string }>
   /** 槽目录与登录方式；不回凭据引用名，也不回值（G37）。 */
   launch: (accountId: string) => Promise<{ configDir: string, auth: 'login' | 'token' }>
   /** 长期 token 账号起进程前现取一次，不缓存；取不到抛 MISSING_CREDENTIAL，错误里不带值也不带引用名（同 KeyPool.resolveKey）。 */

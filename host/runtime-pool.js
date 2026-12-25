@@ -19,7 +19,7 @@
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
 import { EXCLUSION, FAILURE, ROTATION, currentOfPool, normalizeFailureCode } from '../core/selection.js'
 import { claudeDefaultConfigDir, parseClaudeRateLimitEvent } from '../providers/runtime/claude-pure.js'
-import { CREDENTIALS_UNAVAILABLE } from './key-pool.js'
+import { CREDENTIALS_UNAVAILABLE, traceOf } from './key-pool.js'
 
 /** @import { RuntimePool, RuntimeFailure, CurrentChange } from '../types/runtime-pool.js' */
 /** @import { AccountRecord, AccountsFile, SwitchEntry } from '../store/state.js' */
@@ -269,7 +269,7 @@ export class SlotRuntimePool {
     return models.filter((model) => this.#deps.isModelEnabled(model) && (!Array.isArray(allowlist?.[model]) || allowlist[model].some((accountId) => serving.has(accountId))))
   }
 
-  /** @param {{ model: string, purpose?: string }} req */
+  /** @param {{ model: string, purpose?: string, sessionId?: string }} req */
   acquire = async (req) => {
     const { provider, selector } = this.#deps
     if (typeof req?.model !== 'string' || req.model === '') throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'model 必填')
@@ -287,6 +287,7 @@ export class SlotRuntimePool {
         allowlist,
         limits: this.#deps.limits(),
         ...(this.#onlyCurrent(this.#currentId(), req.model, allowlist) ? { rotation: ROTATION.none } : {}),
+        trace: traceOf(req),
       })
     } catch (error) {
       if (error instanceof ServiceError && error.code === ERROR_CODES.POOL_EXHAUSTED) throw this.#withCooling(error, req.model)

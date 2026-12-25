@@ -617,8 +617,8 @@ test('路由：每次请求的 key 跟着池的当前 key 走——当前 key �
     assert.equal(textOf(out.chunks), 'hi')
   }
   assert.deepEqual(h.scripted.attempts.map((entry) => entry.apiKey), [h.keys[0], h.keys[1], h.keys[0]])
-  // 选号不交会话：acquire 只收到 model
-  assert.deepEqual(h.log.filter(([method]) => method === 'acquire').map(([, req]) => req), [{ model: MODEL }, { model: MODEL }, { model: MODEL }])
+  // 会话 id 只供观察（接缝的 servingSessions），不参与选号：上面的 key 照样跟着当前号变
+  assert.deepEqual(h.log.filter(([method]) => method === 'acquire').map(([, req]) => req), Array(3).fill({ model: MODEL, sessionId: 'session-1' }))
 })
 
 const QUOTA_SAMPLES = /** @type {const} */ (['q429-5h', 'q403-weekly', 'q429-credit', 'q403-monthly', 'x1-sse-quota', 'x2-429-no-envelope', 'x3-429-plain-text'])

@@ -26,6 +26,9 @@ export const ERROR_CODES = Object.freeze({
   STATE_CORRUPT: 'STATE_CORRUPT',
   NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
   INTERNAL: 'INTERNAL',
+  // 接缝的按会话选项（types/seam.d.ts）
+  UNKNOWN_OPTION: 'UNKNOWN_OPTION',
+  ABORTED: 'ABORTED',
 })
 
 const HTTP_STATUS = Object.freeze({
@@ -48,6 +51,8 @@ const HTTP_STATUS = Object.freeze({
   CONFIG_INVALID: 500,
   STATE_CORRUPT: 500,
   NOT_IMPLEMENTED: 501,
+  UNKNOWN_OPTION: 400,
+  ABORTED: 400,
   INTERNAL: 500,
 })
 

@@ -200,6 +200,19 @@ export function poolOfRoute(route) {
 }
 
 /**
+ * 本模块的模型路由 → 家、池、种类（own：本模块直连；key：API key 号池；bridge：经官方 runtime 的桥）。没有池的家 pool 是 null，整家一组。
+ * 接缝的 describe().routes、models() 与读数都从这里认路由；此刻真登记了哪几条看 createService 的 ownRoutes。
+ * @type {Readonly<Record<string, Readonly<{ provider: string, pool: string | null, kind: 'own' | 'key' | 'bridge' }>>>}
+ */
+export const ROUTES = Object.freeze({
+  'forge-grok': Object.freeze({ provider: 'grok', pool: null, kind: /** @type {const} */ ('own') }),
+  ...Object.fromEntries(Object.entries(POOLS).flatMap(([provider, pools]) => Object.values(pools).map((info) => [
+    info.route, Object.freeze({ provider, pool: info.id, kind: info.keys === true ? /** @type {const} */ ('key') : /** @type {const} */ ('own') }),
+  ]))),
+  'forge-claude': Object.freeze({ provider: 'claude', pool: null, kind: /** @type {const} */ ('bridge') }),
+})
+
+/**
  * 登录方式的种类（契约里 login.methods[].kind）：面板按种类给每种方式一个按钮、写统一的名字。
  *   oauth    浏览器授权：授权页给出一段代码、或浏览器最后停下的地址，贴回面板（Claude「登录」、Antigravity、ChatGPT「OAuth 登录」）
  *   device   设备码：打开链接、输入或确认一段码，插件原生的驱动自己轮询（ChatGPT「设备码登录」、Grok）

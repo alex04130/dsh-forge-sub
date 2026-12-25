@@ -536,6 +536,6 @@ test('插件：面板的两条路由登记在 /api/subscription 下——GET /sw
   assert.deepEqual([off.body.autoSwitch, kimiAutoSwitch(off.body.inventory)], [false, false])
   const bad = await call('POST', '/providers/auto-switch', { provider: 'kimi', enabled: 'yes' })
   assert.deepEqual([bad.status, bad.body.ok, bad.body.error.code], [400, false, 'BAD_REQUEST'])
-  // 切号记录只经路由：ctx.forgeSubscription 里没有它。
-  assert.equal(services.forgeSubscription.switches, undefined)
+  // 进程内的 switches() 是接缝那一个（数组），不是面板路由的 { switches }
+  assert.deepEqual(await services.forgeSubscription.switches({}), [])
 })
