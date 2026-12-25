@@ -1,6 +1,6 @@
 // d03 行（DSH 0.3 升级的核对，UT4 从试探分支收编；新旧两个二进制都跑）：插件在这个 DSH 上加载了没有。
 //   - 进程内服务 forgeSubscription 在、方法齐（照副本里 host/service.js 的 API_METHODS）；Loader 里有 @forge/subscription 那一行。
-//   - DSH 的 llm 服务里登记了 forge-grok、forge-chatgpt-codex、forge-kimi、forge-claude（台子开着 bridge.claude）。
+//   - DSH 的 llm 服务里登记了 forge-grok、forge-chatgpt-codex、forge-kimi、forge-opencode、forge-claude（台子开着 bridge.claude）。
 //   - describe() 的告警与盘点里 kimi、claude 的 routeStatus（forge-kimi 的载入自查、pi 包版本告警都在这里）。
 //     告警里不该有 forge-kimi 的版本提示：跑的这一版 DSH 要在本插件 package.json 的 forgeKimiTested 里。
 //   - /api/subscription/* 的每一条路由：带启动令牌换来的 cookie 与 origin 时的状态码；不带 cookie 时的状态码；带 cookie 不带 origin 的 POST。
@@ -12,7 +12,7 @@ import { config, moduleEntry, moduleFile } from '../lib/inside.mjs'
 
 export const meta = { id: 'd03-load', title: 'dsh03：插件加载、服务、路由与鉴权', timeoutMs: 180_000 }
 
-const ROUTES = ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi', 'forge-claude']
+const ROUTES = ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi', 'forge-opencode', 'forge-claude']
 const BOGUS = { provider: '__d03_no_such_provider__' }
 const redact = (/** @type {string} */ s) => s.replace(/token=[^&\s"']*/g, 'token=…')
 
@@ -35,6 +35,7 @@ export async function run(h) {
   h.check('describe() 回来了（服务就绪）', describe !== null, { ms: Date.now() - t0, error: describeError })
   // forge-kimi 的载入自查至多 5 秒：等它出结果再看盘点
   let kimiRoute = null
+  let opencodeRoute = null
   let claudeRoute = null
   let inventoryError = null
   for (let i = 0; i < 40; i++) {
@@ -42,12 +43,14 @@ export async function run(h) {
       const inv = await api.inventory()
       kimiRoute = (inv?.providers ?? []).find((/** @type {any} */ p) => p.id === 'kimi')?.routeStatus ?? null
       claudeRoute = (inv?.providers ?? []).find((/** @type {any} */ p) => p.id === 'claude')?.routeStatus ?? null
-      if (kimiRoute?.state !== 'loading' && claudeRoute?.state !== 'loading') break
+      opencodeRoute = (inv?.providers ?? []).find((/** @type {any} */ p) => p.id === 'opencode')?.routeStatus ?? null
+      if (kimiRoute?.state !== 'loading' && opencodeRoute?.state !== 'loading' && claudeRoute?.state !== 'loading') break
     } catch (error) { inventoryError = String(/** @type {any} */ (error)?.message ?? error); break }
     await h.sleep(250)
   }
   describe = await api.describe().catch(() => describe)
   h.check('forge-kimi 的内层载入自查过了（盘点里 kimi 的 routeStatus 是 available）', kimiRoute?.state === 'available', { kimiRoute, inventoryError })
+  h.check('forge-opencode 的内层载入自查过了（盘点里 opencode 的 routeStatus 是 available），describe() 的告警里没有它', opencodeRoute?.state === 'available' && !(describe?.warnings ?? []).some((/** @type {any} */ w) => String(w).includes('forge-opencode')), { opencodeRoute })
   h.check('forge-claude 的 SDK 载入过了（盘点里 claude 的 routeStatus 是 available）', claudeRoute?.state === 'available', { claudeRoute })
   const warnings = Array.isArray(describe?.warnings) ? describe.warnings : null
   h.check('forge-kimi 载入过了，describe() 的告警里没有它的版本提示（「只在 … 上验过」「没有写测过的版本」）',

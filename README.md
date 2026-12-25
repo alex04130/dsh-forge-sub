@@ -7,12 +7,13 @@ dsh-forge 的订阅模块。只管这几件事：
 - **Grok 订阅的模型路由**：经面板登录的 Grok 账号，在 DSH 里是一条模型路由 `forge-grok`（DSH 模型选择器里也叫 `forge-grok`），见下文「Grok 原生接入」。
 - **ChatGPT 订阅的模型路由**：经面板常规登录的 ChatGPT 账号，在 DSH 里是一条模型路由 `forge-chatgpt-codex`（DSH 模型选择器里叫 `forge-chatgpt`），见下文「ChatGPT 原生接入」。
 - **Kimi 号池的模型路由**：Kimi 的几把 API key 一个号池，在 DSH 里是一条模型路由 `forge-kimi`（选择器里也叫 `forge-kimi`），见下文「Kimi key 号池」。
+- **OpenCode Go 号池的模型路由**：OpenCode Go 的几把 API key 一个号池，一条模型路由 `forge-opencode`（GLM、DeepSeek、Kimi、Qwen、MiniMax、GPT、Claude 等），见下文「OpenCode key 号池」。
 
 面板长什么样、为什么这样做，依据是规划期间的笔记：原型的逐元素规格（`prototype-spec.md`）、用户自己的话（`user-intent.md`）、各家官方登录流程的实测（`login-flows.md`）。这些笔记连同各家线上约定的整理，单独保存，不在本仓库里；本仓库的文档和代码注释里写作「规划笔记/sub/<文件名>」。宿主与面板之间的接口约定在 `docs/panel-contract.md`。
 
 它不碰会话、消息和 forge 的面板；forge 通过进程内服务 `ctx.forgeSubscription` 使用它。Grok、ChatGPT 与 Kimi 号池的路由只经 DSH 的模型服务接进来，自己不读写会话。
 
-目标宿主：DSH 0.4.0-alpha.1、0.3.0-rc.4、0.2.3-alpha.2，三版上都验过（`engines.dsh` 是 `>=0.2.3-alpha.1 <0.5.0-0`；范围里别的版本没验过）。宿主半部是纯 ESM JavaScript，没有构建步骤。运行时只有 Kimi 路由 `forge-kimi` 用到 DSH 的包：它的请求由 DSH 自带的 pi 适配器（`@deepseek-ai/dsh-llm-pi-ai` 的 `PiAiAdapter`，连同它带的 `@earendil-works/pi-ai`）在 DSH 进程里发出，用的是 DSH 安装里的那一份（`package.json` 里写成可选的 `peerDependencies`，插件目录里不装），线上报 DSH 自己的名字（`deepseek-harness/<版本> (+…) dsh-profile/<profile>`）；这条路由上本插件不写、不传任何客户端标识。只有 `providers/kimi/dsh-pi.js` 一个文件碰这两个包。它载入时自查一遍：载不到、或用不了时，只有 `forge-kimi` 不可用并写明原因；版本不是测过的几对之一（DSH 的 pi 包 0.2.3-alpha.2 配 pi-ai 1.6.0，0.3.0-rc.4 配 1.11.0，0.4.0-alpha.1 配 1.11.0；表在 `package.json` 的 `forgeKimiTested`，两个 peer 的范围恰好盖住表里的版本）时只告警。宿主半部别的功能都不依赖 DSH 的包。
+目标宿主：DSH 0.4.0-alpha.1、0.3.0-rc.4、0.2.3-alpha.2，三版上都验过（`engines.dsh` 是 `>=0.2.3-alpha.1 <0.5.0-0`；范围里别的版本没验过）。宿主半部是纯 ESM JavaScript，没有构建步骤。运行时只有 key 池路由 `forge-kimi`、`forge-opencode` 用到 DSH 的包：它们的请求由 DSH 自带的 pi 适配器（`@deepseek-ai/dsh-llm-pi-ai` 的 `PiAiAdapter`，连同它带的 `@earendil-works/pi-ai`）在 DSH 进程里发出，用的是 DSH 安装里的那一份（`package.json` 里写成可选的 `peerDependencies`，插件目录里不装），线上报 DSH 自己的名字（`deepseek-harness/<版本> (+…) dsh-profile/<profile>`）；这条路由上本插件不写、不传任何客户端标识。只有 `providers/kimi/dsh-pi.js` 一个文件碰这两个包。它载入时自查一遍：载不到、或用不了时，只有 `forge-kimi` 不可用并写明原因；版本不是测过的几对之一（DSH 的 pi 包 0.2.3-alpha.2 配 pi-ai 1.6.0，0.3.0-rc.4 配 1.11.0，0.4.0-alpha.1 配 1.11.0；表在 `package.json` 的 `forgeKimiTested`，两个 peer 的范围恰好盖住表里的版本）时只告警。宿主半部别的功能都不依赖 DSH 的包。
 
 ## 安装与运行
 
@@ -255,7 +256,7 @@ Kimi 的几把 API key 是一个号池（池 `key`，面板上叫「Kimi（key �
 sh tools/dsh-contract/run.sh <安装前缀>…
 ```
 
-它在断网沙箱里对每份安装跑 23 条：载入自查 1 条（版本在 `forgeKimiTested` 里、没有告警），Kimi 内层的契约 21 条（照这一对版本的夹具逐块比），Grok 输出上限 1 条（DSH 0.4 起窗口快满时调低上限，路由照调低的数发）。退出码 0 是每一对都跑了、全过；1 是有失败；4 是没有失败、但表里有的一对没给安装（会点名）；3 是命令成功但有假厂商命令被调过；64 是用法不对。`npm test` 里固定跳过的 3 条（表里每一对一条）说的就是「这一遍没对真安装跑」。
+它在断网沙箱里对每份安装跑 38 条：载入自查 1 条（版本在 `forgeKimiTested` 里、没有告警），Kimi 内层的契约 21 条（照这一对版本的夹具逐块比），forge-opencode 15 条（载入、模型表、线上才有的模型，三种协议各一句文字、并发、错误归类），Grok 输出上限 1 条（DSH 0.4 起窗口快满时调低上限，路由照调低的数发）。退出码 0 是每一对都跑了、全过；1 是有失败；4 是没有失败、但表里有的一对没给安装（会点名）；3 是命令成功但有假厂商命令被调过；64 是用法不对。`npm test` 里固定跳过的 3 条（表里每一对一条）说的就是「这一遍没对真安装跑」。
 
 夹具每一对一套，在 `tests/fixtures/kimi/<DSH 的 pi 包版本>_<pi-ai 版本>/`，清单是同目录的 `sets.mjs`。重录：`sh tools/dsh-contract/run.sh --record <安装前缀>`（写进这一对的目录，由 `git diff` 看变了什么；带 `--out <目录>` 只写那个目录）。夹具的内容旧了，只有上面那条真安装的命令看得出来，`npm test` 自己发现不了；它只核表与夹具一一对上、各套的输入相同、形状合这一版的规矩。要支持一个新版本：在那一版上跑过整机行（`tools/bridge-harness`），录一套夹具、看过差别，加进 `forgeKimiTested`、两个 peer 的范围与 `sets.mjs`，给 `tests/kimi-route.test.mjs` 的 `FAILURE_EXTRAS` 与 `tools/dsh-contract/grok-cap.mjs` 的 `LONG_EXPECTED` 各加一行，再把真安装的命令跑到退出码 0。
 
@@ -266,6 +267,17 @@ sh tools/dsh-contract/run.sh <安装前缀>…
 - 两个 DSH 进程共用一个状态目录（同一个 `DSH_HOME`）时：一个进程自动换了当前 key，另一个进程看不到，照旧用它记着的那一把（在两个真 DSH 进程上看到过：一个切到第二把之后，另一个的下一轮上游带的仍是第一把）。两个进程写同一组状态文件时也没有锁：状态以各自内存里的那份为准，写盘写的是整份文件，后写的会盖掉先写的（这一句是照代码说的，台子上没有专门试）。跨进程的锁照 dsh-forge 的设计 `docs/design/02-subscription.md` §3.1 做，还没做。只跑一个 DSH 进程时不会触发。
 - 卸掉本插件之后，`forge-kimi` 撤掉、`kimi-coding` 照旧，到上游的连接不留；但在 `forge-kimi` 上跑过的会话还活着时，内层那个 DSH 适配器实例也还在内存里（看起来是这些会话拉着它），没有会话用过它时卸掉就收掉。
 - 图片输入（第二期）：要接 DSH 的附件服务，在台子上与 `kimi-coding` 比过之后再做。
+
+## OpenCode key 号池
+
+OpenCode Go 的几把 API key 是一个号池（池 `key`），一条模型路由 `forge-opencode`。选 key、换 key、交给 DSH 的失败、「主动换号」的开关与上面 Kimi 的完全一样，用的是同一份代码：`providers/kimi/` 的内层与适配器按「家」收参数（`providers/kimi/family.js`、`providers/opencode/family.js`）。两家各载入、各自查，一家不可用不影响另一家。请求同样由 DSH 自带的 pi 适配器发出，提供方是 pi 的 `opencodeGoProvider`，线上报 DSH 自己的名字。不同的只有这些：
+
+- **协议。** 放行三种，写在 `providers/opencode/family.js` 的 `OPENCODE_APIS`：`openai-completions`（GLM、DeepSeek、Kimi 等）、`openai-responses`（GPT、Grok 等）、`anthropic-messages`（Claude、Qwen 等，key 放 `x-api-key`）。Gemini 那一种没放行，那些模型不列。
+- **模型。** 能调用的以 DSH 装着的 pi 的表为准（0.2.3-alpha.2 上 GLM 只有 5.3 与 5.3 Flash，0.3.0-rc.4 与 0.4.0-alpha.1 上另有 5.3 Fast 与 5.4），再减去线上清单里已经下架的、会拿内容去训练的。线上清单是匿名读 `https://opencode.ai/inference/go/v1/models`（不带 key；成功缓存 10 分钟，失败 1 分钟），没有 key 时不为选择器去读。读不到时模型选择器照列 pi 的表，`GET /models` 那一栏写明读不到、列的是内置表。这份清单的格式不是公开承诺的接口。
+- **额度用尽。** 只有 429 而且错误类型是 `GoUsageLimitError` 才算，才会换号。普通限速、`FreeUsageLimitError`、`BudgetLimitError`、402、403、服务端错误都不换。401 且类型是 `AuthError`（或读不出类型）算 key 被拒：冷却一小时，不换号。这几个类型名照 OpenCode 的源码，真实的额度错误还没见过；认不出就当普通失败，不换号。
+- **额度读数。** `GET https://opencode.ai/zen/go/v1/usage` 的 `rolling` 就是 5 小时窗口，读出来是 `5h`。
+
+验过的版本与 `forge-kimi` 共用一张表（`forgeKimiTested`），`tools/dsh-contract` 每一对里有它的 15 条；整机行是 `tools/bridge-harness/rows/d03-opencode.mjs`。
 
 ## HTTP 路由（面板用，仅 owner）
 
@@ -285,8 +297,8 @@ sh tools/dsh-contract/run.sh <安装前缀>…
 | `GET /assets/<文件>` | | 小人图片 |
 | `POST /providers/auto-switch` | `{provider, enabled}` | 按供应商开关自动切换（面板的「主动换号」）；没设过的一家是关 |
 | `POST /cooldown/clear` | `{accountId, provider?, model?}` | 清除冷却（契约扩展） |
-| `GET /models` | | 模型目录。`source` 为 `catalog` / `local` / `fallback`；每家的 `enforcedOn` 是这一家照办启停的本模块路由（空的就是只登记） |
-| `POST /models/{enable,disable}` | `{provider, model}` | 启停。本模块自己的路由（`forge-grok`、`forge-chatgpt-codex`、`forge-kimi`）照办：停用的模型不列，直接请求拒绝。DSH 自己的路由（如 `kimi-coding`、`deepseek-official`）与官方 runtime 不看它，在那里只是登记 |
+| `GET /models` | | 模型目录。`source` 为 `catalog` / `local` / `fallback`；每家的 `enforcedOn` 是这一家照办启停的本模块路由（空的就是只登记）。OpenCode 的行另带推理档、每月额度，那一栏另带 `addable`，见 `docs/panel-contract.md` |
+| `POST /models/{enable,disable}` | `{provider, model}` | 启停。本模块自己的路由（`forge-grok`、`forge-chatgpt-codex`、`forge-kimi`、`forge-opencode`）照办：停用的模型不列，直接请求拒绝。DSH 自己的路由（如 `kimi-coding`、`deepseek-official`）与官方 runtime 不看它，在那里只是登记 |
 | `POST /models/policy` | `{limits?, allowlist?}` | 读写额度池与 allowlist（契约扩展） |
 | `GET /describe` | | 版本、状态目录、各家能力、告警 |
 | `POST /pools/current` | `{provider, pool}` | 一个池的当前账号（leader 接口） |
@@ -342,9 +354,10 @@ providers/grok/        Grok 原生接入：oauth（设备码登录、刷新）�
 providers/responses/   从 Grok 分叉出的 Responses 核心（眼下只给 ChatGPT 用）：errors、sse、translate（翻译、用量、回放）、input（消息 → input）、turn（一次请求从发出到收尾）、http（有界读体）
 providers/chatgpt/     ChatGPT 原生接入（常规登录）：codex-oauth（OAuth 贴回、设备码、换令牌、刷新、注销）、tokens（每账号的令牌管理）、wire（请求、zstd、错误表）、codex-version（请求里发的 Codex 版本号：配置、npm 上的最新正式版、底线）、catalog（目录）、quota（wham/usage 与响应头额度）、adapter（DSH 适配器，一个池一个实例）、index（对外入口）
 providers/kimi/        Kimi 号池的路由 forge-kimi：dsh-pi（全仓库唯一碰 DSH 包的文件：DSH 的 pi 适配器一个号池一个、复用，载入自查）、failures（只认明确的额度用尽与 key 被拒）、adapter（DSH 适配器：选 key、换 key、交给 DSH 的失败）
-providers/retry-policy.js  直连上游的路由交给 DSH 的重试策略（forge-kimi 从这里取）
+providers/opencode/    OpenCode Go 号池的路由 forge-opencode：family（交给上面那套内层与适配器的参数）、failures（只认 GoUsageLimitError 与 key 被拒）、catalog（线上清单 ∩ pi 的表）
+providers/retry-policy.js  直连上游的路由交给 DSH 的重试策略（key 池路由从这里取）
 store/                 状态文件
-host/                  配置、服务、路由、登录会话；key-pool（Kimi 的 key 池）、auto-switch（key 池的全局切号）
+host/                  配置、服务、路由、登录会话；key-pool（Kimi、OpenCode 的 key 池）、auto-switch（key 池的全局切号）
 types/                 新代码的接口声明（运行时不加载，tsc 查）
 client/index.js        面板（订阅与余额、详情页、登录、浮动小人）
 client/assets/         小人图片

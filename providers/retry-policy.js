@@ -1,5 +1,5 @@
 // @ts-check
-// providers/retry-policy：本模块直连上游的路由交给 DSH 的重试策略（02 §4.2 末段第 2 条），key 池路由（眼下是 forge-kimi）从这里取。
+// providers/retry-policy：本模块直连上游的路由交给 DSH 的重试策略（02 §4.2 末段第 2 条），key 池路由（forge-kimi、forge-opencode）从这里取。
 //
 // 就是 Grok 与 ChatGPT 的适配器今天各写的那一份（providers/grok/adapter.js、providers/chatgpt/adapter.js 的 RETRY_POLICY）：
 // 那两处是已在跑的代码，不为引用这个文件去改它们，以后重构时再并成一处；在那之前由测试核对三处逐项相同（tests/retry-policy.test.mjs）。

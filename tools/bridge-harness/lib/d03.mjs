@@ -1,5 +1,5 @@
 // d03 各行（DSH 0.3 升级的核对，UT4 从试探分支收编；不是产品代码）共用。在 DSH 进程里、沙箱的回环上。
-//   - 一个假的厂商上游（Kimi 的 /coding/v1、Grok 的 cli-chat-proxy、ChatGPT 的 backend-api、两家的 auth），只答这几行要的几条路径，
+//   - 一个假的厂商上游（Kimi 的 /coding/v1、Grok 的 cli-chat-proxy、ChatGPT 的 backend-api、OpenCode Go 的 /inference/go 与 /zen/go、两家的 auth），只答这几行要的几条路径，
 //     每个请求记下原始请求头（Authorization 一类只记长度）与请求体（zstd 解开），给「线上的请求长什么样」用。
 //   - 改指：包一层 globalThis.fetch，把这几家的 https 地址改指这个上游（同 poc/kimi-pi/real/real-lib.mjs 的 installRedirect，
 //     init 原样转交）；本模块与 DSH 的 pi 适配器每次请求都现取 globalThis.fetch，所以都会经过它。别的地址原样放过，记下。
@@ -11,19 +11,21 @@ import { pathToFileURL } from 'node:url'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { zstdDecompressSync, gunzipSync, brotliDecompressSync, inflateSync } from 'node:zlib'
+import { PROTOCOLS, keyOfRequest, protocolOfPath, textSse } from '../../../tests/fixtures/opencode/replies.mjs'
 import { config, moduleEntry, stateJson, stateDir } from './inside.mjs'
 
 const SENSITIVE = new Set(['authorization', 'x-api-key', 'cookie', 'proxy-authorization'])
 /** 改指的几家：前缀 → 上游里的路径前缀。 */
 export const VENDOR_BASES = Object.freeze([
   ['https://api.kimi.com/', '/kimi/'],
+  ['https://opencode.ai/', '/opencode/'],
   ['https://cli-chat-proxy.grok.com/', '/grok/'],
   ['https://chatgpt.com/', '/chatgpt/'],
   ['https://auth.x.ai/', '/xai-auth/'],
   ['https://accounts.x.ai/', '/xai-accounts/'],
   ['https://auth.openai.com/', '/openai-auth/'],
 ])
-export const ANSWER = Object.freeze({ kimi: 'd03 kimi ok', grok: 'd03 grok ok', chatgpt: 'd03 chatgpt ok' })
+export const ANSWER = Object.freeze({ kimi: 'd03 kimi ok', grok: 'd03 grok ok', chatgpt: 'd03 chatgpt ok', opencode: 'd03 opencode ok' })
 
 const b64 = (/** @type {unknown} */ value) => Buffer.from(JSON.stringify(value)).toString('base64url')
 /** 像 JWT 的令牌（不验签，载荷能读）。 @param {Record<string, unknown>} claims */
@@ -45,6 +47,11 @@ const WHAM = () => ({
     secondary_window: { used_percent: 40, limit_window_seconds: 604800, reset_after_seconds: 86400, reset_at: resetIn(86400) } },
   credits: { has_credits: false, unlimited: false, balance: '0' },
 })
+/** OpenCode Go 的用量：三个窗口各用了多少（5 小时、一周、一个月）。 */
+const GO_USAGE = () => {
+  const row = (/** @type {number} */ percent, /** @type {number} */ inSeconds) => ({ percent, status: 'ok', resetsAt: new Date(resetIn(inSeconds) * 1000).toISOString() })
+  return { usage: { rolling: row(20, 3600), weekly: row(30, 86400), monthly: row(40, 864000) } }
+}
 const RESP_USAGE = { input_tokens: 50, output_tokens: 5, total_tokens: 55, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } }
 /** Responses 的一段文字回答（同 tests/grok-adapter.test.mjs、chatgpt-adapter.test.mjs 的 textTurn）。 @param {string} text @param {string} model */
 const responsesText = (text, model) => [
@@ -76,6 +83,8 @@ export const toolCallChunks = (name, args, model) => {
 }
 /** @typedef {{ label: string, events: unknown[], status?: undefined, body?: undefined, retryAfter?: undefined } | { label: string, status: number, body: unknown, retryAfter?: string, events?: undefined }} KimiAnswer 剧本里的一次回答 */
 
+/** @typedef {{ label: string, sse: string, status?: undefined } | { label: string, status: number, body: unknown, retryAfter?: string, sse?: undefined }} OpencodeAnswer 同上，OpenCode 的（sse 是整段回答） */
+
 /** 请求体：按 content-encoding 解开，能读成 JSON 就读。 @param {Buffer} raw @param {string | undefined} encoding */
 function decodeBody(raw, encoding) {
   let buf = raw
@@ -98,6 +107,8 @@ export function bodyShape(json) {
     keys: Object.keys(json).sort(), model: json.model ?? null, stream: json.stream ?? null,
     messages: Array.isArray(json.messages) ? json.messages.length : null, input: Array.isArray(json.input) ? json.input.length : null,
     tools: Array.isArray(json.tools) ? json.tools.length : null,
+    // responses 协议里 pi 对新的 GPT 把工具放进 input 的 additional_tools 一项，顶层没有 tools
+    additionalTools: Array.isArray(json.input) ? json.input.filter((/** @type {any} */ x) => x?.type === 'additional_tools').reduce((/** @type {number} */ n, /** @type {any} */ x) => n + (x.tools?.length ?? 0), 0) : null,
     toolNames: Array.isArray(json.tools) ? json.tools.map((/** @type {any} */ t) => t?.name ?? t?.function?.name ?? null) : null,
     roles: Array.isArray(json.messages) ? json.messages.map((/** @type {any} */ m) => m?.role ?? null) : Array.isArray(json.input) ? json.input.map((/** @type {any} */ m) => m?.role ?? m?.type ?? null) : null,
     streamOptions: json.stream_options ?? null, reasoning: json.reasoning ?? json.reasoning_effort ?? null, store: json.store ?? null,
@@ -124,6 +135,8 @@ export async function vendorUpstream() {
   const records = []
   /** Kimi 推理请求的剧本（d03-kimi-retry 用）：回 null 就照缺省答。 @type {((req: { apiKey: string, model: string }) => KimiAnswer | null) | null} */
   let kimiScript = null
+  /** OpenCode 推理请求的剧本（d03-opencode 用）：回 null 就照缺省答一句。 @type {((req: { apiKey: string | null, keyHeader: string | null, protocol: string, model: string }) => OpencodeAnswer | null) | null} */
+  let opencodeScript = null
   mkdirSync(join(c.resultsDir, 'bodies'), { recursive: true })
   const server = http.createServer((req, res) => { handle(req, res).catch((error) => { try { res.writeHead(500); res.end(String(error?.message ?? error)) } catch { /* 已关 */ } }) })
   const handle = async (/** @type {http.IncomingMessage} */ req, /** @type {http.ServerResponse} */ res) => {
@@ -162,6 +175,22 @@ export async function vendorUpstream() {
         return json(answer.status, answer.body, answer.retryAfter === undefined ? {} : { 'retry-after': answer.retryAfter })
       }
     }
+    if (vendor === 'opencode') {
+      if (req.method === 'GET' && path === '/inference/go/v1/models') return json(200, JSON.parse(readFileSync(join(c.copyDir, 'tests', 'fixtures', 'opencode', 'models-2026-12-25.json'), 'utf8')))
+      if (req.method === 'GET' && path === '/zen/go/v1/usage') return json(200, GO_USAGE())
+      const protocol = req.method === 'POST' ? protocolOfPath(path.split('?')[0]) : null
+      if (protocol !== null) {
+        const key = keyOfRequest((name) => { const value = req.headers[name]; return typeof value === 'string' ? value : null })
+        const answer = opencodeScript?.({ apiKey: key?.apiKey ?? null, keyHeader: key?.header ?? null, protocol, model }) ?? null
+        if (answer !== null) rec.scripted = answer.label
+        if (answer !== null && answer.sse === undefined) return json(answer.status, answer.body, answer.retryAfter === undefined ? {} : { 'retry-after': answer.retryAfter })
+        // key 不在该在的头里：照真的那样拒
+        if (key?.header !== PROTOCOLS[protocol].keyHeader) return json(401, { type: 'error', error: { type: 'AuthError', message: 'Missing API key.' } })
+        rec.status = 200; rec.answered = 'sse'
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' })
+        return void res.end(answer?.sse ?? textSse(protocol, ANSWER.opencode, model))
+      }
+    }
     if (vendor === 'grok') {
       if (req.method === 'GET' && path === '/v1/models') return json(200, { data: GROK_MODELS })
       if (req.method === 'GET' && path === '/v1/billing?format=credits') return json(200, GROK_BILLING)
@@ -177,7 +206,7 @@ export async function vendorUpstream() {
   }
   g.__d03Vendor = new Promise((resolve, reject) => {
     server.once('error', reject)
-    server.listen(port, '127.0.0.1', () => resolve({ port, records, scriptKimi: (/** @type {typeof kimiScript} */ fn) => { kimiScript = fn }, origin: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(() => r(undefined))) }))
+    server.listen(port, '127.0.0.1', () => resolve({ port, records, scriptKimi: (/** @type {typeof kimiScript} */ fn) => { kimiScript = fn }, scriptOpencode: (/** @type {typeof opencodeScript} */ fn) => { opencodeScript = fn }, origin: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(() => r(undefined))) }))
   })
   return g.__d03Vendor
 }

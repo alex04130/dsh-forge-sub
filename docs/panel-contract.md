@@ -29,7 +29,7 @@
   "pools": [ Pool ],              // 这一家的账号池；没有池的供应商是 []（目前 chatgpt 与 kimi 有）
   "autoSwitch": false,            // 这一家的「主动换号」（自动切换）开关；总是布尔值，没设过是 false。见下面「主动换号」
   "routeStatus": { "route": "forge-kimi", "state": "unavailable", "reason": "载不到 DSH 的 pi 包（…）" },
-                                  // 只有 kimi（route "forge-kimi"）与 claude（route "forge-claude"）带：插件自己的路由此刻能不能用。state：loading（载入中，不是出错）| available | unavailable（带 reason，宿主的原话）。
+                                  // 只有 kimi（route "forge-kimi"）、opencode（route "forge-opencode"）与 claude（route "forge-claude"）带：插件自己的路由此刻能不能用。state：loading（载入中，不是出错）| available | unavailable（带 reason，宿主的原话）。
                                   // claude 只在订阅桥开着（配置 bridge.claude.enabled，缺省 false）时带：桥关着 forge-claude 不登记，这一家没有这个字段。
                                   // claude 的 loading 是官方 Agent SDK 还在载入；unavailable 的 reason 是 SDK 载不到、自查不过的原因（同一句也进 describe() 的告警，见第 1 节末）。
                                   // 面板只在 unavailable 时在这一家详情页的账号卡上面写一句红字「<route> 不可用：<reason>」；宿主读不到时不带这个字段，面板不下结论
@@ -73,6 +73,7 @@ grok、chatgpt 开关两种情形下都还有一条老规矩：在冷却的号�
 - `rotation: "none"` 的池旁边要写明「这个池不自动换号」：只要这个池里有账号就写，哪怕它是这家唯一有账号的池（面板这时也按池分组，给它一个小标题）；`current` 为 null 时，这个池的路由报「还没有设为当前的账号」，直到有人点「设为当前」。
 - 账号属于哪个池看 Account 的 `pool`。有池的一家，每个账号都在某个池里（chatgpt 经官方 codex 登录、不在任何池里的旧账号 2026-11-27 退役；kimi 的每把 API key 都在 `key` 池里，池由家推出，账号记录里不另写）。万一盘点里有账号不在列出的池里，面板不分组、照盘点的顺序把账号全画出来，一个也不藏。
 - kimi 只有一个池 `key`（`name` 是「Kimi（key 池）」，路由 `forge-kimi`，在 DSH 模型选择器里叫 `forge-kimi`），`rotation: "auto"`：面板不分组、不画池的小标题，「当前」照这个池的 `current`。
+- opencode 同样只有一个池 `key`（路由 `forge-opencode`，`rotation: "auto"`），规矩与 kimi 的相同。
 - kimi 的 key 池 `current` 为 null、池里却有启用的 key 时（刚发现两把 key、取消了当前、停用了当前的那一把），forge-kimi 每个请求都失败（「还没有设为当前的 key」），额度读数却照样好看：面板在 Kimi 页总额度下面、账号卡上面写一句红字「没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」」，主页的 Kimi 卡多一条红字提醒「没有当前 key」。`current` 读不出来（不是 null 也不是字符串）时不下这个结论；key 全停用时也不写（没有能设为当前的）。「取消当前」照旧列着、不另加确认：宿主有意让它停下这条路由，红字随后就出来。
 - kimi 开着「主动换号」（`autoSwitch: true`）、池的 `current`（启用的那一把）只因额度不能用——`cooldowns[]` 里有还没到点的 `reason: "QUOTA_EXCEEDED"`（关着时记下、之后才打开），或新鲜读数显示用尽（`state: "blocked"`）——时，请求落到排序里的下一把，`current` 不动、不记切号（把当前 key 也换走留到以后）。「当前」徽章还在这一把上，面板在同一处写一句警示色的「当前 key 额度用尽：冷却到 HH:MM 之前，请求落到下一把；当前 key 不动」（只是读数显示用尽时不写时刻）。关着时不写（请求照实失败，路由的消息写明）。
 
@@ -155,12 +156,14 @@ Kimi 与 DeepSeek 只用 API key：加账号的入口只有 `api-key`。
 
 窗口可以多带一个 `fetchedAt`：`{ "kind": "weekly", "scope": null, "usedPercent": 40, …, "fetchedAt": 1764081791000 }`（毫秒 epoch）。眼下只有 claude 的长期 token 账号会有：它的窗口只来自 forge-claude 请求带回的额度事件，一次事件只说它那几个窗口；没提到的、以前事件留下的窗口照旧列着，带上它自己读到的时刻（过了 `resetsAt` 的去掉）。窗口带 `fetchedAt` 时，这一条的读数年龄按它算，不按账号的 `ageMs`；不带的窗口年龄就是 `ageMs`。
 
-`actions` 里可能出现的值：`refresh`、`pin` / `unpin`、`enable` / `disable`、`rename`、`relogin`（走 `/login/start`，带 `accountId`）、`set-key`（走 `/credentials/set`，带 `accountId`，换掉这把 key）、`clear-cooldown`（走 `/cooldown/clear`）、`remove`。`rotation: "none"` 的池与 kimi 的 key 池里，停用的账号没有 `pin`（这两种池只用当前号，停用的号设为当前也不算当前号）。
+`actions` 里可能出现的值：`refresh`、`pin` / `unpin`、`enable` / `disable`、`rename`、`relogin`（走 `/login/start`，带 `accountId`）、`set-key`（走 `/credentials/set`，带 `accountId`，换掉这把 key）、`clear-cooldown`（走 `/cooldown/clear`）、`remove`。`rotation: "none"` 的池与 kimi、opencode 的 key 池里，停用的账号没有 `pin`（这两种池只用当前号，停用的号设为当前也不算当前号）。
 
 **chatgpt 的账号**都是插件原生常规登录的（`pool: "codex"`，`auth` 是 `codex-browser` 或 `codex-device`）：跑模型（路由 `forge-chatgpt-codex`），额度来自 `wham/usage` 与每次推理的响应头；`pinned` 就是这个池的「当前」。以后 SIWC 的账号是 `pool: "siwc"`。
 以前经官方 `codex app-server` 登录、`pool: null` 的「只读旧账号」2026-11-27 退役：宿主加载时就把还留着的这种记录拿掉，盘点里不会再有（面板也不再有「只读」那枚徽章）。
 
 **kimi 的账号**都是 API key（`origin: "credential"`，`auth: "api-key"`，`pool: "key"`），一把 key 一个账号，最多六把；`pinned` 就是 key 池的「当前」。面板新加的 key 起名「Kimi <n>」（n 从这一家现有的账号数加一往后数，跳过已经用掉的名字，如「Kimi 2」）；以前发现时起的名字（可能就是凭据引用名，如 `KIMI_CODING_API_KEY`）照原样给。第一把 key 进空池时成为 `current`（切号记录 `by: "login"`）；加载时池里只有一把启用的 key、没有当前、这个池从没有过切号记录，就把它设为当前（`by: "auto"`、`reason: "only-key"`），之后不再做，有人取消了当前也不会被设回去。
+
+**opencode 的账号**同 kimi（`origin: "credential"`，`auth: "api-key"`，`pool: "key"`），新加的起名「OpenCode <n>」。额度窗口的 `kind` 是 `5h`、`weekly`、`monthly`（上游叫 `rolling` 的就是 5 小时窗口）。
 
 chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数算——`wham/usage` 读到的，或推理响应头 `x-codex-*` 确认过的（值没有明显变化时宿主不写盘，但确认的时刻照样算）。宿主后台读 `wham/usage` 最多每 5 分钟一次（读数过了 5 分钟、有人读盘点时才读），`/refresh` 立刻读。
 
@@ -171,7 +174,15 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 
 ### 告警 `GET /describe` 的 `warnings`
 
-`GET /describe` 回插件的说明（`name`、`version`、各家 `capabilities`、`autoSwitch` 等），其中 `warnings` 是给人看的几句（字符串数组，原文）。forge-claude 在订阅桥开着时可能加两句：SDK 载不到、自查不过时「forge-claude 不可用：<原因>」（与 claude 一家 `routeStatus` 的 `reason` 同一个原因）；DSH 进程的环境里关了 SDK 的工具清单预送时，一句以「forge-claude：DSH 进程的环境里设了 …」开头、说明后果与去掉那个变量的话。读它出错时是一句「forge-claude 的状态读不到（…）」。桥关着时没有这几句。forge-kimi 的同类告警以「forge-kimi」开头。
+`GET /models` 里的一行模型是 `{ id, label, series, subSeries?, contextWindow, maxOutput, source, enabled }`，`source` 是 `catalog`、`local`（人加的）或 `fallback`（线上读不到时用的内置表）。opencode 的行另带（别的家来源给了才有）：
+
+- `efforts`：真实的推理档，从低到高（字符串数组）；`defaultEffort`：缺省档，没有是 null。
+- `supportsTemperature`：收不收温度。
+- `monthlyUsage`：每月额度（美元），`{ "go": 200, "go-plus": 400, "go-teams": 205 }` 原样；线上清单没有它时不带，照「查不到」写，不写成 0。
+
+那一家的一栏另带 `addable`：线上有、DSH 这一版的 pi 还不认识、可以手动加的模型 `[{ id, label, series, contextWindow, maxOutput, efforts, monthlyUsage }]`。线上清单读不到时那一栏是 `state: "unknown"`，`reason` 写明，`models` 是内置表，不带 `addable`。
+
+`GET /describe` 回插件的说明（`name`、`version`、各家 `capabilities`、`autoSwitch` 等），其中 `warnings` 是给人看的几句（字符串数组，原文）。forge-claude 在订阅桥开着时可能加两句：SDK 载不到、自查不过时「forge-claude 不可用：<原因>」（与 claude 一家 `routeStatus` 的 `reason` 同一个原因）；DSH 进程的环境里关了 SDK 的工具清单预送时，一句以「forge-claude：DSH 进程的环境里设了 …」开头、说明后果与去掉那个变量的话。读它出错时是一句「forge-claude 的状态读不到（…）」。桥关着时没有这几句。forge-kimi、forge-opencode 的同类告警各以自己的路由名开头。
 
 ## 2. 刷新与账号动作
 
