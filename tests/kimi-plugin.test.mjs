@@ -86,8 +86,8 @@ test('插件入口：登记 forge-kimi（选择器里叫 forge-kimi）；测试�
   // 启停在哪里照办：本模块登记的三条路由各归各家；别的家（只有 DSH 自己的路由或官方 runtime）只是登记
   assert.equal('enforcement' in models, false)
   assert.deepEqual(Object.fromEntries(models.providers.map((provider) => [provider.id, provider.enforcedOn])), Object.fromEntries(models.providers.map((provider) => [provider.id,
-    { grok: ['forge-grok'], chatgpt: ['forge-chatgpt-codex'], kimi: ['forge-kimi'] }[provider.id] ?? []])))
-  assert.deepEqual(registered.flatMap((item) => item.routes).sort(), ['forge-chatgpt-codex', 'forge-grok', 'forge-kimi'], '写的就是登记了的那几条')
+    { grok: ['forge-grok'], chatgpt: ['forge-chatgpt-codex'], kimi: ['forge-kimi'], opencode: ['forge-opencode'] }[provider.id] ?? []])))
+  assert.deepEqual(registered.flatMap((item) => item.routes).sort(), ['forge-chatgpt-codex', 'forge-grok', 'forge-kimi', 'forge-opencode'], '写的就是登记了的那几条')
   // 面板填第一把 Kimi key：让 DSH 重新列 forge-kimi
   emitted.length = 0
   const filled = await services.forgeSubscription.credentialsSet({ provider: 'kimi', value: fakeKey('plugin') })
@@ -111,12 +111,12 @@ test('插件入口：登记 forge-kimi（选择器里叫 forge-kimi）；测试�
   assert.ok(attempted.every((url) => url === KIMI_USAGE_URL), JSON.stringify(attempted))
 })
 
-test('服务：models() 里 Kimi 一栏取 kimiCatalog——可用时就是它给的目录（停用的模型也列着、标成停用）；不可用时写「forge-kimi 不可用：…」，是查不到不是没有模型；它抛出也是查不到', async (t) => {
+test('服务：models() 里 Kimi 一栏取 keyRoutes.kimi.catalog——可用时就是它给的目录（停用的模型也列着、标成停用）；不可用时写「forge-kimi 不可用：…」，是查不到不是没有模型；它抛出也是查不到', async (t) => {
   let catalog = { models: [{ id: MODEL, label: 'Kimi for Coding' }, { id: 'k3', label: 'K3' }] }
   const h = await kimiService(t, {
     secrets: { KIMI_CODING_API_KEY: fakeKey('a') },
     files: { accounts: { version: 1, accounts: [kimiRecord('KIMI_CODING_API_KEY', { pinned: true })], removed: [] } },
-    deps: { kimiCatalog: async () => { if (catalog === null) throw new Error('内层坏了'); return catalog } },
+    deps: { keyRoutes: { kimi: { route: 'forge-kimi', catalog: async () => { if (catalog === null) throw new Error('内层坏了'); return catalog } } } },
   })
   await h.api.setModel({ provider: 'kimi', model: 'k3' }, false).catch(() => {})
   const listed = (await h.api.models()).providers.find((provider) => provider.id === 'kimi')
@@ -128,7 +128,7 @@ test('服务：models() 里 Kimi 一栏取 kimiCatalog——可用时就是它�
   catalog = null
   const thrown = (await h.api.models()).providers.find((provider) => provider.id === 'kimi')
   assert.deepEqual([thrown.state, thrown.reason], ['unknown', '读取模型目录失败：内层坏了'])
-  // 没给 kimiCatalog 的老接法照旧看 DSH 的路由（这里没有 llm：查不到）
+  // 没给 catalog 的老接法照旧看 DSH 的路由（这里没有 llm：查不到）
   const plain = await kimiService(t)
   assert.equal((await plain.api.models()).providers.find((provider) => provider.id === 'kimi').reason, 'DSH 的模型服务不可用')
 })
@@ -141,28 +141,28 @@ test('服务：setPolicy 改了 allowlist 也通知有 key 池的家（kimi）�
   assert.ok(h.notified.includes('kimi'), JSON.stringify(h.notified))
 })
 
-test('服务：describe() 的告警带上 kimiStatus 那一句——内层的拒绝计数写出码与次数；没什么可说时不加；读它出错也写成一句', async (t) => {
+test('服务：describe() 的告警带上 keyRoutes[家].status 那一句——内层的拒绝计数写出码与次数；没什么可说时不加；读它出错也写成一句', async (t) => {
   const stats = { constructions: 1, openStreamContexts: 0, refused: { NOT_IN_OWN_STEP: 2, KEY_MISMATCH: 1 }, replayDegraded: 0, replayDegradeNoContext: 0 }
   const state = { ok: true, inner: null, versions: { dshPi: '0.2.3-alpha.2', piAi: '1.6.0' }, warnings: [], stats: () => stats }
-  const h = await kimiService(t, { deps: { kimiStatus: () => kimiStatus(state) } })
+  const h = await kimiService(t, { deps: { keyRoutes: { kimi: { route: 'forge-kimi', status: () => kimiStatus(state) } } } })
   assert.ok(h.api.describe().warnings.includes('forge-kimi 的内层拒绝过请求：NOT_IN_OWN_STEP 2 次、KEY_MISMATCH 1 次（本插件的缺陷，请报告）'), JSON.stringify(h.api.describe().warnings))
-  const quiet = await kimiService(t, { deps: { kimiStatus: () => null } })
+  const quiet = await kimiService(t, { deps: { keyRoutes: { kimi: { route: 'forge-kimi', status: () => null } } } })
   assert.deepEqual(quiet.api.describe().warnings, [])
-  const loading = await kimiService(t, { deps: { kimiStatus: () => kimiStatus(null) } })
+  const loading = await kimiService(t, { deps: { keyRoutes: { kimi: { route: 'forge-kimi', status: () => kimiStatus(null) } } } })
   assert.deepEqual(loading.api.describe().warnings, ['forge-kimi 载入中'])
-  const broken = await kimiService(t, { deps: { kimiStatus: () => { throw new Error('坏了') } } })
+  const broken = await kimiService(t, { deps: { keyRoutes: { kimi: { route: 'forge-kimi', status: () => { throw new Error('坏了') } } } } })
   assert.deepEqual(broken.api.describe().warnings, ['forge-kimi 的状态读不到（坏了）'])
 })
 
-test('服务：盘点里 kimi 一家带 routeStatus（插件入口的 kimiRoute：载入中、可用、不可用带原因），别家不带；不给 kimiRoute、或它回的形状不对、读它出错时不带（面板不下结论）', async (t) => {
+test('服务：盘点里 kimi 一家带 routeStatus（插件入口的 keyRoutes.kimi.state：载入中、可用、不可用带原因），别家不带；不给、或它回的形状不对、读它出错时不带（面板不下结论）', async (t) => {
   const kimiOf = (inventory) => inventory.providers.find((provider) => provider.id === 'kimi')
   for (const status of [{ route: 'forge-kimi', state: 'loading' }, { route: 'forge-kimi', state: 'available' }, { route: 'forge-kimi', state: 'unavailable', reason: '载不到 DSH 的 pi 包（ERR_MODULE_NOT_FOUND）' }]) {
-    const h = await kimiService(t, { deps: { kimiRoute: () => status } })
+    const h = await kimiService(t, { deps: { keyRoutes: { kimi: { route: 'forge-kimi', state: () => status } } } })
     const inventory = await h.api.inventory()
     assert.deepEqual(kimiOf(inventory).routeStatus, status, status.state)
     assert.ok(inventory.providers.filter((provider) => provider.id !== 'kimi').every((provider) => !('routeStatus' in provider)), status.state + '：别家不带')
   }
-  for (const [label, deps] of /** @type {const} */ ([['不给', {}], ['形状不对', { kimiRoute: () => ({ route: 'forge-kimi', state: 'broken' }) }], ['读它出错', { kimiRoute: () => { throw new Error('坏了') } }]])) {
+  for (const [label, deps] of /** @type {const} */ ([['不给', {}], ['形状不对', { keyRoutes: { kimi: { route: 'forge-kimi', state: () => ({ route: 'forge-kimi', state: 'broken' }) } } }], ['读它出错', { keyRoutes: { kimi: { route: 'forge-kimi', state: () => { throw new Error('坏了') } } } }]])) {
     const h = await kimiService(t, { deps })
     assert.ok(!('routeStatus' in kimiOf(await h.api.inventory())), label)
   }

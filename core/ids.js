@@ -46,6 +46,8 @@ const LEGACY_PROVIDER_IDS = Object.freeze({
   'forge-chatgpt-siwc': 'chatgpt',
   // 本插件自己的 Kimi key 池路由（见 POOLS.kimi）。
   'forge-kimi': 'kimi',
+  // 本插件自己的 OpenCode Go key 池路由（见 POOLS.opencode）。
+  'forge-opencode': 'opencode',
   'forge-claude': 'claude',
   'deepseek-account': 'deepseek',
   'deepseek-api': 'deepseek',
@@ -83,6 +85,7 @@ export function providerInfo(id) {
  * chatgpt：codex 是本插件自己的常规登录（Codex 客户端的 OAuth，直连订阅后端）；siwc 是 OpenAI 的 Sign in with ChatGPT（实验性）。
  * chatgpt 的每个账号都在某个池里（不在任何池里的旧记录加载时就拿掉，见 store/state.js 的 retireCodexHomeAccounts）。
  * kimi：key 是 Kimi 的 API key 号池（几把 key、一条路由、全局的当前 key）；Kimi 只用 API key，它的每个账号都在这个池里。
+ * opencode：key 是 OpenCode Go 的 API key 号池，同 kimi；它的每个账号都在这个池里。
  * @type {Readonly<Record<string, Readonly<Record<string, Readonly<PoolInfo>>>>>}
  */
 export const POOLS = Object.freeze({
@@ -92,6 +95,9 @@ export const POOLS = Object.freeze({
   }),
   kimi: Object.freeze({
     key: Object.freeze({ id: 'key', name: 'Kimi（key 池）', route: 'forge-kimi', rotation: /** @type {const} */ ('auto'), keys: true }),
+  }),
+  opencode: Object.freeze({
+    key: Object.freeze({ id: 'key', name: 'OpenCode（key 池）', route: 'forge-opencode', rotation: /** @type {const} */ ('auto'), keys: true }),
   }),
 })
 
@@ -164,6 +170,8 @@ export const ROUTE_SERIES = Object.freeze({
   'forge-chatgpt-codex': 'chatgpt',
   'forge-chatgpt-siwc': 'chatgpt',
   'forge-kimi': 'kimi',
+  // OpenCode 是转售商，底下是几个系列的模型：路由照家名叫，系列看模型自己
+  'forge-opencode': 'opencode',
   'forge-claude': 'claude',
 })
 

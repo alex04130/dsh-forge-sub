@@ -7,7 +7,7 @@
 // 进程内服务 ctx.forgeSubscription 照常提供；必需依赖缺失会让插件永远停在 PENDING。
 // DSH 的模型服务（llm）在时，再登记原生接入的模型路由，随插件一起卸载：Grok 的 forge-grok，
 // ChatGPT 每个账号池一条（眼下只有常规登录的 forge-chatgpt-codex；SIWC 的 forge-chatgpt-siwc 以后再接），
-// Kimi 的 key 池一条 forge-kimi（请求由 DSH 自带的 pi 适配器发出，见 providers/kimi/dsh-pi.js；载不到时照样登记，不列模型、写明原因）。
+// key 池各一条：Kimi 的 forge-kimi、OpenCode Go 的 forge-opencode（请求由 DSH 自带的 pi 适配器发出，见 providers/kimi/dsh-pi.js；载不到时照样登记，不列模型、写明原因）。
 // 订阅桥（bridge.claude.enabled，缺省关）开着时再登记 forge-claude（bridge/adapter.js；claude-bridge 方案 B11、G24、G34、G38）：
 // 关着时这条路由在运行时什么都没有——不登记、不载 SDK、不起清扫、不置顶、不读写任何 Claude 账号目录。
 import { randomUUID } from 'node:crypto'
@@ -22,8 +22,11 @@ import { KEY_PROVIDERS } from './providers/key/index.js'
 import { createRuntimeProviders } from './providers/runtime/index.js'
 import { createGrokProvider, GROK_PROVIDER, GROK_ROUTE } from './providers/grok/index.js'
 import { createChatgptProvider, createCodexVersionSource, CHATGPT_PROVIDER } from './providers/chatgpt/index.js'
-import { KIMI_ROUTE, createKimiAdapter, kimiCatalog, kimiRouteStatus, kimiStatus } from './providers/kimi/adapter.js'
+import { createKeyRouteAdapter, createKimiAdapter, keyRouteState, keyRouteWarning, kimiCatalog } from './providers/kimi/adapter.js'
 import { loadDshPi } from './providers/kimi/dsh-pi.js'
+import { KIMI_FAMILY } from './providers/kimi/family.js'
+import { OPENCODE_FAMILY } from './providers/opencode/family.js'
+import { createOpencodeCatalog } from './providers/opencode/catalog.js'
 import { RETRY_POLICY } from './providers/retry-policy.js'
 import { poolOfRoute, poolInfo } from './core/ids.js'
 import { openState, resolveStateDir, retireCodexHomeAccounts, retireKimiLoginAccounts } from './store/state.js'
@@ -38,8 +41,6 @@ export const name = 'forge-subscription'
 
 /** 登记给 DSH 的 ChatGPT 路由：眼下只有常规登录的池（SIWC 是实验性的，等它的登录与线上格式做完再加）。 */
 const CHATGPT_ROUTES = Object.freeze([/** @type {string} */ (poolInfo('chatgpt', 'codex')?.route)])
-/** forge-kimi 服务的那一家与池（core/ids 的 POOLS.kimi.key）。 */
-const KIMI_POOL = /** @type {{ provider: string, pool: string }} */ (poolOfRoute(KIMI_ROUTE))
 export const inject = []
 export const Config = ConfigSchema
 
@@ -74,16 +75,34 @@ export function apply(ctx, rawConfig, testDeps = {}) {
   /** 订阅桥开没开：加载时定下（改配置会重载插件）。 */
   const bridgeOn = config.bridge.claude.enabled === true
 
-  // forge-kimi 的内层：加载时就开始载入 DSH 安装里的 pi 包并自查（不联网，至多 5 秒），不等它。上游请求每次现取 globalThis.fetch。
-  // loadDshPi 本身不抛；这里再接一层，免得它成为未处理的 rejection（同 ready）。
-  const kimiInner = loadDshPi({ fetch: () => globalThis.fetch, logger }).catch((error) => ({ ok: /** @type {const} */ (false), reason: '载入出错（' + String(error?.message ?? error) + '）' }))
-  /** 载入的结果（还没出来是 null）：describe() 的告警同步读它。 @type {import('./types/kimi-route.js').KimiInnerState | null} */
-  let kimiState = null
-  void kimiInner.then((state) => { kimiState = state })
-  /** forge-kimi 此刻登记着（撤掉之后不再为它发通知）。 */
-  let kimiRegistered = false
-  /** 载入的结果只记一行日志（llm 服务换代、路由重新登记时不再记）。 */
-  let kimiLogged = false
+  // key 池路由的内层（forge-kimi、forge-opencode，一家一个，互不拖累）：加载时就开始载入 DSH 安装里的 pi 包并自查（不联网，至多 5 秒），
+  // 不等它。上游请求每次现取 globalThis.fetch。loadDshPi 本身不抛；这里再接一层，免得它成为未处理的 rejection（同 ready）。
+  /**
+   * 一家的此刻：state 是载入的结果（还没出来是 null，describe() 的告警同步读它）；registered 是路由此刻登记着（撤掉之后不再为它发通知）；
+   * logged 是载入的结果记过日志了（只记一次：llm 服务换代、路由重新登记时不再记）。
+   * @param {import('./types/kimi-route.js').KeyRouteFamily} family
+   */
+  const openKeyRoute = (family) => {
+    const inner = loadDshPi({ fetch: () => globalThis.fetch, logger, family }).catch((error) => ({ ok: /** @type {const} */ (false), reason: '载入出错（' + String(error?.message ?? error) + '）' }))
+    const entry = { family, inner, state: /** @type {import('./types/kimi-route.js').KimiInnerState | null} */ (null), registered: false, logged: false }
+    void inner.then((state) => { entry.state = state })
+    return entry
+  }
+  const kimiRoute = openKeyRoute(KIMI_FAMILY)
+  const opencodeRoute = openKeyRoute(OPENCODE_FAMILY)
+  const keyRoutes = [kimiRoute, opencodeRoute]
+  /** 这条路由登记着就让 DSH 重新列它的模型。 @param {typeof kimiRoute} entry */
+  const keyRouteChanged = (entry) => { if (entry.registered && ctx.get('llm') !== undefined) ctx.emit('llm/models-updated', entry.family.route) }
+  /** 设置里 OpenCode 手动加的模型：服务就绪（状态打开）之后才有。 @type {() => any[]} */
+  let opencodeLocals = () => []
+  const opencodeCatalog = createOpencodeCatalog({
+    inner: () => opencodeRoute.inner,
+    fetch: (...args) => globalThis.fetch(...args),
+    locals: () => opencodeLocals(),
+    onChange: () => keyRouteChanged(opencodeRoute),
+    logger,
+  })
+  ctx.effect(() => () => opencodeCatalog.dispose(), 'forge-subscription: opencode catalog')
 
   // Grok 的令牌管理与目录缓存只有一份：服务层（登录、额度、面板的模型目录）与模型路由共用。
   const grok = createGrokProvider({ clientVersion: config.grokClientVersion, baseUrl: config.grokBaseUrl, logger, fetch: (...args) => globalThis.fetch(...args) })
@@ -107,7 +126,8 @@ export function apply(ctx, rawConfig, testDeps = {}) {
     if (ctx.get('llm') === undefined) return
     if (provider === GROK_PROVIDER) ctx.emit('llm/models-updated', GROK_ROUTE)
     if (provider === CHATGPT_PROVIDER) for (const route of chatgptRoutes) ctx.emit('llm/models-updated', route)
-    if (provider === KIMI_POOL.provider && kimiRegistered) ctx.emit('llm/models-updated', KIMI_ROUTE)
+    for (const entry of keyRoutes) if (provider === entry.family.provider) keyRouteChanged(entry)
+    if (provider === OPENCODE_FAMILY.provider) void opencodeCatalog.settingsChanged()
     if (provider === CLAUDE_PROVIDER && claudeRegistered) ctx.emit('llm/models-updated', CLAUDE_ROUTE)
   }
   /** forge-claude 此刻登记着（只在桥开着时会是 true）。 */
@@ -122,6 +142,7 @@ export function apply(ctx, rawConfig, testDeps = {}) {
   // 官方 runtime 子进程（盘点、登录与 forge-claude 的 CLI）的工作目录：状态目录下的一个空目录。
   const runtimeCwd = join(stateDir, 'runtime-cwd')
   const ready = openState({ stateDir }).then(async (state) => {
+    opencodeLocals = () => state.settings.get().localModels.opencode ?? []
     for (const warning of state.warnings()) logger.warn('forge-subscription: ' + warning)
     // forge-claude 起 CLI 时不建工作目录，盘点只在读数时才建：第一个请求可能早于任何一次读数，桥开着就在就绪之前建好。建不了只告警（只写错误码）。
     if (bridgeOn) {
@@ -181,13 +202,14 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       config,
       version: packageVersion(),
       onAccountsChanged,
-      // models()（GET /models）里 Kimi 一栏的目录由 forge-kimi 的内层给（不可用时写原因）；describe() 的告警带上 forge-kimi 的状态（载入中、不可用、自查告警、内层的拒绝计数）。
-      kimiCatalog: async () => kimiCatalog(await kimiInner),
-      kimiStatus: () => kimiStatus(kimiState),
-      // 盘点里 kimi 一家的 routeStatus：面板在 Kimi 页写「forge-kimi 不可用：<原因>」（载入中不算出错）。
-      kimiRoute: () => kimiRouteStatus(kimiState),
+      // 有自己 key 池路由的两家。catalog：models()（GET /models）里这一栏的目录（不可用时写原因）；status：describe() 的告警（载入中、不可用、
+      // 自查告警、内层的拒绝计数）；state：盘点里这一家的 routeStatus，面板写「forge-kimi 不可用：<原因>」（载入中不算出错）。
+      keyRoutes: Object.freeze({
+        kimi: { route: KIMI_FAMILY.route, catalog: async () => kimiCatalog(await kimiRoute.inner), status: () => keyRouteWarning(KIMI_FAMILY, kimiRoute.state), state: () => keyRouteState(KIMI_FAMILY, kimiRoute.state) },
+        opencode: { route: OPENCODE_FAMILY.route, catalog: () => opencodeCatalog.models(), status: () => keyRouteWarning(OPENCODE_FAMILY, opencodeRoute.state), state: () => keyRouteState(OPENCODE_FAMILY, opencodeRoute.state) },
+      }),
       // 本模块登记给 DSH 的路由（下面 inject(['llm']) 里那三处）：启停在它们上面照办，models() 每家的 enforcedOn 照这个写。
-      ownRoutes: Object.freeze([GROK_ROUTE, ...CHATGPT_ROUTES, KIMI_ROUTE, ...(bridgeOn ? [CLAUDE_ROUTE] : [])]),
+      ownRoutes: Object.freeze([GROK_ROUTE, ...CHATGPT_ROUTES, ...keyRoutes.map((entry) => entry.family.route), ...(bridgeOn ? [CLAUDE_ROUTE] : [])]),
       // 桥：开没开（关着时服务不为 claude 置顶、不因额度事件写读数）与此刻表（面板的 servingSessions）。
       bridgeClaudeEnabled: () => bridgeOn,
       servingSessions: () => (registry === null ? [] : registry.rows()),
@@ -221,27 +243,28 @@ export function apply(ctx, rawConfig, testDeps = {}) {
     reportQuota: async (provider, accountId, quota) => (await ready).native.reportQuota(provider, accountId, quota),
   })
 
-  /** Kimi 的 key 池（服务的 keyPools.kimi）：先等服务就绪。 */
-  const kimiPool = async () => {
-    const pool = (await ready).keyPools[KIMI_POOL.provider]
-    if (pool === undefined) throw new Error('Kimi 的 key 池不可用')
-    return pool
-  }
   /**
-   * forge-kimi 的路由要的 key 池（types/state.d.ts 的 KeyPool，只在进程内）：每个方法先等服务就绪，再转给 keyPools.kimi（同 nativeHost）。
-   * @type {import('./types/state.js').KeyPool}
+   * 一家的路由要的 key 池（types/state.d.ts 的 KeyPool，只在进程内）：每个方法先等服务就绪，再转给服务的 keyPools[家]（同 nativeHost）。
+   * @param {import('./types/kimi-route.js').KeyRouteFamily} family @returns {import('./types/state.js').KeyPool}
    */
-  const keyPoolHost = Object.freeze({
-    accounts: async () => (await kimiPool()).accounts(),
-    usableModels: async (models) => (await kimiPool()).usableModels(models),
-    acquire: async (req) => (await kimiPool()).acquire(req),
-    resolveKey: async (accountId) => (await kimiPool()).resolveKey(accountId),
-    failBeforeOutput: async (bindingId, f) => (await kimiPool()).failBeforeOutput(bindingId, f),
-    failAfterOutput: async (bindingId, f) => (await kimiPool()).failAfterOutput(bindingId, f),
-    commit: async (bindingId) => (await kimiPool()).commit(bindingId),
-    release: async (bindingId) => (await kimiPool()).release(bindingId),
-    reportAuthLost: async (accountId, message) => (await kimiPool()).reportAuthLost(accountId, message),
-  })
+  const keyPoolHost = (family) => {
+    const opened = async () => {
+      const pool = (await ready).keyPools[family.provider]
+      if (pool === undefined) throw new Error(family.name + ' 的 key 池不可用')
+      return pool
+    }
+    return Object.freeze({
+      accounts: async () => (await opened()).accounts(),
+      usableModels: async (models) => (await opened()).usableModels(models),
+      acquire: async (req) => (await opened()).acquire(req),
+      resolveKey: async (accountId) => (await opened()).resolveKey(accountId),
+      failBeforeOutput: async (bindingId, f) => (await opened()).failBeforeOutput(bindingId, f),
+      failAfterOutput: async (bindingId, f) => (await opened()).failAfterOutput(bindingId, f),
+      commit: async (bindingId) => (await opened()).commit(bindingId),
+      release: async (bindingId) => (await opened()).release(bindingId),
+      reportAuthLost: async (accountId, message) => (await opened()).reportAuthLost(accountId, message),
+    })
+  }
 
   /** 只给面板路由用的方法（不进 ctx.forgeSubscription）：同样先等服务就绪。 */
   const panel = Object.freeze({
@@ -380,14 +403,19 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       }, 'forge-subscription: dispose chatgpt adapter ' + route)
       scoped.llm.registerAdapter([route], routed)
     }
-    // Kimi 的 key 池一条：同步登记（同 Grok），不等内层载好——内层是加载时开始的那个 promise，列模型、发请求时才等它。
+    // key 池各一条（Kimi、OpenCode）：同步登记（同 Grok），不等内层载好——内层是加载时开始的那个 promise，列模型、发请求时才等它。
     // 载不到或自查不过时照样登记：不列模型，stream 与 resolveModel 抛 NO_ADAPTER 写明原因（主人：「查不到就是查不到」）。
-    const kimi = createKimiAdapter({ pool: keyPoolHost, inner: () => kimiInner, retryPolicy: RETRY_POLICY, now: Date.now, logger })
-    scoped.effect(() => {
-      kimiRegistered = true
-      return () => { kimiRegistered = false; kimi.dispose() }
-    }, 'forge-subscription: dispose kimi adapter')
-    scoped.llm.registerAdapter([KIMI_ROUTE], kimi)
+    for (const entry of keyRoutes) {
+      const { family } = entry
+      const shared = { pool: keyPoolHost(family), inner: () => entry.inner, retryPolicy: RETRY_POLICY, now: Date.now, logger }
+      const adapter = entry === kimiRoute ? createKimiAdapter(shared)
+        : createKeyRouteAdapter(family, { ...shared, offered: opencodeCatalog.offered, ensureModel: opencodeCatalog.ensure })
+      scoped.effect(() => {
+        entry.registered = true
+        return () => { entry.registered = false; adapter.dispose() }
+      }, 'forge-subscription: dispose ' + family.provider + ' adapter')
+      scoped.llm.registerAdapter([family.route], adapter)
+    }
     // 订阅桥一条（开着时）：同步登记，不等 SDK 载好；载不到时照样登记，不列模型，stream 与 resolveModel 抛 NO_ADAPTER 写明原因（G24）。
     // 收尾（插件重载、llm 服务换代）：在途的流以 TRANSPORT 结束、之后旧对象不再交出任何东西（G38），再关全部原生。
     if (bridge !== null) {
@@ -411,11 +439,12 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       }, 'forge-subscription: dispose claude bridge')
       scoped.llm.registerAdapter([CLAUDE_ROUTE], adapter)
     }
-    if (!kimiLogged) {
-      kimiLogged = true
+    for (const entry of keyRoutes) {
+      if (entry.logged) continue
+      entry.logged = true
       // 结果出来后记一行：不可用写原因，有告警写告警。
-      kimiInner.then((state) => {
-        if (!state.ok) logger.warn('forge-subscription: ' + kimiStatus(state))
+      entry.inner.then((state) => {
+        if (!state.ok) logger.warn('forge-subscription: ' + keyRouteWarning(entry.family, state))
         else for (const warning of state.warnings) logger.warn('forge-subscription: ' + warning)
       }).catch(() => { /* 日志失败不影响别的 */ })
     }

@@ -38,7 +38,9 @@ export function seriesOf(id) {
 }
 
 /**
- * @typedef {{ id: string, label?: string | null, series?: string | null, subSeries?: string | null, contextWindow?: number | null, maxOutput?: number | null }} RawModel
+ * @typedef {{ id: string, label?: string | null, series?: string | null, subSeries?: string | null, contextWindow?: number | null, maxOutput?: number | null,
+ *   efforts?: string[], defaultEffort?: string | null, supportsTemperature?: boolean, monthlyUsage?: Record<string, number> | null }} RawModel
+ *   后四项来源给了才带出来：真实的推理档位（从低到高）与缺省档、收不收温度、每月额度（美元，套餐 → 数，原样）。
  */
 
 /**
@@ -56,6 +58,9 @@ function normalizeModel(model, source, enabled) {
     ...(subSeries === null ? {} : { subSeries }),
     contextWindow: positiveInt(model.contextWindow),
     maxOutput: positiveInt(model.maxOutput),
+    ...(Array.isArray(model.efforts) ? { efforts: model.efforts.filter((effort) => typeof effort === 'string'), defaultEffort: text(model.defaultEffort) } : {}),
+    ...(typeof model.supportsTemperature === 'boolean' ? { supportsTemperature: model.supportsTemperature } : {}),
+    ...(model.monthlyUsage !== null && typeof model.monthlyUsage === 'object' ? { monthlyUsage: { ...model.monthlyUsage } } : {}),
     source,
     enabled,
   }
@@ -64,11 +69,12 @@ function normalizeModel(model, source, enabled) {
 /**
  * @param {{
  *   now: number,
- *   sources?: Record<string, { catalog?: RawModel[] | null, catalogError?: string | null, local?: RawModel[], fallback?: RawModel[] } | undefined>,
+ *   sources?: Record<string, { catalog?: RawModel[] | null, catalogError?: string | null, local?: RawModel[], fallback?: RawModel[], addable?: any[] } | undefined>,
  *   disabled?: Record<string, string[]>,
  *   limits?: Record<string, { models?: string[] }>,
  *   allowlist?: Record<string, string[]>,
- * }} input  sources[provider].catalog 为 null/缺省表示「实时目录拿不到」，catalogError 是原因。
+ * }} input  sources[provider].catalog 为 null/缺省表示「实时目录拿不到」，catalogError 是原因；
+ *   addable 是可以手动加的（线上有、内层还不认识），原样带出。
  */
 export function buildModels(input) {
   if (typeof input?.now !== 'number' || !Number.isFinite(input.now)) throw new TypeError('buildModels: now 必填（毫秒 epoch）')
@@ -98,6 +104,7 @@ export function buildModels(input) {
       state: haveCatalog ? 'available' : 'unknown',
       ...(reason === null ? {} : { reason }),
       models,
+      ...(Array.isArray(entry.addable) ? { addable: entry.addable } : {}),
     }
   })
   return {

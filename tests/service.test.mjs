@@ -560,7 +560,7 @@ test('key 型解析：各家响应的归一与「结构不对就报错」', () =
   assert.deepEqual(kimi.windows.map((w) => [w.kind, w.usedPercent]), [['5h', 25], ['weekly', 10]])
   assert.throws(() => parseKimiUsage({ usages: {} }), { code: 'QUOTA_UPSTREAM_ERROR' })
   const opencode = parseOpencodeUsage({ usage: { monthly: { percent: 10 }, weekly: { percent: 100, status: 'rate-limited', resetsAt: '2026-12-01T00:00:00Z' }, rolling: { percent: 250 } } })
-  assert.deepEqual(opencode.windows.map((w) => [w.kind, w.usedPercent, w.status]), [['rolling', 100, null], ['weekly', 100, 'rate-limited'], ['monthly', 10, null]])
+  assert.deepEqual(opencode.windows.map((w) => [w.kind, w.usedPercent, w.status]), [['5h', 100, null], ['weekly', 100, 'rate-limited'], ['monthly', 10, null]])
   assert.throws(() => parseOpencodeUsage({ usage: {} }), { code: 'QUOTA_UPSTREAM_ERROR' })
   assert.equal(KEY_PROVIDERS.grok.quota, undefined)
 })

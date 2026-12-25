@@ -25,7 +25,7 @@ const QUOTA_MARKER = 'exceeded_current_quota_error'
 /** Kimi 额度用尽的原文（3.4）：5 小时、周（7 天）、月的用量上限，余额不足。 */
 const QUOTA_WORDS = /You(?:['’]ve| have) reached your (?:5-hour|weekly(?: \(7-day\))?|monthly) usage limit|Your credit balance is insufficient/i
 /** pi-ai 拼的 HTTP 失败：状态码，冒号加 JSON 或空格加原文。 */
-const STATUS_HEAD = /^(\d{3})(: | )([\s\S]*)$/
+export const STATUS_HEAD = /^(\d{3})(: | )([\s\S]*)$/
 
 /** 交给号池的 message（本模块自己的话）。 */
 const KEY_FAILURE_MESSAGE = Object.freeze({ quota: 'Kimi：明确的额度用尽', keyRejected: 'Kimi：key 被拒（HTTP 401）' })
@@ -34,7 +34,7 @@ const KEY_FAILURE_MESSAGE = Object.freeze({ quota: 'Kimi：明确的额度用尽
 const isRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** 正文里的一个字符串字段：先看顶层，再看 error 里面；都不是字符串就是 null。 @param {unknown} body @param {string} key */
-function pick(body, key) {
+export function pick(body, key) {
   if (!isRecord(body)) return null
   const top = body[key]
   if (typeof top === 'string') return top
@@ -43,14 +43,14 @@ function pick(body, key) {
 }
 
 /** @param {unknown} value @returns {number | null} */
-const integerOrNull = (value) => (Number.isInteger(value) ? /** @type {number} */ (value) : null)
+export const integerOrNull = (value) => (Number.isInteger(value) ? /** @type {number} */ (value) : null)
 
 /**
  * DSH 交来的还要等多少毫秒（0.3 的 failure.providerRetryAfterMs，可以有小数，向上取整）；没带、不是正数、大得不像样都是 undefined（用后备）。
  * @param {InnerFailure | undefined} failure
  * @returns {number | undefined}
  */
-function handedRetryAfter(failure) {
+export function handedRetryAfter(failure) {
   const ms = Math.ceil(Number(failure?.providerRetryAfterMs))
   return Number.isSafeInteger(ms) && ms > 0 ? ms : undefined
 }

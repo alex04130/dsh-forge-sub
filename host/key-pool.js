@@ -1,5 +1,5 @@
 // @ts-check
-// host/key-pool：一家的 API key 号池（core/ids 的 keyPoolOf，眼下只有 Kimi 的池 key）给它自己的路由用的那几个方法（types/state.d.ts 的 KeyPool）。
+// host/key-pool：一家的 API key 号池（core/ids 的 keyPoolOf，Kimi 与 OpenCode 的池 key）给它自己的路由用的那几个方法（types/state.d.ts 的 KeyPool）。
 //
 // 候选是这个池里的 key 账号，经选号引擎（core/selection 的 createSelector）全局地选：不交 sessionId，所以不按会话挑号，所有会话落在同一个当前 key 上。
 // 每个请求都从池的当前 key 起步（kimi-key-route-plan 第 6 节第一处小改）：

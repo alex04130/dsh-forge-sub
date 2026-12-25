@@ -1298,8 +1298,8 @@ async function filesUnder(rel, keep) {
   return out
 }
 
-test('守门：本模块从不往请求上写头、不传标识——providers/kimi/ 与 plugin.js 去掉注释后没有 identity、prepareHeaders、headers.set/append/delete；对象键 headers 只在 cannedResponse 里；user-agent 只在自查里读一次；authorization 只在旁观 fetch 守门（读 new Headers(init?.headers) 这个副本）与罐头 fetch 里读', async () => {
-  const files = [...(await filesUnder('providers/kimi/', (name) => name.endsWith('.js'))), 'plugin.js']
+test('守门：本模块从不往请求上写头、不传标识——providers/kimi/、providers/opencode/ 与 plugin.js 去掉注释后没有 identity、prepareHeaders、headers.set/append/delete；对象键 headers 只在 cannedResponse 里；user-agent 只在自查里读一次；authorization 只在旁观 fetch 守门（读 new Headers(init?.headers) 这个副本）与罐头 fetch 里读', async () => {
+  const files = [...(await filesUnder('providers/kimi/', (name) => name.endsWith('.js'))), ...(await filesUnder('providers/opencode/', (name) => name.endsWith('.js'))), 'plugin.js']
   assert.ok(files.includes('providers/kimi/dsh-pi.js') && files.includes('providers/kimi/failures.js'))
   for (const rel of files) {
     const source = await parse(rel)
@@ -1365,7 +1365,7 @@ test('守门：只有 providers/kimi/dsh-pi.js 写 DSH 的包名与 pi-ai 的包
     if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) imports.push(/** @type {ts.Expression} */ (node.arguments[0]).getText())
     if (ts.isImportDeclaration(node)) assert.ok(!/@deepseek-ai|@earendil-works/.test(node.moduleSpecifier.getText()), node.getText())
   })
-  assert.deepEqual(imports, ['DSH_PI', 'DSH_PI_PACKAGE', 'PI_KIMI', 'PI_VERSION'], '四个 import(常量)')
+  assert.deepEqual(imports, ['PI_KIMI', 'PI_OPENCODE_GO', 'DSH_PI', 'DSH_PI_PACKAGE', 'PI_VERSION'], '五个 import(常量)：两家的提供方各一个，一次载入只用其中一个')
   const manifest = JSON.parse(await readFile(new URL('package.json', ROOT), 'utf8'))
   for (const field of ['dependencies', 'devDependencies', 'optionalDependencies']) {
     for (const name of Object.keys(manifest[field] ?? {})) assert.ok(!/^@earendil-works\/|^@deepseek-ai\//.test(name), field + '：' + name)
@@ -1424,7 +1424,7 @@ test('守门：按池复用只有两个口子——dsh-pi.js 去掉注释后 new
   assert.deepEqual(runs, ['#streamIn', 'step', '#enter'])
   assert.match(source.text, /#streamIn\(context, options\) \{[\s\S]*const step = \(call\) => this\.#als\.run\(context/, 'step 定义在 #streamIn 里')
   assert.deepEqual(Object.keys(dshPiExports).sort(), ['DshPiInner', 'cannedResponse', 'checkLoaded', 'describeRefusals', 'loadDshPi'])
-  assert.deepEqual(Object.getOwnPropertyNames(DshPiInner.prototype).sort(), ['attempt', 'constructor', 'listModels', 'resolveModel', 'stats'])
+  assert.deepEqual(Object.getOwnPropertyNames(DshPiInner.prototype).sort(), ['attempt', 'constructor', 'describeModels', 'listModels', 'resolveModel', 'setExtraModels', 'stats'])
   assert.deepEqual(Object.getOwnPropertyNames(DshPiInner).sort(), ['length', 'name', 'prototype'])
   const inner = setup().inner
   assert.deepEqual(Object.keys(inner), [])

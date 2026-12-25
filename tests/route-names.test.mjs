@@ -28,7 +28,7 @@ test('routeDisplayName：forge-<系列>；Grok 叫 forge-grok，ChatGPT 叫 forg
   for (const route of Object.keys(ROUTE_SERIES)) assert.match(routeDisplayName(route), FORM, route)
   // 本模块的每条路由（Grok 的、每个池的）都有系列。
   for (const pools of Object.values(POOLS)) for (const info of Object.values(pools)) assert.match(routeDisplayName(info.route), FORM, info.route)
-  assert.deepEqual([GROK_ROUTE, CODEX_ROUTE, poolInfo('kimi', 'key')?.route], ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi'])
+  assert.deepEqual([GROK_ROUTE, CODEX_ROUTE, poolInfo('kimi', 'key')?.route, poolInfo('opencode', 'key')?.route], ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi', 'forge-opencode'])
   assert.deepEqual([GROK_ROUTE_NAME, CODEX_ROUTE_NAME], ['forge-grok', 'forge-chatgpt'])
   for (const route of ['kimi-coding', 'forge-deepseek', '', undefined]) assert.throws(() => routeDisplayName(route), TypeError, String(route))
   // 面板上的池名不变（它们不是选择器里的名字）。
@@ -67,7 +67,7 @@ test('插件登记给 DSH 的每条路由，选择器里的名字都是 forge-<�
   assert.ok(registered.length > 0)
   // forge-kimi 在测试里载不到 DSH 的 pi 包，也照样登记（不列模型）。
   // 订阅桥缺省关着：没有 forge-claude（G34），也没为它挂 DSH 的会话事件。
-  assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi'])
+  assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi', 'forge-opencode'])
   assert.deepEqual(ons.filter((name) => name.startsWith('session/')), [])
   for (const { routes, adapter } of registered) {
     for (const route of routes) {
@@ -176,7 +176,7 @@ test('订阅桥开着（bridge.claude.enabled）：登记 forge-claude，选择�
   cleanups.push(async () => { for (const dispose of disposers.reverse()) await dispose() })
   const toRegistry = spyRegistry(cleanups)
   apply(ctx, { stateDir: dir, commands: isolated.commands, bridge: { claude: { enabled: true } } }, { loadClaudeSdk: async () => { loads += 1; return /** @type {any} */ (sdk) } })
-  assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi', 'forge-claude'])
+  assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi', 'forge-opencode', 'forge-claude'])
   const claude = /** @type {{ routes: string[], adapter: any }} */ (registered.find((entry) => entry.routes.includes('forge-claude')))
   assert.deepEqual(claude.adapter.providerInfo('forge-claude'), { id: 'forge-claude', name: 'forge-claude' })
   assert.equal(routeDisplayName('forge-claude'), 'forge-claude')
@@ -509,7 +509,7 @@ test('订阅桥开着、插件层的孤儿防护接线（C1，方案第 10 节�
   assert.equal(state, 'idle', '插件收尾之后看守进程 5 s 内没退（收尾没发体面收尾）')
 })
 
-test('订阅桥开着、回收时限配得极大（当「永不回收」用）：插件照样加载，四条路由都登记；超出计时器上限的按上限算并告警', async (t) => {
+test('订阅桥开着、回收时限配得极大（当「永不回收」用）：插件照样加载，五条路由都登记；超出计时器上限的按上限算并告警', async (t) => {
   const { apply } = await import('../plugin.js')
   const { dir, cleanups } = await sandboxFor(t, 'bridge-huge-ms')
   const isolated = isolateRuntimes(dir)
@@ -522,6 +522,6 @@ test('订阅桥开着、回收时限配得极大（当「永不回收」用）�
   cleanups.push(async () => { for (const dispose of disposers.reverse()) await dispose() })
   const huge = Number.MAX_SAFE_INTEGER
   apply(ctx, { stateDir: join(dir, 'state'), commands: isolated.commands, bridge: { claude: { enabled: true, suspendMs: huge, idleMs: huge } } }, { loadClaudeSdk: async () => /** @type {any} */ (sdk) })
-  assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi', 'forge-claude'])
+  assert.deepEqual(registered.flatMap((entry) => entry.routes), ['forge-grok', 'forge-chatgpt-codex', 'forge-kimi', 'forge-opencode', 'forge-claude'])
   assert.ok(warnings.some((line) => line.includes('suspendMs')) && warnings.some((line) => line.includes('idleMs')), JSON.stringify(warnings))
 })

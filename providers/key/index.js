@@ -168,13 +168,14 @@ export const OPENCODE_USAGE_URL = 'https://opencode.ai/zen/go/v1/usage'
 export function parseOpencodeUsage(payload) {
   const usage = /** @type {any} */ (payload)?.usage ?? payload
   if (usage === null || typeof usage !== 'object') throw quotaError('QUOTA_UPSTREAM_ERROR', 'OpenCode：用量响应不是预期的结构')
-  const order = { rolling: 0, weekly: 1, monthly: 2 }
+  const order = { '5h': 0, weekly: 1, monthly: 2 }
   const windows = []
   for (const [name, row] of Object.entries(usage)) {
     const used = amount(/** @type {any} */ (row)?.percent)
     if (row === null || typeof row !== 'object' || used === null) continue
     windows.push({
-      kind: name,
+      // rolling 就是 OpenCode Go 的 5 小时窗口（文档 go#usage-limits）
+      kind: name === 'rolling' ? '5h' : name,
       usedPercent: Math.max(0, Math.min(100, used)),
       resetsAt: typeof /** @type {any} */ (row).resetsAt === 'string' ? /** @type {any} */ (row).resetsAt : null,
       status: typeof /** @type {any} */ (row).status === 'string' ? /** @type {any} */ (row).status : null,

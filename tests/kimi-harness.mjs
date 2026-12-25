@@ -26,7 +26,7 @@ export const fakeKey = (tag) => 'sk-kimi-FAKE-' + tag + '-0000000000000000'
  *   readOnlyCredentials?: boolean,
  *   deps?: Record<string, unknown>,
  * }} HarnessOptions
- *   deps：另外交给 createService 的依赖（如插件入口给的 kimiCatalog、kimiStatus）。
+ *   deps：另外交给 createService 的依赖（如插件入口给的 keyRoutes）。
  */
 
 /**

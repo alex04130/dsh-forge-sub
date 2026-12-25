@@ -16,7 +16,7 @@
 // 原生接入的模型路由要的东西（某家某个池的账号表、某个账号的 accessor、只在这些账号里选号、响应头里的额度）由 native 给出，
 // 只在进程内用：不进 ctx.forgeSubscription，也不进任何路由。
 // 给 leader 的切号接口只有三样：查一个池的当前账号、把一个账号设为它所在池的当前账号（记一条切号记录）、看哪个会话最近在哪个账号上。
-// 没有「额度用尽时自动换下一个」的方法，不换号的池在这里也就不存在自动轮换。key 池（Kimi）的路由用的 KeyPool 由 keyPools 给出（只在进程内），
+// 没有「额度用尽时自动换下一个」的方法，不换号的池在这里也就不存在自动轮换。key 池（Kimi、OpenCode）的路由用的 KeyPool 由 keyPools 给出（只在进程内），
 // 只有它会在明确的额度用尽、这家开着自动切换时自己换池的当前 key（host/auto-switch.js）。
 import { PROVIDERS, accountIdFor, canonicalProviderId, keyPoolOf, loginKindOf, poolIdsOf, poolInfo, poolOf, poolRotation, providerInfo } from '../core/ids.js'
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
@@ -59,6 +59,10 @@ const API_KEY_VALUE = /^[\x21-\x7e]{8,512}$/
 const CLAUDE = 'claude'
 /** 唯一账号置顶（claude-bridge 方案 G5）记在切号记录里的原因。 */
 export const ONLY_ACCOUNT_REASON = 'only-account'
+/**
+ * @typedef {{ models?: import('../core/models.js').RawModel[], error?: string, fallback?: import('../core/models.js').RawModel[], addable?: any[] }} KeyRouteCatalog
+ *   models 与 error 二选一；fallback 只跟着 error（线上读不到时用的内置表）；addable 是线上有、内层还不认识、可以手动加的。
+ */
 /** 额度事件触发的读数刷新：每个登录账号至多这么久一次（status 'rejected' 当场刷新；方案 3.5、G10）。 */
 export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
 
@@ -77,9 +81,7 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *   config: { requestTimeoutMs: number, cliTimeoutMs: number, catalogTtlMs: number },
  *   version?: string,
  *   onAccountsChanged?: (provider: string) => void,
- *   kimiCatalog?: () => Promise<{ models: Array<{ id: string, label: string }> } | { error: string }>,
- *   kimiStatus?: () => string | null,
- *   kimiRoute?: () => unknown,
+ *   keyRoutes?: Record<string, { route: string, catalog?: () => Promise<KeyRouteCatalog>, status?: () => string | null, state?: () => unknown }>,
  *   claudeStatus?: () => string | string[] | null,
  *   claudeRoute?: () => unknown,
  *   ownRoutes?: readonly string[],
@@ -92,12 +94,13 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *           spawnTerminal：宿主提供的伪终端（只有 Claude 的长期 token 登录要用）；没有就不提供那种登录方式。
  *           onAccountsChanged：某家的账号（登录、移除、启停、置顶）或模型设置（启停、allowlist）变了之后调用
  *           （插件入口据此通知 DSH 重新列原生路由的模型：那份目录取决于启用了哪些账号、哪些模型）。
- *           kimiCatalog：models()（GET /models）里 Kimi 一栏的目录，由 forge-kimi 的内层给（不可用时是 { error }）；不给就照旧看 DSH 里归到
- *           kimi 的路由。面板不读它：forge-kimi 不可用时人看到的那一行来自 kimiRoute（盘点的 routeStatus）。
- *           kimiStatus：forge-kimi 此刻的状态（载入中、不可用的原因、载入自查的告警、内层的拒绝计数），进 describe() 的告警；没什么可说是 null。
- *           kimiRoute：forge-kimi 能不能用（{ route, state: loading | available | unavailable, reason? }），进盘点里 kimi 一家的 routeStatus（契约 §1）。
+ *           keyRoutes：有自己 key 池路由的几家（kimi → forge-kimi，opencode → forge-opencode），每家三样，都可以不给：
+ *             catalog：models()（GET /models）里这一家的目录，由那条路由自己给（不可用时是 { error }，可带退路 fallback 与可手动加的 addable）；
+ *               不给就照旧看 DSH 里归到这一家的路由。
+ *             status：那条路由此刻的状态（载入中、不可用的原因、载入自查的告警、内层的拒绝计数），进 describe() 的告警；没什么可说是 null。
+ *             state：那条路由能不能用（{ route, state: loading | available | unavailable, reason? }），进盘点里这一家的 routeStatus（契约 §1）。
  *           claudeStatus、claudeRoute：forge-claude 的同样两样（G24：SDK 载不到、自查不过时写明原因；claudeStatus 可以是几句；插件入口只在桥开着时给）。
- *           ownRoutes：插件入口登记给 DSH 的本模块路由（forge-grok、forge-chatgpt-codex、forge-kimi），启停在它们上面照办；models() 每家的
+ *           ownRoutes：插件入口登记给 DSH 的本模块路由（forge-grok、forge-chatgpt-codex、forge-kimi、forge-opencode），启停在它们上面照办；models() 每家的
  *           enforcedOn 就是其中归到这一家的。不给是没有（启停只是登记）。
  *           bridgeClaudeEnabled：桥（forge-claude）开没开（配置的 bridge.claude.enabled，B11 接上；不给是关）。关着时服务不为 claude 置顶，
  *           也不因额度事件写读数、刷新读数。
@@ -108,6 +111,8 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
 export function createService(deps) {
   const now = typeof deps.now === 'function' ? deps.now : Date.now
   const { state } = deps
+  /** 这一家自己的 key 池路由（插件入口给的），没有是 undefined。 @param {string} provider */
+  const keyRoute = (provider) => (deps.keyRoutes !== undefined && Object.prototype.hasOwnProperty.call(deps.keyRoutes, provider) ? deps.keyRoutes[provider] : undefined)
   /** 桥（forge-claude）开没开：每次现读。读它出错算关。 */
   const bridgeOn = () => { try { return deps.bridgeClaudeEnabled?.() === true } catch { return false } }
   const warn = (...args) => { try { deps.logger?.warn(...args) } catch { /* 日志失败不影响业务 */ } }
@@ -151,7 +156,7 @@ export function createService(deps) {
   const currentClearedIn = (file, provider, pool) => Array.isArray(file.currentCleared) && file.currentCleared.includes(clearedName(provider, pool))
 
   /**
-   * key 池（core/ids 的 keyPoolOf，眼下只有 Kimi 的）加载时做一步：池里没有当前 key、只有一把启用的 key、这个池又从没有过切号记录，
+   * key 池（core/ids 的 keyPoolOf，Kimi 与 OpenCode 的）加载时做一步：池里没有当前 key、只有一把启用的 key、这个池又从没有过切号记录，
    * 就给它置顶，记一条 { by: 'auto', reason: 'only-key' }。只限「从没有过切号记录」：这一步自己留下记录之后就不会再做。
    * 这一家在有池之前记下的切号记录（pool 为 null）也算：那时整家一组，说的是同一批账号。
    * 人有意取消过这个池的当前 key（取消置顶、停用、移除当前 key）就不再做：切号记录所有家共用、只留最近 MAX_SWITCHES 条，这三种动作
@@ -692,7 +697,7 @@ export function createService(deps) {
   }
 
   /**
-   * 插件自己的路由能不能用（插件入口的 kimiRoute、claudeRoute）；没给、读它出错是 undefined（盘点不带，面板不下结论）。形状由 core/inventory 再核一遍。
+   * 插件自己的路由能不能用（插件入口的 keyRoutes[家].state、claudeRoute）；没给、读它出错是 undefined（盘点不带，面板不下结论）。形状由 core/inventory 再核一遍。
    * @param {(() => unknown) | undefined} read @param {string} route
    */
   function routeStatusOf(read, route) {
@@ -711,10 +716,9 @@ export function createService(deps) {
     for (const info of PROVIDERS) {
       const accounts = allAccounts().filter((account) => account.provider === info.id).map(rawAccount)
       sources[info.id] = { accounts, autoSwitch: state.autoSwitch(info.id), pools: poolsOf(info.id), login: loginInfo(info.id), ...(accounts.length === 0 ? { reason: emptyReason(info.id) } : {}) }
-      if (info.id === 'kimi' || info.id === CLAUDE) {
-        const routeStatus = info.id === 'kimi' ? routeStatusOf(deps.kimiRoute, 'forge-kimi') : routeStatusOf(deps.claudeRoute, 'forge-claude')
-        if (routeStatus !== undefined) sources[info.id].routeStatus = routeStatus
-      }
+      const own = keyRoute(info.id)
+      const routeStatus = own !== undefined ? routeStatusOf(own.state, own.route) : info.id === CLAUDE ? routeStatusOf(deps.claudeRoute, 'forge-claude') : undefined
+      if (routeStatus !== undefined) sources[info.id].routeStatus = routeStatus
     }
     return sources
   }
@@ -761,10 +765,10 @@ export function createService(deps) {
   }
 
   /**
-   * Kimi 的目录：forge-kimi 的内层给的那一份（插件入口的 kimiCatalog）。它出错也是「查不到」，原因照写，不当成没有模型。
-   * @param {() => Promise<{ models: Array<{ id: string, label: string }> } | { error: string }>} source
+   * 有自己 key 池路由的一家的目录：那条路由给的那一份（keyRoutes[家].catalog）。它出错也是「查不到」，原因照写，不当成没有模型。
+   * @param {() => Promise<KeyRouteCatalog>} source
    */
-  async function kimiModels(source) {
+  async function keyRouteModels(source) {
     try {
       return await source()
     } catch (/** @type {any} */ error) {
@@ -870,24 +874,27 @@ export function createService(deps) {
       if (agy !== undefined && canFetch('agy')) await freshness.forceFresh([{ provider: 'agy', accountId: agy.accountId }]).catch(() => { /* 原因已记进读数的 lastError */ })
     }
     const settings = state.settings.get()
-    /** @type {Record<string, { catalog?: any[] | null, catalogError?: string | null, local?: any[] }>} */
+    /** @type {Record<string, { catalog?: any[] | null, catalogError?: string | null, local?: any[], fallback?: any[], addable?: any[] }>} */
     const sources = {}
     for (const info of PROVIDERS) {
       // secret 型（原生接入）的目录来自它自己的接口；没有这种账号时，key 型照旧看 DSH 的路由。
-      // Kimi 的目录由 forge-kimi 的内层给（kimi-key-route-plan 3.7）：DSH 里归到 kimi 的路由也包括本插件自己的 forge-kimi，
+      // Kimi、OpenCode 的目录由它们自己的 key 池路由给（kimi-key-route-plan 3.7、models-page-plan 2.2）：DSH 里归到 kimi 的路由也包括本插件自己的 forge-kimi，
       // 而且那份是按号池过滤过的，停用的模型就看不到、启用不回来。
       const native = secretStorage(info.id) && allAccounts().some((account) => account.provider === info.id && isSecretRecord(account))
-      const result = info.id === 'kimi' && typeof deps.kimiCatalog === 'function' ? await kimiModels(deps.kimiCatalog)
+      const ownCatalog = keyRoute(info.id)?.catalog
+      const result = typeof ownCatalog === 'function' ? await keyRouteModels(ownCatalog)
         : info.kind === 'key' && !native ? await hostCatalog(info.id) : await providerCatalog(info.id)
       sources[info.id] = {
         catalog: 'models' in result && result.models !== undefined ? result.models : null,
         catalogError: 'error' in result ? result.error : null,
+        ...('fallback' in result && result.fallback !== undefined ? { fallback: result.fallback } : {}),
+        ...('addable' in result && result.addable !== undefined ? { addable: result.addable } : {}),
         local: settings.localModels[info.id] ?? [],
       }
     }
     const built = buildModels({ now: now(), sources, disabled: settings.disabledModels, limits: effectiveLimits(), allowlist: settings.allowlist })
     // 启停在本模块自己的路由上照办：停用的模型不列，直接请求拒绝（forge-grok、forge-chatgpt-codex 经 acquireNative 与 usableModels，
-    // forge-kimi 经 key 池）。DSH 自己的路由（如 kimi-coding、deepseek-official）与官方 runtime 不看它，在那里只是登记。
+    // forge-kimi、forge-opencode 经 key 池）。DSH 自己的路由（如 kimi-coding、deepseek-official）与官方 runtime 不看它，在那里只是登记。
     // 每家的 enforcedOn 写出这一家照办的本模块路由，空的就是只登记；如实告诉调用方，不假装已经拦住，也不把拦住的说成只登记。
     const ownRoutes = Array.isArray(deps.ownRoutes) ? deps.ownRoutes : []
     return {
@@ -1592,7 +1599,7 @@ export function createService(deps) {
   })
 
   /**
-   * key 池（core/ids 的 keyPoolOf，眼下只有 Kimi 的池 key）：每家一个 KeyPool，给这一家自己的 key 池路由用，只在进程内（不进 ctx.forgeSubscription，
+   * key 池（core/ids 的 keyPoolOf，Kimi 与 OpenCode 的池 key）：每家一个 KeyPool，给这一家自己的 key 池路由用，只在进程内（不进 ctx.forgeSubscription，
    * 不进任何路由）。CredentialKeyPool 选号、取 key、记失败，外面包一层 AutoSwitch 做全局切号（只在明确的额度用尽、这家开着自动切换时换当前 key）。
    * @type {Readonly<Record<string, import('../types/state.js').KeyPool>>}
    */
@@ -1834,7 +1841,7 @@ export function createService(deps) {
   /**
    * 把一个账号设为它所在池的当前账号：就是面板上的「设为当前」，另记一条切号记录（谁、何时、从哪个号到哪个号）。
    * 对整个池立即生效：在跑的会话下一步就用新号（自动换号的池里它只是排在最前）。账号必须在请求说的那个池里。
-   * 这里没有「额度用尽时自动换下一个」的方法：什么时候换由调用方决定。插件里只有 key 池（Kimi）会自己换当前 key
+   * 这里没有「额度用尽时自动换下一个」的方法：什么时候换由调用方决定。插件里只有 key 池（Kimi、OpenCode）会自己换当前 key
    * （明确的额度用尽、这家开着自动切换时，见 host/auto-switch.js），别的池都不会。
    * @param {{ provider?: unknown, pool?: unknown, accountId?: unknown, by?: unknown }} body by：'leader'（缺省）或 'panel'
    */
@@ -1903,12 +1910,12 @@ export function createService(deps) {
         autoSwitch: state.autoSwitch(info.id),
       })),
       accountActions: ACCOUNT_ACTIONS,
-      warnings: [...state.warnings(), ...statusWarnings(deps.kimiStatus, 'forge-kimi'), ...statusWarnings(deps.claudeStatus, 'forge-claude')],
+      warnings: [...state.warnings(), ...Object.values(deps.keyRoutes ?? {}).flatMap((own) => statusWarnings(own.status, own.route)), ...statusWarnings(deps.claudeStatus, 'forge-claude')],
     }
   }
 
   /**
-   * 插件自己的路由的状态那一句（插件入口的 kimiStatus、claudeStatus；没有就是空）。读它出错也写成一句，不让 describe() 失败。
+   * 插件自己的路由的状态那一句（插件入口的 keyRoutes[家].status、claudeStatus；没有就是空）。读它出错也写成一句，不让 describe() 失败。
    * @param {(() => string | string[] | null) | undefined} read @param {string} route @returns {string[]}
    */
   function statusWarnings(read, route) {

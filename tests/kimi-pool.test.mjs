@@ -14,16 +14,21 @@ const kimiOf = (inventory) => byId(inventory, 'kimi')
 /** 切号记录去掉时刻（时刻另外断言）。 @param {any} file */
 const switchesOf = (file) => (Array.isArray(file.switches) ? file.switches : []).map((/** @type {any} */ { at: _at, ...entry }) => entry)
 
-test('池：Kimi 有一个收 key 的池 key，路由 forge-kimi 归到 kimi；key 账号由家推出属于它，Grok、DeepSeek、OpenCode 的 key 照旧不属于任何池', () => {
+test('池：Kimi 有一个收 key 的池 key，路由 forge-kimi 归到 kimi；key 账号由家推出属于它，OpenCode 也有一个（forge-opencode），Grok、DeepSeek 的 key 照旧不属于任何池', () => {
   assert.deepEqual(POOLS.kimi.key, { id: 'key', name: POOLS.kimi.key.name, route: 'forge-kimi', rotation: 'auto', keys: true })
   assert.equal(keyPoolOf('kimi'), 'key')
-  for (const provider of ['grok', 'deepseek', 'opencode', 'chatgpt', 'claude', 'toString', undefined]) assert.equal(keyPoolOf(provider), null, String(provider))
+  for (const provider of ['grok', 'deepseek', 'chatgpt', 'claude', 'toString', undefined]) assert.equal(keyPoolOf(provider), null, String(provider))
+  assert.deepEqual(POOLS.opencode.key, { id: 'key', name: POOLS.opencode.key.name, route: 'forge-opencode', rotation: 'auto', keys: true })
+  assert.equal(keyPoolOf('opencode'), 'key')
+  assert.equal(canonicalProviderId('forge-opencode'), 'opencode')
+  assert.deepEqual(poolOfRoute('forge-opencode'), { provider: 'opencode', pool: 'key' })
+  assert.equal(poolOf({ provider: 'opencode', source: { kind: 'credential-ref', ref: 'OPENCODE_API_KEY' } }), 'key')
   assert.equal(canonicalProviderId('forge-kimi'), 'kimi')
   assert.deepEqual(poolOfRoute('forge-kimi'), { provider: 'kimi', pool: 'key' })
   assert.equal(poolOf(kimiRecord('KIMI_CODING_API_KEY')), 'key')
   // 引用名不在那六个里的旧记录也一样：池由家推出，不看引用名。
   assert.equal(poolOf(kimiRecord('KIMI_API_KEY')), 'key')
-  for (const provider of ['grok', 'deepseek', 'opencode']) assert.equal(poolOf({ provider, source: { kind: 'credential-ref', ref: 'X' } }), null, provider)
+  for (const provider of ['grok', 'deepseek']) assert.equal(poolOf({ provider, source: { kind: 'credential-ref', ref: 'X' } }), null, provider)
   // Kimi 的登录账号（以前的，加载时拿掉）不进 key 池。
   assert.equal(poolOf({ provider: 'kimi', source: { kind: 'runtime-slot', slot: 'default' } }), null)
 })
@@ -50,7 +55,7 @@ test('多把 key：六个引用名，发现时各算一个账号；空位按引�
   assert.deepEqual(h.leaked, [])
 })
 
-test('新加的 Kimi key 名字是「Kimi 2」这样（不拿引用名当名字）；DeepSeek、OpenCode 新加的照旧用引用名；发现来的 key 照旧用引用名；已有的名字不动', async (t) => {
+test('新加的 Kimi key 名字是「Kimi 2」这样（不拿引用名当名字），OpenCode 同样；DeepSeek 新加的照旧用引用名；发现来的 key 照旧用引用名；已有的名字不动', async (t) => {
   const h = await kimiService(t, { secrets: { KIMI_CODING_API_KEY: fakeKey('a') } })
   await h.api.inventory()
   const second = await h.api.credentialsSet({ provider: 'kimi', value: fakeKey('b') })
@@ -69,7 +74,7 @@ test('新加的 Kimi key 名字是「Kimi 2」这样（不拿引用名当名字�
   const deepseek = await h.api.credentialsSet({ provider: 'deepseek', value: 'sk-deepseek-FAKE-0000' })
   const opencode = await h.api.credentialsSet({ provider: 'opencode', value: 'sk-opencode-FAKE-0000' })
   assert.equal(byId(deepseek.inventory, 'deepseek').accounts[0].label, 'DEEPSEEK_API_KEY')
-  assert.equal(byId(opencode.inventory, 'opencode').accounts[0].label, 'OPENCODE_API_KEY')
+  assert.equal(byId(opencode.inventory, 'opencode').accounts[0].label, 'OpenCode 1')
   // 凭据库里另有人放进去的 key：发现时照旧以引用名为名。
   h.secrets.KIMI_CODING_API_KEY_5 = fakeKey('e')
   const found = kimiOf(await h.api.inventory()).accounts.find((/** @type {any} */ account) => account.accountId === kimiId('KIMI_CODING_API_KEY_5'))
@@ -287,9 +292,9 @@ test('设为当前：停用的 key 不给「设为当前」，面板与 leader �
 const QUOTA ={ code: 'ACCOUNT_QUOTA', message: 'Kimi：额度用尽', retryAfterMs: 30 * MINUTE }
 const TWO_KEYS = { secrets: { KIMI_CODING_API_KEY: fakeKey('a'), KIMI_CODING_API_KEY_2: fakeKey('b') } }
 
-test('服务：只有 Kimi 有 key 池；它不进 ctx.forgeSubscription 的方法表；key 每次从凭据库现取，删了就取不到', async (t) => {
+test('服务：Kimi 与 OpenCode 有 key 池；它们不进 ctx.forgeSubscription 的方法表；key 每次从凭据库现取，删了就取不到', async (t) => {
   const h = await kimiService(t, TWO_KEYS)
-  assert.deepEqual(Object.keys(h.service.keyPools), ['kimi'])
+  assert.deepEqual(Object.keys(h.service.keyPools), ['opencode', 'kimi'])
   assert.ok(!Object.keys(h.api).some((name) => name === 'keyPools' || name === 'resolveKey'))
   await h.api.inventory()
   const pool = h.service.keyPools.kimi
@@ -376,7 +381,7 @@ test('服务：关着自动切换时额度用尽照样记冷却，当前 key 不
   await pool.release(replaced.bindingId)
 })
 
-test('服务：填 key、删 key 之后告诉 DSH 模型变了（含新 key 被拒、撤回的那一支）；DeepSeek、OpenCode 照旧不通知', async (t) => {
+test('服务：填 key、删 key 之后告诉 DSH 模型变了（含新 key 被拒、撤回的那一支）；OpenCode 同样；DeepSeek 照旧不通知', async (t) => {
   const h = await kimiService(t)
   await h.api.inventory()
   const first = await h.api.credentialsSet({ provider: 'kimi', value: fakeKey('a') })
@@ -390,7 +395,7 @@ test('服务：填 key、删 key 之后告诉 DSH 模型变了（含新 key 被�
   const deepseek = await h.api.credentialsSet({ provider: 'deepseek', value: 'sk-deepseek-FAKE-0000' })
   await h.api.credentialsSet({ provider: 'opencode', value: 'sk-opencode-FAKE-0000' })
   await h.api.credentialsUnset({ provider: 'deepseek', accountId: deepseek.accountId })
-  assert.deepEqual(h.notified, ['kimi', 'kimi', 'kimi', 'kimi'])
+  assert.deepEqual(h.notified, ['kimi', 'kimi', 'kimi', 'kimi', 'opencode'])
 })
 
 test('服务：自动切换缺省是关（主人 2026-12-05）——没设过开关时，当前 key 额度用尽只记冷却，当前 key 不动，这一次不换', async (t) => {

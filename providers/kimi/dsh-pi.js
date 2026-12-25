@@ -24,17 +24,22 @@
 //   10 每一种拒绝都带码、让这次请求失败；计数与日志是信号，从不代替拒绝。
 // 只在第一次 next() 进上下文的那种写错，在这一版 DSH 上没有任何失败信号：所以 #streamIn 是唯一的入口，评审看这一处。
 //
+// 不只给 Kimi 用（models-page-plan 2.1）：这个文件按「家」给参数（types/kimi-route.d.ts 的 KeyRouteFamily：providers/kimi/family.js、
+// providers/opencode/family.js），不给就是 Kimi，行为与只有 Kimi 时相同。一家一个内层、各自载入各自自查，一家不过不拖累另一家。家与家不同的只有：
+// pi 的提供方工厂、路由名与文案、哪些模型放行、每个模型的地址怎样定、key 在线上放哪个头、自查用的模型与额度错误的样本、失败怎样认。
+// 模型表还能加几条提供方自己没有的（setExtraModels，opencode 线上有而 pi 还不认识的）：换一份新的 profile 表，DSH 的适配器按引用认出来换快照，
+// 进行中的请求拿着旧快照，不受影响。
+//
 // loadDshPi()：插件加载时载入一次（四个 import(常量)，三个说明符的真实路径），交给 checkLoaded() 判定形状、位置、版本，再在一个临时的
 // 池内层上用罐头 fetch 跑两遍干跑与按池复用的六段自查（3.8；不联网，合起来 5 秒为限）。不过就照实回 { ok: false, reason }，不抛。
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { readFile, realpath } from 'node:fs/promises'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { poolInfo } from '../../core/ids.js'
 import { RETRY_POLICY } from '../retry-policy.js'
-import { classifyKimiFailure } from './failures.js'
+import { KIMI_FAMILY } from './family.js'
 
-/** @import { KimiInner, KimiInnerState, KimiInnerStats, KimiRefusalCode, InnerChunk, Observed, ModelInfo } from '../../types/kimi-route.js' */
+/** @import { KeyRouteFamily, KeyRouteModel, KimiInner, KimiInnerState, KimiInnerStats, KimiRefusalCode, InnerChunk, Observed, ModelInfo } from '../../types/kimi-route.js' */
 /** @import { DshPiAdapterInstance, DshPiAdapterOptions, DshPiLoaded, DshPiParts, DshPiProfile, PiModel, PiProvider, PiStreamOptions } from '../../types/kimi-route.js' */
 
 /**
@@ -61,7 +66,13 @@ import { classifyKimiFailure } from './failures.js'
 const DSH_PI = '@deepseek-ai/dsh-llm-pi-ai'
 const DSH_PI_PACKAGE = '@deepseek-ai/dsh-llm-pi-ai/package.json'
 const PI_KIMI = '@earendil-works/pi-ai/providers/kimi-coding'
+const PI_OPENCODE_GO = '@earendil-works/pi-ai/providers/opencode-go'
 const PI_VERSION = '@earendil-works/pi-ai/utils/version'
+/** 每家的 pi 提供方从哪个说明符载入（键是 KeyRouteFamily.piFactory，也是那个模块里工厂函数的名字）。 */
+const PI_PROVIDERS = Object.freeze({
+  kimiCodingProvider: Object.freeze({ specifier: PI_KIMI, load: () => import(PI_KIMI) }),
+  opencodeGoProvider: Object.freeze({ specifier: PI_OPENCODE_GO, load: () => import(PI_OPENCODE_GO) }),
+})
 /** DSH 的安装根：DSH 入口脚本往上第一个 package.json 名为它的目录（3.8 第 3b 条）。 */
 const DSH_PACKAGE = '@deepseek-ai/dsh'
 
@@ -89,15 +100,11 @@ const NO_AMBIENT = Object.freeze({ env: async () => undefined, fileExists: async
 /** @type {DshPiAdapterOptions['auth']} */
 const AUTH = Object.freeze({ credentials: EMPTY_STORE, authContext: NO_AMBIENT })
 
-/** 载入自查：临时池的名字、罐头 fetch 的地址（端口 0 连不上，不查 DNS）、用的模型、整段的时限。 */
+/** 载入自查：临时池的名字、整段的时限（罐头 fetch 的地址、用的模型、额度错误的样本由家给，见 KeyRouteFamily.check）。 */
 const SELF_CHECK_POOL = 'self-check'
-const SELF_CHECK_BASE_URL = 'http://127.0.0.1:0/coding/v1'
-const SELF_CHECK_MODEL = 'kimi-for-coding'
 const SELF_CHECK_TIMEOUT_MS = 5_000
 /** 文字干跑要看到的块的种类，依次（DSH 0.2.3-alpha.2 对一段文字交来的就是这些，d-load）。 */
 const TEXT_CHUNK_KINDS = Object.freeze(['block-start', 'text-delta', 'block-end', 'usage', 'finish'])
-/** 额度干跑时罐头 fetch 回的正文（Kimi 的额度用尽，照笔记拼的样本）。 */
-const QUOTA_BODY = JSON.stringify({ error: { message: "You've reached your 5-hour usage limit", type: 'exceeded_current_quota_error' } })
 
 /**
  * 只给本文件的载入自查用的内部口子：自查要直接碰实例（S2、S4）、直接调旁观的 fetch（S6）、看上下文对象（S1、S6）。
@@ -109,7 +116,7 @@ const QUOTA_BODY = JSON.stringify({ error: { message: "You've reached your 5-hou
  *   withCatalog: <T>(fn: (adapter: DshPiAdapterInstance) => Promise<T>) => Promise<T>,
  * }}
  */
-let selfCheckView = () => { throw new Error('forge-kimi：自查的内部口子还没建') }
+let selfCheckView = () => { throw new Error('key 池路由的内层：自查的内部口子还没建') }
 
 /**
  * 内层自己的拒绝：普通 Error，带不可改的自有 code 与 failure（DSH 认这两个自有属性，L/llm/src/adapter-failure.ts:17-29）。
@@ -132,16 +139,26 @@ export class DshPiInner {
   #pool
   /** @type {string} */
   #route
+  /** @type {KeyRouteFamily} */
+  #family
+  /** pi 的提供方原样（造模型表、发请求都用它）。 @type {PiProvider} */
+  #vendor
+  /** 只经构造参数给的改道地址（测试、实验）。 @type {string | undefined} */
+  #baseUrl
+  /** 提供方自己的模型（放行的那几条）。 @type {PiModel[]} */
+  #own
   /** @type {() => FetchFn} */
   #fetch
   /** @type {Logger} */
   #logger
   /** 手拼提供方的模型表（provider 是路由名，只收文字）。 @type {PiModel[]} */
   #models
-  /** 手拼的 profile：一个 Map，profiles() 一直回它（DSH 按这个引用认「配置没变」，adapter.ts:302-311）。 @type {ReadonlyMap<string, DshPiProfile>} */
+  /** 手拼的 profile：一个 Map，profiles() 一直回它（DSH 按这个引用认「配置没变」，adapter.ts:302-311）；只有 setExtraModels 换一个新的。 @type {ReadonlyMap<string, DshPiProfile>} */
   #profiles
-  /** 池里那一个只旁观的 fetch（兼守门）。 @type {FetchFn} */
+  /** 池里那一个只旁观的 fetch（兼守门），认 authorization 里的 key。 @type {FetchFn} */
   #observer
+  /** 同上，key 放在别的头里的协议各一个（头的名字 → fetch）。 @type {Map<string, FetchFn>} */
+  #observers = new Map()
   /** DSH 的 PiAiAdapter：第一次进口子时才建，之后一直是它。 @type {DshPiAdapterInstance | null} */
   #adapter = null
   #contextSeq = 0
@@ -158,8 +175,8 @@ export class DshPiInner {
   }
 
   /**
-   * @param {DshPiParts & { pool: string, route: string, fetch: () => FetchFn, baseUrl?: string, logger: Logger }} deps
-   *   PiAiAdapter、kimiCodingProvider：载到的 DSH 安装里那两样（测试给假的）；pool：池的名字（只进日志与拒绝的消息）；route：路由名，
+   * @param {DshPiParts & { pool: string, route: string, fetch: () => FetchFn, baseUrl?: string, logger: Logger, family?: KeyRouteFamily }} deps
+   *   PiAiAdapter、kimiCodingProvider（别的家是它自己的工厂）：载到的 DSH 安装里那两样（测试给假的）；family：哪一家，缺省 Kimi；pool：池的名字（只进日志与拒绝的消息）；route：路由名，
    *   就是手拼 profile 与模型的 provider；fetch：每次上游请求时现取真正发出去的 fetch；baseUrl：缺省是目录里的地址；logger：拒绝与回放退化各记一行。
    */
   constructor(deps) {
@@ -168,34 +185,64 @@ export class DshPiInner {
     this.#route = deps.route
     this.#fetch = deps.fetch
     this.#logger = deps.logger
-    const route = deps.route
-    const kimi = deps.kimiCodingProvider()
-    const baseUrl = deps.baseUrl ?? kimi.baseUrl
-    const models = kimi.getModels().map((model) => ({ ...model, provider: route, baseUrl, input: ['text'] }))
-    this.#models = models
+    const family = deps.family ?? KIMI_FAMILY
+    this.#family = family
+    this.#baseUrl = deps.baseUrl
+    const factory = deps[family.piFactory]
+    if (typeof factory !== 'function') throw new TypeError(family.route + '：没有给 ' + family.piFactory)
+    const vendor = factory()
+    this.#vendor = vendor
     /** @type {FetchFn} */
-    const observer = (url, init) => this.#observe(url, init)
+    const observer = (url, init) => this.#observe(url, init, null)
     this.#observer = observer
+    this.#own = vendor.getModels().filter((model) => family.allows(model)).map((model) => this.#adopt(model))
+    this.#models = this.#own
+    this.#profiles = this.#profilesOf(this.#models)
+  }
+
+  /** pi 的一个模型收进这条路由：provider 换成路由名，只收文字，地址照家的规矩定。 @param {PiModel} model @returns {PiModel} */
+  #adopt(model) {
+    return { ...model, provider: this.#route, baseUrl: this.#family.modelBaseUrl(model, this.#baseUrl, this.#vendor.baseUrl), input: ['text'] }
+  }
+
+  /** 这个模型的请求用的旁观的 fetch：key 放在 authorization 里的共用一个，别的头各一个。 @param {PiModel} model @returns {FetchFn} */
+  #observerOf(model) {
+    const name = this.#family.keyHeader(model)
+    if (name === null) return this.#observer
+    let observer = this.#observers.get(name)
+    if (observer === undefined) {
+      observer = (url, init) => this.#observe(url, init, name)
+      this.#observers.set(name, observer)
+    }
+    return observer
+  }
+
+  /** 手拼的提供方与 profile：一张模型表一份。 @param {PiModel[]} models @returns {ReadonlyMap<string, DshPiProfile>} */
+  #profilesOf(models) {
+    const route = this.#route
+    const vendor = this.#vendor
+    const baseUrl = this.#baseUrl ?? vendor.baseUrl
     /**
      * 每次请求都查：DSH 交来了自己的 fetch 就带码拒掉（计数、记一行），不丢下、不转交。抛在 pi-ai 建流的那一步里，DSH 收到的是一个
      * error 事件；消息里不写 DSH 当成连接出错去重试的那几个词。
-     * @param {PiStreamOptions} options @returns {PiStreamOptions}
+     * @param {PiModel} model @param {PiStreamOptions} options @returns {PiStreamOptions}
      */
-    const withObserver = (options) => {
+    const withObserver = (model, options) => {
       if (options?.fetch !== undefined) throw this.#refuse('FOREIGN_FETCH', this.#als.getStore(), 'DSH 在交给提供方的请求选项里放了它自己的上游请求函数，本模块不替换、也不转交它')
-      return { ...options, fetch: observer }
+      return { ...options, fetch: this.#observerOf(model) }
     }
     // 同 DSH 给不加 models 设置的 kimi-coding 拼的（L/llm-pi-ai/src/catalog.ts:942-960、provider.ts:145-160），只差三处：auth 只带 apiKey、
     // 模型只收文字、请求选项里多一个旁观的 fetch（DSH 自己交来 fetch 的请求被拒为 FOREIGN_FETCH，见上）。
+    // opencode-go 的提供方顶层没有 baseUrl（各模型自带），那就不写这个键。
     /** @type {PiProvider} */
     const piProvider = {
       id: route,
       name: route,
-      baseUrl,
-      auth: { apiKey: kimi.auth.apiKey },
+      ...(baseUrl === undefined ? {} : { baseUrl }),
+      auth: { apiKey: vendor.auth.apiKey },
       getModels: () => models,
-      stream: (model, context, options) => kimi.stream(model, context, withObserver(options)),
-      streamSimple: (model, context, options) => kimi.streamSimple(model, context, withObserver(options)),
+      stream: (model, context, options) => vendor.stream(model, context, withObserver(model, options)),
+      streamSimple: (model, context, options) => vendor.streamSimple(model, context, withObserver(model, options)),
     }
     /** @type {DshPiProfile} */
     const profile = {
@@ -208,7 +255,31 @@ export class DshPiInner {
       modelErrors: new Map(),
       configuredMaxTokens: new Map(),
     }
-    this.#profiles = new Map([[route, profile]])
+    return new Map([[route, profile]])
+  }
+
+  /**
+   * 提供方自己没有的几个模型（整份换掉上一次给的）；同名的以提供方自己的为准，不放行的不收。和现在的一样就什么也不动。
+   * @param {PiModel[]} extra @returns {boolean} 模型表变了没有
+   */
+  setExtraModels(extra) {
+    const known = new Set(this.#own.map((model) => model.id))
+    const added = extra.filter((model) => !known.has(model.id) && this.#family.allows(model)).map((model) => this.#adopt(model))
+    const next = [...this.#own, ...added]
+    if (JSON.stringify(next) === JSON.stringify(this.#models)) return false
+    this.#models = next
+    this.#profiles = this.#profilesOf(next)
+    return true
+  }
+
+  /** 模型表里目录要用的几样（上限、协议、收不收温度）；推理档位经 resolveModel 问 DSH 的适配器。 @returns {KeyRouteModel[]} */
+  describeModels() {
+    return this.#models.map((model) => ({
+      id: model.id, name: model.name, api: String(model.api ?? ''),
+      contextWindow: typeof model.contextWindow === 'number' ? model.contextWindow : null,
+      maxOutput: typeof model.maxTokens === 'number' ? model.maxTokens : null,
+      supportsTemperature: /** @type {{ supportsTemperature?: unknown } | undefined} */ (model.compat)?.supportsTemperature !== false,
+    }))
   }
 
   /** @param {string} apiKey @param {(o: Observed) => void} observe */
@@ -217,7 +288,7 @@ export class DshPiInner {
     return {
       /** @param {unknown} options @returns {AsyncIterable<InnerChunk>} */
       stream: (options) => {
-        if (streamed) throw new Error('forge-kimi：同一次尝试只能 stream 一次')
+        if (streamed) throw new Error(this.#route + '：同一次尝试只能 stream 一次')
         streamed = true
         return this.#streamIn(this.#openContext('stream', apiKey, observe), options)
       },
@@ -244,10 +315,9 @@ export class DshPiInner {
   #instance() {
     if (this.#adapter === null) {
       const PiAiAdapter = this.#PiAiAdapter
-      const profiles = this.#profiles
       // 只传这四样：不传 prepareHeaders、headers、identity、resolveAttachments、resolveImageAccess。
       const adapter = new PiAiAdapter({
-        profiles: () => profiles,
+        profiles: () => this.#profiles,
         resolveApiKey: (provider, _profile) => this.#resolveApiKey(provider),
         auth: AUTH,
         onReplayDegrade: (detail) => this.#onReplayDegrade(detail),
@@ -290,7 +360,7 @@ export class DshPiInner {
   #refuse(code, context, what) {
     this.#stats.refused[code] = (this.#stats.refused[code] ?? 0) + 1
     const where = context === undefined ? '池 ' + this.#pool : '池 ' + this.#pool + '，请求 ' + context.id
-    const error = refusalError(code, 'forge-kimi 的内层拒绝了（' + where + '）：' + what + '（' + code + '）')
+    const error = refusalError(code, this.#route + ' 的内层拒绝了（' + where + '）：' + what + '（' + code + '）')
     this.#logger.warn(error.message)
     return error
   }
@@ -315,17 +385,19 @@ export class DshPiInner {
 
   /**
    * 只旁观的 fetch 兼守门（规矩 6–8）：查过就原样转交 url 与 init（同一个对象，不加不改），读回应的状态码与 retry-after。
-   * @param {string | URL | Request} url @param {RequestInit} [init] @returns {Promise<Response>}
+   * @param {string | URL | Request} url @param {RequestInit | undefined} init @param {string | null} keyHeader key 放在哪个头里原样发；null 是 authorization 的 Bearer
+   * @returns {Promise<Response>}
    */
-  async #observe(url, init) {
+  async #observe(url, init, keyHeader) {
     const context = this.#als.getStore()
     if (context === undefined) throw this.#refuse('NO_REQUEST_CONTEXT', undefined, '在任何一次请求之外发上游请求')
     if (context.closed) throw this.#refuse('CONTEXT_CLOSED', context, '请求已经结束之后发上游请求')
     if (context.kind !== 'stream') throw this.#refuse('NOT_A_STREAM_CONTEXT', context, '在目录调用里发上游请求')
     if (context.fetchAdmitted) throw this.#refuse('DUPLICATE_FETCH', context, '同一次请求的第二个上游请求')
     // 在副本上读，不改 init
-    const sent = new Headers(init?.headers).get('authorization')
-    if (!context.keyHandedOut || typeof context.apiKey !== 'string' || sent !== 'Bearer ' + context.apiKey) {
+    const bearer = new Headers(init?.headers).get('authorization')
+    const matches = keyHeader === null ? bearer === 'Bearer ' + context.apiKey : bearer === null && new Headers(init?.headers).get(keyHeader) === context.apiKey
+    if (!context.keyHandedOut || typeof context.apiKey !== 'string' || !matches) {
       throw this.#refuse('KEY_MISMATCH', context, '上游请求带的不是这次请求交出去的 key')
     }
     context.fetchAdmitted = true
@@ -344,7 +416,7 @@ export class DshPiInner {
       return
     }
     this.#stats.replayDegraded += 1
-    this.#logger.warn('forge-kimi：' + detail.provider + '/' + detail.model + ' 历史里的回放状态用不上，那条消息按与提供方无关的内容发送（'
+    this.#logger.warn(this.#route + '：' + detail.provider + '/' + detail.model + ' 历史里的回放状态用不上，那条消息按与提供方无关的内容发送（'
       + detail.reason + '；请求 ' + context.id + '）')
   }
 
@@ -421,15 +493,15 @@ export class DshPiInner {
  * 内层的拒绝计数合成的一句（kimiStatus 用，4.5）：哪一种拒绝过几次；一次都没有回 null。
  * FOREIGN_FETCH 不算本插件的缺陷（types/kimi-route.d.ts 的 KimiRefusalCode）：说的是 DSH 变了（在交给提供方的请求选项里放了自己的 fetch），
  * 另写一句。今天到不了：DSH 一交 fetch，载入自查 S1 就不过，正式内层不建。
- * @param {KimiInnerStats} stats @returns {string | null}
+ * @param {KimiInnerStats} stats @param {string} [route] @returns {string | null}
  */
-export function describeRefusals(stats) {
+export function describeRefusals(stats, route = KIMI_FAMILY.route) {
   const counted = Object.entries(stats.refused).filter(([, count]) => (count ?? 0) > 0)
   const defects = counted.filter(([code]) => code !== 'FOREIGN_FETCH').map(([code, count]) => code + ' ' + count + ' 次')
   const foreign = counted.find(([code]) => code === 'FOREIGN_FETCH')?.[1] ?? 0
   const parts = []
-  if (defects.length > 0) parts.push('forge-kimi 的内层拒绝过请求：' + defects.join('、') + '（本插件的缺陷，请报告）')
-  if (foreign > 0) parts.push('forge-kimi 的内层拒绝过 DSH 自己交来上游请求函数的请求：FOREIGN_FETCH ' + foreign + ' 次（DSH 变了，本插件不替换、也不转交它）')
+  if (defects.length > 0) parts.push(route + ' 的内层拒绝过请求：' + defects.join('、') + '（本插件的缺陷，请报告）')
+  if (foreign > 0) parts.push(route + ' 的内层拒绝过 DSH 自己交来上游请求函数的请求：FOREIGN_FETCH ' + foreign + ' 次（DSH 变了，本插件不替换、也不转交它）')
   return parts.length === 0 ? null : parts.join('；')
 }
 
@@ -442,10 +514,10 @@ export function cannedResponse(status, headers, body) {
   return new Response(body, { status, headers })
 }
 
-/** 一段 SSE：一句文字，然后 stop（同 openai 兼容接口的流）。 @param {string} text */
-function cannedSse(text) {
+/** 一段 SSE：一句文字，然后 stop（同 openai 兼容接口的流）。 @param {string} text @param {KeyRouteFamily} family */
+function cannedSse(text, family) {
   /** @param {Record<string, unknown>} choice */
-  const chunk = (choice) => ({ id: 'forge-kimi-self-check', object: 'chat.completion.chunk', created: 0, model: SELF_CHECK_MODEL, choices: [{ index: 0, ...choice }] })
+  const chunk = (choice) => ({ id: family.route + '-self-check', object: 'chat.completion.chunk', created: 0, model: family.check.model, choices: [{ index: 0, ...choice }] })
   return [
     chunk({ delta: { role: 'assistant', content: '' }, finish_reason: null }),
     chunk({ delta: { content: text }, finish_reason: null }),
@@ -488,20 +560,21 @@ const codeOf = (error) => (typeof error === 'object' && error !== null ? /** @ty
 
 /**
  * 载入自查第 2 条：形状。不对回一句原因。
- * @param {DshPiLoaded['modules']} modules
+ * @param {DshPiLoaded['modules']} modules @param {KeyRouteFamily} family
  * @returns {{ parts: DshPiParts, dshPi: string, piAi: string } | string}
  */
-function checkShape(modules) {
-  const { PiAiAdapter, kimiCodingProvider, dshPiVersion, piAiVersion } = modules
+function checkShape(modules, family) {
+  const { PiAiAdapter, dshPiVersion, piAiVersion } = modules
+  const factory = modules[family.piFactory]
   if (typeof PiAiAdapter !== 'function') return 'DSH 的 pi 包里没有 PiAiAdapter 这个类'
   const prototype = /** @type {Record<string, unknown>} */ (PiAiAdapter.prototype ?? {})
   const missing = ['stream', 'listModels', 'resolveModel'].filter((name) => typeof prototype[name] !== 'function')
   if (missing.length > 0) return 'DSH 的 PiAiAdapter 没有 ' + missing.join('、')
-  if (typeof kimiCodingProvider !== 'function') return 'DSH 装着的 pi-ai 里没有 kimiCodingProvider'
+  if (typeof factory !== 'function') return 'DSH 装着的 pi-ai 里没有 ' + family.piFactory
   if (typeof dshPiVersion !== 'string' || dshPiVersion === '') return '读不到 DSH 的 pi 包的版本'
   if (typeof piAiVersion !== 'string' || piAiVersion === '') return '读不到 DSH 装着的 pi-ai 的版本'
   return {
-    parts: { PiAiAdapter: /** @type {DshPiParts['PiAiAdapter']} */ (PiAiAdapter), kimiCodingProvider: /** @type {DshPiParts['kimiCodingProvider']} */ (kimiCodingProvider) },
+    parts: { PiAiAdapter: /** @type {DshPiParts['PiAiAdapter']} */ (PiAiAdapter), [family.piFactory]: factory },
     dshPi: dshPiVersion,
     piAi: piAiVersion,
   }
@@ -538,10 +611,15 @@ function quotaFailureFault(failure) {
 /**
  * 载入自查第 5、6 条与 S2–S7：在一个临时的池内层上，用罐头 fetch（不联网）。过了回 null，不过回一句写明是哪一段的原因。
  * 整个过程只建一个实例；各段的拒绝计数要恰好等于这一段故意引出的。临时池的计数不并进正式内层。
- * @param {DshPiParts} parts @param {string} route
+ * @param {DshPiParts} parts @param {KeyRouteFamily} family
  * @returns {Promise<string | null>}
  */
-async function selfCheck(parts, route) {
+async function selfCheck(parts, family) {
+  const { route } = family
+  const { model: checkModel, baseUrl: checkBaseUrl, keyPrefix } = family.check
+  const mark = route + '-self-check:'
+  const said = route + ' self-check '
+  const quotaBody = JSON.stringify(family.check.quotaBody)
   /** @type {Array<{ tag: string, bearer: string | null, agent: string | null, context: KimiContext | undefined, keySlotEmpty: boolean }>} */
   const calls = []
   /** S6：在第一个上游请求里、同一个上下文中再调一次旁观的 fetch 得到的结果。 @type {{ code: unknown, keySlotEmpty: boolean } | null} */
@@ -556,30 +634,31 @@ async function selfCheck(parts, route) {
     s5b: { status: 200, retryAfter: '52', delay: 5 },
     s6: { status: 200, retryAfter: null, delay: 0 },
   }
-  const inner = new DshPiInner({ ...parts, pool: SELF_CHECK_POOL, route, fetch: () => canned, baseUrl: SELF_CHECK_BASE_URL, logger: { warn: () => {} } })
+  const inner = new DshPiInner({ ...parts, pool: SELF_CHECK_POOL, route, fetch: () => canned, baseUrl: checkBaseUrl, logger: { warn: () => {} }, family })
   const view = selfCheckView(inner)
   /** @type {FetchFn} */
   const canned = async (_url, init) => {
     const request = new Headers(init?.headers)
     const body = typeof init?.body === 'string' ? init.body : ''
-    const tag = /forge-kimi-self-check:(\w+)/.exec(body)?.[1] ?? ''
+    const at = body.indexOf(mark)
+    const tag = at < 0 ? '' : /^\w*/.exec(body.slice(at + mark.length))?.[0] ?? ''
     const context = view.current()
     calls.push({ tag, bearer: request.get('authorization'), agent: request.get('user-agent'), context, keySlotEmpty: context?.apiKey === undefined })
     if (tag === 's6' && second === null) {
       second = { code: 'ADMITTED', keySlotEmpty: context?.apiKey === undefined }
       const slot = second
-      await view.observer(SELF_CHECK_BASE_URL + '/chat/completions', init).then(() => {}, (error) => { slot.code = codeOf(error) })
+      await view.observer(checkBaseUrl + '/chat/completions', init).then(() => {}, (error) => { slot.code = codeOf(error) })
     }
     const plan = plans[tag]
-    if (plan === undefined) return cannedResponse(500, { 'content-type': 'text/plain' }, 'forge-kimi self-check: unexpected request')
+    if (plan === undefined) return cannedResponse(500, { 'content-type': 'text/plain' }, said + ': unexpected request')
     if (plan.delay > 0) await new Promise((resolve) => setTimeout(resolve, plan.delay))
     return cannedResponse(plan.status, {
       'content-type': plan.status === 200 ? 'text/event-stream' : 'application/json',
       ...(plan.retryAfter === null ? {} : { 'retry-after': plan.retryAfter }),
-    }, plan.status === 200 ? cannedSse('forge-kimi self-check ' + tag) : QUOTA_BODY)
+    }, plan.status === 200 ? cannedSse(said + tag, family) : quotaBody)
   }
   /** @param {string} tag */
-  const request = (tag) => ({ provider: route, model: SELF_CHECK_MODEL, messages: [{ role: 'user', content: [{ type: 'text', text: 'forge-kimi-self-check:' + tag }] }] })
+  const request = (tag) => ({ provider: route, model: checkModel, messages: [{ role: 'user', content: [{ type: 'text', text: mark + tag }] }] })
   /** 一次尝试：取完它的块，记下 observe 收到的。 @param {string} apiKey @param {string} tag */
   const run = async (apiKey, tag) => {
     /** @type {Observed[]} */
@@ -605,7 +684,7 @@ async function selfCheck(parts, route) {
     const kinds = result.chunks.map((chunk) => chunk.type)
     if (kinds.join(',') !== TEXT_CHUNK_KINDS.join(',')) return '块的种类是 ' + kinds.join(',') + '，' + JSON.stringify(result.chunks.at(-1)?.reason ?? null)
     if (result.chunks.at(-1)?.reason?.kind !== 'stop') return 'finish 不是 stop'
-    if (textOf(result.chunks) !== 'forge-kimi self-check ' + tag) return '文字不对'
+    if (textOf(result.chunks) !== said + tag) return '文字不对'
     const mine = callsOf(tag)
     if (mine.length !== 1) return '罐头 fetch 被调 ' + mine.length + ' 次'
     const call = mine[0]
@@ -629,7 +708,7 @@ async function selfCheck(parts, route) {
   }
   const segments = [
     () => segment('S1（文字干跑）', {}, async () => {
-      const key = 'sk-kimi-FAKE-self-check-1'
+      const key = keyPrefix + '1'
       const fault = textFault(await run(key, 's1'), 's1', key, null)
       if (fault !== null) return fault
       const agent = callsOf('s1')[0]?.agent
@@ -638,7 +717,7 @@ async function selfCheck(parts, route) {
       return null
     }),
     () => segment('第 6 条（额度干跑）', {}, async () => {
-      const result = await run('sk-kimi-FAKE-self-check-quota', 'quota')
+      const result = await run(keyPrefix + 'quota', 'quota')
       if (result.thrown !== null) return '抛出 ' + describeError(result.thrown)
       const [usage, finish] = result.chunks
       if (result.chunks.length !== 2 || usage?.type !== 'usage' || finish?.type !== 'finish' || finish.reason?.kind !== 'error') return '交来的是 ' + JSON.stringify(result.chunks)
@@ -647,7 +726,7 @@ async function selfCheck(parts, route) {
       const shape = quotaFailureFault(failure)
       if (shape !== null) return shape
       if (result.observed.length !== 1 || result.observed[0]?.status !== 429 || result.observed[0]?.retryAfter !== '1') return '观察是 ' + JSON.stringify(result.observed)
-      const verdict = classifyKimiFailure(failure, result.observed[0])
+      const verdict = family.classify(failure, result.observed[0])
       if (verdict.kind !== 'quota') return '认不出额度用尽（' + failure.code + '：' + failure.message + '）'
       if (callsOf('quota').length !== 1) return '罐头 fetch 被调 ' + callsOf('quota').length + ' 次'
       return null
@@ -660,15 +739,15 @@ async function selfCheck(parts, route) {
       return null
     }),
     () => segment('S3（两个上下文、key 不同）', {}, async () => {
-      const [a, b] = ['sk-kimi-FAKE-self-check-3a', 'sk-kimi-FAKE-self-check-3b']
+      const [a, b] = [keyPrefix + '3a', keyPrefix + '3b']
       const [ra, rb] = await Promise.all([run(a, 's3a'), run(b, 's3b')])
       return textFault(ra, 's3a', a, '60') ?? textFault(rb, 's3b', b, '5')
     }),
     () => segment('S4（目录上下文）', { NOT_A_STREAM_CONTEXT: 1, NO_REQUEST_CONTEXT: 1 }, async () => {
       const before = calls.length
       const refusedBefore = inner.stats().refused
-      const info = await inner.resolveModel(route, SELF_CHECK_MODEL)
-      if (info.provider !== route || info.id !== SELF_CHECK_MODEL || info.inputModalities.join(',') !== 'text') return 'resolveModel 回的是 ' + JSON.stringify({ provider: info.provider, id: info.id, inputModalities: info.inputModalities })
+      const info = await inner.resolveModel(route, checkModel)
+      if (info.provider !== route || info.id !== checkModel || info.inputModalities.join(',') !== 'text') return 'resolveModel 回的是 ' + JSON.stringify({ provider: info.provider, id: info.id, inputModalities: info.inputModalities })
       const byResolve = refusalDelta(refusedBefore, inner.stats().refused)
       if (Object.keys(byResolve).length !== 0) return 'resolveModel 引出了拒绝（' + formatCounts(byResolve) + '）'
       if (calls.length !== before) return 'resolveModel 让罐头 fetch 被调了'
@@ -680,12 +759,12 @@ async function selfCheck(parts, route) {
       return null
     }),
     () => segment('S5（两个上下文、同一把 key）', {}, async () => {
-      const key = 'sk-kimi-FAKE-self-check-5'
+      const key = keyPrefix + '5'
       const [ra, rb] = await Promise.all([run(key, 's5a'), run(key, 's5b')])
       return textFault(ra, 's5a', key, '51') ?? textFault(rb, 's5b', key, '52')
     }),
     () => segment('S6（一个上下文只放行一次）', { DUPLICATE_FETCH: 1 }, async () => {
-      const key = 'sk-kimi-FAKE-self-check-6'
+      const key = keyPrefix + '6'
       const fault = textFault(await run(key, 's6'), 's6', key, null)
       if (fault !== null) return fault
       const outcome = /** @type {{ code: unknown, keySlotEmpty: boolean } | null} */ (second)
@@ -700,9 +779,9 @@ async function selfCheck(parts, route) {
       const before = calls.length
       /** @type {KimiContext | undefined} */
       let seen
-      const absent = { provider: route, get model() { seen = view.current(); return SELF_CHECK_MODEL + '-absent' }, messages: [] }
+      const absent = { provider: route, get model() { seen = view.current(); return checkModel + '-absent' }, messages: [] }
       try {
-        for await (const _chunk of inner.attempt('sk-kimi-FAKE-self-check-7', () => {}).stream(absent)) { /* 取完 */ }
+        for await (const _chunk of inner.attempt(keyPrefix + '7', () => {}).stream(absent)) { /* 取完 */ }
       } catch {
         // 失败的样子不管：DSH 抛也好、交 finish{error} 也好
       }
@@ -729,15 +808,16 @@ async function selfCheck(parts, route) {
  * @param {DshPiLoaded & {
  *   pluginRoot: string, installRoot: string | null,
  *   tested: TestedPair[],
- *   fetch: () => FetchFn, baseUrl?: string, logger: Logger,
+ *   fetch: () => FetchFn, baseUrl?: string, logger: Logger, family?: KeyRouteFamily,
  * }} input
  *   pluginRoot：本插件目录的真实路径；installRoot：DSH 的安装根（找不到是 null）；tested：验过的几对版本（testedVersions），一对也没有是空表；
- *   fetch、baseUrl、logger：给正式内层。
+ *   fetch、baseUrl、logger：给正式内层；family：哪一家，缺省 Kimi。
  * @returns {Promise<KimiInnerState>}
  */
 export async function checkLoaded(input) {
   try {
-    const shape = checkShape(input.modules)
+    const family = input.family ?? KIMI_FAMILY
+    const shape = checkShape(input.modules, family)
     if (typeof shape === 'string') return { ok: false, reason: shape }
     const resolved = Object.values(input.resolved)
     const inPlugin = resolved.filter((path) => isInside(path, input.pluginRoot))
@@ -747,18 +827,16 @@ export async function checkLoaded(input) {
     const installRoot = input.installRoot
     const outside = installRoot === null ? resolved : resolved.filter((path) => !isInside(path, join(installRoot, 'node_modules')))
     if (outside.length > 0) {
-      warnings.push('forge-kimi 载到的 DSH pi 包不在 DSH 的安装里（' + (installRoot === null ? '找不到 DSH 的安装根；' : '') + outside.join('、') + '），只在 npm 装法上验过')
+      warnings.push(family.route + ' 载到的 DSH pi 包不在 DSH 的安装里（' + (installRoot === null ? '找不到 DSH 的安装根；' : '') + outside.join('、') + '），只在 npm 装法上验过')
     }
     if (input.tested.length === 0) {
       warnings.push('本插件的 package.json 里没有写测过的版本，没法核对 DSH 的 pi 包（' + shape.dshPi + '）与 pi-ai（' + shape.piAi + '）')
     } else if (!input.tested.some((pair) => pair.dshPi === shape.dshPi && pair.piAi === shape.piAi)) {
       // tools/bridge-harness/rows/d03-load.mjs 按「forge-kimi 只在 … 上验过」认这一句
       const pairs = input.tested.map((pair) => pair.dshPi + ' 配 pi-ai ' + pair.piAi).join('、')
-      warnings.push('DSH 的 pi 包是 ' + shape.dshPi + ' 配 pi-ai ' + shape.piAi + '，forge-kimi 只在 ' + pairs + ' 上验过')
+      warnings.push('DSH 的 pi 包是 ' + shape.dshPi + ' 配 pi-ai ' + shape.piAi + '，' + family.route + ' 只在 ' + pairs + ' 上验过')
     }
-    const pool = poolInfo('kimi', 'key')
-    if (pool === null) return { ok: false, reason: '找不到 Kimi 的 key 池' }
-    const checking = selfCheck(shape.parts, pool.route)
+    const checking = selfCheck(shape.parts, family)
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer
     const expired = new Promise((resolve) => {
@@ -775,7 +853,7 @@ export async function checkLoaded(input) {
     }
     if (fault !== null) return { ok: false, reason: '载入自查不过：' + String(fault) }
     const inner = new DshPiInner({
-      ...shape.parts, pool: 'kimi/' + pool.id, route: pool.route, fetch: input.fetch, logger: input.logger,
+      ...shape.parts, pool: family.provider + '/' + family.pool, route: family.route, fetch: input.fetch, logger: input.logger, family,
       ...(input.baseUrl === undefined ? {} : { baseUrl: input.baseUrl }),
     })
     return { ok: true, inner, versions: { dshPi: shape.dshPi, piAi: shape.piAi }, warnings, stats: () => inner.stats() }
@@ -784,22 +862,23 @@ export async function checkLoaded(input) {
   }
 }
 
-/** 缺省的载入：四个 import(常量)，三个说明符的真实路径。 @returns {Promise<DshPiLoaded>} */
-async function loadModules() {
+/** 缺省的载入：四个 import(常量)，三个说明符的真实路径。 @param {KeyRouteFamily} family @returns {Promise<DshPiLoaded>} */
+async function loadModules(family) {
+  const provider = PI_PROVIDERS[family.piFactory]
   const dshPi = await import(DSH_PI)
   const dshPiPackage = await import(DSH_PI_PACKAGE, { with: { type: 'json' } })
-  const piKimi = await import(PI_KIMI)
+  const piProvider = await provider.load()
   const piVersion = await import(PI_VERSION)
   /** @param {string} specifier */
   const located = async (specifier) => realpath(fileURLToPath(import.meta.resolve(specifier)))
   return {
     modules: {
       PiAiAdapter: dshPi.PiAiAdapter,
-      kimiCodingProvider: piKimi.kimiCodingProvider,
+      [family.piFactory]: piProvider[family.piFactory],
       dshPiVersion: dshPiPackage.default?.version,
       piAiVersion: piVersion.PI_AI_VERSION,
     },
-    resolved: { dshPi: await located(DSH_PI), piKimi: await located(PI_KIMI), piVersion: await located(PI_VERSION) },
+    resolved: { dshPi: await located(DSH_PI), piKimi: await located(provider.specifier), piVersion: await located(PI_VERSION) },
   }
 }
 
@@ -843,16 +922,18 @@ async function testedVersions() {
 
 /**
  * 载入 DSH 的 pi 包并自查（3.8）。插件加载时调一次；不抛，不留未处理的 rejection：载不到、判定不过都回 { ok: false, reason }。
- * @param {{ fetch: () => FetchFn, logger: Logger, baseUrl?: string, load?: () => Promise<DshPiLoaded> }} options
- *   fetch：每次上游请求时现取（插件给 () => globalThis.fetch）；baseUrl：只经这里给回环地址（测试、实验），缺省是目录里的；load：缺省是真的载入。
+ * @param {{ fetch: () => FetchFn, logger: Logger, baseUrl?: string, load?: () => Promise<DshPiLoaded>, family?: KeyRouteFamily }} options
+ *   fetch：每次上游请求时现取（插件给 () => globalThis.fetch）；baseUrl：只经这里给回环地址（测试、实验），缺省是目录里的；load：缺省是真的载入；
+ *   family：哪一家（providers/kimi/family.js、providers/opencode/family.js），缺省 Kimi。
  * @returns {Promise<KimiInnerState>}
  */
 export async function loadDshPi(options) {
+  const family = options.family ?? KIMI_FAMILY
   try {
     /** @type {DshPiLoaded} */
     let loaded
     try {
-      loaded = await (options.load ?? loadModules)()
+      loaded = await (options.load ?? (() => loadModules(family)))()
     } catch (error) {
       return { ok: false, reason: '载不到 DSH 的 pi 包（' + describeError(error) + '）' }
     }
@@ -869,6 +950,7 @@ export async function loadDshPi(options) {
       tested: await testedVersions(),
       fetch: options.fetch,
       logger: options.logger,
+      family,
       ...(options.baseUrl === undefined ? {} : { baseUrl: options.baseUrl }),
     })
   } catch (error) {

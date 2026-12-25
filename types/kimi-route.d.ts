@@ -25,6 +25,38 @@ export interface KimiInner {
   /** 与 key 无关的目录。 */
   listModels: (provider: string) => Promise<ModelInfo[]>
   resolveModel: (provider: string, model: string, signal?: AbortSignal) => Promise<ModelInfo>
+  /** 只有真内层（dsh-pi.js）给：提供方自己没有的几个模型，整份换掉上一次给的；回模型表变了没有。 */
+  setExtraModels?: (extra: PiModel[]) => boolean
+  /** 只有真内层给：模型表里目录要用的几样。 */
+  describeModels?: () => KeyRouteModel[]
+}
+
+/** 内层模型表的一行（目录用）。api：pi 的协议名；来源没给的数字是 null。 */
+export type KeyRouteModel = { id: string, name: string, api: string, contextWindow: number | null, maxOutput: number | null, supportsTemperature: boolean }
+
+/**
+ * 一家 key 池路由的参数（models-page-plan 2.1）：共用的内层（providers/kimi/dsh-pi.js）与适配器（providers/kimi/adapter.js）里家与家不同的
+ * 全在这里。providers/kimi/family.js 是缺省的那一份，providers/opencode/family.js 是另一份。
+ */
+export type KeyRouteFamily = {
+  /** 规范 provider id、池 id、DSH 里的路由名。 */
+  provider: string, pool: string, route: string,
+  /** 文案里的称呼（也是面板上那一页的名字）。 */
+  name: string,
+  /** 没给 logger 时 process.emitWarning 的码。 */
+  poolWarningCode: string,
+  /** pi 的提供方工厂的名字（从哪个说明符载入由 dsh-pi.js 定）。 */
+  piFactory: 'kimiCodingProvider' | 'opencodeGoProvider',
+  /** 这个模型的地址：override 是测试、实验改道用的（没给就是 undefined），providerBaseUrl 是提供方顶层的（可能没有）。 */
+  modelBaseUrl: (model: PiModel, override: string | undefined, providerBaseUrl: string | undefined) => string,
+  /** 这个模型放不放行（不放行的不进模型表）。 */
+  allows: (model: PiModel) => boolean,
+  /** key 在线上放哪个头里原样发；null 是 authorization 的 Bearer。只用来核对，本模块不写头。 */
+  keyHeader: (model: PiModel) => string | null,
+  classify: (failure: InnerFailure | undefined, observed: Observed | null | undefined, now?: number) => KimiFailureVerdict,
+  toKeyFailure: (verdict: KimiFailureVerdict) => import('./state.js').KeyFailure | null,
+  /** 载入自查用的：模型（走 completions）、罐头 fetch 的地址、编的 key 的前缀、额度用尽的正文。 */
+  check: { model: string, baseUrl: string, keyPrefix: string, quotaBody: unknown },
 }
 
 /**
@@ -73,7 +105,7 @@ export type PiStreamOptions = { fetch?: (url: string | URL | Request, init?: Req
 export type PiStreamFn = (model: PiModel, context: unknown, options: PiStreamOptions) => unknown
 /** pi-ai 的提供方（kimiCodingProvider() 回的，与 dsh-pi.js 手拼的那一个）。 */
 export type PiProvider = {
-  id: string, name: string, baseUrl: string,
+  id: string, name: string, baseUrl?: string,
   auth: { apiKey?: unknown, [key: string]: unknown },
   getModels: () => PiModel[],
   stream: PiStreamFn,
@@ -108,12 +140,13 @@ export type DshPiAdapterInstance = {
 }
 export type DshPiAdapterClass = new (options: DshPiAdapterOptions) => DshPiAdapterInstance
 /** 载入自查第 2 条查过形状之后，建内层要的两样。 */
-export type DshPiParts = { PiAiAdapter: DshPiAdapterClass, kimiCodingProvider: () => PiProvider }
+export type DshPiParts = { PiAiAdapter: DshPiAdapterClass, kimiCodingProvider?: () => PiProvider, opencodeGoProvider?: () => PiProvider }
 /**
  * loadDshPi 的载入（可注入）交给判定 checkLoaded 的：四个 import 拿到的东西（还没查过形状，所以都是 unknown）与三个说明符解析出的真实路径。
  * dshPiVersion：@deepseek-ai/dsh-llm-pi-ai/package.json 的 version；piAiVersion：pi-ai 的 PI_AI_VERSION。
  */
 export type DshPiLoaded = {
-  modules: { PiAiAdapter: unknown, kimiCodingProvider: unknown, dshPiVersion: unknown, piAiVersion: unknown },
+  modules: { PiAiAdapter: unknown, kimiCodingProvider?: unknown, opencodeGoProvider?: unknown, dshPiVersion: unknown, piAiVersion: unknown },
+  /** piKimi：这一家的 pi 提供方那个模块（名字是只有 Kimi 时起的）。 */
   resolved: { dshPi: string, piKimi: string, piVersion: string },
 }
