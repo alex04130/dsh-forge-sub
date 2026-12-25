@@ -1,7 +1,7 @@
 // 「模型与提供商」页的夹具：GET /models 与 GET /usage 的回答（形状照 docs/panel-contract.md §1；名字与数字是编的或取自公开的模型清单）。
 //   七家都有；opencode、kimi、grok、chatgpt 走本插件的路由（enforcedOn 非空），claude、agy、deepseek 只读。
-const ALL = { contextWindow: true, effort: true, maxOutput: true, temperature: true, prompt: true }
-const NONE = { contextWindow: false, effort: false, maxOutput: false, temperature: false, prompt: false }
+const ALL = { label: true, contextWindow: true, effort: true, maxOutput: true, temperature: true, prompt: true }
+const NONE = { label: false, contextWindow: false, effort: false, maxOutput: false, temperature: false, prompt: false }
 /** ChatGPT 的线上不收温度与输出上限。 */
 const CHATGPT = { ...ALL, maxOutput: false, temperature: false }
 
@@ -37,6 +37,18 @@ export function catalog() {
       entry('deepseek', 'DeepSeek', 'key', [], [model('deepseek-v4-pro', 'DeepSeek V4 Pro', 'deepseek', { supports: NONE, contextWindow: 1000000, maxOutput: 384000 })]),
     ],
   }
+}
+
+/** 订阅桥开着：claude 的启停在 forge-claude 上照办，人设的参数仍一样也不照办（宿主没有给它包参数层）。 */
+export function bridged() {
+  const data = catalog()
+  return { ...data, providers: data.providers.map((provider) => (provider.id === 'claude' ? { ...provider, enforcedOn: ['forge-claude'] } : provider)) }
+}
+/** 只有一个思考档、缺省就是它（Grok 的目录没标缺省时取第一档）。 */
+export function oneEffort() {
+  const data = catalog()
+  const only = model('grok-5-heavy', 'Grok 5 Heavy', 'grok', { maxOutput: null, efforts: ['high'], defaultEffort: 'high' })
+  return { ...data, providers: data.providers.map((provider) => (provider.id === 'grok' ? { ...provider, models: [...provider.models, only] } : provider)) }
 }
 
 export const UNREAD_REASON = 'OpenCode 的线上模型清单读不到（HTTP 503）'

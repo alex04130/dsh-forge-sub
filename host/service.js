@@ -903,6 +903,8 @@ export function createService(deps) {
     const route = SETTINGS_ROUTES[provider]
     const on = route !== undefined && (deps.ownRoutes ?? []).includes(route.route)
     return {
+      // 显示名（连同「归到」哪份参数）：登记时包了 withModelSettings 的路由都照办；桥没有包，只认启停。
+      label: on,
       contextWindow: on && (row.contextWindow === null || row.contextWindow > MIN_CONTEXT_WINDOW),
       effort: on && (row.efforts ?? []).length > 0,
       maxOutput: on && route.sampling,

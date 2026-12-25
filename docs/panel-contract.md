@@ -179,7 +179,7 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 - `family`：大系列的代号（小写，全部见 `core/models.js` 的 `FAMILIES`），认不出是 `other`。
 - `actualModel`：归到的实际模型；没有映射就是 `id`。参数按它存、按它取。
 - `efforts`：真实的推理档，从低到高（字符串数组），不知道是空的；`defaultEffort`：缺省档，没有是 null。
-- `supports`：`{ contextWindow, effort, maxOutput, temperature, prompt }`，各是布尔值：这几样设了在这一行的路由上管不管用。false 的不画控件。chatgpt 的线上不收温度与输出上限；opencode 的温度只有线上清单写明收的才是 true（清单读不到时全是 false），kimi 查不到收不收、一律 false；false 的设了也不会发；没有本模块路由的家全是 false。
+- `supports`：`{ label, contextWindow, effort, maxOutput, temperature, prompt }`，各是布尔值：这几样设了在这一行的路由上管不管用。false 的不画控件。chatgpt 的线上不收温度与输出上限；opencode 的温度只有线上清单写明收的才是 true（清单读不到时全是 false），kimi 查不到收不收、一律 false；false 的设了也不会发；没有本模块路由的家全是 false。`label` 是显示名与「归到」：参数照办的四条路由（forge-chatgpt-codex、forge-opencode、forge-kimi、forge-grok）是 true；订阅桥（forge-claude）只照办启停，全是 false。
 - `custom`：是不是人加的。目录里也有它时，各样真实值以目录为准，加的时候填的上下文不再算数。人加的 kimi 模型 `maxOutput` 是 null（查不到）。
 - `training: true`：发给它的内容会被拿去训练（OpenCode 的几个）。照列、缺省启用；别的行没有这个字段。
 
@@ -386,10 +386,10 @@ opencode 的行另带（别的家来源给了才有）：
 ### 「模型与提供商」页怎样用这些接口
 
 - 打开页面读一次 `GET /models`，各家启用的账号变了（登录、加 key、停用）再读一次，不轮询；`GET /usage` 在「统计」标签打开、换时间段时读。每一次写都采用回答里带的整份 `models`；写是一个接一个发的。
-- 「模型」标签把 `actualModel` 相同的几行合成一行，参数只有一份；真实的上下文与输出上限取几家里最大的（宿主按各家自己的真实值夹）。滑块最右一档就是真实值，拨到那里（或拨到目录的缺省思考档）发 `null`，也就是不设。查不到真实值的画「查不到」，在编辑框里填数。`supports` 里为 false 的不画控件，`efforts` 为空的不画思考强度。
-- 开关一次把这个模型在各家（走本模块路由的）一起开或关（`targets`）；只想动一家，在「提供商」标签的那一家里动。`enforcedOn` 为空的一家只读，写明为什么。
+- 「模型」标签把 `actualModel` 相同的几行合成一行，参数只有一份；真实的上下文与输出上限取几家里最大的（宿主按各家自己的真实值夹）。滑块最右一档就是真实值，拨到那里（或拨到目录的缺省思考档）发 `null`，也就是不设。查不到真实值的画「查不到」，在编辑框里填数。`supports` 里为 false 的不画控件，`efforts` 为空的不画思考强度；只有一档、缺省就是它时写出那一档，不画滑块。
+- 开关一次把这个模型在各家（走本模块路由的）一起开或关（`targets`）；只想动一家，在「提供商」标签的那一家里动。`enforcedOn` 为空的一家只读，写明为什么。几家的 `supports.label` 都是 false 的模型（只在订阅桥上的 Claude）不能点开编辑，那几行也没有「参数归到」，只有开关。
 - 存的时候先显示目标值、控件不能再动；失败退回，宿主的 `message` 写在那一行下面。拨完马上离开页面照样存，失败的原话留在两个页面共用的提示里。
-- 统计里一组的 token 合计是 0（一次都没报过）写「查不到」；缓存命中 = `cacheRead / (input + cacheRead + cacheWrite)`。
+- 统计里一组的 token 合计是 0（一次都没报过）写「查不到」；报了一部分的写出合计，另写「N 次没报 token」（收起的系列行上也写）；缓存命中 = `cacheRead / (input + cacheRead + cacheWrite)`。
 - 两页互跳用宿主的 `layout.selectPanel`（另外注入，拿不到就不画跳转的按钮）。
 
 ## 6. 只在浏览器里的状态

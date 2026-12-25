@@ -898,6 +898,22 @@ const MUTATIONS = [
     from: "if (!model.supports[field] || values.length < 2)", to: "if (values.length < 2)",
   },
   {
+    name: "models-bridge-editable", rule: "只有启停照办的一家不能点开编辑", expect: "参数照办的才能点开编辑",
+    from: "        model.supports.label\n", to: "        model.own\n",
+  },
+  {
+    name: "models-bridge-mapping", rule: "只有启停照办的一家没有「参数归到」", expect: "参数照办的才有「参数归到」",
+    from: "own && tunable(row) ? h('label'", to: "own ? h('label'",
+  },
+  {
+    name: "models-one-effort-slider", rule: "只有一个思考档不画滑块", expect: "滑块越界，或只有一档",
+    from: ": efforts.length < 2 ? h(Fact", to: ": false ? h(Fact",
+  },
+  {
+    name: "models-usage-partial-silent", rule: "系列行写明有几次没报 token", expect: "收起时系列行也写明有几次没报",
+    from: "partial(total) ? h('small'", to: "false ? h('small'",
+  },
+  {
     name: "models-slider-timer-leak", rule: "拨完马上离开：照样存、不留定时器", expect: "拨完马上离开：照样存",
     from: "useEffect(() => () => { if (typed.current !== null)", to: "useEffect(() => () => { if (false)",
   },

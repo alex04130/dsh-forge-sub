@@ -3749,6 +3749,30 @@ await scenario('45-models-read-only', withModels(), async (s) => {
   }
 })
 
+// 订阅桥开着：claude 只有启停照办，参数一样也不照办。
+await scenario('45-models-bridge-claude', withModels({ models: catalogs.bridged() }), async (s) => {
+  const { app } = s
+  await app.mount()
+  const row = () => modelRow(app, 'claude-opus-5')
+  s.equal([row().getAttribute('data-own'), row().querySelectorAll('button.fsub-model-name').length, row().querySelectorAll('[role=slider]').length], ['true', 0, 0], '没有编辑，也没有滑块')
+  await app.click(row().querySelector('[role=switch]'))
+  s.equal(s.last('models/disable').body, { targets: [{ provider: 'claude', model: 'claude-opus-5' }] }, '开关管用')
+  await s.dump('模型')
+  await tabTo(app, 'providers')
+  await app.click('.fsub-provider-row[data-provider=claude]')
+  s.equal([app.$$('.fsub-provider-models select').length, app.$$('.fsub-provider-models [role=switch]').length], [0, 1], '没有「参数归到」，只有开关')
+  await s.dump('claude')
+})
+
+// 只有一个思考档：没有可拨的，写出是哪一档。
+await scenario('45-models-one-effort', withModels({ models: catalogs.oneEffort() }), async (s) => {
+  const { app } = s
+  await app.mount()
+  s.equal(reading(sliderOf(app, 'grok-5-heavy', '思考强度')), null, '不画滑块')
+  s.expect([...modelRow(app, 'grok-5-heavy').querySelectorAll('.fsub-fact')].some((fact) => fact.textContent === '思考强度高'), '写出是「高」')
+  await s.dump('模型')
+})
+
 await scenario('46-models-dialogs', withModels(), async (s) => {
   const { app } = s
   await app.mount()
@@ -3859,11 +3883,15 @@ await scenario('48-models-usage', withModels(), async (s) => {
   s.equal(s.host.calls.filter((call) => call.path === 'usage').map((call) => call.query), ['?days=1'], '先读今天')
   s.shows('从 2026-12-20 10:30 起')
   s.equal(groups(), [['DeepSeek', '42', '88%', '2'], ['Kimi', '15', '45.9%', '0'], ['Grok', '5', '查不到', '0']], '按次数排')
+  const missing = () => app.$$('.fsub-usage-group > button').map((row) => row.querySelector('small')?.textContent ?? null)
+  s.equal(missing(), [null, '1 次没报 token', null], '收起时系列行也写明有几次没报（一次都没报过的已经写了查不到）')
   await app.click('.fsub-usage-group[data-family=kimi] > button')
   s.equal(app.$$('.fsub-usage-model').map((row) => row.textContent), ['kimi-k3forge-kimi · 1 次没报 token1250%0', 'kimi-k3forge-opencode30%0'], '点开是各条路由')
   await s.dump('今天')
   await app.click(app.$$('.fsub-segments')[1].querySelectorAll('button')[1])
   s.equal(groups().map((row) => row.slice(0, 2)), [['DeepSeek', '1.05M'], ['Kimi', '119k'], ['Grok', '查不到']], '按 token 看：一次都没报过的写查不到')
+  await app.click('.fsub-usage-group[data-family=kimi] > button')
+  s.equal([app.$$('.fsub-usage-model').length, missing()], [0, [null, '1 次没报 token', null]], '收起着按 token 看：119k 旁边写明有一次没报')
   await s.dump('Tokens')
   await app.click(app.$$('.fsub-segments')[0].querySelectorAll('button')[2])
   s.shows('这段时间没有调用')

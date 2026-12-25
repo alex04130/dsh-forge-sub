@@ -2362,6 +2362,7 @@ window.__ModuleLoader__.load({
     //
     // 四个标签：模型、提供商、全局设置、统计。改一样存一样（没有总的保存按钮）；只画按了真有作用的控件：
     // 宿主在每一行的 supports 里写明哪几样参数在这条路由上管用，enforcedOn 为空的一家整行只读。
+    // enforcedOn 只说启停照办：桥（forge-claude）的行 supports 全是 false，只有开关，没有编辑与「参数归到」。
 
     const MODEL_TABS = ['models', 'providers', 'global', 'usage']
     /** 大系列：宿主给的代号（core/models.js 的 FAMILIES）、显示名、小人。次序就是分组的次序。 */
@@ -2389,7 +2390,10 @@ window.__ModuleLoader__.load({
       return value >= 1000 ? short(value / 1000, value < 10000 ? 1 : 0) + 'k' : String(value)
     }
     const unknownBecause = (t, reason) => (text(reason) === null ? t('unknown') : t('unknownBecause', { reason }))
+    /** 启停在这家的路由上照办。参数照不照办另看每一行的 supports。 */
     const enforced = (provider) => list(provider.enforcedOn).length > 0
+    /** 人设的参数在这一行上照办：显示名改得了，「参数归到」也才有意义。 */
+    const tunable = (row) => Boolean(row.supports) && row.supports.label === true
     /** Go 套餐每月的额度（美元，线上清单的原数）；没给是 null。 */
     const goQuota = (row) => (row.monthlyUsage && isNum(row.monthlyUsage.go) ? row.monthlyUsage.go : null)
     /** 一家为什么没有可设的东西：key 型的走 DSH 自己的路由；官方 runtime 的没有接进 DSH 的模型路由。 */
@@ -2398,7 +2402,7 @@ window.__ModuleLoader__.load({
     /**
      * GET /models → 统一的模型列表：同一个实际模型（actualModel）几家都有时合成一行，参数只有一份（modelSettings，按实际模型存）。
      * 每一项：{ id, label, catalogLabel, family, sources: [{ provider, row, own }], own, enabled, set, context, output, efforts, effort, supports }。
-     *   own：有一家走本模块的路由（开关与参数管用）；enabled：这些家里有没有开着的；context、output：目录的真实值（几家不同取最大的，宿主按各家自己的真实值夹），查不到是 null。
+     *   own：有一家走本模块的路由（开关管用；参数看 supports）；enabled：这些家里有没有开着的；context、output：目录的真实值（几家不同取最大的，宿主按各家自己的真实值夹），查不到是 null。
      */
     function mergeModels(data) {
       const settings = data.modelSettings !== null && typeof data.modelSettings === 'object' ? data.modelSettings : {}
@@ -2429,7 +2433,7 @@ window.__ModuleLoader__.load({
           enabled: owned.some((source) => source.row.enabled !== false),
           context: most('contextWindow', 'contextWindow'), output: most('maxOutput', 'maxOutput'),
           efforts: thinking === null ? [] : list(thinking.efforts), effort: thinking === null ? null : text(thinking.defaultEffort),
-          supports: Object.fromEntries(['contextWindow', 'effort', 'maxOutput', 'temperature', 'prompt'].map((name) => [name, able(name).length > 0])),
+          supports: Object.fromEntries(['label', 'contextWindow', 'effort', 'maxOutput', 'temperature', 'prompt'].map((name) => [name, able(name).length > 0])),
         }
       })
     }
@@ -2479,6 +2483,8 @@ window.__ModuleLoader__.load({
      */
     function Slider({ label, name, values, value, format, effort, busy, onCommit }) {
       const count = values.length - 1
+      // 只有一档时滑块没有意义，调用的地方画只读的字；真走到这里也不除以 0。
+      const portion = (step) => (count === 0 ? 1 : step / count)
       const found = values.indexOf(value)
       const index = found === -1 ? count : found
       /** 拨到一半的位置（0–1）；null 是没在拨。 */
@@ -2498,7 +2504,7 @@ window.__ModuleLoader__.load({
       // 拨完马上离开了页面：照样存。
       useEffect(() => () => { if (typed.current !== null) { clearTimeout(typed.current.timer); commit.current(typed.current.step); typed.current = null } }, [])
 
-      const ratio = draft === null ? index / count : draft
+      const ratio = draft === null ? portion(index) : draft
       const active = Math.round(ratio * count)
       const top = effort && active === count && values[count] === 'max'
       const ratioAt = (event) => {
@@ -2516,7 +2522,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'fsub-slider-label' }, h('span', null, label), h('strong', null, format(values[active]))),
         h('div', { className: 'fsub-slider-track' },
           h('div', { className: 'fsub-slider-rail', 'aria-hidden': true }, h('i', { style: { width: at } })),
-          h('div', { className: 'fsub-slider-ticks', 'aria-hidden': true }, values.map((step, i) => h('i', { key: String(step), 'data-on': i <= active ? 'true' : undefined, style: { left: (i / count) * 100 + '%' } }))),
+          h('div', { className: 'fsub-slider-ticks', 'aria-hidden': true }, values.map((step, i) => h('i', { key: String(step), 'data-on': i <= active ? 'true' : undefined, style: { left: portion(i) * 100 + '%' } }))),
           top ? h('div', { className: 'fsub-slider-dots', 'aria-hidden': true }, [0, 1, 2, 3, 4, 5].map((i) => h('i', { key: i, style: { left: 8 + i * 15 + '%', animationDelay: i * 0.4 + 's' } }))) : null,
           h('div', { className: 'fsub-slider-thumb', 'aria-hidden': true, style: { left: at } }),
           h('div', {
@@ -2544,7 +2550,7 @@ window.__ModuleLoader__.load({
               const step = Math.max(0, Math.min(count, next))
               if (typed.current !== null) clearTimeout(typed.current.timer)
               typed.current = { step, timer: setTimeout(flush, SLIDE_SAVE_MS) }
-              setDraft(step / count)
+              setDraft(portion(step))
             },
           })))
     }
@@ -2595,12 +2601,14 @@ window.__ModuleLoader__.load({
       const name = [h('strong', { key: 'name' }, model.label), h('span', { key: 'from' }, line.join(' · ')),
         badges.length === 0 ? null : h('span', { key: 'badges', className: 'fsub-badges' }, badges.map(([id, tone, label]) => h('span', { key: id, className: 'sbh-badge' + (tone === '' ? '' : ' ' + tone), 'data-badge': id }, label)))]
       return h('div', { className: 'fsub-model-row', 'data-model': model.id, 'data-own': model.own ? 'true' : 'false' },
-        model.own
+        model.supports.label
           ? h('button', { type: 'button', className: 'fsub-model-name', 'aria-label': t('models.edit', { name: model.label }), onClick: () => onEdit(model) }, name)
           : h('div', { className: 'fsub-model-name' }, name),
         size('contextWindow', model.context, CONTEXT_STEPS, t('models.context')),
         // 只读的一行没有思考强度可调：那一格写明为什么只能看。
         !model.own ? h('span', { className: 'fsub-read-only' }, readOnlyText(t, model.sources[0].provider)) : model.efforts.length === 0 ? h('div', { className: 'fsub-blank' })
+          // 目录只给一档、缺省就是它：没有可拨的，写出是哪一档。
+          : efforts.length < 2 ? h(Fact, { t, label: t('models.effort'), value: effortName(t, effort) })
           : h(Slider, {
             label: t('models.effort'), name: model.label + ' · ' + t('models.effort'), values: efforts, value: effort, format: (value) => effortName(t, value), effort: true, busy: saving,
             onCommit: (value) => patch('defaultEffort', value === (efforts[0] === null ? null : model.effort) ? null : value),
@@ -2812,7 +2820,7 @@ window.__ModuleLoader__.load({
           return h('div', { key: row.id, className: 'fsub-map-row', 'data-request': row.id },
             h('div', { className: 'fsub-map-name' }, h('strong', null, label), facts.length === 0 ? null : h('span', null, facts.join(' · ')),
               row.training === true ? h('span', { className: 'fsub-badges' }, h('span', { className: 'sbh-badge warn', 'data-badge': 'training' }, t('models.training'))) : null),
-            own ? h('label', { className: 'fsub-map-target' }, h('span', null, t('providers.mapsTo')), h(Select, {
+            own && tunable(row) ? h('label', { className: 'fsub-map-target' }, h('span', null, t('providers.mapsTo')), h(Select, {
               label: t('providers.mapping', { name: label }), value: actual, busy: pending.mapping !== undefined,
               options: [[row.id, t('providers.sameName')], ...targets.filter(([id]) => id !== row.id)],
               onChange: (next) => models.save({ scope: scopeOf(row), name: label, fields: { mapping: next }, path: 'models/mapping', body: { provider: provider.id, request: row.id, model: next === row.id ? null : next } }),
@@ -2878,6 +2886,8 @@ window.__ModuleLoader__.load({
       const since = data === null ? null : timeMs(data.since)
       const groups = FAMILIES.map((family) => ({ family, rows: rows.filter((row) => familyOf(row.family)[0] === family[0]) })).filter((group) => group.rows.length > 0).map((group) => ({ ...group, total: usageTotal(group.rows) }))
       const amount = (total) => (metric === 'calls' ? total.calls : total.tokens)
+      /** 合计里缺了几次没报 token 的：写在名字下面，不让那个数看着像全的（一次都没报过的另写「查不到」）。 */
+      const partial = (total) => total.noUsage > 0 && total.tokens !== null
       const largest = Math.max(1, ...groups.map((group) => amount(group.total) || 0))
       groups.sort((a, b) => (amount(b.total) || 0) - (amount(a.total) || 0))
       const cells = (total) => [
@@ -2899,10 +2909,11 @@ window.__ModuleLoader__.load({
                 const expanded = open.includes(family[0])
                 return h('div', { key: family[0], className: 'fsub-usage-group', 'data-family': family[0] },
                   h('button', { type: 'button', className: 'fsub-usage-row', 'aria-expanded': expanded, onClick: () => setOpen(expanded ? open.filter((id) => id !== family[0]) : [...open, family[0]]) },
-                    h('span', { className: 'fsub-usage-name' }, h(FamilyMark, { family }), h('strong', null, familyName(t, family[0]))), cells(total),
+                    h('span', { className: 'fsub-usage-name' }, h(FamilyMark, { family }),
+                      h('span', null, h('strong', null, familyName(t, family[0])), partial(total) ? h('small', null, t('usage.noTokens', { count: total.noUsage })) : null)), cells(total),
                     h('i', { className: 'fsub-usage-bar', style: { width: ((amount(total) || 0) / largest) * 100 + '%' } })),
                   expanded ? [...members].sort((a, b) => (amount(usageTotal([b])) || 0) - (amount(usageTotal([a])) || 0)).map((row) => h('div', { key: row.route + '/' + row.model, className: 'fsub-usage-row fsub-usage-model' },
-                    h('span', { className: 'fsub-usage-name' }, h('span', null, row.model), h('small', null, row.route + (row.noUsage > 0 && row.input + row.output + row.cacheRead > 0 ? ' · ' + t('usage.noTokens', { count: row.noUsage }) : ''))), cells(usageTotal([row])))) : null)
+                    h('span', { className: 'fsub-usage-name' }, h('span', null, row.model), h('small', null, row.route + (partial(usageTotal([row])) ? ' · ' + t('usage.noTokens', { count: row.noUsage }) : ''))), cells(usageTotal([row])))) : null)
               })))
     }
 
@@ -3787,6 +3798,8 @@ window.__ModuleLoader__.load({
           '.fsub-root .fsub-map-name strong{font-weight:500;overflow-wrap:anywhere}',
           '.fsub-root .fsub-map-name>span{font-size:var(--p-text-s);color:var(--p-secondary);overflow-wrap:anywhere}',
           '.fsub-root .fsub-map-target{display:flex;align-items:center;gap:var(--p-space-s);min-width:0;font-size:var(--p-text-s);color:var(--p-secondary)}',
+          // 桥的行没有「参数归到」：开关仍在最右一列。
+          '.fsub-root .fsub-map-row>.p-switch{grid-column:-2 / -1}',
           '.fsub-root .fsub-map-target>span{flex:none;white-space:nowrap}',
           '.fsub-root .fsub-map-target>.fsub-select{flex:1 1 0%}',
           // —— 标签「全局设置」：各家一行，画在同一张卡里 ——
@@ -3807,7 +3820,8 @@ window.__ModuleLoader__.load({
           '.fsub-root .fsub-usage-row.fsub-usage-model{padding:8px 8px 8px 48px;font-size:var(--p-text-s);color:var(--p-secondary)}',
           '.fsub-root .fsub-usage-model .fsub-usage-name{flex-direction:column;align-items:flex-start;gap:1px;overflow-wrap:anywhere}',
           '.fsub-root .fsub-usage-model .fsub-usage-name>span{color:var(--p-ink)}',
-          '.fsub-root .fsub-usage-model small{font-size:12px}',
+          '.fsub-root .fsub-usage-name small{font-size:12px;color:var(--p-secondary)}',
+          '.fsub-root button.fsub-usage-row .fsub-usage-name>span:last-child{display:flex;flex-direction:column;gap:1px;min-width:0}',
           // —— 弹窗里的多行输入、两步删除、挑一家来连 ——
           '.fsub-root .sbh-input.fsub-area{height:auto;padding:8px 9px;line-height:1.6;resize:vertical}',
           '.fsub-root .sbh-flow-actions{flex-wrap:wrap}',

@@ -401,7 +401,7 @@ export function createHost({ inventory, clock, events, switches = [], models, us
       if (entry.id === 'kimi' && body.contextWindow === undefined) throw new HttpError(400, 'BAD_REQUEST', '加 Kimi 的模型要填上下文')
       entry.models = [...entry.models, {
         maxOutput: null, series: null, family: 'other', efforts: [], defaultEffort: null, label: body.model, contextWindow: null, ...known, id: body.model, source: 'local', enabled: true, actualModel: body.model, custom: true,
-        supports: { contextWindow: true, effort: false, maxOutput: true, temperature: true, prompt: true }, ...(body.contextWindow === undefined ? {} : { contextWindow: body.contextWindow }),
+        supports: { label: true, contextWindow: true, effort: false, maxOutput: true, temperature: true, prompt: true }, ...(body.contextWindow === undefined ? {} : { contextWindow: body.contextWindow }),
       }]
       if (entry.addable) entry.addable = entry.addable.filter((row) => row.id !== body.model)
       return saved()

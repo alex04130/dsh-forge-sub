@@ -843,7 +843,8 @@ function checkModels(root, models, inventory, problems) {
   if (page.querySelector('[role=tabpanel]')?.getAttribute('aria-labelledby') !== chosen[0]?.id) problems.push('标签内容没有指向选中的标签')
   for (const slider of page.querySelectorAll('[role=slider]')) {
     if ((slider.getAttribute('aria-label') ?? '') === '' || (slider.getAttribute('aria-valuetext') ?? '') === '') problems.push('滑块没有名字或没有说现在是哪一档')
-    if (Number(slider.getAttribute('aria-valuenow')) > Number(slider.getAttribute('aria-valuemax'))) problems.push('滑块越界')
+    const [now, most] = ['aria-valuenow', 'aria-valuemax'].map((name) => Number(slider.getAttribute(name) ?? NaN))
+    if (!Number.isInteger(now) || !(most >= 1) || now < 0 || now > most) problems.push('滑块越界，或只有一档：' + slider.getAttribute('aria-valuenow') + ' / ' + slider.getAttribute('aria-valuemax'))
   }
   if (models === null) return
   const settled = (element) => element.getAttribute('aria-busy') !== 'true'
@@ -873,7 +874,11 @@ function checkModels(root, models, inventory, problems) {
     if (toggle === null) problems.push(where + '：没有开关')
     else if (settled(toggle) && toggle.getAttribute('aria-checked') !== String(own.some((source) => source.row.enabled))) problems.push(where + '：开关是 ' + toggle.getAttribute('aria-checked') + '，与目录不符')
     const efforts = row.querySelector('.fsub-slider[data-kind=effort]')
-    if ((efforts !== null) !== own.some((source) => source.row.supports.effort && source.row.efforts.length > 0)) problems.push(where + '：思考强度的滑块画得不对（目录里有档位、这条路由管用时才画）')
+    const thinking = own.map((source) => source.row).filter((entry) => entry.supports.effort).sort((a, b) => b.efforts.length - a.efforts.length)[0]
+    // 目录没说缺省是哪一档时多一格「缺省」；只有一格就没有可拨的。
+    const steps = thinking === undefined || thinking.efforts.length === 0 ? 0 : thinking.efforts.length + (thinking.efforts.includes(thinking.defaultEffort) ? 0 : 1)
+    if ((row.querySelector('button.fsub-model-name') !== null) !== own.some((source) => source.row.supports.label)) problems.push(where + '：参数照办的才能点开编辑')
+    if ((efforts !== null) !== (steps > 1)) problems.push(where + '：思考强度的滑块画得不对（有两档以上、这条路由管用时才画）')
   }
   for (const line of page.querySelectorAll('.fsub-provider-models')) {
     const provider = models.providers.find((entry) => entry.id === line.getAttribute('data-provider'))
@@ -884,7 +889,8 @@ function checkModels(root, models, inventory, problems) {
       const entry = provider.models.find((model) => model.id === row.getAttribute('data-request'))
       const where = '提供商 ' + provider.id + ' 的 ' + entry.id
       if ((row.querySelector('[data-badge=training]') !== null) !== (entry.training === true)) problems.push(where + '：「' + TRAINING_TEXT[0] + '」标得不对')
-      if ((row.querySelector('[role=switch]') !== null) !== (provider.enforcedOn.length > 0) || (row.querySelector('select') !== null) !== (provider.enforcedOn.length > 0)) problems.push(where + '：只有走本插件路由的才有开关与映射')
+      if ((row.querySelector('[role=switch]') !== null) !== (provider.enforcedOn.length > 0)) problems.push(where + '：只有走本插件路由的才有开关')
+      if ((row.querySelector('select') !== null) !== (provider.enforcedOn.length > 0 && entry.supports.label)) problems.push(where + '：参数照办的才有「参数归到」')
       if (provider.id === 'opencode' && !(entry.monthlyUsage ? ['$' + entry.monthlyUsage.go] : ['Go 每月额度查不到', 'Go monthly quota unknown']).some((text) => row.textContent.includes(text))) problems.push(where + '：没有写 Go 每月额度（查不到也要写明）')
       const toggle = row.querySelector('[role=switch]')
       if (toggle !== null && settled(toggle) && toggle.getAttribute('aria-checked') !== String(entry.enabled)) problems.push(where + '：开关与目录不符')

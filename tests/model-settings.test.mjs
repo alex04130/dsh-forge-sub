@@ -231,18 +231,22 @@ test('GET /models：每行带大系列、实际模型、档位、哪几样参数
   const models = await h.api.models()
   const [glm, beam] = h.of(models, 'opencode').models
   assert.deepEqual([glm.family, glm.actualModel, glm.efforts, glm.defaultEffort, glm.maxOutput, glm.custom, glm.monthlyUsage], ['glm', 'glm', ['low', 'high'], 'low', 32_000, false, { go: 200 }])
-  assert.deepEqual(glm.supports, { contextWindow: true, effort: true, maxOutput: true, temperature: false, prompt: true })
+  assert.deepEqual(glm.supports, { label: true, contextWindow: true, effort: true, maxOutput: true, temperature: false, prompt: true })
   assert.deepEqual([beam.training, beam.enabled, beam.family, 'training' in glm], [true, true, 'other', false])
   assert.deepEqual(models.modelSettings, { glm: { temperature: 0.5 } })
   const [grok] = h.of(models, 'grok').models
-  assert.deepEqual([grok.id, grok.custom, grok.source, grok.supports], ['grok-x', true, 'local', { contextWindow: true, effort: false, maxOutput: true, temperature: true, prompt: true }])
-  assert.deepEqual(h.of(models, 'chatgpt').models[0].supports, { contextWindow: true, effort: false, maxOutput: false, temperature: false, prompt: true })
+  assert.deepEqual([grok.id, grok.custom, grok.source, grok.supports], ['grok-x', true, 'local', { label: true, contextWindow: true, effort: false, maxOutput: true, temperature: true, prompt: true }])
+  assert.deepEqual(h.of(models, 'chatgpt').models[0].supports, { label: true, contextWindow: true, effort: false, maxOutput: false, temperature: false, prompt: true })
   // key 池路由确知收温度才画；目录读不到、只剩人加的那一行时不知道收不收
   const unsure = await pageService(t, { files: { settings: settingsFile({ localModels: { kimi: [{ id: 'k9', contextWindow: 100_000 }] } }) }, deps: { keyRoutes: { kimi: { route: 'forge-kimi', catalog: async () => ({ error: '读不到' }) } } } })
   assert.equal(unsure.of(await unsure.api.models(), 'kimi').models[0].supports.temperature, false)
   // 没有本模块的路由：哪样都不管用
   const bare = await pageService(t, { deps: { ownRoutes: [], keyRoutes: { kimi: { route: 'forge-kimi', catalog: async () => ({ models: [row('kimi-for-coding')] }) } } } })
-  assert.deepEqual(Object.values(bare.of(await bare.api.models(), 'kimi').models[0].supports), [false, false, false, false, false])
+  assert.deepEqual(Object.values(bare.of(await bare.api.models(), 'kimi').models[0].supports), [false, false, false, false, false, false])
+  // 订阅桥开着：claude 的启停照办（enforcedOn 不空），但桥没有包参数层，哪样参数都不照办，连显示名也是
+  const bridged = await pageService(t, { deps: { ownRoutes: [...ownRoutes, 'forge-claude'], bridgeClaudeEnabled: () => true }, files: { settings: settingsFile({ localModels: { claude: [{ id: 'claude-x', contextWindow: 200_000 }] } }) } })
+  const claude = bridged.of(await bridged.api.models(), 'claude')
+  assert.deepEqual([claude.enforcedOn, claude.models[0].id, Object.values(claude.models[0].supports).some(Boolean)], [['forge-claude'], 'claude-x', false])
 })
 
 test('旧的 settings.json 照读；坏的可选字段当没有，不让整份作废', async (t) => {
