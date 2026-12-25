@@ -43,7 +43,7 @@ export async function run(h) {
   const readers = () => p.spawns().filter((s) => !s.mainPath)
   await until(() => readers().length > 0 && readers().every((s) => s.exit !== null), { timeoutMs: 60_000, what: '读数子进程都退出' }).catch(() => null)
   const spawns = readers()
-  h.evidence('refresh', { ok: refreshed?.ok ?? null, refreshed: refreshed?.refreshed?.length ?? null, skipped: refreshed?.skipped?.length ?? null, failures: (refreshed?.failures ?? []).map((/** @type {any} */ f) => ({ code: f.code, message: f.message })) })
+  h.evidence('refresh', { ok: refreshed?.ok ?? null, refreshed: refreshed?.refreshed ?? null, skipped: refreshed?.skipped ?? null, failures: (refreshed?.failures ?? []).map((/** @type {any} */ f) => ({ code: f.code, message: f.message })) })
   h.evidence('spawns', spawns.map(spawnBrief))
 
   // 环境：一个个看

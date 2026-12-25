@@ -8,7 +8,7 @@ H1a 搭好了台子，跑了第 1–5 行。S1 加了一行 `rows/s1-reading-env
 ```
 SEAMS_SCRATCH_ROOT=<磁盘上的目录> TMPDIR=<磁盘上的目录> \
   node tools/bridge-harness/run.mjs tools/bridge-harness/rows/r1-tools.mjs [更多行…] \
-    --seams <接缝小样目录> [--ports 3250-3259] [--port 3250] [--model claude-sonnet-5-5] [--account login|token] \
+    --seams <接缝小样目录> [--forge <Forge 的工作树>] [--ports 3250-3259] [--port 3250] [--model claude-sonnet-5-5] [--account login|token] \
     [--dsh-env '{"CLAUDE_…":"…"}'] [--decoys] [--title-llm] [--bridge-off] [--only-login] [--bridge-config '<JSON>'] [--profile-patch '<JSON 数组>']
     [--sdk-variant missing|mismatch] [--label x] [--npm-cache <目录>] [--out tools/bridge-harness/evidence] [--timeout 900] [--preflight-only] [--row-config '<JSON>'] [--browser]
 ```
@@ -23,6 +23,7 @@ H1b 加的开关（第 6–33 行用）：
 
 H2 加的（MB §6.4 的压力与短浸泡）：
 
+- `--forge <目录>`：把一棵 Forge 的工作树也链进 profile（只读）；没给 `--seams` 时用它的 `seams/`。
 - `--row-config '<JSON 对象>'`：原样交给各行（`config().rowConfig`），也记进 harness 摘要。
 - `rows/h2-stress.mjs`：经 DSH 真的 llm 服务，在一条只为这一行登记的测试路由上跑真的 `BridgeAdapter` 与 `BridgeRegistry`，
   原生是计划里点名的脚本驱动假件（`tests/fakes/scripted-driver.js`），号池是内存号池，回收时限走可拨时钟。
@@ -86,6 +87,8 @@ DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品
   17 条检查；2026-12-25 在 0.4.0-alpha.1、0.3.0-rc.4、0.2.3-alpha.2 上各过一遍。它的假回答在 `tests/fixtures/opencode/`。同一天 `d03-load` 加了 forge-opencode 两条，成 18 条。
 - `rows/d03-model-settings.mjs`（models-page P2）：经面板的 HTTP 路由给四条路由各设一套参数，核 DSH 的目录与假上游收到的正文（温度、输出上限、初始提示词、缺省推理档）；人加的模型、会拿内容去训练的模型、换号总闸、`GET /usage`；
   最后往 `settings.json` 写坏设置再重载，四条路由照样列得出。35 条检查，2026-12-25 在 0.4.0-alpha.1、0.3.0-rc.4、0.2.3-alpha.2 上各过一遍。
+- `rows/d03-seam.mjs`（接缝版本 3）：要带 `--forge <Forge 的工作树>`，只在 0.4 上跑。订阅模块与真的 Forge 装在一起：假模型调 `forge_quota` 读得到假账号的窗口，调 `forge_account_switch` 真的换了当前号，切号记录与 `events.json` 记着是 leader；
+  额度用尽的事件、被拒的码、重载之后日志读得回。20 条检查。那一版 Forge 还没有两件工具时加 `--row-config '{"tools":false}'`（10 条）。
 - 三行一起跑时：`rows/d03-load.mjs rows/d03-routes.mjs rows/d03-panels.mjs --browser`。
 
 DSH 0.4 加的（V4-S1，2026-12-24；提交 9d61cf4 上跑，全部成立）：

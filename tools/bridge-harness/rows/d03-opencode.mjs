@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { ERRORS, PROTOCOLS, toolSse } from '../../../tests/fixtures/opencode/replies.mjs'
 import { ANSWER, installRedirect, vendorUpstream } from '../lib/d03.mjs'
-import { endView, runningDshVersion, sayAndWait, stateJson, until } from '../lib/inside.mjs'
+import { endView, panelHttp, runningDshVersion, sayAndWait, stateJson, until } from '../lib/inside.mjs'
 
 export const meta = { id: 'd03-opencode', title: 'forge-opencode：目录、三种协议、额度用尽才换号', timeoutMs: 300_000 }
 
@@ -43,7 +43,7 @@ export async function run(h) {
   const glm = resolved.filter((m) => m.id.startsWith('glm-'))
   h.check('模型选择器：有 forge-opencode，列着 GLM 5.3 与 5.3 Flash，每个模型都解析得出', provider?.name === ROUTE && ['glm-5.3', 'glm-5.3-flash'].every((id) => glm.some((m) => m.id === id)) && resolved.every((m) => m.error === null), { name: provider?.name ?? null, glm, broken: resolved.filter((m) => m.error !== null) })
   h.check('模型选择器：不列 Gemini', !resolved.some((m) => /gemini/.test(m.id)), { ids: resolved.map((m) => m.id) })
-  const page = (await api.models()).providers.find((/** @type {any} */ p) => p.id === 'opencode')
+  const page = (await panelHttp(h).get('/models')).body.providers.find((/** @type {any} */ p) => p.id === 'opencode')
   const glmRow = page?.models.find((/** @type {any} */ m) => m.id === 'glm-5.3') ?? null
   h.evidence('models-page', page)
   h.check('GET /models：OpenCode 一栏读到线上清单，GLM 5.3 带每月额度与真实的推理档，启停在 forge-opencode 上照办', page?.state === 'available' && glmRow?.monthlyUsage?.go === 200 && glmRow.efforts.length > 0 && page.enforcedOn.includes(ROUTE), { state: page?.state ?? null, reason: page?.reason ?? null, glmRow, addable: page?.addable?.map((/** @type {any} */ m) => m.id) ?? null })

@@ -310,7 +310,7 @@ opencode 的行另带（别的家来源给了才有）：
 
 ## 4. 账号池与 leader 接口
 
-进程内服务（`ctx.forgeSubscription`）有同名的三个方法 `currentAccount`、`setCurrent`、`sessionsByAccount`，参数与回答和下面的路由相同；leader 程序用进程内的，面板用路由。没有「额度用尽时自动换下一个」的方法：kimi 的 key 池与 claude 在「主动换号」打开时自己换当前号（第 1 节），不经这里。切号记录 `GET /switches` 与此刻表 `GET /bridge/sessions`（下面）只有面板的路由，进程内服务里没有对应的方法。
+进程内服务（`ctx.forgeSubscription`）有同名的三个方法 `currentAccount`、`setCurrent`、`sessionsByAccount`：`sessionsByAccount` 与下面的路由相同，另两个是给 Forge 的接缝（README「给 Forge 的接缝」），参数相同，回答多了号的别名与能不能用；leader 程序用进程内的，面板用路由。没有「额度用尽时自动换下一个」的方法：kimi 的 key 池与 claude 在「主动换号」打开时自己换当前号（第 1 节），不经这里。切号记录 `GET /switches` 与此刻表 `GET /bridge/sessions`（下面）是面板的路由；进程内的 `switches`、`servingSessions` 属接缝，形状不同。
 
 | 路由 | 请求体 | 返回 |
 |---|---|---|
@@ -326,7 +326,7 @@ opencode 的行另带（别的家来源给了才有）：
 
 ### 切号记录 `GET /switches`
 
-只读，给面板的「最近切号」。没有请求体，回答 `{ "switches": [ Switch ] }`：盘上留存的全部记录（最多 200 条），各家都在一张表里，**旧的在前**，不缓存。只有这条路由，`ctx.forgeSubscription` 里没有对应的方法。
+只读，给面板的「最近切号」。没有请求体，回答 `{ "switches": [ Switch ] }`：盘上留存的全部记录（最多 200 条），各家都在一张表里，**旧的在前**，不缓存。`ctx.forgeSubscription.switches` 是给 Forge 的接缝，形状不同。
 
 ```jsonc
 {
@@ -376,7 +376,7 @@ opencode 的行另带（别的家来源给了才有）：
 
 - 行只有桥在这个账号上交出过内容、原生还活着的会话；原生关了（回收、切号关掉闲着的、会话删了）行就没了。这不是「最近在哪个账号上」——那个是 `POST /pools/sessions`。
 - 订阅桥关着（`bridge.claude.enabled` 为 false，缺省）、或桥开着还没有会话：`{ "scope": "this-process", "sessions": [] }`，状态 200，不是错误。
-- 和 `GET /switches` 一样只有这条路由（仅 owner，挂在 `/api/subscription/` 下），`ctx.forgeSubscription` 里没有对应的方法；不缓存（`cache-control: no-store`）。
+- 和 `GET /switches` 一样（仅 owner，挂在 `/api/subscription/` 下），`ctx.forgeSubscription.servingSessions` 是给 Forge 的接缝，形状不同；不缓存（`cache-control: no-store`）。
 - 面板显示时写明只含这个 DSH 进程；空表写「这个 DSH 进程里此刻没有」，不写成「不在跑」。
 
 ## 5. 素材 `GET /assets/<文件名>`

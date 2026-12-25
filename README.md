@@ -325,7 +325,7 @@ OpenCode Go 的几把 API key 是一个号池（池 `key`），一条模型路�
 | `POST /pools/current` | `{provider, pool}` | 一个池的当前账号（leader 接口） |
 | `POST /pools/set-current` | `{provider, pool, accountId, by?}` | 设为当前，记一条切号记录；经这里缺省记作 `panel` |
 | `POST /pools/sessions` | `{provider?, pool?, accountId?}` | 哪个会话最近在哪个账号上 |
-| `GET /switches` | | 切号记录（旧的在前，最多 200 条，名字取账号现在的名字），给面板的「最近切号」；进程内服务里没有对应的方法 |
+| `GET /switches` | | 切号记录（旧的在前，最多 200 条，名字取账号现在的名字），给面板的「最近切号」；进程内的 `switches()` 是给 Forge 的接缝，形状另是一种 |
 
 失败一律是 `{ ok: false, error: { code, message, details? } }` 加对应状态码。
 
@@ -339,6 +339,29 @@ ctx.inject(['forgeSubscription'], (c) => c.forgeSubscription.inventory())
 
 Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度的入口只在插件进程内交给它们自己的适配器，不在这里，也不在任何 HTTP 路由里。
 
+### 给 Forge 的接缝
+
+Forge（`@forge/core`）经同一个服务查额度、切号、听额度事件。形状在 `types/seam.d.ts`，与 Forge 仓库的 `types/external/forge-subscription-v3.d.ts` 逐字一致，要改就两边一起改。`describe()` 报 `seam: 3`，下面的方法齐了才报；没有这一格的是旧版，Forge 当订阅模块不在。代码在 `host/seam.js`。
+
+| 方法 | 回答 |
+|---|---|
+| `describe` | 原有的，加 `seam`、`routes`（登记了的路由各属哪家哪个池）、`sessionOptions`（此刻是空表） |
+| `inventory` | 原有的盘点，去掉邮箱、凭据引用名，加各池 `servingNow` |
+| `readingFor({ route, model })` | 这条路由此刻会用哪个号、它的窗口读数；查不到是 `unknown` 带原因，不给 0 |
+| `models` | **数组**，一行一个路由的一个模型：窗口、此刻能不能用、最早何时恢复。`GET /models` 还是给面板的那一份 |
+| `routeOf` `isModelEnabled` `cooldowns` `currentAccount` | 路由属哪个池；模型启停；冷却；一个池的当前号 |
+| `setCurrent({ provider, pool, accountId, by, actor })` | 就是面板的「设为当前」，记下是 leader 的哪个会话切的。算人手动的，不算自动换号，不受自动切换的开关管 |
+| `servingSessions` | `active` 此刻在途的请求与桥的会话，`last` 每个会话的上一步 |
+| `refresh` | 现读一遍，回条数与失败；ChatGPT 的读数不到 5 分钟不再读 |
+| `switches({ after, limit })` | 切号记录，旧的在前；`after` 是毫秒时刻 |
+| `events({ after, limit })` `onEvent` | 额度事件：读日志、听新的 |
+| `poolSnapshot` `onPoolChange` | 各池的分档（`ok`、`low`、`exhausted`）、当前号、最紧的窗口；分档类的格子变了才提醒 |
+| `setSessionOptions` `clearSessionOptions` `sessionOptionsOf` | 按会话的选项；此刻一个也没有，设哪个都是 `UNKNOWN_OPTION` |
+
+**事件日志**是状态目录里的 `events.json`（`{ version, epoch, nextSeq, events }`，最近 2000 条，`host/seam-log.js`）：先写盘再提醒监听者，重启后读得回。七种：`quota.exhausted`、`quota.low`（某个窗口剩 10% 及以下，每个窗口一个周期一次）、`quota.reset`、`account.switched`、`account.needs_login`、`account.login_restored`、`quota.recheck.gave_up`。几个 DSH 进程共用一份日志，但监听者只听得到本进程写的。用尽之后到点重查额度，只在有人听事件时才做；没装 Forge 时不起定时器，不多发请求。
+
+key、令牌、cookie、邮箱、凭据引用名都不经接缝交出去，也不写进事件日志。没改过名的 key（名字就是引用名）在接缝里只写家名。
+
 ## 状态
 
 `~/.dsh/state/forge-subscription/`（可用配置项 `stateDir` 改）：
@@ -349,7 +372,8 @@ Grok 与 ChatGPT 路由要的凭据读写口、登录账号表与响应头额度
 | `readings.json` | 额度读数与上次刷新失败的原因 |
 | `settings.json` | 每供应商的自动切换（没设过是关）、模型启停、额度池、allowlist、人加的模型（`localModels`）；设过才有的三项：`autoSwitchAll`（总闸，没有是开）、`modelSettings`、`modelMappings` |
 | `usage.json` | 每天每个路由、模型的次数与 token，留 90 天 |
-| `selection.json` | 冷却表与会话游标 |
+| `selection.json` | 冷却表、会话游标，每个会话的上一步（`served`） |
+| `events.json` | 额度事件日志，最近 2000 条（见「给 Forge 的接缝」） |
 | `accounts/` | 面板加的账号各自的专用目录（官方工具的登录状态在里面，由官方工具自己管理）；Grok 与 ChatGPT 的登录账号没有目录 |
 | `runtime-cwd/` | 官方 runtime 子进程的工作目录（空目录） |
 
@@ -379,7 +403,7 @@ providers/kimi/        Kimi 号池的路由 forge-kimi：dsh-pi（全仓库唯�
 providers/opencode/    OpenCode Go 号池的路由 forge-opencode：family（交给上面那套内层与适配器的参数）、failures（只认 GoUsageLimitError 与 key 被拒）、catalog（线上清单 ∩ pi 的表）
 providers/retry-policy.js  直连上游的路由交给 DSH 的重试策略（key 池路由从这里取）
 store/                 状态文件
-host/                  配置、服务、路由、登录会话；key-pool（Kimi、OpenCode 的 key 池）、auto-switch（key 池的全局切号）
+host/                  配置、服务、路由、登录会话；key-pool（Kimi、OpenCode 的 key 池）、auto-switch（key 池的全局切号）；seam、seam-log（给 Forge 的接缝与它的事件日志）
 types/                 新代码的接口声明（运行时不加载，tsc 查）
 client/index.js        面板（订阅与余额、详情页、登录、模型与提供商、浮动小人）
 client/assets/         小人图片

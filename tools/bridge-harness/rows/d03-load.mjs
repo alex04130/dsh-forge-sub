@@ -1,5 +1,5 @@
 // d03 行（DSH 0.3 升级的核对，UT4 从试探分支收编；新旧两个二进制都跑）：插件在这个 DSH 上加载了没有。
-//   - 进程内服务 forgeSubscription 在、方法齐（照副本里 host/service.js 的 API_METHODS）；Loader 里有 @forge/subscription 那一行。
+//   - 进程内服务 forgeSubscription 在、方法齐（照副本里 host/service.js 的 API_METHODS 与 host/seam.js 的 SEAM_METHODS），describe() 报 seam 3；Loader 里有 @forge/subscription 那一行。
 //   - DSH 的 llm 服务里登记了 forge-grok、forge-chatgpt-codex、forge-kimi、forge-opencode、forge-claude（台子开着 bridge.claude）。
 //   - describe() 的告警与盘点里 kimi、claude 的 routeStatus（forge-kimi 的载入自查、pi 包版本告警都在这里）。
 //     告警里不该有 forge-kimi 的版本提示：跑的这一版 DSH 要在本插件 package.json 的 forgeKimiTested 里。
@@ -19,11 +19,13 @@ const redact = (/** @type {string} */ s) => s.replace(/token=[^&\s"']*/g, 'token
 /** @param {any} h */
 export async function run(h) {
   const { API_METHODS } = await moduleFile('host/service.js')
+  const { SEAM_METHODS } = await moduleFile('host/seam.js')
   const { routeTable, BASE, assetTable } = await moduleFile('host/routes.js')
   const api = h.ctx.get('forgeSubscription')
   h.check('进程内服务 forgeSubscription 在', api !== undefined && api !== null, { type: typeof api })
   const methods = api ? Object.keys(api).sort() : []
-  h.check('服务的方法与 API_METHODS 一致', JSON.stringify(methods) === JSON.stringify([...API_METHODS].sort()), { methods, expected: [...API_METHODS].sort() })
+  const expected = [...new Set([...API_METHODS, ...SEAM_METHODS])].sort()
+  h.check('服务的方法与 API_METHODS、SEAM_METHODS 一致', JSON.stringify(methods) === JSON.stringify(expected), { methods, expected })
   const entry = moduleEntry(h)
   h.check('Loader 里有 @forge/subscription 那一行', entry !== null, { keys: entry === null ? null : Object.keys(entry).slice(0, 30) })
 
@@ -32,7 +34,7 @@ export async function run(h) {
   let describe = null
   let describeError = null
   try { describe = await api.describe() } catch (error) { describeError = String(/** @type {any} */ (error)?.stack ?? error).slice(0, 800) }
-  h.check('describe() 回来了（服务就绪）', describe !== null, { ms: Date.now() - t0, error: describeError })
+  h.check('describe() 回来了（服务就绪），报接缝版本 3', describe?.seam === 3, { ms: Date.now() - t0, error: describeError })
   // forge-kimi 的载入自查至多 5 秒：等它出结果再看盘点
   let kimiRoute = null
   let opencodeRoute = null

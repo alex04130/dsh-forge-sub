@@ -66,6 +66,8 @@ function parseArgs(argv) {
     const a = argv[i]
     const next = () => { const v = argv[++i]; if (v === undefined) die(a + ' 要一个值'); return v }
     if (a === '--seams') out.seams = next()
+    // 把一棵 Forge（@forge/core）的工作树也链进 profile，只读；接缝小样目录没另给时就用它的 seams/（d03-seam 要它）
+    else if (a === '--forge') out.forge = resolve(next())
     else if (a === '--port') out.port = Number(next())
     else if (a === '--ports') out.ports = next()
     else if (a === '--timeout') out.timeoutSec = Number(next())
@@ -229,7 +231,7 @@ function npmCi(copy, runDir, cache) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2))
   if (opts.rows.length === 0 && !opts.preflightOnly) die('要给至少一个行文件（rows/r1-tools.mjs 一类），或 --preflight-only')
-  const seamsDir = opts.seams ?? process.env.BRIDGE_HARNESS_SEAMS ?? die('没给接缝小样目录：--seams 或 BRIDGE_HARNESS_SEAMS')
+  const seamsDir = opts.seams ?? (opts.forge === undefined ? undefined : join(opts.forge, 'seams')) ?? process.env.BRIDGE_HARNESS_SEAMS ?? die('没给接缝小样目录：--seams 或 BRIDGE_HARNESS_SEAMS')
   if (typeof process.env.SEAMS_SCRATCH_ROOT !== 'string' || process.env.SEAMS_SCRATCH_ROOT === '') die('要设 SEAMS_SCRATCH_ROOT（运行目录的根，放在磁盘上）')
   if (!['login', 'token'].includes(opts.account)) die('--account 只能是 login 或 token')
   for (const k of Object.keys(opts.dshEnv)) if (!/^CLAUDE_[A-Z0-9_]+$/.test(k)) die('--dsh-env 只收 CLAUDE_ 开头的变量（给第 2 行看白名单）：' + k)
@@ -280,7 +282,7 @@ async function main() {
 
   // 3. profile
   createProfile(layout.home, PROFILE, {
-    links: [{ name: MODULE_PACKAGE, path: copyDir }],
+    links: [{ name: MODULE_PACKAGE, path: copyDir }, ...(opts.forge === undefined ? [] : [{ name: '@forge/core', path: opts.forge, bundle: true }])],
     patch: [
       // --bridge-off：照缺省不写 bridge 段（第 29 行看关着加载）
       // --bridge-config：并进 bridge.claude 的别的键（窗口、闲置与挂起时限、进程上限；各行要短的时限）
@@ -313,6 +315,7 @@ async function main() {
     rowConfig: opts.rowConfig,
     // C2：行在 DSH 里像接缝库的 startProcess 那样另起 DSH（伪终端上），要同一个 DSH 可执行文件与 dshArgs
     seamsDir: resolve(seamsDir),
+    forgeDir: opts.forge ?? null,
   }
   writeFileSync(configFile, JSON.stringify(harnessConfig, null, 2) + '\n')
   const env = dshEnv(layout, {
@@ -394,7 +397,7 @@ async function main() {
   if (opts.out !== undefined) {
     const scrub = makeScrubber([
       // 接缝小样目录在主人的 DSH 目录下：行抛错时的调用栈带着它（H1b 第 9 行第一次跑时证据搜查因此退出 65）
-      [runDir, '<run>'], [copyDir, '<copy>'], [SCRATCH_ROOT, '<scratch>'], [repo, '<repo>'], [resolve(seamsDir), '<seams>'], [OWNER_HOME, '<home>'],
+      [runDir, '<run>'], [copyDir, '<copy>'], [SCRATCH_ROOT, '<scratch>'], [repo, '<repo>'], [resolve(seamsDir), '<seams>'], ...(opts.forge === undefined ? [] : [/** @type {[string, string]} */ ([opts.forge, '<forge>'])]), [OWNER_HOME, '<home>'],
       // C2：SEAMS_DSH_BIN 选了另装的 DSH 时，接缝库的自检把它的入口与包目录写进结果（<安装前缀>/bin/dsh、<安装前缀>/lib/node_modules/…）
       ...(typeof process.env.SEAMS_DSH_BIN === 'string' && process.env.SEAMS_DSH_BIN !== '' ? [/** @type {[string, string]} */ ([dirname(dirname(resolve(process.env.SEAMS_DSH_BIN))), '<dsh-prefix>'])] : []),
       [fixtures.accounts.login.token, '<fixture-login-token>'], [fixtures.accounts.token.token, '<fixture-long-token>'],
