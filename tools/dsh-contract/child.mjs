@@ -102,6 +102,10 @@ if (state.ok) {
     }, set)
     for (const [name, fn] of contract) await check('contract', name, fn)
   }
+  // forge-opencode：同一份安装上另载一次，一家一个内层
+  const { opencodeChecks } = await import('./opencode.mjs')
+  const { OPENCODE_FAMILY } = await import('../../providers/opencode/family.js')
+  for (const [name, fn] of await opencodeChecks({ load: (options) => loadDshPi({ ...options, family: OPENCODE_FAMILY, baseUrl: 'http://127.0.0.1:9' }) })) await check('opencode', name, fn)
   const { GROK_CAP_NAME, checkGrokCap } = await import('./grok-cap.mjs')
   await check('grok', GROK_CAP_NAME, () => checkGrokCap(versions.dshPi))
 }

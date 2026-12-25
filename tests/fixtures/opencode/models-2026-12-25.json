@@ -1,0 +1,1264 @@
+{
+ "object": "list",
+ "data": [
+  {
+   "id": "deepseek-v4-pro",
+   "object": "model",
+   "name": "DeepSeek V4 Pro",
+   "type": "chat",
+   "family": "deepseek-pro",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "effort": [
+      "high",
+      "max"
+     ]
+    },
+    "structured_output": true,
+    "temperature": true,
+    "top_p": true,
+    "top_k": true,
+    "system_updates": false,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1000000,
+    "output": 384000
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0.66,
+      "cache": {
+       "read": 0.022
+      }
+     },
+     "output": {
+      "price": 1.98
+     }
+    },
+    "multipliers": [
+     {
+      "when": {
+       "utc_days": {
+        "in": [
+         "mon",
+         "tue",
+         "wed",
+         "thu",
+         "fri"
+        ]
+       },
+       "any": [
+        {
+         "all": [
+          {
+           "utc_hours": {
+            "gte": "01:00"
+           }
+          },
+          {
+           "utc_hours": {
+            "lt": "04:00"
+           }
+          }
+         ]
+        },
+        {
+         "all": [
+          {
+           "utc_hours": {
+            "gte": "06:00"
+           }
+          },
+          {
+           "utc_hours": {
+            "lt": "10:00"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "factor": 2
+     }
+    ]
+   },
+   "api": {
+    "chat-completions": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "chat-completions",
+   "go": {
+    "monthly_usage": {
+     "go": 15,
+     "go-plus": 60,
+     "go-teams": 20
+    },
+    "training": false,
+    "zdr": true,
+    "limited_regions": false,
+    "featured": false
+   }
+  },
+  {
+   "id": "glm-5.3",
+   "object": "model",
+   "name": "GLM-5.3",
+   "type": "chat",
+   "family": "glm",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "effort": [
+      "low",
+      "high",
+      "max"
+     ]
+    },
+    "structured_output": true,
+    "temperature": true,
+    "top_p": true,
+    "top_k": true,
+    "system_updates": true,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1000000,
+    "output": 131072
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 1.4,
+      "cache": {
+       "read": 0.26
+      }
+     },
+     "output": {
+      "price": 4.4
+     }
+    }
+   },
+   "api": {
+    "chat-completions": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "chat-completions",
+   "go": {
+    "monthly_usage": {
+     "go": 200,
+     "go-plus": 400,
+     "go-teams": 205
+    },
+    "training": false,
+    "zdr": true,
+    "limited_regions": false,
+    "featured": true
+   }
+  },
+  {
+   "id": "grok-4.7",
+   "object": "model",
+   "name": "Grok 4.7",
+   "type": "chat",
+   "family": "grok",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "effort": [
+      "low",
+      "medium",
+      "high",
+      "xhigh"
+     ]
+    },
+    "structured_output": true,
+    "temperature": true,
+    "top_p": true,
+    "top_k": true,
+    "system_updates": true,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 500000,
+    "output": 500000
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 2,
+      "cache": {
+       "read": 0.5
+      },
+      "overrides": [
+       {
+        "when": {
+         "context": {
+          "gt": 200000
+         }
+        },
+        "price": 4,
+        "cache": {
+         "read": 1
+        }
+       }
+      ]
+     },
+     "output": {
+      "price": 6,
+      "overrides": [
+       {
+        "when": {
+         "context": {
+          "gt": 200000
+         }
+        },
+        "price": 12
+       }
+      ]
+     }
+    }
+   },
+   "api": {
+    "responses": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "responses",
+   "go": {
+    "monthly_usage": {
+     "go": 15,
+     "go-plus": 60,
+     "go-teams": 20
+    },
+    "training": false,
+    "zdr": false,
+    "limited_regions": true,
+    "featured": false
+   }
+  },
+  {
+   "id": "glm-5.3-flash",
+   "object": "model",
+   "name": "GLM-5.3-Flash",
+   "type": "chat",
+   "family": "glm-flash",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "effort": [
+      "low",
+      "high",
+      "max"
+     ]
+    },
+    "structured_output": true,
+    "temperature": true,
+    "top_p": true,
+    "top_k": true,
+    "system_updates": true,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1000000,
+    "output": 131072
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0.15,
+      "cache": {
+       "read": 0.03
+      }
+     },
+     "output": {
+      "price": 0.5
+     }
+    }
+   },
+   "api": {
+    "chat-completions": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "chat-completions",
+   "go": {
+    "monthly_usage": {
+     "go": 60,
+     "go-plus": 180,
+     "go-teams": 65
+    },
+    "training": false,
+    "zdr": true,
+    "limited_regions": false,
+    "featured": false
+   }
+  },
+  {
+   "id": "gpt-6-luna",
+   "object": "model",
+   "name": "GPT-6 Luna",
+   "type": "chat",
+   "family": "gpt-luna",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "effort": [
+      "none",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ]
+    },
+    "structured_output": true,
+    "temperature": true,
+    "top_p": true,
+    "top_k": false,
+    "system_updates": true,
+    "effort_updates": true
+   },
+   "limit": {
+    "context": 1050000,
+    "input": 922000,
+    "output": 128000
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0.1,
+      "cache": {
+       "read": 0.01,
+       "write": {
+        "30m": 0.125,
+        "12h": 0.25
+       }
+      },
+      "overrides": [
+       {
+        "when": {
+         "context": {
+          "gt": 272000
+         }
+        },
+        "price": 0.2,
+        "cache": {
+         "read": 0.02,
+         "write": {
+          "30m": 0.25,
+          "12h": 0.5
+         }
+        }
+       }
+      ]
+     },
+     "output": {
+      "price": 0.5,
+      "overrides": [
+       {
+        "when": {
+         "context": {
+          "gt": 272000
+         }
+        },
+        "price": 0.75
+       }
+      ]
+     }
+    }
+   },
+   "api": {
+    "responses": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "responses",
+   "go": {
+    "monthly_usage": {
+     "go": 15,
+     "go-plus": 60,
+     "go-teams": 20
+    },
+    "training": false,
+    "zdr": false,
+    "limited_regions": false,
+    "featured": true
+   }
+  },
+  {
+   "id": "claude-haiku-5-5",
+   "object": "model",
+   "name": "Claude Haiku 5.5",
+   "type": "chat",
+   "family": "claude-haiku",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "default": {
+      "type": "effort",
+      "value": "medium"
+     },
+     "toggle": true,
+     "effort": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ]
+    },
+    "structured_output": true,
+    "temperature": false,
+    "top_p": false,
+    "top_k": false,
+    "system_updates": true,
+    "effort_updates": true
+   },
+   "limit": {
+    "context": 1000000,
+    "output": 128000
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0.1,
+      "cache": {
+       "read": 0.01,
+       "write": 0.125
+      },
+      "overrides": [
+       {
+        "when": {
+         "context": {
+          "gt": 100000
+         }
+        },
+        "price": 0.5,
+        "cache": {
+         "read": 0.05,
+         "write": 0.625
+        }
+       }
+      ]
+     },
+     "output": {
+      "price": 0.5,
+      "overrides": [
+       {
+        "when": {
+         "context": {
+          "gt": 100000
+         }
+        },
+        "price": 2.5
+       }
+      ]
+     }
+    }
+   },
+   "api": {
+    "messages": {
+     "base_url": "https://opencode.ai/inference/go/anthropic/v1"
+    }
+   },
+   "recommended_api": "messages",
+   "go": {
+    "monthly_usage": {
+     "go": 15,
+     "go-plus": 60,
+     "go-teams": 20
+    },
+    "training": false,
+    "zdr": false,
+    "limited_regions": false,
+    "featured": true
+   }
+  },
+  {
+   "id": "kimi-k3",
+   "object": "model",
+   "name": "Kimi K3",
+   "type": "chat",
+   "family": "kimi",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "effort": [
+      "max"
+     ]
+    },
+    "structured_output": true,
+    "temperature": false,
+    "top_p": false,
+    "top_k": false,
+    "system_updates": true,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1048576,
+    "output": 1048576
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 3,
+      "cache": {
+       "read": 0.3,
+       "write": 3
+      }
+     },
+     "output": {
+      "price": 15
+     }
+    }
+   },
+   "api": {
+    "chat-completions": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "chat-completions",
+   "go": {
+    "monthly_usage": {
+     "go": 15,
+     "go-plus": 60,
+     "go-teams": 20
+    },
+    "training": false,
+    "zdr": true,
+    "limited_regions": false,
+    "featured": false
+   }
+  },
+  {
+   "id": "qwen3.7-plus",
+   "object": "model",
+   "name": "Qwen3.7 Plus",
+   "type": "chat",
+   "family": "qwen-plus",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "toggle": true,
+     "budget": {
+      "max": 262144
+     }
+    },
+    "temperature": true,
+    "top_p": true,
+    "top_k": true,
+    "system_updates": true,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1000000,
+    "output": 65536
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0.4,
+      "cache": {
+       "read": 0.04,
+       "write": 0.5
+      },
+      "overrides": [
+       {
+        "when": {
+         "context": {
+          "gt": 256000
+         }
+        },
+        "price": 1.2,
+        "cache": {
+         "read": 0.12,
+         "write": 1.5
+        }
+       }
+      ]
+     },
+     "output": {
+      "price": 1.6,
+      "overrides": [
+       {
+        "when": {
+         "context": {
+          "gt": 256000
+         }
+        },
+        "price": 4.8
+       }
+      ]
+     }
+    }
+   },
+   "api": {
+    "messages": {
+     "base_url": "https://opencode.ai/inference/go/anthropic/v1"
+    }
+   },
+   "recommended_api": "messages",
+   "go": {
+    "monthly_usage": {
+     "go": 60,
+     "go-plus": 180,
+     "go-teams": 65
+    },
+    "training": false,
+    "zdr": true,
+    "limited_regions": false,
+    "featured": false
+   }
+  },
+  {
+   "id": "iceman-contributor-free",
+   "object": "model",
+   "name": "Iceman Contributor Free",
+   "type": "chat",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true
+    },
+    "system_updates": false,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1048576,
+    "input": 917504,
+    "output": 131072
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0,
+      "cache": {
+       "read": 0
+      }
+     },
+     "output": {
+      "price": 0
+     }
+    }
+   },
+   "api": {
+    "chat-completions": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "chat-completions",
+   "go": {
+    "monthly_usage": null,
+    "training": true,
+    "zdr": false,
+    "limited_regions": false,
+    "featured": false
+   }
+  },
+  {
+   "id": "gemini-4-argon",
+   "object": "model",
+   "name": "Gemini 4 Argon",
+   "type": "chat",
+   "family": "gemini",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "effort": [
+      "low",
+      "medium",
+      "high"
+     ]
+    },
+    "cache": {
+     "implicit": true
+    },
+    "structured_output": true,
+    "temperature": false,
+    "top_p": false,
+    "top_k": false,
+    "system_updates": false,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1048576,
+    "output": 65536
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 4,
+      "cache": {
+       "read": 0.2
+      }
+     },
+     "output": {
+      "price": 20
+     }
+    },
+    "audio": {
+     "input": {
+      "price": 4
+     }
+    }
+   },
+   "api": {
+    "generate-content": {
+     "base_url": "https://opencode.ai/inference/go/google/v1beta"
+    },
+    "interactions": {
+     "base_url": "https://opencode.ai/inference/go/google/v1beta"
+    }
+   },
+   "recommended_api": "interactions",
+   "go": {
+    "monthly_usage": {
+     "go": 15,
+     "go-plus": 60,
+     "go-teams": 20
+    },
+    "training": false,
+    "zdr": false,
+    "limited_regions": false,
+    "featured": false
+   }
+  },
+  {
+   "id": "qwen4-max",
+   "object": "model",
+   "name": "Qwen4 Max",
+   "type": "chat",
+   "family": "qwen-max",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "toggle": true,
+     "effort": [
+      "low",
+      "high",
+      "xhigh"
+     ],
+     "budget": {
+      "max": 262144
+     }
+    },
+    "cache": {
+     "implicit": true,
+     "explicit": {
+      "ttl": [
+       "5m",
+       "1h"
+      ]
+     }
+    },
+    "structured_output": true,
+    "temperature": true,
+    "top_p": true,
+    "top_k": true,
+    "system_updates": true,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1000000,
+    "output": 262144
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 1.5,
+      "cache": {
+       "read": 0.075,
+       "write": {
+        "5m": 1.875,
+        "1h": 3
+       }
+      }
+     },
+     "output": {
+      "price": 4.5
+     }
+    }
+   },
+   "api": {
+    "messages": {
+     "base_url": "https://opencode.ai/inference/go/anthropic/v1"
+    }
+   },
+   "recommended_api": "messages",
+   "go": {
+    "monthly_usage": {
+     "go": 15,
+     "go-plus": 60,
+     "go-teams": 20
+    },
+    "training": false,
+    "zdr": true,
+    "limited_regions": false,
+    "featured": false
+   }
+  },
+  {
+   "id": "text-embedding-3-small",
+   "object": "model",
+   "name": "text-embedding-3-small",
+   "type": "embedding",
+   "family": "text-embedding",
+   "capabilities": {
+    "tools": {
+     "supported": false
+    },
+    "reasoning": {
+     "supported": false
+    },
+    "temperature": false,
+    "top_p": false,
+    "top_k": false,
+    "system_updates": false,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 8192,
+    "output": 0
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0.02
+     },
+     "output": {
+      "price": 0
+     }
+    }
+   },
+   "api": {
+    "embeddings": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "embeddings",
+   "go": {
+    "monthly_usage": {
+     "go": 10,
+     "go-plus": 40,
+     "go-teams": 15
+    },
+    "training": false,
+    "zdr": false,
+    "limited_regions": true,
+    "featured": false
+   }
+  },
+  {
+   "id": "beam-contributor",
+   "object": "model",
+   "name": "Beam Contributor",
+   "type": "chat",
+   "family": "beam",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "effort": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ]
+    },
+    "structured_output": true,
+    "temperature": true,
+    "top_p": true,
+    "top_k": true,
+    "system_updates": false,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1048576,
+    "output": 131072
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0,
+      "cache": {
+       "read": 0
+      }
+     },
+     "output": {
+      "price": 0
+     }
+    }
+   },
+   "api": {
+    "chat-completions": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "chat-completions",
+   "go": {
+    "monthly_usage": null,
+    "training": true,
+    "zdr": false,
+    "limited_regions": true,
+    "featured": false
+   }
+  },
+  {
+   "id": "glm-5.4",
+   "object": "model",
+   "name": "GLM-5.4",
+   "type": "chat",
+   "family": "glm",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "effort": [
+      "low",
+      "high",
+      "max"
+     ]
+    },
+    "cache": {
+     "implicit": true
+    },
+    "structured_output": true,
+    "temperature": true,
+    "top_p": true,
+    "top_k": true,
+    "system_updates": true,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1000000,
+    "output": 131072
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 1.4,
+      "cache": {
+       "read": 0.26
+      }
+     },
+     "output": {
+      "price": 4.4
+     }
+    }
+   },
+   "api": {
+    "chat-completions": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "chat-completions",
+   "go": {
+    "monthly_usage": {
+     "go": 15,
+     "go-plus": 60,
+     "go-teams": 20
+    },
+    "training": false,
+    "zdr": true,
+    "limited_regions": false,
+    "featured": false
+   }
+  },
+  {
+   "id": "minimax-m4",
+   "object": "model",
+   "name": "MiniMax M4",
+   "type": "chat",
+   "family": "minimax-m",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "default": {
+      "type": "effort",
+      "value": "max"
+     },
+     "effort": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ]
+    },
+    "cache": {
+     "implicit": {
+      "min_tokens": 512
+     }
+    },
+    "temperature": false,
+    "top_p": false,
+    "top_k": false,
+    "system_updates": false,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1000000,
+    "output": 262144
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0.8,
+      "cache": {
+       "read": 0.05
+      }
+     },
+     "output": {
+      "price": 3.1
+     }
+    }
+   },
+   "api": {
+    "chat-completions": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    },
+    "messages": {
+     "base_url": "https://opencode.ai/inference/go/anthropic/v1"
+    }
+   },
+   "recommended_api": "chat-completions",
+   "go": {
+    "monthly_usage": {
+     "go": 15,
+     "go-plus": 60,
+     "go-teams": 20
+    },
+    "training": false,
+    "zdr": true,
+    "limited_regions": false,
+    "featured": false
+   }
+  },
+  {
+   "id": "jev-1.16",
+   "object": "model",
+   "name": "Jev 1.16",
+   "type": "decision",
+   "family": "jev",
+   "capabilities": {
+    "tools": {
+     "supported": false
+    },
+    "reasoning": {
+     "supported": false
+    },
+    "structured_output": true,
+    "temperature": false,
+    "top_p": false,
+    "top_k": false,
+    "system_updates": false,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 64000
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0.021
+     },
+     "output": {
+      "price": 0
+     }
+    }
+   },
+   "api": {
+    "systemone": {
+     "base_url": "https://opencode.ai/inference/go/systemone/v1"
+    }
+   },
+   "recommended_api": "systemone",
+   "go": {
+    "monthly_usage": {
+     "go": 10,
+     "go-plus": 40,
+     "go-teams": 15
+    },
+    "training": false,
+    "zdr": true,
+    "limited_regions": true,
+    "featured": false
+   }
+  },
+  {
+   "id": "glm-5.3-fast",
+   "object": "model",
+   "name": "GLM-5.3 Fast",
+   "type": "chat",
+   "family": "glm",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "effort": [
+      "low",
+      "high",
+      "max"
+     ]
+    },
+    "cache": {
+     "implicit": true
+    },
+    "structured_output": true,
+    "temperature": true,
+    "top_p": true,
+    "top_k": true,
+    "system_updates": true,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 1000000,
+    "output": 131072
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 2.8,
+      "cache": {
+       "read": 0.52
+      }
+     },
+     "output": {
+      "price": 8.8
+     }
+    }
+   },
+   "api": {
+    "chat-completions": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "chat-completions",
+   "go": {
+    "monthly_usage": {
+     "go": 20,
+     "go-plus": 80,
+     "go-teams": 25
+    },
+    "training": false,
+    "zdr": true,
+    "limited_regions": false,
+    "featured": false
+   }
+  },
+  {
+   "id": "subq-savant-1.5",
+   "object": "model",
+   "name": "SubQ Savant 1.5",
+   "type": "chat",
+   "family": "subq-savant",
+   "capabilities": {
+    "tools": {
+     "supported": true
+    },
+    "reasoning": {
+     "supported": true,
+     "default": {
+      "type": "effort",
+      "value": "high"
+     },
+     "effort": [
+      "low",
+      "high",
+      "max"
+     ]
+    },
+    "cache": {
+     "implicit": true
+    },
+    "structured_output": true,
+    "temperature": false,
+    "top_p": true,
+    "top_k": false,
+    "system_updates": false,
+    "effort_updates": false
+   },
+   "limit": {
+    "context": 4194304,
+    "output": 4194304
+   },
+   "cost": {
+    "text": {
+     "input": {
+      "price": 0.1,
+      "cache": {
+       "read": 0.01
+      }
+     },
+     "output": {
+      "price": 0.5
+     }
+    }
+   },
+   "api": {
+    "responses": {
+     "base_url": "https://opencode.ai/inference/go/openai/v1"
+    }
+   },
+   "recommended_api": "responses",
+   "go": {
+    "monthly_usage": {
+     "go": 30,
+     "go-plus": 120,
+     "go-teams": 35
+    },
+    "training": false,
+    "zdr": false,
+    "limited_regions": true,
+    "featured": true
+   }
+  }
+ ]
+}

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { run as runInnerContract } from './contracts/kimi-inner.contract.js'
 import { SETS } from './fixtures/kimi/sets.mjs'
-import { EXPECTED_TOTAL, pairName, summarize } from '../tools/dsh-contract/judge.mjs'
+import { EXPECTED, pairName, summarize } from '../tools/dsh-contract/judge.mjs'
 
 /** @type {Array<{ dshPi: string, piAi: string }>} */
 const TABLE = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).forgeKimiTested
@@ -45,11 +45,11 @@ test('契约不给夹具（第四个参数）就抛错，一条测试也不登�
   const harness = async () => { throw new Error('不该搭') }
   assert.throws(() => /** @type {any} */ (runInnerContract)(deps, '没给夹具', harness), /没给夹具/)
   assert.deepEqual(registered, [])
-  // 每一套登记的条数就是真安装那边要的条数（1 条载入、1 条 Grok 之外的）
+  // 每一套登记的条数就是真安装那边要的条数（1 条载入、15 条 OpenCode、1 条 Grok 之外的）
   for (const set of SETS) {
     registered.length = 0
     runInnerContract(/** @type {any} */ (deps), 'x', harness, set)
-    assert.equal(registered.length, EXPECTED_TOTAL - 2, pairName(set))
+    assert.equal(registered.length, EXPECTED.contract, pairName(set))
     assert.equal(new Set(registered).size, registered.length, pairName(set) + '：名字不重（真安装那边按名字认重报的）')
   }
 })
@@ -57,18 +57,18 @@ test('契约不给夹具（第四个参数）就抛错，一条测试也不登�
 // ── 真安装的契约怎样判（tools/dsh-contract/judge.mjs） ──
 
 const [A, B] = [{ dshPi: '1.0.0', piAi: '1.0.0' }, { dshPi: '2.0.0', piAi: '1.0.0' }]
-/** 一份安装的 23 条结果，前 failed 条不过。 */
-const resultsOf = (failed = 0) => ['load', ...Array(21).fill('contract'), 'grok'].map((kind, index) => ({ kind, name: kind + index, ok: index >= failed }))
+/** 一份安装的 38 条结果，前 failed 条不过。 */
+const resultsOf = (failed = 0) => ['load', ...Array(21).fill('contract'), ...Array(15).fill('opencode'), 'grok'].map((kind, index) => ({ kind, name: kind + index, ok: index >= failed }))
 const ran = (pair, over = {}) => ({ prefix: '/opt/x', pair, results: resultsOf(), code: 0, signal: null, ...over })
 
 test('真安装的契约，退出码：每一对都跑了、全过是 0；没有失败只少一对是 4 并点名；有失败是 1，同时有没跑的也是 1、照样点名', () => {
-  assert.deepEqual([summarize([ran(A), ran(B)], [A, B]).exitCode, summarize([ran(A), ran(B)], [A, B]).line], [0, 'dsh-contract: 1.0.0 配 pi-ai 1.0.0 23 过 0 败；2.0.0 配 pi-ai 1.0.0 23 过 0 败；退出码 0'])
+  assert.deepEqual([summarize([ran(A), ran(B)], [A, B]).exitCode, summarize([ran(A), ran(B)], [A, B]).line], [0, 'dsh-contract: 1.0.0 配 pi-ai 1.0.0 38 过 0 败；2.0.0 配 pi-ai 1.0.0 38 过 0 败；退出码 0'])
   const short = summarize([ran(A)], [A, B])
   assert.deepEqual([short.exitCode, short.missing], [4, [B]])
   assert.match(short.line, /2\.0\.0 配 pi-ai 1\.0\.0 没跑/)
   const both = summarize([ran(A, { results: resultsOf(2) })], [A, B])
   assert.deepEqual([both.exitCode, both.missing], [1, [B]])
-  assert.match(both.line, /1\.0\.0 配 pi-ai 1\.0\.0 21 过 2 败；2\.0\.0 配 pi-ai 1\.0\.0 没跑/)
+  assert.match(both.line, /1\.0\.0 配 pi-ai 1\.0\.0 36 过 2 败；2\.0\.0 配 pi-ai 1\.0\.0 没跑/)
 })
 
 test('真安装的契约，不许悄悄过：没报回、退出码不是 0、被信号结束、条数或种类不对、同一条报两遍顶掉另一条、读不出版本、一份也没给、表是空的，都是 1——哪怕报回的都过、子进程的退出码是 0', () => {
@@ -84,7 +84,7 @@ test('真安装的契约，不许悄悄过：没报回、退出码不是 0、被
     前缀里没有DSH: ran(null, { results: [{ kind: 'load', name: 'load', ok: false }] }),
   }
   for (const [label, run] of Object.entries(bad)) assert.equal(summarize([run, ran(B)], [A, B]).exitCode, 1, label)
-  assert.match(summarize([bad['条数与种类都对、有一条报了两遍']], [A]).line, /23 过 0 败（报重了：contract1）；退出码 1/)
+  assert.match(summarize([bad['条数与种类都对、有一条报了两遍']], [A]).line, /38 过 0 败（报重了：contract1）；退出码 1/)
   assert.equal(summarize([], [A]).exitCode, 1)
   assert.equal(summarize([ran(A)], []).exitCode, 1)
 })

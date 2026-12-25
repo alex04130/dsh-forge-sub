@@ -2,8 +2,8 @@
 // 判法一律往严里：子进程没报回、被信号结束、退出码不是 0、条数不是恰好这么多、名字有重的，都算失败——契约是照夹具的键循环登记的，
 // 少了样本只会少几条测试，不会自己报错；同一条报两遍会把少掉的那条顶上，只数条数看不出来。
 
-/** 每份安装该报回几条，按种类：载入、契约（11 种出内容前的失败、2 种之后的、别的 8 条）、Grok 输出上限。 */
-export const EXPECTED = Object.freeze({ load: 1, contract: 21, grok: 1 })
+/** 每份安装该报回几条，按种类：载入、契约（11 种出内容前的失败、2 种之后的、别的 8 条）、forge-opencode（3 条加三种协议各 4 条）、Grok 输出上限。 */
+export const EXPECTED = Object.freeze({ load: 1, contract: 21, opencode: 15, grok: 1 })
 export const EXPECTED_TOTAL = Object.values(EXPECTED).reduce((sum, n) => sum + n, 0)
 
 /**
