@@ -262,6 +262,7 @@ window.__ModuleLoader__.load({
         'models.nothingNew': '线上清单里没有还没列出的模型',
         'effort.default': '缺省',
         'effort.none': '关',
+        'effort.off': '关',
         'effort.minimal': '极低',
         'effort.low': '低',
         'effort.medium': '中',
@@ -480,6 +481,7 @@ window.__ModuleLoader__.load({
         'models.nothingNew': 'The online list has no models that are not already shown',
         'effort.default': 'Default',
         'effort.none': 'Off',
+        'effort.off': 'Off',
         'effort.minimal': 'Minimal',
         'effort.low': 'Low',
         'effort.medium': 'Medium',
@@ -2372,7 +2374,7 @@ window.__ModuleLoader__.load({
     /** 上下文滑块的几档（真实窗口之下的；宿主不收小于 65537 的）与输出上限的几档。最右一档总是目录的真实值，缺省就在那里。 */
     const CONTEXT_STEPS = [100000, 128000, 200000, 256000, 400000, 512000, 1000000]
     const OUTPUT_STEPS = [4000, 8000, 16000, 32000, 64000, 128000, 256000]
-    const EFFORT_NAMES = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+    const EFFORT_NAMES = ['none', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
     const effortName = (t, effort) => (effort === null ? t('effort.default') : EFFORT_NAMES.includes(effort) ? t('effort.' + effort) : effort)
     /** 键盘拨滑块：停下这么久才存一次。 */
     const SLIDE_SAVE_MS = 500
