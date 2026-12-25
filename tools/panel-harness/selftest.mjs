@@ -604,7 +604,7 @@ const MUTATIONS = [
   },
   {
     name: 'inert-in-effect', rule: '弹窗关掉后焦点回到打开它的按钮', expect: '弹窗关掉：焦点回到打开它的那个按钮',
-    edits: [{ from: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller, inert: dialog !== null ? \'inert\' : undefined },', to: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller },' }, { from: '      const view = lingering.value\n', to: '      useEffect(() => { if (scroller.current) scroller.current.toggleAttribute(\'inert\', dialog !== null) }, [dialog])\n      const view = lingering.value\n' }],
+    edits: [{ from: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller, inert: dialog !== null ? \'inert\' : undefined },', to: 'h(\'div\', { className: \'fsub-scroll\', ref: scroller },' }, { from: '      const back = () => { setDetail(null); setNotice(null) }\n', to: '      useEffect(() => { if (scroller.current) scroller.current.toggleAttribute(\'inert\', dialog !== null) }, [dialog])\n      const back = () => { setDetail(null); setNotice(null) }\n' }],
   },
   {
     name: 'detail-focus-dropped', rule: '整页切换后焦点不落空', expect: '键盘打开详情页：焦点落在「‹ 返回」上',

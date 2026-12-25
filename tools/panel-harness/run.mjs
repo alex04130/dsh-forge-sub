@@ -3524,7 +3524,7 @@ await scenario('40-models', withModels({ prepare: (host) => { releaseModels = ho
   // 人设的参数、目录的缺省、合并的几家。
   s.equal([reading(sliderOf(app, 'deepseek-v4.1-flash', '上下文')), reading(sliderOf(app, 'deepseek-v4.1-flash', '思考强度')), reading(sliderOf(app, 'deepseek-v4.1-flash', '输出上限'))], ['256k', '低', '384k'], '三个滑块')
   s.equal(reading(sliderOf(app, 'gpt-6-mini', '思考强度')), '缺省', '目录没说缺省档：最左是「缺省」')
-  s.equal(sliderOf(app, 'gpt-6-codex', '输出上限'), null, 'ChatGPT 的线上不收输出上限：不画滑块')
+  s.equal(reading(sliderOf(app, 'gpt-6-codex', '输出上限')), null, 'ChatGPT 的线上不收输出上限：不画滑块')
   s.expect(modelRow(app, 'gpt-6-codex').textContent.includes('128k'), 'ChatGPT 的输出上限只写数字')
   s.expect(modelRow(app, 'kimi-k3').textContent.includes('K3 写代码') && modelRow(app, 'kimi-k3').textContent.includes('Kimi（k3-turbo）'), '显示名用人设的，另一个请求名写在括号里')
   s.equal(reading(sliderOf(app, 'kimi-k3', '上下文')), '262k', '真实值')
@@ -3607,7 +3607,7 @@ await scenario('41-models-unknown', withModels({ inventory: fixtures.edge(), mod
   await app.press('Escape')
   await s.exit()
   await tabTo(app, 'global')
-  s.equal(app.$('.fsub-gate [role=switch]'), null, '盘点里没有 autoSwitchAll：写查不到，不画成关')
+  s.expect(app.$('.fsub-gate [role=switch]') === null, '盘点里没有 autoSwitchAll：写查不到，不画成关')
   await s.dump('全局设置')
   await tabTo(app, 'usage')
   s.shows('还没有记录')
@@ -3683,12 +3683,11 @@ await scenario('42-models-save-failed', withModels(), async (s) => {
   await s.dump('回来之后')
 })
 
-await scenario('43-models-gate-off', withModels({ inventory: (() => { const data = fixtures.kimiPool('three'); for (const entry of data.providers) { entry.autoSwitchOwn = entry.autoSwitch; entry.autoSwitch = false } return { ...data, autoSwitchAll: false } })(), switches: fixtures.kimiSwitches('three') }), async (s) => {
+await scenario('43-models-gate-off', withModels({ inventory: (() => { const data = fixtures.kimiPool('three'); for (const entry of data.providers) { entry.autoSwitchOwn = entry.id === 'kimi'; entry.autoSwitch = false } return { ...data, autoSwitchAll: false } })(), switches: fixtures.kimiSwitches('three') }), async (s) => {
   const { app } = s
   await app.mount()
   await tabTo(app, 'global')
-  const own = s.host.inventory().providers.find((entry) => entry.id === 'kimi').autoSwitchOwn
-  s.equal(app.need('.fsub-rotation[data-provider=kimi] [role=switch]').getAttribute('aria-checked'), String(own), '总闸关着：这家的开关仍是它自己存的值')
+  s.equal(app.need('.fsub-rotation[data-provider=kimi] [role=switch]').getAttribute('aria-checked'), 'true', '总闸关着：这家的开关仍是它自己存的值')
   s.shows('「允许自动换号」关着，现在不会换。')
   s.expect(app.$$('.fsub-switch-row').length > 0 && app.need('.fsub-switch-move').textContent.startsWith('Kimi · '), '切号记录写明是哪一家')
   await s.dump('总闸关着')
@@ -3699,7 +3698,7 @@ await scenario('43-models-gate-off', withModels({ inventory: (() => { const data
   await tabTo(app, 'global')
   await app.click('.fsub-gate [role=switch]')
   s.equal(s.last('settings/auto-switch').body, { enabled: true }, '打开总闸')
-  s.equal(app.$('.fsub-rotation-gate'), null, '打开之后不再写')
+  s.expect(app.$('.fsub-rotation-gate') === null, '打开之后不再写')
   await s.dump('打开了')
 })
 
@@ -3774,7 +3773,7 @@ await scenario('46-models-dialogs', withModels(), async (s) => {
   await app.click('[data-remove=opencode]')
   s.equal(s.last('models/custom').body, { provider: 'opencode', model: 'stealth-x', remove: true }, '第二下删')
   await s.exit()
-  s.equal(app.$('.fsub-model-row[data-model=stealth-x]'), null, '没有了')
+  s.expect(app.$('.fsub-model-row[data-model=stealth-x]') === null, '没有了')
   // 添加：OpenCode 从线上清单挑；别家填 id。
   await app.click('[data-action=add-model]')
   s.equal([...s.dialog().querySelectorAll('select')].map((select) => [...select.options].map((option) => option.value)), [['chatgpt', 'opencode', 'kimi', 'grok'], ['mimo-v3']], '能加的几家；OpenCode 能加的')
@@ -3805,7 +3804,7 @@ await scenario('46-models-dialogs', withModels(), async (s) => {
   await s.dump('填 key')
   await app.press('Escape')
   await s.exit()
-  s.equal(s.dialog(), null, '关了')
+  s.expect(s.dialog() === null, '关了')
 })
 
 await scenario('47-models-jump', withModels({ panel: 'forge-subscription' }), async (s) => {
