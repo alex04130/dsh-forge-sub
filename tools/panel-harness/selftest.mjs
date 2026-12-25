@@ -3,9 +3,10 @@
 // 把 client/index.js 故意改坏一处（每次一处，各对应一条界面规则），再让 run.mjs 去跑那份改坏的文件，
 // 确认它确实报出对应的违规。哪一处改坏了却没被发现，这里就以非零退出——说明那条规则其实没人看着。
 // 改坏的文件和它们的大纲都写在 out/_variants/ 下（已被 git 忽略），不碰真正的 client/index.js。
-import { spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -937,22 +938,47 @@ const MUTATIONS = [
 
 const print = (line) => process.stdout.write(line + '\n')
 let survived = 0
-for (const mutation of MUTATIONS) {
+
+/** 跑一遍 run.mjs，回退出码与全部输出。 @param {Record<string, string>} env @returns {Promise<{ status: number | null, output: string }>} */
+const runHarness = (env) => new Promise((resolve) => {
+  const child = spawn(process.execPath, [join(here, 'run.mjs')], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] })
+  let output = ''
+  for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', (text) => { output += text })
+  child.on('error', (error) => resolve({ status: null, output: output + String(error) }))
+  child.on('close', (status) => resolve({ status, output }))
+})
+
+/** 改坏一处、跑一遍，回要打的那一行。 @param {typeof MUTATIONS[number]} mutation */
+const check = async (mutation) => {
   const edits = mutation.edits ?? [{ from: mutation.from, to: mutation.to }]
   const missing = edits.filter((edit) => source.split(edit.from).length !== 2)
   if (missing.length > 0) {
     survived += 1
-    print('过时  ' + mutation.name + '：源码里找不到（或不止一处）要改的那一段（client 改过了，这条自检要跟着改）')
-    continue
+    return '过时  ' + mutation.name + '：源码里找不到（或不止一处）要改的那一段（client 改过了，这条自检要跟着改）'
   }
   const file = join(variantsDir, mutation.name + '.js')
   // 用函数给出替换内容：改坏的那一段里可能有 $' 一类的字样，按字面放进去，不当作替换模式。
   writeFileSync(file, edits.reduce((text, edit) => text.replace(edit.from, () => edit.to), source))
-  const run = spawnSync(process.execPath, [join(here, 'run.mjs')], { env: { ...process.env, PANEL_CLIENT: file, PANEL_VARIANT: mutation.name }, encoding: 'utf8' })
-  const caught = run.status !== 0 && (run.stdout + run.stderr).includes(mutation.expect)
+  const run = await runHarness({ PANEL_CLIENT: file, PANEL_VARIANT: mutation.name })
+  const caught = run.status !== 0 && run.output.includes(mutation.expect)
   if (!caught) survived += 1
-  print((caught ? '发现  ' : '漏过  ') + mutation.name + '：' + mutation.rule + (caught ? '' : '（退出码 ' + run.status + '，输出里没有「' + mutation.expect + '」）'))
+  return (caught ? '发现  ' : '漏过  ') + mutation.name + '：' + mutation.rule + (caught ? '' : '（退出码 ' + run.status + '，输出里没有「' + mutation.expect + '」）')
 }
+
+// 每一处写自己的一份（out/_variants/<名字>），互不相干，几份并着跑；结果仍照上面的次序打。
+// 份数缺省是核数的一半、至多 4，要改用 PANEL_SELFTEST_JOBS。
+const jobs = Math.max(1, Number(process.env.PANEL_SELFTEST_JOBS) || Math.min(4, Math.floor(availableParallelism() / 2)))
+/** @type {Array<string | undefined>} */
+const lines = MUTATIONS.map(() => undefined)
+let next = 0
+let printed = 0
+await Promise.all(Array.from({ length: jobs }, async () => {
+  while (next < MUTATIONS.length) {
+    const index = next++
+    lines[index] = await check(MUTATIONS[index])
+    while (lines[printed] !== undefined) print(/** @type {string} */ (lines[printed++]))
+  }
+}))
 print('')
 print('改坏 ' + MUTATIONS.length + ' 处，发现 ' + (MUTATIONS.length - survived) + ' 处，漏过 ' + survived + ' 处。')
 process.exit(survived === 0 ? 0 : 1)

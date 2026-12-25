@@ -3658,7 +3658,7 @@ window.__ModuleLoader__.load({
           '.fsub-root .sbh-badge{font-size:11px;border:.5px solid var(--dsw-alias-border-l1);border-radius:999px;padding:1px 7px;color:var(--dsw-alias-label-secondary)}',
           '.fsub-root .sbh-badge.active{color:#16833d;border-color:#16833d}',
           'body[data-ds-dark-theme] .fsub-root .sbh-badge.active{color:#72d391;border-color:#72d391}',
-          '.fsub-root .sbh-badge.warn{border-color:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-state-warn-primary)}',
+          '.fsub-root .sbh-badge.warn{border-color:var(--p-warn);color:var(--p-warn)}',
           // 要重新登录（或 key 被拒）：红字。
           '.fsub-root .sbh-badge.danger{border-color:var(--dsw-alias-state-error-primary);color:var(--dsw-alias-state-error-primary)}',
           '.fsub-root .sbh-badge.off{color:var(--dsw-alias-label-tertiary)}',
