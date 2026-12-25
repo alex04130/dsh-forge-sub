@@ -95,6 +95,8 @@ const percent = (ratio) => Math.round(Math.max(0, Math.min(1, ratio)) * 10000) /
  * 新套餐的写法还没有对过真实响应，老套餐的写法 12-03、12-05 对过）：
  *   新套餐（Go、Plus、Pro）：没有顶层 usage；usages 下有 limit_5h、limit_7d、limit_month_total、limit_month_code，
  *     各带 used_ratio（0–1）与 reset_time。新会员的规则去掉了周额度，limit_7d 可能没有。
+ *     2026-12-24 起老套餐也取消了周额度（Kimi 的公告；主人 12-25：「kimi没有周额度了哦」）：usages 里不再有 limit_7d，
+ *     顶层 usage 却还留着，是一个永远 0% 的空壳（12-25 主人的号上看到的就是它带出来的「周 0%」）。
  *     两个月度字段都是 monthly 窗口：limit_month_total 不带 scope（这一档的月度额度），limit_month_code 带 scope 'code'。
  *   旧套餐：顶层 usage（7 天）加 limits: [{ window: { timeUnit: 'TIME_UNIT_MINUTE', duration }, detail: { limit, used, remaining, resetTime } }]
  *     （300 分钟是 5 小时）。旧套餐其实也有月度额度，但这个接口不报：不显示，也不推算。
@@ -102,6 +104,8 @@ const percent = (ratio) => Math.round(Math.max(0, Math.min(1, ratio)) * 10000) /
  * （limits[].detail 与顶层 usage）这样算：limit 缺或 ≤ 0 → 查不到；used 在 → used / limit（和 remaining 都在时以 used 为准）；
  * 只有 remaining → (limit − remaining) / limit；两个都不在 → 查不到，不当成 0。usages 的 used_ratio 为 0 时照样写，不受影响。
  * 两种写法混在一个响应里时，旧写法只补 usages 没报的那几种窗口；同一种窗口两边都报了，以 usages 为准。
+ * 周窗口例外：usages 报出了窗口（哪怕只有一个）而里面没有 limit_7d，就是没有周额度，旧写法的周（顶层 usage、
+ * limits[] 里 10080 分钟那一条）不拿来补。usages 自己报了 limit_7d 的照显示；整个响应只有旧写法的照旧认。
  * 没报的窗口一条也不出（不当成 0）；字段在、但没有数的那一条也不出；一个窗口都认不出就是读不到。
  * 数可以是数字，也可以是写成字符串的数（和旧写法的 limit、used、remaining 一样）。
  * @param {unknown} payload
@@ -118,7 +122,9 @@ export function parseKimiUsage(payload) {
       if (ratio !== null) windows.push({ ...shape, usedPercent: percent(ratio), resetsAt: row.reset_time ?? null })
     }
   }
-  // 旧写法：只补 usages 没报的那几种窗口（usages 报了的种类先记进 seen）。
+  // usages 报出了窗口：有哪几种额度以它为准，没有 limit_7d 就是没有周额度。
+  const usagesReported = windows.length > 0
+  // 旧写法：只补 usages 没报的那几种窗口（usages 报了的种类先记进 seen）；周窗口见上。
   {
     const ratioOf = (detail) => {
       const limit = amount(detail?.limit)
@@ -136,10 +142,11 @@ export function parseKimiUsage(payload) {
       if (minutes === null || minutes <= 0 || ratio === null) continue
       const kind = minutes === KIMI_SESSION_MINUTES ? '5h' : minutes === KIMI_WEEKLY_MINUTES ? 'weekly' : 'rolling'
       if (kind !== 'rolling' && seen.has(kind)) continue
+      if (kind === 'weekly' && usagesReported) continue
       seen.add(kind)
       windows.push({ kind, usedPercent: percent(ratio), resetsAt: item.detail?.resetTime ?? null, ...(kind === 'rolling' ? { scope: minutes + ' 分钟' } : {}) })
     }
-    if (!seen.has('weekly')) {
+    if (!seen.has('weekly') && !usagesReported) {
       const ratio = ratioOf(body.usage)
       if (ratio !== null) windows.push({ kind: 'weekly', usedPercent: percent(ratio), resetsAt: body.usage?.resetTime ?? null })
     }

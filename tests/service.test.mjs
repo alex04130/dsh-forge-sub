@@ -611,9 +611,15 @@ test('Kimi 用量的两种写法：新套餐的 5 小时、7 天与两个月度�
   assert.deepEqual(old, [{ kind: '5h', usedPercent: 25, resetsAt: '2026-11-25T14:00:00Z' }, { kind: 'weekly', usedPercent: 10, resetsAt: '2026-12-01T00:00:00Z' }])
   assert.ok(!old.some((w) => w.kind === 'monthly'))
   // 两种写法混在一个响应里：旧写法补上 usages 没报的那几种窗口（报了的窗口不丢），同一种两边都报了以 usages 为准。
+  // 周窗口例外：usages 报出了窗口而没有 limit_7d，就是没有周额度（2026-12-24 起新老套餐都取消了），旧写法的周不拿来补。
   const mixed = { usage: { limit: '100', used: '50' }, limits: [{ window: { timeUnit: 'TIME_UNIT_MINUTE', duration: 300 }, detail: { limit: '100', used: '20' } }] }
-  assert.deepEqual(kindsOf(parseKimiUsage({ ...mixed, usages: { limit_month_total: { used_ratio: 0.3 } } }).windows), [['monthly', null, 30], ['5h', null, 20], ['weekly', null, 50]])
-  assert.deepEqual(kindsOf(parseKimiUsage({ usage: mixed.usage, usages: { limit_5h: { used_ratio: 0.1 } } }).windows), [['5h', null, 10], ['weekly', null, 50]])
+  assert.deepEqual(kindsOf(parseKimiUsage({ ...mixed, usages: { limit_month_total: { used_ratio: 0.3 } } }).windows), [['monthly', null, 30], ['5h', null, 20]])
+  assert.deepEqual(kindsOf(parseKimiUsage({ usage: mixed.usage, usages: { limit_5h: { used_ratio: 0.1 } } }).windows), [['5h', null, 10]])
+  // limits[] 里 10080 分钟（7 天）那一条同样不补；usages 是空的（一个窗口也没报）时整个响应照旧写法认。
+  const weekInLimits = { limits: [{ window: { timeUnit: 'TIME_UNIT_MINUTE', duration: 10080 }, detail: { limit: '100', used: '50' } }] }
+  assert.deepEqual(kindsOf(parseKimiUsage({ ...weekInLimits, usages: { limit_5h: { used_ratio: 0.1 } } }).windows), [['5h', null, 10]])
+  assert.deepEqual(kindsOf(parseKimiUsage({ ...weekInLimits, usages: {} }).windows), [['weekly', null, 50]])
+  assert.deepEqual(kindsOf(parseKimiUsage({ usage: mixed.usage, usages: {} }).windows), [['weekly', null, 50]])
   assert.deepEqual(kindsOf(parseKimiUsage({ ...mixed, usages: { limit_5h: { used_ratio: 0.1 }, limit_7d: { used_ratio: 0.9 } } }).windows), [['5h', null, 10], ['weekly', null, 90]])
   // 两种写法都认不出：读不到（服务层把原因记进 lastError，面板写「查不到」），不当成 0。
   for (const payload of [{}, { usages: {} }, { usages: { limit_month_total: {} } }, { usage: null, limits: [] }, { code: 'x', message: 'y' }]) {
@@ -642,6 +648,28 @@ test('Kimi 省零 2：同一份去掉 usages，旧写法给出 5 小时 0%（det
     { kind: '5h', usedPercent: 0, resetsAt: '2026-12-03T03:59:33.816139Z' },
     { kind: 'weekly', usedPercent: 3, resetsAt: '2026-12-04T06:59:33.816139Z' },
   ])
+})
+
+test('Kimi 取消周额度之后（12-25 的样子）：usages 只有 5 小时与两个月度，顶层 usage 的空壳不再带出「周 0%」', () => {
+  // 形状照 2026-12-25 主人的号在面板上读到的拼的：周那一条的重置时刻带小数秒，是顶层 usage 的写法，
+  // usages 里已经没有 limit_7d；数是拼的，没有拿到原始回答。
+  const payload = {
+    usage: { limit: '100', remaining: '100', resetTime: '2027-01-01T06:59:33.816139Z' },
+    limits: [{ window: FIVE_HOURS, detail: { limit: '100', remaining: '100', resetTime: '2026-12-25T10:59:33.816139Z' } }],
+    usages: {
+      limit_5h: { used_ratio: 0, reset_time: '2026-12-25T10:59:33Z' },
+      limit_month_total: { used_ratio: 0.0001, reset_time: '2027-01-21T00:00:00Z' },
+      limit_month_code: { used_ratio: 0.0001, reset_time: '2027-01-21T00:00:00Z' },
+    },
+  }
+  assert.deepEqual(parseKimiUsage(payload).windows, [
+    { kind: '5h', usedPercent: 0, resetsAt: '2026-12-25T10:59:33Z' },
+    { kind: 'monthly', usedPercent: 0.01, resetsAt: '2027-01-21T00:00:00Z' },
+    { kind: 'monthly', scope: 'code', usedPercent: 0.01, resetsAt: '2027-01-21T00:00:00Z' },
+  ])
+  // 同一份若 usages 还报 limit_7d（上游又报了），照它显示。
+  const withWeek = { ...payload, usages: { ...payload.usages, limit_7d: { used_ratio: 0.2, reset_time: '2027-01-01T06:59:33Z' } } }
+  assert.deepEqual(kindsOf(parseKimiUsage(withWeek).windows), [['5h', null, 0], ['weekly', null, 20], ['monthly', null, 0.01], ['monthly', 'code', 0.01]])
 })
 
 test('Kimi 省零 3：12-05 的样子，顶层 usage 只有 limit、remaining、resetTime，给出周 0%', () => {

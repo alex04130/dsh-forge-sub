@@ -47,7 +47,7 @@ npm test        # 先 tsc --noEmit，再 node --expose-gc --test --test-timeout=
 | `chatgpt` | runtime（原生登录） | 插件自己读 `GET https://chatgpt.com/backend-api/wham/usage`（后台最多每 5 分钟一次），并在每次推理后读响应头 `x-codex-*` | 在面板里常规登录（插件原生的 OAuth 贴回或设备码，凭据进 DSH 凭据库）；不运行 `codex`，不看 `~/.codex` 或任何 `CODEX_HOME`，见「ChatGPT 原生接入」 |
 | `agy` | runtime | `agy -p "/usage" --output-format json`（不消耗额度） | 缺省是当前用户的家目录，或另加的每账号一个 `HOME`（agy 的 `--app-data-dir` 只有 `agy acp` 认，换 `HOME` 才能让额度也读得到） |
 | `opencode` | key | `GET https://opencode.ai/zen/go/v1/usage` | 凭据引用 `OPENCODE_API_KEY`、`OPENCODE_API_KEY_2` … `OPENCODE_API_KEY_6` |
-| `kimi` | key | `GET https://api.kimi.com/coding/v1/usages`：两种写法都认——新套餐报 5 小时、7 天（可能没有）与两个月度窗口（月度额度不带 scope，code 带 scope `code`）；旧套餐报 5 小时与 7 天。没报的窗口不显示（写法取自第三方项目的问题报告与 Kimi 帮助中心；老套餐的写法 2026-12-03、12-05 对过真实响应；Kimi 不写值为 0 的计数字段） | 凭据引用 `KIMI_CODING_API_KEY`、`KIMI_CODING_API_KEY_2` … `KIMI_CODING_API_KEY_6` |
+| `kimi` | key | `GET https://api.kimi.com/coding/v1/usages`：两种写法都认——`usages` 报 5 小时、7 天（可能没有）与两个月度窗口（月度额度不带 scope，code 带 scope `code`）；旧写法报 5 小时与 7 天。Kimi 2026-12-24 起新老套餐都取消了周额度：`usages` 报出了窗口而里面没有 7 天的，就不显示周窗口，旧写法里留着的那个 0% 的周不拿来补。没报的窗口不显示（写法取自第三方项目的问题报告与 Kimi 帮助中心；老套餐的写法 2026-12-03、12-05 对过真实响应；Kimi 不写值为 0 的计数字段） | 凭据引用 `KIMI_CODING_API_KEY`、`KIMI_CODING_API_KEY_2` … `KIMI_CODING_API_KEY_6` |
 | `grok` | key + 原生登录 | key：查不了，如实显示；登录账号：插件自己读 `GET https://cli-chat-proxy.grok.com/v1/billing?format=credits` | 凭据引用 `XAI_API_KEY`、`GROK_BUILD_ACCESS_TOKEN`；或在面板里登录（插件原生的设备码登录，凭据进 DSH 凭据库） |
 | `deepseek` | key | `GET https://api.deepseek.com/user/balance` | 凭据引用 `DEEPSEEK_API_KEY` |
 
