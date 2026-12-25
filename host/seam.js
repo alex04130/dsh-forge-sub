@@ -175,6 +175,12 @@ export function createSeam(host) {
 
   /** 一个池里这条路由用得上的号。 @param {PoolRef} pool */
   const membersOf = ({ provider, pool }) => accounts().filter((account) => account.provider === provider && poolOf(account) === pool && host.isRouteAccount(account))
+  /**
+   * 一个池的当前号。有登记的路由的池只在路由用得上的号里找（与池快照、真选号同一个答案）：面板可以把 Grok 的 API key 置顶，
+   * forge-grok 却不用它，那时接缝说的是没有当前号；没有路由的池照登记说。
+   * @param {string} provider @param {string | null} pool
+   */
+  const currentIn = (provider, pool) => currentOfPool(routeNameOf(provider, pool) === null ? accounts() : membersOf({ provider, pool }), provider, pool)
 
   /** @param {typeof routes[number]} entry @returns {Omit<SubPoolSnapshot, 'revision'>} */
   function poolNow({ route, provider, pool }) {
@@ -263,7 +269,7 @@ export function createSeam(host) {
     accountId: record.accountId, accountLabel: alias(record), dedupKey,
   })
   /** @param {AccountRecord} record */
-  const isCurrent = (record) => currentOfPool(accounts(), record.provider, poolOf(record))?.accountId === record.accountId
+  const isCurrent = (record) => currentIn(record.provider, poolOf(record))?.accountId === record.accountId
   /** 这个号登记之前的不算（移除又加回来的 key 是同一个 id）。 @param {readonly SubEvent[]} events @param {AccountRecord} record */
   const eventsOf = (events, record) => events.filter((event) => event.provider === record.provider && event.accountId === record.accountId && event.at >= record.createdAt)
   /** 还没结束的几回用尽。 @param {readonly SubEvent[]} events @param {AccountRecord} record @returns {ExhaustedEvent[]} */
@@ -435,6 +441,8 @@ export function createSeam(host) {
     const { events } = await log.read()
     const gone = new Set(events.flatMap((event) => (event.type === 'quota.recheck.gave_up' ? [event.exhaustedEventId] : [])))
     for (const record of accounts()) {
+      // 停用的号不替它发请求（同别的自动读取）；这一回用尽留着，启用之后再查
+      if (!record.enabled) continue
       for (const event of openExhausted(events, record)) {
         const progress = rechecks.get(event.id) ?? { nextAt: Math.max(dueOf(event), event.untilMs ?? event.at + 5 * MINUTE), checks: [] }
         rechecks.set(event.id, progress)
@@ -643,16 +651,31 @@ export function createSeam(host) {
   /** @param {{ provider: string, pool?: string }} q */
   async function currentAccount(q) {
     const { provider, pool } = host.poolScope(q)
-    return { ok: true, provider, pool, current: refOf(provider, currentOfPool(accounts(), provider, pool)?.accountId) }
+    return { ok: true, provider, pool, current: refOf(provider, currentIn(provider, pool)?.accountId) }
   }
 
-  /** 就是面板上的「设为当前」，记下是谁设的；不在哪一次请求里换号重发。 @param {{ provider: string, pool?: string, accountId: string, by: 'leader' | 'panel', actor?: { sessionId: string } }} q */
+  /**
+   * 停用的号、这条路由用不上的号（Grok 的 API key、旧版经官方 CLI 登记的）不许经接缝设为当前：设了只会取消原当前号的置顶，池里就没有当前号了。
+   * 面板的「设为当前」不走这里，照旧。没有这个号、不在这个池里的，留给 host.setCurrent 报它们自己的码。
+   * @param {{ provider: string, pool?: string, accountId: string }} q
+   */
+  function requireSwitchable(q) {
+    const { provider, pool } = host.poolScope(q)
+    const record = find(provider, q.accountId)
+    if (record === undefined || poolOf(record) !== pool) return
+    const route = routeNameOf(provider, pool)
+    if (route !== null && !host.isRouteAccount(record)) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个号不能用在 ' + route + ' 这条路由上，不能设为当前')
+    if (!record.enabled) throw new ServiceError(ERROR_CODES.ACTION_UNSUPPORTED, '这个号已停用：先启用它，再设为当前')
+  }
+
+  /** 同面板上的「设为当前」（多拒两种，见 requireSwitchable），记下是谁设的；不在哪一次请求里换号重发。 @param {{ provider: string, pool?: string, accountId: string, by: 'leader' | 'panel', actor?: { sessionId: string } }} q */
   async function setCurrent(q) {
     await discovered()
     const actor = q?.actor?.sessionId
     if (actor !== undefined && (typeof actor !== 'string' || actor.length > 200)) throw new ServiceError(ERROR_CODES.BAD_REQUEST, 'actor.sessionId 必须是会话 id')
+    requireSwitchable(q)
     const { provider, pool, from } = await host.setCurrent(q, actor)
-    const record = currentOfPool(accounts(), provider, pool)
+    const record = currentIn(provider, pool)
     const status = record === null ? { usableNow: false, earliestRecoveryAt: null } : statusOf(record)
     return { ok: true, provider, pool, from: refOf(provider, from), current: refOf(provider, record?.accountId), usableNow: status.usableNow, earliestRecoveryAt: status.earliestRecoveryAt }
   }

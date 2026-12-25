@@ -350,7 +350,7 @@ Forge（`@forge/core`）经同一个服务查额度、切号、听额度事件�
 | `readingFor({ route, model })` | 这条路由此刻会用哪个号、它的窗口读数；查不到是 `unknown` 带原因，不给 0 |
 | `models` | **数组**，一行一个路由的一个模型：窗口、此刻能不能用、最早何时恢复。`GET /models` 还是给面板的那一份 |
 | `routeOf` `isModelEnabled` `cooldowns` `currentAccount` | 路由属哪个池；模型启停；冷却；一个池的当前号 |
-| `setCurrent({ provider, pool, accountId, by, actor })` | 就是面板的「设为当前」，记下是 leader 的哪个会话切的。算人手动的，不算自动换号，不受自动切换的开关管 |
+| `setCurrent({ provider, pool, accountId, by, actor })` | 就是面板的「设为当前」，记下是 leader 的哪个会话切的。算人手动的，不算自动换号，不受自动切换的开关管。停用的号、这条路由用不上的号（如 Grok 的 API key）拒绝，码是 `ACTION_UNSUPPORTED`，当前号不动 |
 | `servingSessions` | `active` 此刻在途的请求与桥的会话，`last` 每个会话的上一步 |
 | `refresh` | 现读一遍，回条数与失败；ChatGPT 的读数不到 5 分钟不再读 |
 | `switches({ after, limit })` | 切号记录，旧的在前；`after` 是毫秒时刻 |
@@ -358,7 +358,7 @@ Forge（`@forge/core`）经同一个服务查额度、切号、听额度事件�
 | `poolSnapshot` `onPoolChange` | 各池的分档（`ok`、`low`、`exhausted`）、当前号、最紧的窗口；分档类的格子变了才提醒 |
 | `setSessionOptions` `clearSessionOptions` `sessionOptionsOf` | 按会话的选项；此刻一个也没有，设哪个都是 `UNKNOWN_OPTION` |
 
-**事件日志**是状态目录里的 `events.json`（`{ version, epoch, nextSeq, events }`，最近 2000 条，`host/seam-log.js`）：先写盘再提醒监听者，重启后读得回。七种：`quota.exhausted`、`quota.low`（某个窗口剩 10% 及以下，每个窗口一个周期一次）、`quota.reset`、`account.switched`、`account.needs_login`、`account.login_restored`、`quota.recheck.gave_up`。几个 DSH 进程共用一份日志，但监听者只听得到本进程写的。用尽之后到点重查额度，只在有人听事件时才做；没装 Forge 时不起定时器，不多发请求。
+**事件日志**是状态目录里的 `events.json`（`{ version, epoch, nextSeq, events }`，最近 2000 条，`host/seam-log.js`）：先写盘再提醒监听者，重启后读得回。七种：`quota.exhausted`、`quota.low`（某个窗口剩 10% 及以下，每个窗口一个周期一次）、`quota.reset`、`account.switched`、`account.needs_login`、`account.login_restored`、`quota.recheck.gave_up`。几个 DSH 进程共用一份日志，但监听者只听得到本进程写的。用尽之后到点重查额度，只在有人听事件时才做，停用的号等启用之后再查；没装 Forge 时不起定时器，不多发请求。
 
 key、令牌、cookie、邮箱、凭据引用名都不经接缝交出去，也不写进事件日志。没改过名的 key（名字就是引用名）在接缝里只写家名。
 

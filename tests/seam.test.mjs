@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { MINUTE, START, fakeKey, kimiId, kimiRecord, kimiService } from './kimi-harness.mjs'
 import { KIMI_USAGE_URL } from '../providers/key/index.js'
+import { accountIdFor } from '../core/ids.js'
 import { MIN_CONTEXT_WINDOW } from '../core/model-settings.js'
 import { SEAM_METHODS } from '../host/seam.js'
 import { MAX_EVENTS, createEventLog } from '../host/seam-log.js'
@@ -23,6 +24,8 @@ const llm = { listModels: async (route) => (route === 'forge-kimi' ? [{ id: MODE
 async function twoKeys(t, options = {}) {
   /** @type {Record<string, number | 'fail' | 'auth'>} */
   const usage = { a: 80, b: 60 }
+  /** 假上游收到的查额度请求，记是哪把 key。 @type {string[]} */
+  const asked = []
   const reset = { at: new Date(START + 60 * MINUTE).toISOString() }
   const h = await kimiService(t, {
     secrets: { [REF_A]: fakeKey('a'), [REF_B]: fakeKey('b') },
@@ -32,7 +35,9 @@ async function twoKeys(t, options = {}) {
       fetch: async (url, init) => {
         const key = String(init?.headers?.authorization ?? init?.headers?.Authorization ?? '')
         if (String(url) !== KIMI_USAGE_URL) throw new TypeError('假上游不认识：' + url)
-        const left = usage[key.includes('FAKE-a-') ? 'a' : 'b']
+        const which = key.includes('FAKE-a-') ? 'a' : 'b'
+        asked.push(which)
+        const left = usage[which]
         if (left === 'auth') return Response.json({ error: { message: 'invalid key' } }, { status: 401 })
         if (left === 'fail') return Response.json({}, { status: 503 })
         return Response.json({ usages: { limit_5h: { used_ratio: (100 - left) / 100, reset_time: reset.at } } })
@@ -50,7 +55,7 @@ async function twoKeys(t, options = {}) {
   let off = await listen()
   t.after(async () => { off(); await h.service.close() })
   return {
-    ...h, usage, reset, seen, onDisk,
+    ...h, usage, asked, reset, seen, onDisk,
     get seam() { return h.service.seam }, get service() { return h.service }, get state() { return h.state },
     pool: () => h.service.keyPools.kimi,
     events: async () => (await h.service.seam.events({})).events,
@@ -141,6 +146,69 @@ test('设为当前被拒：各带各的码，什么也没变', async (t) => {
   await assert.rejects(ask({}), (/** @type {any} */ error) => typeof error.code === 'string' && error.code !== '')
   assert.equal((await h.seam.currentAccount({ provider: 'kimi', pool: 'key' })).current.accountId, A)
   assert.deepEqual(await h.events(), [])
+})
+
+/** Grok 与 ChatGPT 的常规池：甲、丙是原生登录（甲是当前），key 是 XAI_API_KEY，cli 是旧版经官方 CLI 登记的。运行时是只声明了存法的假条目。 */
+async function nativePools(t) {
+  const slot = (/** @type {string} */ provider, /** @type {string} */ id, fields = {}, source = {}) => ({
+    provider, accountId: id, identity: 'slot:' + id, label: id, enabled: true, pinned: false, multiplier: 1, createdAt: 1, ...fields,
+    source: { kind: 'runtime-slot', slot: id, managed: true, tokenRef: 'FORGE_SUBSCRIPTION_' + provider.toUpperCase() + '_' + id.toUpperCase(), ...source },
+  })
+  const key = accountIdFor('grok', 'ref:XAI_API_KEY')
+  const h = await kimiService(t, {
+    files: { accounts: { version: 1, removed: [], accounts: [
+      slot('grok', 'g1', { pinned: true }), slot('grok', 'g2'), slot('grok', 'cli', {}, { tokenRef: undefined }),
+      { provider: 'grok', accountId: key, identity: 'ref:XAI_API_KEY', label: 'XAI_API_KEY', enabled: true, pinned: false, multiplier: 1, source: { kind: 'credential-ref', ref: 'XAI_API_KEY' }, createdAt: 1 },
+      slot('chatgpt', 'c1', { pinned: true }, { pool: 'codex' }), slot('chatgpt', 'c2', {}, { pool: 'codex' }),
+    ] } },
+    deps: { ownRoutes: ['forge-grok', 'forge-chatgpt-codex'], recordEvents: true, runtimeProviders: { grok: { id: 'grok', storage: 'secret' }, chatgpt: { id: 'chatgpt', storage: 'secret' } } },
+  })
+  t.after(() => h.service.close())
+  return { ...h, key, seam: h.service.seam }
+}
+
+test('设为当前：停用的号在哪个池都被拒（Grok、ChatGPT 常规池也是），原当前号不动，一条事件也不多；启用了就能设', async (t) => {
+  const h = await nativePools(t)
+  for (const [q, current, other] of /** @type {const} */ ([[{ provider: 'grok' }, 'g1', 'g2'], [{ provider: 'chatgpt', pool: 'codex' }, 'c1', 'c2']])) {
+    await h.api.accountAction('disable', { provider: q.provider, accountId: other })
+    const before = (await h.seam.events({})).events.length
+    await assert.rejects(h.seam.setCurrent({ ...q, accountId: other, by: 'leader' }), { code: 'ACTION_UNSUPPORTED' })
+    assert.equal((await h.seam.currentAccount(q)).current?.accountId, current)
+    assert.equal(h.state.accounts.get().accounts.find((account) => account.accountId === current)?.pinned, true)
+    assert.equal((await h.seam.events({})).events.length, before)
+    await h.api.accountAction('enable', { provider: q.provider, accountId: other })
+    const done = await h.seam.setCurrent({ ...q, accountId: other, by: 'leader' })
+    assert.deepEqual([done.from?.accountId, done.current?.accountId, done.usableNow], [current, other, true])
+  }
+  assert.deepEqual((await h.seam.events({})).events.map((event) => [event.type, event.by]), [['account.switched', 'leader'], ['account.switched', 'leader']])
+})
+
+test('设为当前：这条路由用不上的号（Grok 的 API key、旧版经官方 CLI 登记的）被拒；面板把 key 置顶了，currentAccount 与池快照一样说没有当前号', async (t) => {
+  const h = await nativePools(t)
+  for (const accountId of [h.key, 'cli']) await assert.rejects(h.seam.setCurrent({ provider: 'grok', accountId, by: 'leader' }), { code: 'ACTION_UNSUPPORTED' })
+  assert.equal((await h.seam.currentAccount({ provider: 'grok' })).current?.accountId, 'g1')
+  assert.deepEqual((await h.seam.events({})).events, [])
+  const pool = async () => (await h.seam.poolSnapshot({ pools: [{ provider: 'grok', pool: null }] }))[0]
+  assert.deepEqual([(await pool()).current?.accountId, (await pool()).accounts.map((account) => account.accountId)], ['g1', ['g1', 'g2']])
+  await h.api.accountAction('pin', { provider: 'grok', accountId: h.key })
+  assert.deepEqual([(await h.seam.currentAccount({ provider: 'grok' })).current, (await pool()).current], [null, null])
+})
+
+test('到点重查跳过停用的号：不发请求、不记次数、不发事件；启用之后照样查', async (t) => {
+  const h = await twoKeys(t)
+  h.usage.a = 0
+  await h.seam.refresh({ provider: 'kimi', accountId: A })
+  assert.equal((await h.events()).at(-1).type, 'quota.exhausted')
+  await h.service.api.accountAction('disable', { provider: 'kimi', accountId: A })
+  const before = (await h.events()).length
+  h.asked.length = 0
+  for (let n = 0; n < 12; n += 1) { h.clock.now += 65 * MINUTE; await h.service.recheck() }
+  assert.deepEqual([h.asked, (await h.events()).length], [[], before])
+  await h.service.api.accountAction('enable', { provider: 'kimi', accountId: A })
+  h.usage.a = 90
+  h.reset.at = new Date(h.clock.now + 300 * MINUTE).toISOString()
+  await h.service.recheck()
+  assert.deepEqual([h.asked, (await h.events()).at(-1).type], [['a'], 'quota.reset'])
 })
 
 test('请求被明确拒了额度：一回用尽只记一条；开着开关换到 B，account.switched 指着那一条；到点重查真好了才发 quota.reset；事件里没有邮箱、key、引用名', async (t) => {
