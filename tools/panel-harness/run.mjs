@@ -21,6 +21,7 @@ const outDir = variant === null ? join(here, 'out') : join(here, 'out', '_varian
 const { createRuntime, ORIGIN } = await import('./lib/env.mjs')
 const { checkDom, checkOverlay, checkStatic, createCascade, entryRoots, isAllowedUrl, floatStateOf, petPositionOf, bubblePlacementOf } = await import('./lib/rules.mjs')
 const fixtures = await import('./fixtures/inventory.mjs')
+const catalogs = await import('./fixtures/models.mjs')
 const { NATIVE_AUTHORIZE_URL, NATIVE_STATE, PASTE_MESSAGES, HINTS } = await import('./lib/host.mjs')
 
 const FLOAT_KEY = 'forge-subscription.float.v1'
@@ -133,7 +134,7 @@ async function scenario(name, options, body) {
       const inventory = extra.inventory === undefined ? app.host.inventory() : extra.inventory
       const storage = window.localStorage.getItem(FLOAT_KEY)
       const problems = [
-        ...(app.panelMounted ? checkDom({ container: app.container, inventory, switches: extra.switches === undefined ? app.host.switches() : extra.switches, tabs: app.tabs, events: app.events, noise: [], dictionaryKeys, cascade }) : []),
+        ...(app.panelMounted ? checkDom({ container: app.container, inventory, switches: extra.switches === undefined ? app.host.switches() : extra.switches, models: extra.models === undefined ? app.host.models() : extra.models, tabs: app.tabs, events: app.events, noise: [], dictionaryKeys, cascade }) : []),
         ...checkOverlay({ overlay: app.overlay, mounted: app.overlayMounted, panelMounted: app.panelMounted, inventory, storage, viewport: app.viewport(), dictionaryKeys, cascade }),
         ...app.noise.map((line) => '渲染期间有输出：' + line),
       ]
@@ -362,7 +363,7 @@ await scenario('02-full', { inventory: fixtures.full() }, async (s) => {
   s.equal(s.toolbar('deepseek'), [], 'DeepSeek 的 key 位置占了：工具条上没有加账号的按钮')
   s.equal(app.$$('.p-quota-actions button').map((button) => button.textContent), ['添加 API key'], '只剩 OpenCode 的 key 入口')
   s.equal(s.action('ds-key', 'set-key').textContent, '更换 key', 'DeepSeek 卡上是「更换 key」')
-  s.equal([...s.card('oc-work').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['经 OpenCode'], 'OpenCode 账号的徽章')
+  s.equal([...s.card('oc-work').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['当前', '经 OpenCode'], 'OpenCode 账号的徽章')
   s.equal([...app.need('.p-total-section').querySelectorAll('.p-money > div')].map((entry) => entry.textContent), ['USD24.80', 'CNY8.50'], 'DeepSeek 的总余额')
   await app.press('Escape')
   await s.openDetail('kimi')
@@ -462,7 +463,7 @@ await scenario('03-edge', { inventory: fixtures.edge() }, async (s) => {
   s.expect(s.card('cl-token').textContent.includes(R.token) && s.card('cl-token').querySelector('[data-action=refresh]') === null, '长期 token 账号：写明读不到，没有「刷新」')
   await app.press('Escape')
   await s.openDetail('gemini')
-  s.equal(app.$$('.p-detail-content > *').map((child) => child.className + ':' + child.textContent), ['p-quota-toolbar:0 个账号OAuth 登录', 'sbh-empty fsub-headline:未接入'], '没有账号的一家：工具条（带「OAuth 登录」）+「未接入」，不写原因')
+  s.equal(app.$$('.p-detail-content > *').map((child) => child.className + ':' + child.textContent), ['p-quota-toolbar:0 个账号OAuth 登录', 'sbh-empty fsub-headline:未接入', 'fsub-jump-row:模型与设置 ›'], '没有账号的一家：工具条（带「OAuth 登录」）+「未接入」，不写原因')
   await app.press('Escape')
 })
 
@@ -576,7 +577,7 @@ await scenario('04-actions', { inventory: fixtures.full() }, async (s) => {
   // DeepSeek 的详情页带着 OpenCode：两家各刷一次。
   await s.openDetail('whale')
   await app.click(refreshButton())
-  s.equal(request(), [['refresh', { provider: 'deepseek' }], ['refresh', { provider: 'opencode' }]], 'DeepSeek 详情页刷新它名下的两家')
+  s.equal(request().filter(([path]) => path !== 'switches'), [['refresh', { provider: 'deepseek' }], ['refresh', { provider: 'opencode' }]], 'DeepSeek 详情页刷新它名下的两家')
   await app.press('Escape')
 
   // 主页刷新：图标转、按钮禁用；部分失败与整个失败都把原文留在页面上。
@@ -1739,7 +1740,7 @@ await scenario('13-bubble', { inventory: fixtures.full(), storage: preset({ enab
   await s.dump('换一个小人')
   await s.exit()
   s.expect(mascot(app, 'gpt').bubble === null, '前一个气泡退场后卸载')
-  s.equal(bubbleOf(app, 'whale').rows, [['DeepSeek', '24.80 USD · 8.50 CNY'], ['Work', '5h 90% · 本周 50%'], ['Studio', '5h 70% · 本周 20%']], 'DeepSeek 的气泡里也列出归到它名下的 OpenCode 账号')
+  s.equal(bubbleOf(app, 'whale').rows, [['DeepSeek', '24.80 USD · 8.50 CNY'], ['Work', '当前', '5h 90% · 本周 50%'], ['Studio', '5h 70% · 本周 20%']], 'DeepSeek 的气泡里也列出归到它名下的 OpenCode 账号')
   s.equal([...bubbleOf(app, 'whale').summary.children].map((child) => child.className.split(' ')[0] + ':' + child.textContent).slice(0, 2), ['p-bubble-money-row:USD$24.80CNY¥8.50', 'sbh-group-title:OpenCode'], 'DeepSeek 的汇总：余额（照原型带 $ / ¥），再是 OpenCode 的小标题和它的窗口')
   s.equal(bubbleOf(app, 'whale').groups.map((group) => group.slice(0, 2)), [['5h 窗口', '剩余 80%'], ['周窗口', '剩余 35%'], ['月窗口', '剩余 65%']], 'OpenCode 的三条窗口')
   await app.press('Escape')
@@ -1948,7 +1949,7 @@ await scenario('13-bubble-unknown', { inventory: fixtures.edge(), storage: prese
   s.equal(bubbleOf(app, 'whale').groups.map((group) => group.slice(0, 2)), [['5h 窗口', '剩余 80%'], ['周窗口', '剩余 47%'], ['月窗口']], 'OpenCode 汇总里读不到的那条只有名字')
   s.equal([...bubbleOf(app, 'whale').summary.querySelectorAll('.sbh-group')].map((group) => group.className + '|' + (group.querySelector('.sbh-bar i') === null ? '空条' : '有填充')), ['sbh-group ok|有填充', 'sbh-group ok|有填充', 'sbh-group unknown|空条'], '读不到的那条是空条，不标红')
   s.equal(bubbleOf(app, 'whale').summary.firstElementChild.textContent, R.deepseek, 'DeepSeek 的原因原样写在最上面')
-  s.equal(bubbleOf(app, 'whale').rows, [['DeepSeek', '需更换 key', '查不到'], ['Work', '5h 90% · 本周 50%'], ['Studio', '3 天前', '5h 70% · 本周 44%']], 'DeepSeek 的账号行')
+  s.equal(bubbleOf(app, 'whale').rows, [['DeepSeek', '需更换 key', '查不到'], ['Work', '当前', '5h 90% · 本周 50%'], ['Studio', '3 天前', '5h 70% · 本周 44%']], 'DeepSeek 的账号行')
   s.equal(bubbleOf(app, 'whale').windows('oc-work')[2], { text: ['本月'], tone: null, fill: null }, 'Work 读不到的那条窗口')
   s.expect(bubbleOf(app, 'whale').account('oc-failed').textContent.includes(R.refreshFailed), '上次刷新失败的原因原样写出来，旧读数照常显示')
   await s.dump('whale')
@@ -3335,8 +3336,13 @@ await scenario('30-rotation-where', { inventory: fixtures.full(), switches: [{ a
     await s.dump('详情-' + series)
     await app.click(app.need('.sbh-head .sbh-btn.ghost'))
   }
+  // DeepSeek 名下的 OpenCode：key 池，和 Kimi 同一句。
+  await s.openDetail('whale')
+  s.equal(rotationOf(app, 'opencode'), ['主动换号', 'false', KIMI_NOTE], 'opencode：有「主动换号」')
+  s.equal(app.$$('.fsub-rotation').length, 1, 'DeepSeek 自己没有')
+  await app.click(app.need('.sbh-head .sbh-btn.ghost'))
   // 别家：这个设置插件自己的路由都不看，不画开关。
-  for (const series of ['whale', 'xiaoke', 'gemini']) {
+  for (const series of ['xiaoke', 'gemini']) {
     await s.openDetail(series)
     s.equal(app.$$('.fsub-rotation').length, 0, series + '：没有「主动换号」')
     await app.click(app.need('.sbh-head .sbh-btn.ghost'))
@@ -3491,6 +3497,362 @@ await scenario('31-switch-log-english', { inventory: fixtures.kimiPool('switched
   s.equal(switchRows(app).map(([, move, reason]) => [move, reason]), [['KIMI_CODING_API_KEY → Kimi 2', 'Quota exhausted'], ['None → KIMI_CODING_API_KEY', 'Only key']], '英文：各行')
   s.equal(rotationOf(app, 'kimi')[1], 'true', '英文：开着')
   await s.dump('读到了')
+})
+
+// ── 模型与提供商 ──────────────────────────────────────────────────────────
+//
+// 四个标签各自的正常、查不到、空、读取中；每一种写操作的目标值、忙、成功、失败退回；总闸关着、没有当前 key、只读的一家；两页互跳。
+
+const MODELS_PANEL = 'forge-subscription-models'
+const tabTo = (app, id) => app.click('[role=tab][data-tab=' + id + ']')
+const modelRow = (app, id) => app.need('.fsub-model-row[data-model="' + id + '"]')
+const sliderOf = (app, id, label) => app.$$('.fsub-model-row[data-model="' + id + '"] [role=slider]').find((slider) => slider.getAttribute('aria-label').endsWith(label)) ?? null
+const reading = (slider) => (slider === null ? null : slider.getAttribute('aria-valuetext'))
+const withModels = (options = {}) => ({ inventory: { ...fixtures.full(), autoSwitchAll: true }, models: catalogs.catalog(), usage: catalogs.usage(), panel: MODELS_PANEL, ...options })
+
+let releaseModels = () => {}
+await scenario('40-models', withModels({ prepare: (host) => { releaseModels = host.hold('GET models') } }), async (s) => {
+  const { app } = s
+  await app.mount()
+  s.equal(app.need('h1').textContent, '模型与提供商', '页面的标题')
+  s.shows('读取中…')
+  await s.dump('读取中', { models: null })
+  releaseModels()
+  await app.settle()
+  s.equal(app.$$('[role=tab]').map((tab) => tab.textContent), ['模型', '提供商', '全局设置', '统计'], '四个标签')
+  s.equal(app.$$('.fsub-model-group').map((group) => group.getAttribute('data-family')), ['deepseek', 'gpt', 'claude', 'gemini', 'kimi', 'grok', 'qwen', 'minimax', 'other'], '按大系列分组')
+  // 人设的参数、目录的缺省、合并的几家。
+  s.equal([reading(sliderOf(app, 'deepseek-v4.1-flash', '上下文')), reading(sliderOf(app, 'deepseek-v4.1-flash', '思考强度')), reading(sliderOf(app, 'deepseek-v4.1-flash', '输出上限'))], ['256k', '低', '384k'], '三个滑块')
+  s.equal(reading(sliderOf(app, 'gpt-6-mini', '思考强度')), '缺省', '目录没说缺省档：最左是「缺省」')
+  s.equal(sliderOf(app, 'gpt-6-codex', '输出上限'), null, 'ChatGPT 的线上不收输出上限：不画滑块')
+  s.expect(modelRow(app, 'gpt-6-codex').textContent.includes('128k'), 'ChatGPT 的输出上限只写数字')
+  s.expect(modelRow(app, 'kimi-k3').textContent.includes('K3 写代码') && modelRow(app, 'kimi-k3').textContent.includes('Kimi（k3-turbo）'), '显示名用人设的，另一个请求名写在括号里')
+  s.equal(reading(sliderOf(app, 'kimi-k3', '上下文')), '262k', '真实值')
+  await s.dump('模型')
+
+  // 键盘拨：停下半秒才存；存的时候先显示目标值、不能再拨；成功后写「已保存」。
+  const context = sliderOf(app, 'deepseek-v4.1-flash', '上下文')
+  await app.press('ArrowRight', context)
+  await app.press('ArrowRight', sliderOf(app, 'deepseek-v4.1-flash', '上下文'))
+  s.equal(s.count('POST', 'models/settings'), 0, '拨着的时候不存')
+  const release = s.host.hold('POST models/settings')
+  await app.advance(500)
+  s.equal(s.last('models/settings').body, { model: 'deepseek-v4.1-flash', patch: { contextWindow: 512000 } }, '拨两格：只存最后那一档')
+  s.equal([reading(sliderOf(app, 'deepseek-v4.1-flash', '上下文')), sliderOf(app, 'deepseek-v4.1-flash', '上下文').getAttribute('aria-busy')], ['512k', 'true'], '存的时候先显示目标值、转为忙')
+  await app.press('End', sliderOf(app, 'deepseek-v4.1-flash', '上下文'))
+  await s.dump('正在存')
+  release()
+  await app.settle()
+  s.shows('已保存')
+  s.equal(sliderOf(app, 'deepseek-v4.1-flash', '上下文').getAttribute('aria-busy'), null, '存完能再拨')
+  await app.advance(1500)
+  s.hides('已保存')
+  // 拨到最右（真实值）就是不设；目录的缺省档也是。
+  await app.press('End', sliderOf(app, 'deepseek-v4.1-flash', '上下文'))
+  await app.act(() => { sliderOf(app, 'deepseek-v4.1-flash', '上下文').blur?.() })
+  await app.advance(500)
+  s.equal(s.last('models/settings').body.patch, { contextWindow: null }, '最右是真实值：清掉')
+  await app.press('ArrowRight', sliderOf(app, 'deepseek-v4.1-flash', '思考强度'))
+  await app.advance(500)
+  s.equal(s.last('models/settings').body.patch, { defaultEffort: null }, '目录的缺省档：清掉')
+  s.equal(s.host.models().modelSettings['deepseek-v4.1-flash'], undefined, '两样都清掉了')
+
+  // 开关：几家都有的一起关。
+  await app.click(modelRow(app, 'kimi-k3').querySelector('[role=switch]'))
+  s.equal(s.last('models/disable').body, { targets: [{ provider: 'opencode', model: 'kimi-k3' }, { provider: 'kimi', model: 'kimi-k3' }, { provider: 'kimi', model: 'k3-turbo' }] }, '一次关掉几家的')
+  s.equal(modelRow(app, 'kimi-k3').querySelector('[role=switch]').getAttribute('aria-checked'), 'false', '关了')
+  await s.dump('存过之后')
+  // 搜索与筛选。
+  await app.type('.fsub-search', 'qwen')
+  s.equal(app.$$('.fsub-model-row').map((row) => row.getAttribute('data-model')), ['qwen4-coder'], '搜索')
+  await app.type('.fsub-search', '没有这个')
+  s.shows('没有匹配的模型')
+  await s.dump('没有匹配的')
+  await app.click('.fsub-none button')
+  await app.choose('.fsub-toolbar select', 'grok')
+  s.equal(app.$$('.fsub-model-row').map((row) => row.getAttribute('data-model')), ['grok-5'], '按系列筛选')
+  await tabTo(app, 'providers')
+  await s.dump('提供商')
+  await tabTo(app, 'global')
+  await s.dump('全局设置')
+  await tabTo(app, 'usage')
+  await s.dump('统计')
+  // 键盘换标签。
+  await app.press('Home', '[role=tab][data-tab=usage]')
+  s.equal(app.need('[role=tab][aria-selected=true]').getAttribute('data-tab'), 'models', 'Home 到第一个标签')
+  await app.press('ArrowLeft', '[role=tab][data-tab=models]')
+  s.equal(app.need('[role=tab][aria-selected=true]').getAttribute('data-tab'), 'usage', '左箭头绕到最后一个')
+})
+
+await scenario('40-models-english', withModels({ locale: 'en' }), async (s) => {
+  const { app } = s
+  await app.mount()
+  for (const id of ['models', 'providers', 'global', 'usage']) { await tabTo(app, id); await s.dump(id) }
+})
+
+await scenario('41-models-unknown', withModels({ inventory: fixtures.edge(), models: catalogs.unread(), usage: { since: null, rows: {} } }), async (s) => {
+  const { app } = s
+  await app.mount()
+  s.equal(app.$$('[data-unread]').map((line) => line.textContent), ['Claude查不到：没有找到已登录的官方 runtime', 'OpenCode查不到：' + catalogs.UNREAD_REASON], '读不到目录的几家写明原因')
+  s.equal(app.$$('.fsub-model-row').some((row) => row.querySelector('[data-badge=fallback]') !== null), true, '内置表的几行标出来')
+  await s.dump('模型')
+  await tabTo(app, 'providers')
+  await app.click('.fsub-provider-row[data-provider=opencode]')
+  await s.dump('OpenCode')
+  await tabTo(app, 'models')
+  // 线上清单读不到：OpenCode 加不了模型，说为什么。
+  await app.click('[data-action=add-model]')
+  s.expect(s.dialog().textContent.includes('查不到：' + catalogs.UNREAD_REASON), '没有能加的，写原因')
+  await s.dump('不能添加')
+  await app.press('Escape')
+  await s.exit()
+  await tabTo(app, 'global')
+  s.equal(app.$('.fsub-gate [role=switch]'), null, '盘点里没有 autoSwitchAll：写查不到，不画成关')
+  await s.dump('全局设置')
+  await tabTo(app, 'usage')
+  s.shows('还没有记录')
+  await s.dump('统计')
+})
+
+await scenario('41-models-empty', withModels({ models: catalogs.empty(), usage: { since: fixtures.BASE - 86400000, rows: {} } }), async (s) => {
+  const { app } = s
+  await app.mount()
+  s.shows('还没有模型')
+  await s.dump('模型')
+  await tabTo(app, 'providers')
+  await app.click('.fsub-provider-row[data-provider=opencode]')
+  await s.dump('一家')
+  await tabTo(app, 'usage')
+  s.shows('这段时间没有调用')
+  await s.dump('统计')
+})
+
+await scenario('41-models-load-failed', withModels({ prepare: (host) => { host.failOnce('GET models', 500, 'INTERNAL', '读取目录失败：磁盘满了'); host.failOnce('GET usage', 500, 'INTERNAL', '用量读不到') } }), async (s) => {
+  const { app } = s
+  await app.mount()
+  s.shows('读取目录失败：磁盘满了')
+  await s.dump('目录读不到', { models: null })
+  await app.click('.fsub-load button')
+  s.expect(app.$$('.fsub-model-row').length > 0, '重试之后读到了')
+  await tabTo(app, 'usage')
+  s.shows('用量读不到')
+  await s.dump('用量读不到')
+  await app.click('.fsub-load button')
+  s.expect(app.$('.fsub-usage') !== null, '重试之后读到了用量')
+})
+
+await scenario('42-models-save-failed', withModels(), async (s) => {
+  const { app } = s
+  await app.mount()
+  s.host.failOnce('POST models/settings', 500, 'INTERNAL', '写不进状态文件')
+  await app.press('Home', sliderOf(app, 'deepseek-v4.1-flash', '上下文'))
+  await app.advance(500)
+  s.equal(reading(sliderOf(app, 'deepseek-v4.1-flash', '上下文')), '256k', '存失败：退回原来的值')
+  s.equal(modelRow(app, 'deepseek-v4.1-flash').querySelector('.sbh-err').textContent, '写不进状态文件', '写出宿主的原话')
+  await s.dump('参数存失败')
+  s.host.failOnce('POST models/disable', 500, 'INTERNAL', '开关没存上')
+  await app.click(modelRow(app, 'grok-5').querySelector('[role=switch]'))
+  s.equal([modelRow(app, 'grok-5').querySelector('[role=switch]').getAttribute('aria-checked'), modelRow(app, 'grok-5').querySelector('.sbh-err').textContent], ['true', '开关没存上'], '开关退回')
+  await tabTo(app, 'providers')
+  await app.click('.fsub-provider-row[data-provider=kimi]')
+  s.host.failOnce('POST models/mapping', 400, 'BAD_REQUEST', '映射没存上')
+  await app.choose('[data-request="k3-turbo"] select', 'k3-turbo')
+  s.equal(app.need('[data-request="k3-turbo"] select').value, 'kimi-k3', '映射退回')
+  s.shows('映射没存上')
+  await s.dump('映射存失败')
+  await app.choose('[data-request="k3-turbo"] select', 'k3-turbo')
+  s.equal(s.last('models/mapping').body, { provider: 'kimi', request: 'k3-turbo', model: null }, '选同名：清掉映射')
+  s.hides('映射没存上')
+  s.host.failOnce('POST settings/auto-switch', 500, 'INTERNAL', '总闸没存上')
+  await tabTo(app, 'global')
+  await app.click('.fsub-gate [role=switch]')
+  s.equal(app.need('.fsub-gate [role=switch]').getAttribute('aria-checked'), 'true', '总闸退回')
+  s.shows('总闸没存上')
+  await s.dump('总闸存失败')
+  // 存到一半离开：原话留在页面的提示里。
+  await tabTo(app, 'models')
+  s.host.failOnce('POST models/settings', 500, 'INTERNAL', '离开之后才失败')
+  await app.press('Home', sliderOf(app, 'grok-5', '上下文'))
+  const release = s.host.hold('POST models/settings')
+  await app.unmountPanel()
+  s.equal(s.last('models/settings').body, { model: 'grok-5', patch: { contextWindow: 100000 } }, '拨完马上离开：照样存')
+  release()
+  await app.settle()
+  await app.mount()
+  s.shows('Grok 5：离开之后才失败')
+  await s.dump('回来之后')
+})
+
+await scenario('43-models-gate-off', withModels({ inventory: (() => { const data = fixtures.kimiPool('three'); for (const entry of data.providers) { entry.autoSwitchOwn = entry.autoSwitch; entry.autoSwitch = false } return { ...data, autoSwitchAll: false } })(), switches: fixtures.kimiSwitches('three') }), async (s) => {
+  const { app } = s
+  await app.mount()
+  await tabTo(app, 'global')
+  const own = s.host.inventory().providers.find((entry) => entry.id === 'kimi').autoSwitchOwn
+  s.equal(app.need('.fsub-rotation[data-provider=kimi] [role=switch]').getAttribute('aria-checked'), String(own), '总闸关着：这家的开关仍是它自己存的值')
+  s.shows('「允许自动换号」关着，现在不会换。')
+  s.expect(app.$$('.fsub-switch-row').length > 0 && app.need('.fsub-switch-move').textContent.startsWith('Kimi · '), '切号记录写明是哪一家')
+  await s.dump('总闸关着')
+  await tabTo(app, 'providers')
+  await app.click('.fsub-provider-row[data-provider=kimi]')
+  s.shows('「允许自动换号」关着，现在不会换。')
+  await s.dump('Kimi')
+  await tabTo(app, 'global')
+  await app.click('.fsub-gate [role=switch]')
+  s.equal(s.last('settings/auto-switch').body, { enabled: true }, '打开总闸')
+  s.equal(app.$('.fsub-rotation-gate'), null, '打开之后不再写')
+  await s.dump('打开了')
+})
+
+await scenario('44-models-no-current-key', withModels({ inventory: (() => { const data = fixtures.full(); const entry = data.providers.find((provider) => provider.id === 'opencode'); entry.accounts = entry.accounts.map((account) => ({ ...account, pinned: false, actions: account.actions.map((action) => (action === 'unpin' ? 'pin' : action)) })); entry.pools = entry.pools.map((pool) => ({ ...pool, current: null })); return { ...data, autoSwitchAll: true } })() }), async (s) => {
+  const { app } = s
+  await app.mount()
+  await tabTo(app, 'providers')
+  s.expect(app.need('.fsub-provider-row[data-provider=opencode]').textContent.includes('没有当前 key'), '列表上标出来')
+  s.expect(!app.need('.fsub-provider-row[data-provider=kimi]').textContent.includes('没有当前 key'), 'Kimi 有当前 key')
+  await s.dump('列表')
+  await app.click('.fsub-provider-row[data-provider=opencode]')
+  s.shows('没有当前 key：forge-opencode 的请求都会失败，选一把点「设为当前」')
+  await s.dump('OpenCode')
+  await app.click('[data-account=oc-studio] [data-action=pin]')
+  s.hides('没有当前 key')
+  // Esc 回到列表，焦点回到这一行。
+  await app.press('Escape')
+  s.equal(document.activeElement.getAttribute('data-provider'), 'opencode', 'Esc 回到列表')
+  // 订阅页的小人大卡也说。
+  await app.showPanel('forge-subscription')
+  await s.dump('订阅页')
+})
+
+await scenario('45-models-read-only', withModels(), async (s) => {
+  const { app } = s
+  await app.mount()
+  s.equal(app.$$('.fsub-model-row[data-own=false]').map((row) => row.getAttribute('data-model')).sort(), ['claude-opus-5', 'deepseek-v4-pro', 'gemini-4-pro'], '三个只读的模型')
+  await tabTo(app, 'providers')
+  for (const [id, words] of [['deepseek', '由 DSH 自己的路由提供，这里只能看'], ['claude', '没有接进 DSH 的模型选择器，这里只能看']]) {
+    await app.click('.fsub-provider-row[data-provider=' + id + ']')
+    s.shows(words)
+    s.equal(app.$$('.fsub-provider-models button, .fsub-provider-models select').length, 0, id + '：只能看')
+    await s.dump(id)
+    await app.click('.fsub-provider-head .sbh-btn.ghost')
+  }
+})
+
+await scenario('46-models-dialogs', withModels(), async (s) => {
+  const { app } = s
+  await app.mount()
+  // 编辑：显示名、温度、提示词；ChatGPT 不收温度。
+  await app.click(modelRow(app, 'deepseek-v4.1-flash').querySelector('.fsub-model-name'))
+  s.equal([...s.dialog().querySelectorAll('.fsub-stack > span')].map((label) => label.textContent), ['显示名', '温度', '附加提示词'], '能改的几样')
+  await s.dump('编辑')
+  const [name, temperature] = s.dialog().querySelectorAll('input')
+  await app.type(name, '小鲸鱼')
+  await app.type(temperature, '3')
+  await app.click('[role=dialog] [data-role=save]')
+  s.expect(s.dialog().textContent.includes('温度要在 0 到 2 之间') && s.count('POST', 'models/settings') === 0, '温度越界：不发')
+  await app.type(temperature, '0.5')
+  s.host.failOnce('POST models/settings', 500, 'INTERNAL', '写不进状态文件')
+  await app.click('[role=dialog] [data-role=save]')
+  s.expect(s.dialog().textContent.includes('写不进状态文件') && s.dialog().querySelector('input').value === '小鲸鱼', '失败：弹窗留着，填的还在')
+  await s.dump('保存失败')
+  await app.type(s.dialog().querySelector('textarea'), '先想再写')
+  await app.click('[role=dialog] [data-role=save]')
+  s.equal(s.last('models/settings').body, { model: 'deepseek-v4.1-flash', patch: { label: '小鲸鱼', prompt: '先想再写', temperature: 0.5 } }, '一次存改过的几样')
+  await s.exit()
+  s.expect(s.dialog() === null && modelRow(app, 'deepseek-v4.1-flash').textContent.includes('小鲸鱼'), '存上了')
+  await app.click(modelRow(app, 'gpt-6-codex').querySelector('.fsub-model-name'))
+  s.expect(!s.dialog().textContent.includes('温度'), 'ChatGPT 不收温度：不画')
+  await app.press('Escape')
+  await s.exit()
+  // 自己加的：上下文查不到，能填；太小宿主拒绝；两步删除。
+  await app.click(modelRow(app, 'stealth-x').querySelector('.fsub-model-name'))
+  await app.type(s.dialog().querySelectorAll('input')[1], '1000')
+  await app.click('[role=dialog] [data-role=save]')
+  s.expect(s.dialog().textContent.includes('上下文窗口至少要 65537'), '宿主的原话')
+  await s.dump('自己加的')
+  await app.click('[data-remove=opencode]')
+  s.equal([app.need('[data-remove=opencode]').textContent, s.count('POST', 'models/custom')], ['再点一次删除', 0], '第一下只问')
+  await app.click('[data-remove=opencode]')
+  s.equal(s.last('models/custom').body, { provider: 'opencode', model: 'stealth-x', remove: true }, '第二下删')
+  await s.exit()
+  s.equal(app.$('.fsub-model-row[data-model=stealth-x]'), null, '没有了')
+  // 添加：OpenCode 从线上清单挑；别家填 id。
+  await app.click('[data-action=add-model]')
+  s.equal([...s.dialog().querySelectorAll('select')].map((select) => [...select.options].map((option) => option.value)), [['chatgpt', 'opencode', 'kimi', 'grok'], ['mimo-v3']], '能加的几家；OpenCode 能加的')
+  await s.dump('添加')
+  await app.click('[role=dialog] [data-role=save]')
+  s.equal(s.last('models/custom').body, { provider: 'opencode', model: 'mimo-v3' }, '加 OpenCode 的')
+  await s.exit()
+  s.expect(app.$('.fsub-model-row[data-model=mimo-v3] [data-badge=custom]') !== null, '列出来，标「自己加的」')
+  await app.click('[data-action=add-model]')
+  s.shows('线上清单里没有还没列出的模型')
+  await app.choose('[role=dialog] select', 'grok')
+  s.expect(app.need('[role=dialog] [data-role=save]').disabled, '没填 id 不能加')
+  await app.type(s.dialog().querySelectorAll('input')[0], ' grok-6 ')
+  await app.type(s.dialog().querySelectorAll('input')[1], '300000')
+  await s.dump('添加 Grok 的')
+  await app.click('[role=dialog] [data-role=save]')
+  s.equal(s.last('models/custom').body, { provider: 'grok', model: 'grok-6', contextWindow: 300000 }, '加 Grok 的')
+  await s.exit()
+  // 新连接提供商：挑一家，接着就是现有的填 key 弹窗。
+  await tabTo(app, 'providers')
+  await app.click('[data-action=connect]')
+  s.equal(app.$$('[data-connect]').length, 9, '每家每种登录方式一个按钮')
+  await s.dump('新连接')
+  await app.click('[data-connect="opencode:api-key"]')
+  await s.exit()
+  s.expect(s.dialog() !== null && s.dialog().querySelector('input[type=password]') !== null, '填 key 的弹窗')
+  s.equal(app.need('.fsub-provider-page').getAttribute('data-provider'), 'opencode', '后面停在这一家')
+  await s.dump('填 key')
+  await app.press('Escape')
+  await s.exit()
+  s.equal(s.dialog(), null, '关了')
+})
+
+await scenario('47-models-jump', withModels({ panel: 'forge-subscription' }), async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  await app.click('[data-jump=kimi]')
+  s.equal(app.selected, [MODELS_PANEL], '跳到模型页')
+  await app.showPanel(MODELS_PANEL)
+  s.equal([app.need('[role=tab][aria-selected=true]').getAttribute('data-tab'), app.need('.fsub-provider-page').getAttribute('data-provider')], ['providers', 'kimi'], '停在提供商标签的这一家')
+  await s.dump('跳过来')
+  await app.click('[data-jump=subscription]')
+  s.equal(app.selected.at(-1), 'forge-subscription', '跳回去')
+  await app.showPanel('forge-subscription')
+  s.equal(app.need('.sbh-head h1').textContent, 'Kimi', '停在这一家的详情页')
+  await app.showPanel(MODELS_PANEL)
+  s.equal(app.need('[role=tab][aria-selected=true]').getAttribute('data-tab'), 'models', '平常进来是「模型」')
+})
+await scenario('47-models-no-layout', withModels({ panel: 'forge-subscription', layout: false }), async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.openDetail('kimi')
+  s.equal(app.$$('[data-jump]').length, 0, '宿主的导航拿不到：不画跳转')
+  await app.showPanel(MODELS_PANEL)
+  await tabTo(app, 'providers')
+  await app.click('.fsub-provider-row[data-provider=kimi]')
+  s.equal(app.$$('[data-jump]').length, 0, '模型页上也不画')
+})
+
+await scenario('48-models-usage', withModels(), async (s) => {
+  const { app } = s
+  await app.mount()
+  await tabTo(app, 'usage')
+  const groups = () => app.$$('.fsub-usage-group > button').map((row) => [row.querySelector('strong').textContent, ...[...row.querySelectorAll('[data-cell]')].map((cell) => cell.textContent)])
+  s.equal(s.host.calls.filter((call) => call.path === 'usage').map((call) => call.query), ['?days=1'], '先读今天')
+  s.shows('从 2026-12-20 10:30 起')
+  s.equal(groups(), [['DeepSeek', '42', '88%', '2'], ['Kimi', '15', '45.9%', '0'], ['Grok', '5', '查不到', '0']], '按次数排')
+  await app.click('.fsub-usage-group[data-family=kimi] > button')
+  s.equal(app.$$('.fsub-usage-model').map((row) => row.textContent), ['kimi-k3forge-kimi · 1 次没报 token1250%0', 'kimi-k3forge-opencode30%0'], '点开是各条路由')
+  await s.dump('今天')
+  await app.click(app.$$('.fsub-segments')[1].querySelectorAll('button')[1])
+  s.equal(groups().map((row) => row.slice(0, 2)), [['DeepSeek', '1.05M'], ['Kimi', '119k'], ['Grok', '查不到']], '按 token 看：一次都没报过的写查不到')
+  await s.dump('Tokens')
+  await app.click(app.$$('.fsub-segments')[0].querySelectorAll('button')[2])
+  s.shows('这段时间没有调用')
+  s.equal(s.host.calls.filter((call) => call.path === 'usage').at(-1).query, '?days=30', '30 天')
+  await s.dump('30 天没有')
 })
 
 // ── 结果 ────────────────────────────────────────────────────────────────

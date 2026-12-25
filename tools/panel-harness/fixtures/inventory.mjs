@@ -125,6 +125,9 @@ export const POOL_INFO = {
     codex: { id: 'codex', name: 'ChatGPT（常规登录）', route: 'forge-chatgpt-codex', rotation: 'auto' },
     siwc: { id: 'siwc', name: 'ChatGPT（SIWC）', route: 'forge-chatgpt-siwc', rotation: 'none', experimental: true },
   },
+  opencode: {
+    key: { id: 'key', name: 'OpenCode（key 池）', route: 'forge-opencode', rotation: 'auto', keys: true },
+  },
   kimi: {
     key: { id: 'key', name: 'Kimi（key 池）', route: 'forge-kimi', rotation: 'auto', keys: true },
   },
@@ -153,7 +156,11 @@ export function poolsFor(id, accounts, login) {
  * 一家供应商；state / reason 按宿主的规则从账号推出来，除非夹具另外指定。
  * autoSwitch（「主动换号」，契约 §1 Provider）：宿主总给一个布尔值，没设过就是 false（主人 2026-12-05：自动切换默认是关）。
  */
-export function provider(id, accounts, fields = {}) {
+export function provider(id, listed, fields = {}) {
+  // OpenCode 的 key 都在它的 key 池里；夹具没写池的，照宿主放进去，没有设过当前的由第一把启用的当（宿主给唯一一把 key 也是这样）。
+  const pooled = id !== 'opencode' ? listed : listed.map((entry) => ({ ...entry, pool: entry.pool ?? 'key' }))
+  const first = id !== 'opencode' || listed.some((entry) => entry.pool) ? undefined : pooled.find((entry) => entry.enabled)
+  const accounts = first === undefined ? pooled : pooled.map((entry) => (entry !== first ? entry : { ...entry, pinned: true, actions: entry.actions.map((action) => (action === 'pin' ? 'unpin' : action)) }))
   const summary = fields.aggregate ?? aggregate(accounts)
   const enabled = accounts.filter((entry) => entry.enabled)
   let state = 'unknown'

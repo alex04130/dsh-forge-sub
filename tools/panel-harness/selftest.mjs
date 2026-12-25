@@ -730,11 +730,11 @@ const MUTATIONS = [
   },
   {
     name: "rotation-key-account", rule: "Grok、ChatGPT 只有 API key 账号时不画「主动换号」（API key 不走插件的路由）", expect: "「主动换号」画了",
-    from: "&& (provider.id === 'kimi' || account.origin !== 'credential')", to: "&& true",
+    from: "&& (KEY_POOL_PROVIDERS.includes(provider.id) || account.origin !== 'credential')", to: "&& true",
   },
   {
     name: "rotation-above-accounts", rule: "「主动换号」在账号（池）的下面", expect: "应在账号（池）的下面",
-    edits: [{ from: "        Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accounts) ? h(RotationSwitch, { t, provider, service, activity }) : null,\n", to: "" }, { from: "        groups === null\n          ? accounts.map(card)", to: "        Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accounts) ? h(RotationSwitch, { t, provider, service, activity }) : null,\n        groups === null\n          ? accounts.map(card)" }],
+    edits: [{ from: "        Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accounts) ? h(RotationSwitch, { t, provider, service, activity, gateOff }) : null,\n", to: "" }, { from: "        groups === null\n          ? accounts.map(card)", to: "        Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accounts) ? h(RotationSwitch, { t, provider, service, activity, gateOff }) : null,\n        groups === null\n          ? accounts.map(card)" }],
   },
   {
     name: "rotation-label", rule: "「主动换号」照原型的叫法", expect: "「主动换号」的名字是",
@@ -742,7 +742,7 @@ const MUTATIONS = [
   },
   {
     name: "rotation-note-mixed", rule: "开关旁边那句话说的是这一家真做的事", expect: "旁边那句话应为",
-    from: "const ROTATION_NOTES = { kimi: 'rotation.note.key', grok: 'rotation.note.request'", to: "const ROTATION_NOTES = { kimi: 'rotation.note.request', grok: 'rotation.note.request'",
+    from: "const ROTATION_NOTES = { kimi: 'rotation.note.key', opencode: 'rotation.note.key', grok: 'rotation.note.request'", to: "const ROTATION_NOTES = { kimi: 'rotation.note.request', grok: 'rotation.note.request'",
   },
   {
     name: "rotation-note-pool", rule: "ChatGPT 的那句话说只在同一个池里换", expect: "旁边那句话应为",
@@ -794,7 +794,7 @@ const MUTATIONS = [
   },
   {
     name: "rotation-inverted", rule: "开关照盘点的 autoSwitch（没设过是关）", expect: "「主动换号」开关是",
-    from: "const checked = pending !== null ? pending : provider.autoSwitch === true", to: "const checked = pending !== null ? pending : provider.autoSwitch !== true",
+    from: "const checked = pending !== null ? pending : own === true", to: "const checked = pending !== null ? pending : own !== true",
   },
   {
     name: "rotation-unnamed", rule: "开关的名字里带上是哪一家", expect: "开关的名字里没有这家的名字",
@@ -802,7 +802,7 @@ const MUTATIONS = [
   },
   {
     name: "rotation-unknown-as-off", rule: "查不到的 autoSwitch 不画成关着的开关", expect: "却画了开关",
-    from: "const known = typeof provider.autoSwitch === 'boolean'", to: "const known = true",
+    from: "const known = typeof own === 'boolean'", to: "const known = true",
   },
   {
     name: "rotation-busy-missing", rule: "写的时候开关显示要改成的样子、转为忙", expect: "写的时候：显示要改成的样子",
@@ -813,8 +813,8 @@ const MUTATIONS = [
     from: "if (live.current) { setPending(null); setError(messageOf(failure)) }", to: "if (live.current) { setPending(null) }",
   },
   {
-    name: "switch-log-elsewhere", rule: "「最近切号」只在 Kimi 页", expect: "不该有「最近切号」",
-    from: "const SWITCH_LOG_PROVIDERS = ['kimi']", to: "const SWITCH_LOG_PROVIDERS = ['kimi', 'chatgpt']",
+    name: "switch-log-elsewhere", rule: "「最近切号」只在有 key 池的几家", expect: "不该有「最近切号」",
+    from: "const SWITCH_LOG_PROVIDERS = KEY_POOL_PROVIDERS", to: "const SWITCH_LOG_PROVIDERS = [...KEY_POOL_PROVIDERS, 'chatgpt']",
   },
   {
     name: "switch-log-without-accounts", rule: "还没有账号的一家不画、也不读「最近切号」", expect: "没有账号时不去读切号记录",
@@ -822,11 +822,11 @@ const MUTATIONS = [
   },
   {
     name: "switch-log-hidden", rule: "有切号记录就画「最近切号」", expect: "却没有画「最近切号」",
-    from: "if (!waiting && !failed && rows.length === 0) return null", to: "if (!waiting && !failed) return null",
+    from: "if (!all && !waiting && !failed && rows.length === 0) return null", to: "if (!all && !waiting && !failed) return null",
   },
   {
     name: "switch-log-empty-drawn", rule: "没有切号记录不画「最近切号」", expect: "没有切号记录，却画了「最近切号」",
-    from: "      if (!waiting && !failed && rows.length === 0) return null\n", to: "",
+    from: "      if (!all && !waiting && !failed && rows.length === 0) return null\n", to: "",
   },
   {
     name: "switch-log-oldest-first", rule: "「最近切号」新的在上", expect: "的时刻应为",
@@ -866,7 +866,56 @@ const MUTATIONS = [
   },
   {
     name: "switch-log-not-refreshed", rule: "盘点换了之后「最近切号」跟着重读", expect: "之后重读切号记录",
-    from: "useEffect(() => { switchLog.load() }, [switchLog, provider])", to: "useEffect(() => { switchLog.load() }, [switchLog])",
+    from: "useEffect(() => { switchLog.load() }, [switchLog, provider, inventory])", to: "useEffect(() => { switchLog.load() }, [switchLog])",
+  },
+  // ── 「模型与提供商」页 ──
+  {
+    name: "models-training-unmarked", rule: "会拿内容去训练的模型都标出来", expect: "「内容会用于训练」标得不对",
+    from: "model.sources.some(({ row }) => row.training === true) ? ['training',", to: "false ? ['training',",
+  },
+  {
+    name: "models-read-only-toggle", rule: "只读的一家没有开关", expect: "只读的一家不该有能动的控件",
+    from: "        model.own\n          ? h(Toggle, {", to: "        model.sources.length > 0\n          ? h(Toggle, {",
+  },
+  {
+    name: "models-unknown-as-zero", rule: "上下文查不到写「查不到」，不写成数字", expect: "上下文查不到，没有写「查不到」",
+    from: "value: isNum(set[field]) ? compact(set[field]) : null })", to: "value: compact(0) })",
+  },
+  {
+    name: "models-optimistic-missing", rule: "存的时候先显示目标值", expect: "存的时候先显示目标值、转为忙",
+    from: "          setPending(scope, fields)\n", to: "",
+  },
+  {
+    name: "models-error-dropped", rule: "参数存失败时写出宿主的原话", expect: "场景中途抛错",
+    from: "else if (!quiet) patch({ errors:", to: "else if (false) patch({ errors:",
+  },
+  {
+    name: "models-real-value-saved", rule: "拨到真实值就是不设", expect: "最右是真实值：清掉",
+    from: "onCommit: (value) => patch(field, value === real ? null : value),", to: "onCommit: (value) => patch(field, value),",
+  },
+  {
+    name: "models-unsupported-drawn", rule: "这条路由上不管用的参数不画滑块", expect: "不画滑块",
+    from: "if (!model.supports[field] || values.length < 2)", to: "if (values.length < 2)",
+  },
+  {
+    name: "models-slider-timer-leak", rule: "拨完马上离开：照样存、不留定时器", expect: "拨完马上离开：照样存",
+    from: "useEffect(() => () => { if (typed.current !== null)", to: "useEffect(() => () => { if (false)",
+  },
+  {
+    name: "models-gate-from-own", rule: "总闸关着时各家的开关仍显示自己存的值", expect: "这家的开关仍是它自己存的值",
+    from: "(typeof provider.autoSwitchOwn === 'boolean' ? provider.autoSwitchOwn : provider.autoSwitch)", to: "(provider.autoSwitch)",
+  },
+  {
+    name: "models-tokens-as-zero", rule: "一次都没报 token 写查不到，不写 0", expect: "一次都没报过的写查不到",
+    from: "tokens: tokens === 0 ? null : tokens", to: "tokens",
+  },
+  {
+    name: "models-go-quota-silent", rule: "OpenCode 的每月额度查不到也写明", expect: "没有写 Go 每月额度",
+    from: "quota === null ? t('models.goQuotaUnknown') :", to: "quota === null ? '' :",
+  },
+  {
+    name: "models-jump-without-layout", rule: "宿主的导航拿不到就不画跳转", expect: "宿主的导航拿不到：不画跳转",
+    from: "onModels: jump.ready ?", to: "onModels: true ?",
   },
 ]
 

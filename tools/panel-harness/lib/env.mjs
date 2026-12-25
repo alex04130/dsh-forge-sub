@@ -219,7 +219,7 @@ export async function createRuntime(clientFile) {
 
   /**
    * 起一个场景：全新的模块实例（factory 重新执行）、全新的假宿主、时钟回到 BASE、存储清空。
-   * @param {{ inventory: any, switches?: any[], locale?: 'zh' | 'en', popupBlocked?: boolean, storage?: Record<string, string>, viewport?: { width: number, height: number }, random?: number, prepare?: (host: ReturnType<typeof createHost>) => void }} options
+   * @param {{ inventory: any, switches?: any[], models?: any, usage?: any, panel?: string, layout?: boolean, locale?: 'zh' | 'en', popupBlocked?: boolean, storage?: Record<string, string>, viewport?: { width: number, height: number }, random?: number, prepare?: (host: ReturnType<typeof createHost>) => void }} options
    *   switches：假宿主盘上的切号记录（缺省没有）；viewport：窗口大小（缺省 1024×768）；random：Math.random 固定返回的值（缺省 0.5，待机动画于是每 8 秒一轮）
    */
   async function start(options) {
@@ -238,7 +238,7 @@ export async function createRuntime(clientFile) {
     /** 一条时间线：fetch、window.open、标签页被导向 / 被关掉，按发生的先后。 */
     const events = []
     const tabs = []
-    const host = createHost({ inventory: options.inventory, clock, events, switches: options.switches ?? [] })
+    const host = createHost({ inventory: options.inventory, clock, events, switches: options.switches ?? [], models: options.models, usage: options.usage })
     if (options.prepare) options.prepare(host)
     define('fetch', (input, init) => host.fetch(input, init))
     win.open = (url, target, features) => {
@@ -293,7 +293,11 @@ export async function createRuntime(clientFile) {
         inject: (name, run) => run(),
         register: (spec, Component) => { registrations.push({ spec, Component }); return () => {} },
       },
+      // 宿主的布局服务：另外注入（options.layout 为 false 就是没有）。选哪一页记在 selected，由场景自己换页（showPanel）。
+      inject: (names, run) => { if (options.layout !== false) run({ ...ctx, layout }) },
     }
+    const selected = []
+    const layout = { selectPanel: (id) => { if (!registrations.some((entry) => entry.spec.name === 'main' && entry.spec.key === id)) throw new Error('main panel is not registered: ' + id); selected.push(id) } }
     module.apply(ctx)
 
     // 像宿主渲染器那样挂：main 面板一个容器，shell.overlay 的条目一个容器（在面板之后，和宿主里的先后一样），条目外面一层行根。
@@ -306,7 +310,9 @@ export async function createRuntime(clientFile) {
       }
       return props
     }
-    const main = registrations.find((entry) => entry.spec.name === 'main')
+    /** 此刻挂哪一页（main 的 key）：缺省是「订阅与余额」。 */
+    const pageOf = (key) => registrations.find((entry) => entry.spec.name === 'main' && entry.spec.key === key)
+    let main = pageOf(options.panel ?? 'forge-subscription')
     const layer = registrations.find((entry) => entry.spec.name === 'shell.overlay') ?? null
     const container = win.document.createElement('div')
     container.setAttribute('data-main-panel', '')
@@ -336,6 +342,8 @@ export async function createRuntime(clientFile) {
       root = null
       await act(() => { leaving.unmount() })
     }
+    /** 换一页：卸掉现在这一页，挂上另一页（宿主点侧栏入口就是这样）。 */
+    const showPanel = async (key) => { await unmountPanel(); main = pageOf(key); await mount() }
     const unmount = async () => {
       await unmountPanel()
       if (overlayRoot === null) return
@@ -356,7 +364,7 @@ export async function createRuntime(clientFile) {
     return {
       host, clock, events, tabs, module, registrations, effects, required, container, overlay, noise, locale,
       t: (key, params) => translate(main.spec.locale, key, params),
-      mount, unmount, mountOverlay, unmountPanel, $, $$, need, o$, o$$, oneed,
+      mount, unmount, mountOverlay, unmountPanel, showPanel, selected, $, $$, need, o$, o$$, oneed,
       get panelMounted() { return root !== null },
       get overlayMounted() { return overlayRoot !== null },
       viewport: () => ({ width: win.innerWidth, height: win.innerHeight }),
@@ -411,8 +419,15 @@ export async function createRuntime(clientFile) {
       type: (target, value) => act(() => {
         const element = resolve(target)
         element.focus()
-        element.value = value
+        // 用原型上的 setter 写值：React 受控的输入框自己盯着实例上的 value，直接赋值它会以为没有变。
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value').set.call(element, value)
         element.dispatchEvent(new win.Event('input', { bubbles: true }))
+      }),
+      /** 在下拉框里选一项。 */
+      choose: (target, value) => act(() => {
+        const element = resolve(target)
+        Object.getOwnPropertyDescriptor(win.HTMLSelectElement.prototype, 'value').set.call(element, value)
+        element.dispatchEvent(new win.Event('change', { bubbles: true }))
       }),
       /**
        * 按一个键。返回这次按键最后有没有被用掉（defaultPrevented）。

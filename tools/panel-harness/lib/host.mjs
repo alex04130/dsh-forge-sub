@@ -80,8 +80,27 @@ function parsePasted(pasted, expectedState) {
  * @param {{ inventory: any, clock: { now: number }, events: any[], switches?: any[] }} options events：与 window.open 共用的一条时间线；
  *   switches：盘上的切号记录（{ at: 毫秒, by, provider, pool, from, to, reason? }，旧的在前），缺省是空表
  */
-export function createHost({ inventory, clock, events, switches = [] }) {
+export function createHost({ inventory, clock, events, switches = [], models, usage }) {
   let current = clone(inventory)
+  /** GET /models 与 GET /usage 的回答（fixtures/models.mjs）；开关、参数、映射、自己加的都直接改这一份。 */
+  let catalog = clone(models ?? { at: null, limits: {}, allowlist: [], modelSettings: {}, providers: [] })
+  const usageRows = clone(usage ?? { since: null, rows: {} })
+  const catalogOf = (id) => {
+    const found = catalog.providers.find((entry) => entry.id === id)
+    if (found === undefined) throw new HttpError(404, 'UNKNOWN_PROVIDER', '没有这家供应商：' + String(id))
+    if (found.enforcedOn.length === 0) throw new HttpError(400, 'ACTION_UNSUPPORTED', found.name + ' 的模型不经本插件的路由')
+    return found
+  }
+  const rowOf = (body) => {
+    const row = catalogOf(body.provider).models.find((entry) => entry.id === body.model)
+    if (row === undefined) throw new HttpError(404, 'NOT_FOUND', '没有这个模型：' + String(body.model))
+    return row
+  }
+  const saved = (extra = {}) => ({ ok: true, ...extra, models: clone(catalog) })
+  const setEnabled = (body, enabled) => {
+    for (const target of body.targets ?? [body]) rowOf(target).enabled = enabled
+    return saved()
+  }
   /** 盘上的切号记录（照 store/state.js 的 SwitchEntry），旧的在前。 */
   let switchLog = clone(switches)
   /** @type {Map<string, any>} */
@@ -347,8 +366,48 @@ export function createHost({ inventory, clock, events, switches = [] }) {
     'POST providers/auto-switch': (body) => {
       const entry = providerOf(body.provider)
       if (typeof body.enabled !== 'boolean') throw new HttpError(400, 'BAD_REQUEST', 'enabled 必须是布尔值')
-      entry.autoSwitch = body.enabled
+      entry.autoSwitchOwn = body.enabled
+      entry.autoSwitch = body.enabled && current.autoSwitchAll !== false
       return { ok: true, provider: entry.id, autoSwitch: entry.autoSwitch, inventory: snapshot() }
+    },
+    'POST settings/auto-switch': (body) => {
+      if (typeof body.enabled !== 'boolean') throw new HttpError(400, 'BAD_REQUEST', 'enabled 必须是布尔值')
+      current.autoSwitchAll = body.enabled
+      for (const entry of current.providers) { entry.autoSwitchOwn ??= entry.autoSwitch; entry.autoSwitch = body.enabled && entry.autoSwitchOwn }
+      return { ok: true, autoSwitchAll: body.enabled, inventory: snapshot() }
+    },
+    'GET models': () => clone(catalog),
+    'POST models/enable': (body) => setEnabled(body, true),
+    'POST models/disable': (body) => setEnabled(body, false),
+    'POST models/settings': (body) => {
+      const next = { ...catalog.modelSettings[body.model] }
+      for (const [name, value] of Object.entries(body.patch)) { if (value === null) delete next[name]; else next[name] = value }
+      if (typeof next.contextWindow === 'number' && next.contextWindow < 65537) throw new HttpError(400, 'BAD_REQUEST', '上下文窗口至少要 65537')
+      if (Object.keys(next).length === 0) delete catalog.modelSettings[body.model]
+      else catalog.modelSettings[body.model] = next
+      return saved()
+    },
+    'POST models/mapping': (body) => {
+      const row = rowOf({ provider: body.provider, model: body.request })
+      row.actualModel = body.model ?? row.id
+      return saved()
+    },
+    'POST models/custom': (body) => {
+      const entry = catalogOf(body.provider)
+      if (body.remove === true) { entry.models = entry.models.filter((row) => !(row.id === body.model && row.custom)); return saved() }
+      if (entry.models.some((row) => row.id === body.model)) throw new HttpError(400, 'BAD_REQUEST', '目录里已经有这个模型：' + body.model)
+      const known = (entry.addable ?? []).find((row) => row.id === body.model)
+      if (entry.id === 'opencode' && known === undefined) throw new HttpError(400, 'BAD_REQUEST', '线上清单里没有这个模型：' + body.model)
+      entry.models = [...entry.models, {
+        maxOutput: null, series: null, family: 'other', efforts: [], defaultEffort: null, label: body.model, contextWindow: null, ...known, id: body.model, source: 'local', enabled: true, actualModel: body.model, custom: true,
+        supports: { contextWindow: true, effort: false, maxOutput: true, temperature: true, prompt: true }, ...(body.contextWindow === undefined ? {} : { contextWindow: body.contextWindow }),
+      }]
+      if (entry.addable) entry.addable = entry.addable.filter((row) => row.id !== body.model)
+      return saved()
+    },
+    'GET usage': (_body, query) => {
+      const days = Number(query.get('days'))
+      return { since: usageRows.since, days, from: iso(clock.now - days * 86400000), rows: clone(usageRows.rows[days] ?? []) }
     },
   }
 
@@ -381,14 +440,14 @@ export function createHost({ inventory, clock, events, switches = [] }) {
     return { ok: true, accountId: account.accountId, inventory: snapshot() }
   }
 
-  function answer(method, path, body) {
+  function answer(method, path, body, query) {
     const key = method + ' ' + path
     const prepared = queued.get(key)
     if (prepared !== undefined && prepared.length > 0) return prepared.shift()
     const handler = routes[key]
     if (handler === undefined) return { status: 404, body: { ok: false, error: { code: 'NOT_FOUND', message: '没有这条路由：' + key } } }
     try {
-      return { status: 200, body: handler(body ?? {}) }
+      return { status: 200, body: handler(body ?? {}, query) }
     } catch (error) {
       if (error instanceof HttpError) return { status: error.status, body: { ok: false, error: { code: error.code, message: error.message } } }
       throw error
@@ -404,10 +463,10 @@ export function createHost({ inventory, clock, events, switches = [] }) {
       const method = String(init.method ?? 'GET').toUpperCase()
       const path = url.pathname.startsWith(prefix) ? url.pathname.slice(prefix.length) : url.pathname
       const body = init.body === undefined ? undefined : JSON.parse(init.body)
-      calls.push({ method, path, body, origin: url.origin, headers: init.headers ?? {}, credentials: init.credentials })
+      calls.push({ method, path, body, query: url.search, origin: url.origin, headers: init.headers ?? {}, credentials: init.credentials })
       events.push({ type: 'fetch', method, path })
       const respond = () => {
-        const { status, body: payload } = answer(method, path, body)
+        const { status, body: payload } = answer(method, path, body, url.searchParams)
         return { ok: status >= 200 && status < 300, status, json: async () => clone(payload) }
       }
       const waiting = held.get(method + ' ' + path)
@@ -439,6 +498,9 @@ export function createHost({ inventory, clock, events, switches = [] }) {
     setFirstStep(patch) { firstStep = patch },
     /** 宿主那边把这次登录忘了（结束状态只保留 10 分钟）。 */
     forget() { sessions.clear() },
+    /** 此刻 GET /models 会回的那一份（断言用），与夹具之外直接改它。 */
+    models: () => clone(catalog),
+    editModels(change) { catalog = change(clone(catalog)) ?? catalog },
     /** 夹具之外直接改盘点（比如让某个账号出现冷却）。 */
     edit(change) { current = change(clone(current)) ?? current },
     /** 此刻 GET /switches 会回的那张表（断言用）。 */

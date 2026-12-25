@@ -10,7 +10,7 @@ import { HINTS } from './host.mjs'
 /** 关闭图标一类的字符：哪里都不许出现。 */
 const CLOSE_GLYPHS = /[✕✖✗✘╳⨯×❌⊗]/u
 /** 用户明确不要的字样与解释性小字。 */
-const BANNED_PHRASES = ['查看详情', '每 60 秒', '自动刷新', '在终端里执行', '模型与供应商', '模型与提供商']
+const BANNED_PHRASES = ['查看详情', '每 60 秒', '自动刷新', '在终端里执行', '模型与供应商']
 /**
  * 用户改掉了的说法（owner-decisions 2026-11-26 第二轮）：「新登录」换成一种方式一个按钮（「重新登录」里的那三个字不算）；
  * 旧读数只写「N 前」，不带「旧读数」三个字。
@@ -65,13 +65,15 @@ const ROTATION_LABEL = ['主动换号', 'Auto-switch']
 const ROTATION_KEY_NOTE = ['额度用尽时，把当前 key 换成下一把；别的失败都不换。', 'When the quota runs out, make the next key current. Nothing else switches keys.']
 const ROTATION_REQUEST_NOTE = ['开着时：额度用尽，这一次请求换这家的另一个账号重发。开关开着关着都一样：额度用尽或登录失效、还在冷却的号，之后的请求跳过它，用这家别的号。', 'When on: if the quota runs out, that request is resent on another account of this provider. On or off: an account still cooling down after its quota ran out or its sign-in failed is skipped by later requests, which use another account of this provider.']
 const ROTATION_POOL_NOTE = ['开着时：额度用尽，这一次请求换同一个池里的另一个账号重发。开关开着关着都一样：额度用尽或登录失效、还在冷却的号，之后的请求跳过它，用同一个池里别的号。', 'When on: if the quota runs out, that request is resent on another account in the same pool. On or off: an account still cooling down after its quota ran out or its sign-in failed is skipped by later requests, which use another account in the same pool.']
-const ROTATION_NOTES = { kimi: ROTATION_KEY_NOTE, grok: ROTATION_REQUEST_NOTE, chatgpt: ROTATION_POOL_NOTE }
+/** 有 key 池的几家：照「当前 key」起步，自动换的是当前 key。 */
+const KEY_POOLS = ['kimi', 'opencode']
+const ROTATION_NOTES = { opencode: ROTATION_KEY_NOTE, kimi: ROTATION_KEY_NOTE, grok: ROTATION_REQUEST_NOTE, chatgpt: ROTATION_POOL_NOTE }
 const UNKNOWN_TEXT = ['查不到', 'Unknown']
 /**
- * 「最近切号」（契约 §4 GET /switches）：只在 Kimi 页；最近 10 条、新的在上；名字照宿主给的账号名字（label），账号已经不在了写「已移除」，
+ * 「最近切号」（契约 §4 GET /switches）：只在有 key 池的几家（kimi、opencode）；最近 10 条、新的在上；名字照宿主给的账号名字（label），账号已经不在了写「已移除」，
  * 之前没有当前号写「无」；原因只有那四种字样，认不出来的写「查不到」。
  */
-const SWITCH_LOG_PROVIDERS = ['kimi']
+const SWITCH_LOG_PROVIDERS = KEY_POOLS
 const SWITCH_LOG_ROWS = 10
 const SWITCH_TITLE = ['最近切号', 'Recent switches']
 const SWITCH_NONE = ['无', 'None']
@@ -480,8 +482,8 @@ export function checkStatic({ source, record, loaded, leaked, tokensFile }) {
     for (const pattern of BANNED_PATTERNS) if (pattern.test(value)) problems.push('文案 ' + key + ' 里有用户改掉了的说法：' + value.match(pattern)[0])
   }
 
-  // 注册：一个主面板、它的侧栏入口、浮动小人层（「模型与供应商」这一轮不做）。
-  const expected = ['main:forge-subscription', 'sidebar.panellist:forge-subscription', 'shell.overlay:forge-subscription-mascot']
+  // 注册：两个主面板（订阅与余额、模型与提供商）、各自的侧栏入口、浮动小人层。
+  const expected = ['main:forge-subscription', 'sidebar.panellist:forge-subscription', 'main:forge-subscription-models', 'sidebar.panellist:forge-subscription-models', 'shell.overlay:forge-subscription-mascot']
   if (JSON.stringify(registrations) !== JSON.stringify(expected)) problems.push('注册的东西不对：' + registrations.join(', ') + '（应为 ' + expected.join(', ') + '）')
 
   // 样式表：只有一张。
@@ -546,10 +548,10 @@ function poolLayout(entry) {
 // ── Kimi 的 key 池：forge-kimi 每个请求都从池的 current 起步（契约 §1 Pool） ──
 
 const NO_CURRENT_FLAG = ['没有当前 key', 'No current key']
-const NO_CURRENT_NOTE = ['没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」', 'No current key: every forge-kimi request fails. Pick a key and choose Make current.']
+const NO_CURRENT_NOTE = (route) => ['没有当前 key：' + route + ' 的请求都会失败，选一把点「设为当前」', 'No current key: every ' + route + ' request fails. Pick a key and choose Make current.']
 /** kimi 的 key 池没有当前 key（盘点明说 current 是 null），池里却有启用的 key：forge-kimi 的请求都会失败。 */
 function noCurrentKey(entry) {
-  if (entry?.id !== 'kimi') return false
+  if (!KEY_POOLS.includes(entry?.id)) return false
   const pool = poolsOfEntry(entry).find((candidate) => candidate.id === 'key')
   return pool !== undefined && pool.current === null && accountsOf(entry).some((account) => account.pool === 'key' && account.enabled !== false)
 }
@@ -561,7 +563,7 @@ const CURRENT_EXHAUSTED_NOTE = ['当前 key 额度用尽：请求落到下一把
  * 请求落到下一把、当前 key 不动（host/key-pool.js）。回冷却结束的毫秒；只是读数显示用尽是 null；不是这种情形 undefined。
  */
 function currentKeyQuotaOut(entry) {
-  if (entry?.id !== 'kimi' || entry.autoSwitch !== true) return undefined
+  if (!KEY_POOLS.includes(entry?.id) || entry.autoSwitch !== true) return undefined
   const pool = poolsOfEntry(entry).find((candidate) => candidate.id === 'key')
   if (pool === undefined || typeof pool.current !== 'string') return undefined
   const current = accountsOf(entry).find((account) => account.accountId === pool.current && account.enabled !== false)
@@ -580,7 +582,7 @@ function routeNotesExpected(entry) {
     const reasons = typeof status.reason === 'string' && status.reason !== '' ? [status.reason, status.reason] : UNKNOWN_TEXT
     notes.push({ id: 'route-unavailable', tone: 'danger', texts: [route + ' 不可用：' + reasons[0], route + ' is unavailable: ' + reasons[1]] })
   }
-  if (noCurrentKey(entry)) notes.push({ id: 'no-current', tone: 'danger', texts: NO_CURRENT_NOTE })
+  if (noCurrentKey(entry)) notes.push({ id: 'no-current', tone: 'danger', texts: NO_CURRENT_NOTE('forge-' + entry.id) })
   const quotaOut = currentKeyQuotaOut(entry)
   if (quotaOut !== undefined) notes.push({ id: 'current-quota', tone: 'warn', texts: quotaOut === null ? CURRENT_EXHAUSTED_NOTE : CURRENT_QUOTA_NOTE(clockOf(quotaOut)) })
   return notes
@@ -741,7 +743,7 @@ function checkRotationAndLog(entry, part, switches, problems) {
   // 「主动换号」：只在 ROTATION_NOTES 的几家、有照它换号的账号时画，一处；在账号下面；名字、开关、那句话；开关的状态照盘点的 autoSwitch。
   // 照它换号的账号：kimi 是 key 池里的 key；grok、chatgpt 是插件原生登录的号（API key 账号不走插件的路由）；不自动换号的池里的号都不算。
   const toggles = part.filter((node) => node.classList.contains('fsub-rotation'))
-  const rotating = accountsOf(entry).some((account) => poolsOfEntry(entry).find((pool) => pool.id === account.pool)?.rotation !== 'none' && (entry.id === 'kimi' || account.origin !== 'credential'))
+  const rotating = accountsOf(entry).some((account) => poolsOfEntry(entry).find((pool) => pool.id === account.pool)?.rotation !== 'none' && (KEY_POOLS.includes(entry.id) || account.origin !== 'credential'))
   const wantToggle = rotating && Object.prototype.hasOwnProperty.call(ROTATION_NOTES, entry.id)
   if (toggles.length !== (wantToggle ? 1 : 0)) problems.push(where + '：「主动换号」画了 ' + toggles.length + ' 处，应为 ' + (wantToggle ? 1 : 0) + ' 处（只画在这个设置真改变插件行为的 ' + Object.keys(ROTATION_NOTES).join('、') + '，而且这家有照它换号的账号）')
   for (const toggle of toggles.slice(0, 1)) {
@@ -754,10 +756,12 @@ function checkRotationAndLog(entry, part, switches, problems) {
     if (!notes.includes(note)) problems.push(where + '：「主动换号」旁边那句话应为「' + notes[0] + '」，实际「' + note + '」')
     const switchEl = toggle.querySelector('[role=switch]')
     const unknown = toggle.querySelector('.fsub-rotation-unknown')
-    if (typeof entry.autoSwitch === 'boolean') {
+    // 开关显示的是这家自己存的值（autoSwitchOwn），不是与总闸一起算出来的生效值（autoSwitch）。
+    const own = entry.autoSwitchOwn ?? entry.autoSwitch
+    if (typeof own === 'boolean') {
       if (switchEl === null) problems.push(where + '：盘点给了 autoSwitch，却没有画开关')
       else {
-        if (switchEl.getAttribute('aria-busy') !== 'true' && switchEl.getAttribute('aria-checked') !== String(entry.autoSwitch)) problems.push(where + '：「主动换号」开关是 ' + switchEl.getAttribute('aria-checked') + '，盘点里是 ' + entry.autoSwitch)
+        if (switchEl.getAttribute('aria-busy') !== 'true' && switchEl.getAttribute('aria-checked') !== String(own)) problems.push(where + '：「主动换号」开关是 ' + switchEl.getAttribute('aria-checked') + '，盘点里是 ' + own)
         if (!(switchEl.getAttribute('aria-label') ?? '').includes(entry.name)) problems.push(where + '：「主动换号」开关的名字里没有这家的名字：' + switchEl.getAttribute('aria-label'))
       }
       if (unknown !== null) problems.push(where + '：盘点给了 autoSwitch，却写了「查不到」')
@@ -768,11 +772,11 @@ function checkRotationAndLog(entry, part, switches, problems) {
     }
   }
 
-  // 「最近切号」：只在 Kimi 页、有账号时；有记录就画（还没读到时是「读取中…」，读不到时是原话加「重试」），没有记录不画。
+  // 「最近切号」：只在有 key 池的几家、有账号时；有记录就画（还没读到时是「读取中…」，读不到时是原话加「重试」），没有记录不画。
   const logs = part.filter((node) => node.classList.contains('fsub-switch-log'))
   const records = (switches ?? []).filter((record) => record?.provider === entry.id)
   const allowed = hasAccounts && SWITCH_LOG_PROVIDERS.includes(entry.id)
-  if (!allowed && logs.length > 0) problems.push(where + '：不该有「最近切号」（只在 Kimi 页、有账号时画）')
+  if (!allowed && logs.length > 0) problems.push(where + '：不该有「最近切号」（只在有 key 池的几家、有账号时画）')
   if (allowed && logs.length > 1) problems.push(where + '：「最近切号」画了 ' + logs.length + ' 处')
   if (allowed && logs.length === 0 && switches !== null && records.length > 0) problems.push(where + '：有 ' + records.length + ' 条切号记录，却没有画「最近切号」')
   for (const log of allowed ? logs.slice(0, 1) : []) {
@@ -817,11 +821,94 @@ function checkRotationAndLog(entry, part, switches, problems) {
   }
 }
 
+/** 「模型与提供商」页上一定没有的控件（模型页的计划 1.5：没有真作用的一律不画）。 */
+const NO_SUCH_CONTROL = /搜索提供商|图像生成|首选账号|速度档|额外参数|换号策略|差额|趋势|自填地址|Use balance|余额/
+const MODEL_TABS = ['models', 'providers', 'global', 'usage']
+const TRAINING_TEXT = ['内容会用于训练', 'Content is used for training']
+const READ_ONLY_KEY = ['由 DSH 自己的路由提供，这里只能看', 'Served by DSH’s own route; view only']
+const READ_ONLY_RUNTIME = ['没有接进 DSH 的模型选择器，这里只能看', 'Not in the DSH model picker; view only']
+/**
+ * 「模型与提供商」页：四个标签恰好选中一个；每个模型一行、画的控件照目录（只读的没有开关、滑块与编辑，查不到的数写「查不到」）；
+ * 开关照 enabled；发给它的内容会被拿去训练的都标出来；读不到目录的一家写明原因。models：GET /models 会回的那一份，null 是这一步不对照。
+ */
+function checkModels(root, models, inventory, problems) {
+  const page = root.querySelector('.fsub-main')
+  if (NO_SUCH_CONTROL.test(page.querySelector('.fsub-tab').textContent) && page.querySelector('.fsub-provider-page') === null) problems.push('模型页出现了不该画的控件或字样：' + page.textContent.match(NO_SUCH_CONTROL)[0])
+  const tabs = [...page.querySelectorAll('[role=tab]')]
+  if (JSON.stringify(tabs.map((tab) => tab.getAttribute('data-tab'))) !== JSON.stringify(MODEL_TABS)) problems.push('模型页的标签不对：' + tabs.map((tab) => tab.textContent).join('、'))
+  const chosen = tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true')
+  if (chosen.length !== 1) problems.push('模型页应恰好选中一个标签，实际 ' + chosen.length)
+  if (tabs.filter((tab) => tab.tabIndex === 0).length !== 1) problems.push('标签栏应恰好一个能用 Tab 键停下')
+  if (page.querySelector('[role=tabpanel]')?.getAttribute('aria-labelledby') !== chosen[0]?.id) problems.push('标签内容没有指向选中的标签')
+  for (const slider of page.querySelectorAll('[role=slider]')) {
+    if ((slider.getAttribute('aria-label') ?? '') === '' || (slider.getAttribute('aria-valuetext') ?? '') === '') problems.push('滑块没有名字或没有说现在是哪一档')
+    if (Number(slider.getAttribute('aria-valuenow')) > Number(slider.getAttribute('aria-valuemax'))) problems.push('滑块越界')
+  }
+  if (models === null) return
+  const settled = (element) => element.getAttribute('aria-busy') !== 'true'
+  const sources = models.providers.flatMap((provider) => provider.models.map((row) => ({ provider, row, own: provider.enforcedOn.length > 0 })))
+  const actual = (row) => row.actualModel ?? row.id
+  const drawn = [...page.querySelectorAll('.fsub-model-row')]
+  const filtered = page.querySelector('.fsub-search') !== null && (page.querySelector('.fsub-search').value !== '' || page.querySelector('.fsub-toolbar select').value !== 'all')
+  if (page.querySelector('.fsub-model-group') !== null && !filtered) {
+    const expected = new Set(sources.map(({ row }) => actual(row)))
+    if (drawn.length !== expected.size || drawn.some((row) => !expected.has(row.getAttribute('data-model')))) problems.push('模型页画了 ' + drawn.length + ' 行，目录里合起来是 ' + expected.size + ' 个模型')
+  }
+  for (const row of drawn) {
+    const id = row.getAttribute('data-model')
+    const where = '模型 ' + id
+    const mine = sources.filter((source) => actual(source.row) === id)
+    const own = mine.filter((source) => source.own)
+    const toggle = row.querySelector('[role=switch]')
+    const badges = [...row.querySelectorAll('[data-badge=training]')]
+    if (badges.length !== (mine.some((source) => source.row.training === true) ? 1 : 0) || badges.some((badge) => !TRAINING_TEXT.includes(badge.textContent))) problems.push(where + '：「' + TRAINING_TEXT[0] + '」标得不对')
+    if (mine.some((source) => source.row.contextWindow === null) && mine.every((source) => source.row.contextWindow === null) && models.modelSettings[id]?.contextWindow === undefined && !UNKNOWN_TEXT.some((text) => row.textContent.includes(text))) problems.push(where + '：上下文查不到，没有写「查不到」')
+    if (own.length === 0) {
+      if (row.querySelector('button, [role=slider]') !== null) problems.push(where + '：只读的一家不该有能动的控件')
+      const texts = mine[0].provider.kind === 'key' ? READ_ONLY_KEY : READ_ONLY_RUNTIME
+      if (!texts.some((text) => row.textContent.includes(text))) problems.push(where + '：只读的一行没有说明为什么')
+      continue
+    }
+    if (toggle === null) problems.push(where + '：没有开关')
+    else if (settled(toggle) && toggle.getAttribute('aria-checked') !== String(own.some((source) => source.row.enabled))) problems.push(where + '：开关是 ' + toggle.getAttribute('aria-checked') + '，与目录不符')
+    const efforts = row.querySelector('.fsub-slider[data-kind=effort]')
+    if ((efforts !== null) !== own.some((source) => source.row.supports.effort && source.row.efforts.length > 0)) problems.push(where + '：思考强度的滑块画得不对（目录里有档位、这条路由管用时才画）')
+  }
+  for (const line of page.querySelectorAll('.fsub-provider-models')) {
+    const provider = models.providers.find((entry) => entry.id === line.getAttribute('data-provider'))
+    const rows = [...line.querySelectorAll('.fsub-map-row')]
+    if (rows.length !== provider.models.length) problems.push('提供商 ' + provider.id + '：画了 ' + rows.length + ' 个模型，目录里有 ' + provider.models.length + ' 个')
+    if (provider.state === 'unknown' && !line.textContent.includes(provider.reason)) problems.push('提供商 ' + provider.id + '：目录查不到，没有写出原因')
+    for (const row of rows) {
+      const entry = provider.models.find((model) => model.id === row.getAttribute('data-request'))
+      const where = '提供商 ' + provider.id + ' 的 ' + entry.id
+      if ((row.querySelector('[data-badge=training]') !== null) !== (entry.training === true)) problems.push(where + '：「' + TRAINING_TEXT[0] + '」标得不对')
+      if ((row.querySelector('[role=switch]') !== null) !== (provider.enforcedOn.length > 0) || (row.querySelector('select') !== null) !== (provider.enforcedOn.length > 0)) problems.push(where + '：只有走本插件路由的才有开关与映射')
+      if (provider.id === 'opencode' && !(entry.monthlyUsage ? ['$' + entry.monthlyUsage.go] : ['Go 每月额度查不到', 'Go monthly quota unknown']).some((text) => row.textContent.includes(text))) problems.push(where + '：没有写 Go 每月额度（查不到也要写明）')
+      const toggle = row.querySelector('[role=switch]')
+      if (toggle !== null && settled(toggle) && toggle.getAttribute('aria-checked') !== String(entry.enabled)) problems.push(where + '：开关与目录不符')
+      const select = row.querySelector('select')
+      if (select !== null && settled(select) && select.value !== actual(entry)) problems.push(where + '：归到「' + select.value + '」，目录里是「' + actual(entry) + '」')
+    }
+  }
+  // 全局设置：总闸照盘点的 autoSwitchAll；各家的开关是它自己存的值。
+  const gate = page.querySelector('.fsub-gate')
+  if (gate !== null && inventory) {
+    const toggle = gate.querySelector('[role=switch]')
+    if (typeof inventory.autoSwitchAll !== 'boolean') { if (toggle !== null) problems.push('总闸查不到，却画了开关') } else if (settled(toggle) && toggle.getAttribute('aria-checked') !== String(inventory.autoSwitchAll)) problems.push('总闸的开关与盘点不符')
+    for (const section of page.querySelectorAll('.fsub-rotations .fsub-rotation')) {
+      const entry = inventory.providers.find((provider) => provider.id === section.getAttribute('data-provider'))
+      const own = section.querySelector('[role=switch]')
+      if (own !== null && settled(own) && own.getAttribute('aria-checked') !== String(entry.autoSwitchOwn ?? entry.autoSwitch)) problems.push('全局设置里 ' + entry.id + ' 的开关应照它自己存的值')
+    }
+  }
+}
+
 /**
  * @param {{ container: Element, inventory: any, switches?: any[] | null, tabs: any[], events: any[], noise: string[], dictionaryKeys: string[], cascade?: ReturnType<typeof createCascade> }} input
  *   switches：假宿主此刻 GET /switches 会回的表（不给是 null：不拿它对照「最近切号」的内容）
  */
-export function checkDom({ container, inventory, switches = null, tabs, events, noise, dictionaryKeys, cascade }) {
+export function checkDom({ container, inventory, switches = null, models = null, tabs, events, noise, dictionaryKeys, cascade }) {
   const problems = []
   const root = container.querySelector('.fsub-root')
   if (root === null) return ['没有渲染出 .fsub-root']
@@ -1024,6 +1111,8 @@ export function checkDom({ container, inventory, switches = null, tabs, events, 
     // 「登录成功 / 已保存」写在发起它的那一家的工具条下面（原型）。
     for (const notice of page.querySelectorAll('.sbh-login-notice')) if (!notice.previousElementSibling?.classList.contains('p-quota-toolbar')) problems.push('登录成功的提示没有紧跟在工具条下面')
   }
+
+  if (root.classList.contains('fsub-models')) checkModels(root, models, inventory, problems)
 
   // 弹窗：只做打开它的那一种方式，里面没有切换方式的地方（owner-decisions 2026-11-26 第二轮）；登录有错误摆着或已经结束时
   // 不转圈；只有在等待贴回（代码或回调地址）时才有输入框；贴回的每一行都有说明要贴什么的占位文字。

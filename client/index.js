@@ -34,6 +34,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'forgeSubscription'
     const PANEL_ID = 'forge-subscription'
+    const MODELS_PANEL_ID = 'forge-subscription-models'
     const MASCOT_LAYER_ID = 'forge-subscription-mascot'
     const API_BASE = 'api/subscription/'
     const FLOAT_KEY = 'forge-subscription.float.v1'
@@ -195,11 +196,11 @@ window.__ModuleLoader__.load({
         'bubble.expand': '展开全部账号',
         'bubble.collapse': '收起全部账号',
         'bubble.accounts': '各账号独立额度',
-        'kimi.noCurrent': '没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」',
+        'keys.noCurrent': '没有当前 key：{route} 的请求都会失败，选一把点「设为当前」',
         'flag.noCurrentKey': '没有当前 key',
         'route.unavailable': '{route} 不可用：{reason}',
-        'kimi.currentQuota': '当前 key 额度用尽：冷却到 {time} 之前，请求落到下一把；当前 key 不动',
-        'kimi.currentExhausted': '当前 key 额度用尽：请求落到下一把；当前 key 不动',
+        'keys.currentQuota': '当前 key 额度用尽：冷却到 {time} 之前，请求落到下一把；当前 key 不动',
+        'keys.currentExhausted': '当前 key 额度用尽：请求落到下一把；当前 key 不动',
         'rotation.label': '主动换号',
         'rotation.switch': '{name} 主动换号',
         'rotation.note.key': '额度用尽时，把当前 key 换成下一把；别的失败都不换。',
@@ -213,6 +214,82 @@ window.__ModuleLoader__.load({
         'switches.reason.newKey': '新 key',
         'switches.reason.onlyKey': '唯一的 key',
         'error.badSwitches': '读取切号记录：宿主的回答格式不对',
+        'rotation.gateOff': '「允许自动换号」关着，现在不会换。',
+        'switches.empty': '还没有记录',
+        'jump.models': '模型与设置 ›',
+        'jump.subscription': '额度详情 ›',
+        'models.title': '模型与提供商',
+        'tab.models': '模型',
+        'tab.providers': '提供商',
+        'tab.provider': '提供商',
+        'tab.global': '全局设置',
+        'tab.usage': '统计',
+        'family.other': '其他',
+        'models.search': '搜索模型',
+        'models.filter': '按系列筛选',
+        'models.all': '所有模型',
+        'models.add': '添加模型',
+        'models.addConfirm': '添加',
+        'models.clear': '清除筛选',
+        'models.none': '还没有模型',
+        'models.noMatch': '没有匹配的模型',
+        'models.unread': '没读到的目录',
+        'models.context': '上下文',
+        'models.output': '输出上限',
+        'models.effort': '思考强度',
+        'models.training': '内容会用于训练',
+        'models.custom': '自己加的',
+        'models.fallback': '内置表',
+        'models.goQuota': 'Go 每月 ${amount}',
+        'models.goQuotaUnknown': 'Go 每月额度查不到',
+        'models.off': '（已关）',
+        'models.show': '在模型选择器里显示 {name}',
+        'models.edit': '编辑 {name}',
+        'models.readOnly': '由 DSH 自己的路由提供，这里只能看',
+        'models.noRoute': '没有接进 DSH 的模型选择器，这里只能看',
+        'models.name': '显示名',
+        'models.temperature': '温度',
+        'models.prompt': '附加提示词',
+        'models.id': '模型 id',
+        'models.remove': '从 {name} 删除',
+        'models.confirmRemove': '再点一次删除',
+        'models.badNumber': '请填数字',
+        'models.badTemperature': '温度要在 0 到 2 之间',
+        'models.noneAddable': '没有能加模型的提供商',
+        'models.nothingNew': '线上清单里没有还没列出的模型',
+        'effort.default': '缺省',
+        'effort.none': '关',
+        'effort.minimal': '极低',
+        'effort.low': '低',
+        'effort.medium': '中',
+        'effort.high': '高',
+        'effort.xhigh': '极高',
+        'effort.max': 'Max',
+        'providers.connect': '新连接提供商',
+        'providers.full': '现在不能加账号',
+        'providers.connections': '{count} 个连接',
+        'providers.models': '{count} 个模型',
+        'providers.modelsUnknown': '模型查不到',
+        'providers.mapsTo': '参数归到',
+        'providers.mapping': '{name} 的参数归到哪个模型',
+        'providers.sameName': '自己（同名）',
+        'global.gate': '允许自动换号',
+        'global.noneRotating': '还没有能换号的账号',
+        'usage.range': '时间段',
+        'usage.days1': '今天',
+        'usage.days7': '7 天',
+        'usage.days30': '30 天',
+        'usage.metric': '看什么',
+        'usage.calls': '调用次数',
+        'usage.since': '从 {time} 起',
+        'usage.never': '还没有记录',
+        'usage.none': '这段时间没有调用',
+        'usage.family': '系列',
+        'usage.hit': '缓存命中',
+        'usage.failed': '失败',
+        'usage.noTokens': '{count} 次没报 token',
+        'error.badModels': '读取模型目录：宿主的回答格式不对',
+        'error.badUsage': '读取用量：宿主的回答格式不对',
       },
       en: {
         title: 'Subscriptions & Balance',
@@ -335,11 +412,11 @@ window.__ModuleLoader__.load({
         'bubble.expand': 'Expand all accounts',
         'bubble.collapse': 'Collapse all accounts',
         'bubble.accounts': 'Quota by account',
-        'kimi.noCurrent': 'No current key: every forge-kimi request fails. Pick a key and choose Make current.',
+        'keys.noCurrent': 'No current key: every {route} request fails. Pick a key and choose Make current.',
         'flag.noCurrentKey': 'No current key',
         'route.unavailable': '{route} is unavailable: {reason}',
-        'kimi.currentQuota': 'The current key is out of quota: until {time}, requests go to the next key; the current key stays.',
-        'kimi.currentExhausted': 'The current key is out of quota: requests go to the next key; the current key stays.',
+        'keys.currentQuota': 'The current key is out of quota: until {time}, requests go to the next key; the current key stays.',
+        'keys.currentExhausted': 'The current key is out of quota: requests go to the next key; the current key stays.',
         'rotation.label': 'Auto-switch',
         'rotation.switch': 'Auto-switch for {name}',
         'rotation.note.key': 'When the quota runs out, make the next key current. Nothing else switches keys.',
@@ -353,6 +430,82 @@ window.__ModuleLoader__.load({
         'switches.reason.newKey': 'New key',
         'switches.reason.onlyKey': 'Only key',
         'error.badSwitches': 'Switch log: unexpected response from the host',
+        'rotation.gateOff': '“Allow automatic switching” is off, so nothing switches now.',
+        'switches.empty': 'No records yet',
+        'jump.models': 'Models & settings ›',
+        'jump.subscription': 'Quota details ›',
+        'models.title': 'Models & Providers',
+        'tab.models': 'Models',
+        'tab.providers': 'Providers',
+        'tab.provider': 'Provider',
+        'tab.global': 'Global settings',
+        'tab.usage': 'Usage',
+        'family.other': 'Other',
+        'models.search': 'Search models',
+        'models.filter': 'Filter by family',
+        'models.all': 'All models',
+        'models.add': 'Add model',
+        'models.addConfirm': 'Add',
+        'models.clear': 'Clear filters',
+        'models.none': 'No models yet',
+        'models.noMatch': 'No matching models',
+        'models.unread': 'Catalogs not read',
+        'models.context': 'Context',
+        'models.output': 'Max output',
+        'models.effort': 'Thinking',
+        'models.training': 'Content is used for training',
+        'models.custom': 'Added by you',
+        'models.fallback': 'Built-in list',
+        'models.goQuota': 'Go ${amount}/month',
+        'models.goQuotaUnknown': 'Go monthly quota unknown',
+        'models.off': ' (off)',
+        'models.show': 'Show {name} in the model picker',
+        'models.edit': 'Edit {name}',
+        'models.readOnly': 'Served by DSH’s own route; view only',
+        'models.noRoute': 'Not in the DSH model picker; view only',
+        'models.name': 'Display name',
+        'models.temperature': 'Temperature',
+        'models.prompt': 'Extra prompt',
+        'models.id': 'Model id',
+        'models.remove': 'Remove from {name}',
+        'models.confirmRemove': 'Click again to remove',
+        'models.badNumber': 'Enter a number',
+        'models.badTemperature': 'Temperature must be between 0 and 2',
+        'models.noneAddable': 'No provider accepts added models',
+        'models.nothingNew': 'The online list has no models that are not already shown',
+        'effort.default': 'Default',
+        'effort.none': 'Off',
+        'effort.minimal': 'Minimal',
+        'effort.low': 'Low',
+        'effort.medium': 'Medium',
+        'effort.high': 'High',
+        'effort.xhigh': 'Very high',
+        'effort.max': 'Max',
+        'providers.connect': 'Connect a provider',
+        'providers.full': 'Cannot add an account now',
+        'providers.connections': 'Connections: {count}',
+        'providers.models': 'Models: {count}',
+        'providers.modelsUnknown': 'Models unknown',
+        'providers.mapsTo': 'Settings of',
+        'providers.mapping': 'Which model’s settings {name} uses',
+        'providers.sameName': 'Itself (same name)',
+        'global.gate': 'Allow automatic switching',
+        'global.noneRotating': 'No accounts to switch between yet',
+        'usage.range': 'Period',
+        'usage.days1': 'Today',
+        'usage.days7': '7 days',
+        'usage.days30': '30 days',
+        'usage.metric': 'Metric',
+        'usage.calls': 'Calls',
+        'usage.since': 'Since {time}',
+        'usage.never': 'No records yet',
+        'usage.none': 'No calls in this period',
+        'usage.family': 'Family',
+        'usage.hit': 'Cache hits',
+        'usage.failed': 'Failed',
+        'usage.noTokens': '{count} without token counts',
+        'error.badModels': 'Models: unexpected response from the host',
+        'error.badUsage': 'Usage: unexpected response from the host',
       },
     }
 
@@ -466,6 +619,8 @@ window.__ModuleLoader__.load({
         clearCooldown: (body) => post('cooldown/clear', body),
         /** 「主动换号」开关（契约 §2）。 @param {{ provider: string, enabled: boolean }} body */
         setAutoSwitch: (body) => post('providers/auto-switch', body),
+        /** 「允许自动换号」总闸（契约 §2）。 @param {{ enabled: boolean }} body */
+        setAutoSwitchAll: (body) => post('settings/auto-switch', body),
         /** @param {{ provider: string, value: string, accountId?: string }} body value 只经过这一次请求，不落在任何地方。 */
         setKey: (body) => post('credentials/set', body),
         /** @param {'start'|'status'|'submit'|'cancel'} step */
@@ -550,6 +705,112 @@ window.__ModuleLoader__.load({
           const before = store.getSnapshot().alerts
           patch({ alerts: { errors: before ? before.errors : [], failures: before ? before.failures : [], notes: [...(before ? before.notes : []), message] } })
         },
+      }
+    }
+
+    /**
+     * 模型目录与人设的参数（契约 §1 GET /models）：idle → loading → ready | error，放在组件之外。写操作也在这里：
+     *   一个接一个发（回来的都是整份新目录，排着队就不会有先发的后到、拿旧的盖掉新的）；
+     *   pending[scope][field] 是正在存的目标值（画面先显示它、控件禁用），成功采用回来的那一份，失败退回并把宿主的原话记进 errors[scope]。
+     *   存到一半离开了页面：失败原文写进页面的提示（同保存 key）。
+     */
+    function createModels(badShape, activity) {
+      const store = createSnapshotStore({ status: 'idle', data: null, error: null, pending: {}, errors: {}, saved: 0 })
+      let seq = 0
+      let watching = 0
+      let queue = Promise.resolve()
+      const valid = (data) => data !== null && typeof data === 'object' && Array.isArray(data.providers)
+        && data.providers.every((provider) => provider !== null && typeof provider === 'object' && typeof provider.id === 'string')
+      const patch = (change) => store.set({ ...store.getSnapshot(), ...change })
+      const without = (map, key) => { const next = { ...map }; delete next[key]; return next }
+      const load = () => {
+        const mine = ++seq
+        patch({ status: 'loading' })
+        return api('models').then(
+          (data) => {
+            if (mine !== seq) return
+            if (valid(data)) patch({ status: 'ready', data, error: null })
+            else patch({ status: 'error', error: badShape() })
+          },
+          (failure) => { if (mine === seq) patch({ status: 'error', error: messageOf(failure) }) },
+        )
+      }
+      /** @param {string} scope @param {Record<string, unknown> | null} fields 正在存的目标值；null 是存完了 */
+      const setPending = (scope, fields) => {
+        const { pending } = store.getSnapshot()
+        patch({ pending: fields === null ? without(pending, scope) : { ...pending, [scope]: fields } })
+      }
+      return {
+        load,
+        source: { getSnapshot: store.getSnapshot, subscribe: store.subscribe },
+        /** 页面挂载时调用，返回值在卸载时调用。 */
+        enter() { watching += 1; return () => { watching -= 1 } },
+        clearError(scope) { patch({ errors: without(store.getSnapshot().errors, scope) }) },
+        /**
+         * 存一次。返回失败的原文，成功是空串。
+         * @param {{ scope: string, name: string, fields: Record<string, unknown>, path: string, body: object, quiet?: boolean }} job
+         *   name：失败写进页面的提示时说的是谁；quiet：失败由调用的界面自己写（编辑框），不记进这一行
+         */
+        save({ scope, name, fields, path, body, quiet }) {
+          patch({ errors: without(store.getSnapshot().errors, scope) })
+          setPending(scope, fields)
+          const run = queue.then(() => api(path, body)).then((result) => {
+            const data = result && result.models
+            if (valid(data)) { seq += 1; patch({ status: 'ready', data, error: null, saved: store.getSnapshot().saved + 1 }) } else load()
+            setPending(scope, null)
+            return ''
+          }, (failure) => {
+            const message = messageOf(failure)
+            setPending(scope, null)
+            if (watching === 0) activity.alert(name + '：' + message)
+            else if (!quiet) patch({ errors: { ...store.getSnapshot().errors, [scope]: message } })
+            return message
+          })
+          queue = run
+          return run
+        },
+      }
+    }
+
+    /** 用量（契约 §1 GET /usage）：data 带着它是几天的；换一段时间时旧的那份不再拿来画。 */
+    function createUsage(badShape) {
+      const store = createSnapshotStore({ status: 'idle', days: null, data: null, error: null })
+      let seq = 0
+      const load = (days) => {
+        const mine = ++seq
+        const before = store.getSnapshot()
+        store.set({ status: 'loading', days, data: before.days === days ? before.data : null, error: null })
+        const settle = (change) => { if (mine === seq) store.set({ ...store.getSnapshot(), ...change }) }
+        return api('usage?days=' + days).then(
+          (data) => settle(data !== null && typeof data === 'object' && Array.isArray(data.rows) ? { status: 'ready', data } : { status: 'error', error: badShape() }),
+          (failure) => settle({ status: 'error', error: messageOf(failure) }),
+        )
+      }
+      return { load, source: { getSnapshot: store.getSnapshot, subscribe: store.subscribe } }
+    }
+
+    /**
+     * 两个页面互跳：宿主的 layout.selectPanel。layout 是另外注入的，拿不到（ready 为 false）就不画跳转的按钮。
+     * 跳过去停在哪里（哪个标签、哪一家）先放在这里，那一页挂上时取走。
+     */
+    function createNavigation(report) {
+      const store = createSnapshotStore({ ready: false })
+      let layout = null
+      let target = null
+      return {
+        source: { getSnapshot: store.getSnapshot, subscribe: store.subscribe },
+        attach(service) {
+          layout = service
+          store.set({ ready: true })
+          return () => { layout = null; store.set({ ready: false }) }
+        },
+        go(panel, where) {
+          if (layout === null) return
+          target = { ...where, panel }
+          try { layout.selectPanel(panel) } catch (failure) { target = null; report(messageOf(failure)) }
+        },
+        peek: (panel) => (target !== null && target.panel === panel ? target : null),
+        clear() { target = null },
       }
     }
 
@@ -675,12 +936,13 @@ window.__ModuleLoader__.load({
       return pools.map((pool) => ({ pool, accounts: accounts.filter((account) => account.pool === pool.id) }))
     }
 
-    // ── Kimi 的 key 池（契约 §1 Pool）：forge-kimi 每个请求都从池的 current 起步，没有当前 key 就每个请求都失败 ──
+    // ── key 池（契约 §1 Pool）：forge-kimi、forge-opencode 每个请求都从池的 current 起步，没有当前 key 就每个请求都失败 ──
 
-    /** kimi 的 key 池（别家、没有这个池是 null）。 */
-    const keyPoolOf = (provider) => (provider && provider.id === 'kimi' ? poolsOf(provider).find((pool) => pool.id === 'key') || null : null)
+    const KEY_POOL_PROVIDERS = ['kimi', 'opencode']
+    /** kimi、opencode 的 key 池（别家、没有这个池是 null）。 */
+    const keyPoolOf = (provider) => (provider && KEY_POOL_PROVIDERS.includes(provider.id) ? poolsOf(provider).find((pool) => pool.id === 'key') || null : null)
     /**
-     * key 池没有当前 key（宿主明说 current 是 null），池里却有启用的 key：forge-kimi 的请求都会失败（路由报「还没有设为当前的 key」）。
+     * key 池没有当前 key（宿主明说 current 是 null），池里却有启用的 key：这条路由的请求都会失败（路由报「还没有设为当前的 key」）。
      * 刚发现两把 key、取消了当前、停用了当前的那一把，都会这样。current 读不出来时不下这个结论。
      */
     function noCurrentKey(provider) {
@@ -701,15 +963,15 @@ window.__ModuleLoader__.load({
       if (until.length > 0) return Math.max(...until)
       return current.state === 'blocked' ? null : undefined
     }
-    /** Kimi 页上关于 forge-kimi 的几行（画在账号卡上面）：[{ id, tone, text }]；没什么可说是空表。 */
+    /** 一家的页上关于它自己那条路由（forge-kimi、forge-opencode……）的几行（画在账号卡上面）：[{ id, tone, text }]；没什么可说是空表。 */
     function routeNotes(t, provider, now) {
       const notes = []
       // 宿主说插件自己的路由此刻用不了（盘点的 routeStatus，契约 §1；DSH 的 pi 包载不到、载入自查不过）：原因照宿主的原话。载入中不算出错，不写。
       const status = provider.routeStatus
       if (status && status.state === 'unavailable') notes.push({ id: 'route-unavailable', tone: 'danger', text: t('route.unavailable', { route: text(status.route) || provider.id, reason: text(status.reason) || t('unknown') }) })
-      if (noCurrentKey(provider)) notes.push({ id: 'no-current', tone: 'danger', text: t('kimi.noCurrent') })
+      if (noCurrentKey(provider)) notes.push({ id: 'no-current', tone: 'danger', text: t('keys.noCurrent', { route: text(keyPoolOf(provider).route) || provider.id }) })
       const quotaOut = currentKeyQuotaOut(provider, now)
-      if (quotaOut !== undefined) notes.push({ id: 'current-quota', tone: 'warn', text: quotaOut === null ? t('kimi.currentExhausted') : t('kimi.currentQuota', { time: clock(quotaOut, false) }) })
+      if (quotaOut !== undefined) notes.push({ id: 'current-quota', tone: 'warn', text: quotaOut === null ? t('keys.currentExhausted') : t('keys.currentQuota', { time: clock(quotaOut, false) }) })
       return notes
     }
 
@@ -759,7 +1021,7 @@ window.__ModuleLoader__.load({
       for (const account of accountsOf(provider)) {
         if (account.enabled !== false && account.needsLogin === true) flags.push({ text: t('viaState', { name: nameOf(t, account), state: t(loginBadge(account)) }), tone: 'danger' })
       }
-      // Kimi 的 key 池没有当前 key：额度读数照样好看，forge-kimi 却每个请求都失败——主页上不能画成平常的可用。
+      // key 池没有当前 key：额度读数照样好看，这条路由却每个请求都失败——主页上不能画成平常的可用。
       if (noCurrentKey(provider)) flags.push({ text: t('flag.noCurrentKey'), tone: 'danger' })
       return flags
     }
@@ -1409,38 +1671,43 @@ window.__ModuleLoader__.load({
 
     /**
      * 「主动换号」开关只画在这几家：宿主的这个设置（POST /providers/auto-switch，盘点里每家的 autoSwitch）此刻真的改变插件的行为。
-     * 值是开关旁边那句话：kimi 是 key 池的全局切号（只在明确的额度用尽时把池的当前 key 换成下一把，host/auto-switch.js）；
+     * 值是开关旁边那句话：kimi、opencode 是 key 池的全局切号（只在明确的额度用尽时把池的当前 key 换成下一把，host/auto-switch.js）；
      * grok、chatgpt 是选号引擎（开着时，一次请求出内容之前遇到明确的额度用尽，在别的账号上重发这一次，当前账号不动，core/selection.js）：
      * 那句话也照实写开关两种情形都一样的老规矩：额度用尽或登录失效、还在冷却的号被之后的请求跳过，落到别的号上（契约 §1）；
      * grok 没有池，换的是这家别的账号；chatgpt 只在同一个池里换，不自动换号的池（rotation none）不看这个设置。
      * 别家的这个设置眼下只影响 ctx.forgeSubscription 的 acquire，插件自己没有一条路由用它：不画，免得有一个按了什么也不变的开关。
      * 同样的道理，这家没有一个照它换号的账号时也不画（rotatable）。
-     * 原型把它放在「模型与提供商」页每家的「调度」区，那一页还没有（README），所以先放在这一家详情页的账号下面。
+     * 订阅页的详情页与「模型与提供商」页（提供商的详情、全局设置）读写的是同一个字段，用的是同一个开关。
      */
-    const ROTATION_NOTES = { kimi: 'rotation.note.key', grok: 'rotation.note.request', chatgpt: 'rotation.note.pool' }
+    const ROTATION_NOTES = { kimi: 'rotation.note.key', opencode: 'rotation.note.key', grok: 'rotation.note.request', chatgpt: 'rotation.note.pool' }
     /**
-     * 这家有没有照「主动换号」换号的账号：kimi 是 key 池里的 key；grok、chatgpt 是插件原生登录的号（它们的 API key 账号不走插件的路由）。
+     * 这家有没有照「主动换号」换号的账号：kimi、opencode 是 key 池里的 key；grok、chatgpt 是插件原生登录的号（它们的 API key 账号不走插件的路由）。
      * 在不自动换号的池（rotation none）里的都不算；池不在列表里的照宿主算 auto。
      */
     const rotatable = (provider, accounts) => accounts.some((account) => {
       const pool = poolOfAccount(provider, account)
-      return (pool === null || pool.rotation !== 'none') && (provider.id === 'kimi' || account.origin !== 'credential')
+      return (pool === null || pool.rotation !== 'none') && (KEY_POOL_PROVIDERS.includes(provider.id) || account.origin !== 'credential')
     })
-    /** 「最近切号」只画在 Kimi 页（key 池会自己换当前 key；原因的字样也是按 key 池写的）；最多列最近 10 条。 */
-    const SWITCH_LOG_PROVIDERS = ['kimi']
+    /** 「最近切号」画在有 key 池的几家（key 池会自己换当前 key；原因的字样也是按 key 池写的），全局设置里各家合在一起；最多列最近 10 条。 */
+    const SWITCH_LOG_PROVIDERS = KEY_POOL_PROVIDERS
     const SWITCH_LOG_ROWS = 10
 
+    /** 「允许自动换号」总闸关着（盘点顶层的 autoSwitchAll；没有这个字段的旧宿主当作开着）。 */
+    const gateClosed = (inventory) => Boolean(inventory) && inventory.autoSwitchAll === false
     /**
-     * 开关读盘点里这家的 autoSwitch（宿主没存过就是 false，宿主那边算好）；不是布尔值就写「查不到」，不画成关。
+     * 开关读盘点里这家自己存的值 autoSwitchOwn（autoSwitch 是总闸与它一起算出来的生效值；没有前者就看后者）；不是布尔值就写「查不到」，
+     * 不画成关。总闸关着（gateOff）时照样显示、照样能改，旁边写明现在不会换。bare 是全局设置里的一览：只有一行，不带那句说明。
      * 点了之后立刻显示要改成的样子、转为忙（不能再点），宿主回答后换上它带回的盘点；失败就退回原来的样子并写出宿主的原话。
      * 写到一半离开了页面：失败原文写进页面的提示（同保存 key）。
      */
-    function RotationSwitch({ t, provider, service, activity }) {
+    const ownAutoSwitch = (provider) => (typeof provider.autoSwitchOwn === 'boolean' ? provider.autoSwitchOwn : provider.autoSwitch)
+    function RotationSwitch({ t, provider, service, activity, gateOff, bare }) {
       const live = useLive()
       const [pending, setPending] = useState(null)
       const [error, setError] = useState('')
-      const known = typeof provider.autoSwitch === 'boolean'
-      const checked = pending !== null ? pending : provider.autoSwitch === true
+      const own = ownAutoSwitch(provider)
+      const known = typeof own === 'boolean'
+      const checked = pending !== null ? pending : own === true
       const toggle = () => {
         if (pending !== null || !known) return
         const enabled = !checked
@@ -1454,14 +1721,15 @@ window.__ModuleLoader__.load({
       }
       return h('section', { className: 'sbh-section fsub-rotation', 'data-provider': provider.id },
         h('div', { className: 'fsub-rotation-row' },
-          h('span', { className: 'fsub-rotation-label' }, t('rotation.label')),
+          h('span', { className: 'fsub-rotation-label' }, bare ? titleOf(provider) : t('rotation.label')),
           known
             ? h('button', {
               type: 'button', className: 'p-switch', role: 'switch', 'aria-checked': checked, 'aria-label': t('rotation.switch', { name: titleOf(provider) }),
               'aria-busy': pending !== null ? 'true' : undefined, disabled: pending !== null, onClick: toggle,
             }, h('i'))
             : h('span', { className: 'fsub-rotation-unknown', 'data-tone': 'unknown' }, t('unknown'))),
-        h('p', { className: 'fsub-rotation-note' }, t(ROTATION_NOTES[provider.id])),
+        gateOff ? h('p', { className: 'fsub-rotation-gate' }, t('rotation.gateOff')) : null,
+        bare ? null : h('p', { className: 'fsub-rotation-note' }, t(ROTATION_NOTES[provider.id])),
         error === '' ? null : h('div', { className: 'sbh-err', role: 'alert' }, error))
     }
 
@@ -1485,22 +1753,26 @@ window.__ModuleLoader__.load({
      * 打开时读一次，之后盘点每换一次（写操作之后、每分钟的重读）就再读一次：切号可能是请求里自动发生的。
      * 三种样子：还没读到时写「读取中…」；读不到时写宿主的原话并给「重试」（之前读到的照旧列着）；单条里读不出来的字段写「查不到」。
      * 读到了、这一家没有记录：不画这一块。
+     * inventory：给了它（全局设置）就是各家合在一起，每条前面写是哪一家；没有记录也写明。
      */
-    function SwitchLog({ t, provider, switchLog }) {
+    function SwitchLog({ t, provider, inventory, switchLog }) {
       const state = useStore(switchLog.source)
-      useEffect(() => { switchLog.load() }, [switchLog, provider])
-      const rows = records(state.data).filter((entry) => entry.provider === provider.id).slice(-SWITCH_LOG_ROWS).reverse()
+      const all = provider === undefined
+      useEffect(() => { switchLog.load() }, [switchLog, provider, inventory])
+      const rows = records(state.data).filter((entry) => all || entry.provider === provider.id).slice(-SWITCH_LOG_ROWS).reverse()
       const waiting = state.data === null && (state.status === 'idle' || state.status === 'loading')
       const failed = state.status === 'error'
-      if (!waiting && !failed && rows.length === 0) return null
-      return h('section', { className: 'sbh-section p-total-section fsub-switch-log', 'data-provider': provider.id, 'data-state': waiting ? 'loading' : failed ? 'error' : 'ready' },
+      if (!all && !waiting && !failed && rows.length === 0) return null
+      const nameFor = (id) => { const found = list(inventory && inventory.providers).find((entry) => entry.id === id); return found ? titleOf(found) : String(id) }
+      return h('section', { className: 'sbh-section p-total-section fsub-switch-log', 'data-provider': all ? undefined : provider.id, 'data-state': waiting ? 'loading' : failed ? 'error' : 'ready' },
         h('h2', { className: 'p-total-label' }, t('switches.title')),
         waiting ? h('div', { className: 'sbh-empty' }, t('loading')) : null,
+        all && !waiting && !failed && rows.length === 0 ? h('div', { className: 'sbh-empty' }, t('switches.empty')) : null,
         rows.length === 0 ? null : h('ol', { className: 'fsub-switch-rows' }, rows.map((entry, index) => {
           const at = timeMs(entry.at)
           return h('li', { className: 'fsub-switch-row', key: index + ':' + String(entry.at) },
             h('span', { className: 'fsub-switch-at' }, at === null ? t('unknown') : dayClock(at)),
-            h('span', { className: 'fsub-switch-move' }, switchSide(t, entry.from) + ' → ' + switchSide(t, entry.to)),
+            h('span', { className: 'fsub-switch-move' }, (all ? nameFor(entry.provider) + ' · ' : '') + switchSide(t, entry.from) + ' → ' + switchSide(t, entry.to)),
             h('span', { className: 'fsub-switch-reason' }, switchReason(t, entry)))
         })),
         failed
@@ -1516,7 +1788,7 @@ window.__ModuleLoader__.load({
      * 详情页的一家：工具条（账号数 + 每种登录方式一个按钮，按种类称呼；第一个是主按钮）、登录 / 保存成功的提示、总额度、各账号。
      * 还没有账号的只写「未接入」，不带原因（还没接入不是出错）；只有连加账号的入口都没有时才写宿主给的原因。
      */
-    function ProviderSection({ t, provider, attributed, now, service, activity, switchLog, notice, onAdd, onRelogin, onKey }) {
+    function ProviderSection({ t, provider, attributed, now, service, activity, switchLog, gateOff, notice, onAdd, onRelogin, onKey, onModels }) {
       const summary = aggregateOf(provider)
       const accounts = accountsOf(provider)
       const methods = provider.login && provider.login.canAdd === true ? methodsOf(provider) : []
@@ -1560,11 +1832,13 @@ window.__ModuleLoader__.load({
               group.pool.rotation === 'none' ? h('span', { className: 'sbh-badge' }, t('poolGroup.noRotation')) : null),
             group.accounts.map(card))),
         // 账号（池）下面：「主动换号」开关、「最近切号」。这家还没有账号时都不画（没有可换的号）。
-        Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accounts) ? h(RotationSwitch, { t, provider, service, activity }) : null,
-        accounts.length > 0 && SWITCH_LOG_PROVIDERS.includes(provider.id) ? h(SwitchLog, { t, provider, switchLog }) : null)
+        Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accounts) ? h(RotationSwitch, { t, provider, service, activity, gateOff }) : null,
+        accounts.length > 0 && SWITCH_LOG_PROVIDERS.includes(provider.id) ? h(SwitchLog, { t, provider, switchLog }) : null,
+        // 跳到「模型与提供商」页的这一家（宿主的导航拿不到时不画）。
+        onModels ? h('div', { className: 'fsub-jump-row' }, h('button', { type: 'button', className: 'sbh-btn ghost', 'data-jump': provider.id, onClick: () => onModels(provider.id) }, t('jump.models'))) : null)
     }
 
-    function DetailPage({ t, series, inventory, now, service, activity, switchLog, refreshing, loadError, alerts, notice, onBack, onRefresh, onAdd, onRelogin, onKey }) {
+    function DetailPage({ t, series, inventory, now, service, activity, switchLog, refreshing, loadError, alerts, notice, onBack, onRefresh, onAdd, onRelogin, onKey, onModels }) {
       const at = timeMs(inventory && inventory.at)
       const backButton = useRef(null)
       // 整页换过来之后焦点放在「‹ 返回」上：点开它的那张卡已经不在了，焦点不落空。
@@ -1580,7 +1854,8 @@ window.__ModuleLoader__.load({
             h(Alerts, { t, loadError, alerts, inventory, only: series.sections.map((provider) => provider.id) }),
             series.sections.length === 0 ? h('div', { className: 'sbh-empty' }, inventory ? t('notConnected') : t('loading')) : null,
             series.sections.map((provider) => h(ProviderSection, {
-              key: provider.id, t, provider, attributed: provider !== series.provider, now, service, activity, switchLog, notice, onAdd, onRelogin, onKey,
+              key: provider.id, t, provider, attributed: provider !== series.provider, now, service, activity, switchLog, notice, onAdd, onRelogin, onKey, onModels,
+              gateOff: gateClosed(inventory),
             })))))
     }
 
@@ -1891,27 +2166,11 @@ window.__ModuleLoader__.load({
         : h(KeyBody, { key: mode.attempt, t, dialog, label: mode.label, service, activity, busy, setBusy, onClose, onSaved }))
     }
 
-    // ── 面板本体 ──
+    // ── 两个页面共用的：盘点的读法、账号弹窗 ──
 
-    function SubscriptionPanel({ t, useInventory, service, activity, switchLog }) {
-      const snapshot = useInventory((value) => value)
-      const inventory = snapshot.data
-      const work = useStore(activity.source)
-      const [selected, setSelected] = useState('whale')
-      const [detail, setDetail] = useState(null)
-      /** 登录成功 / key 已保存：写在发起它的那一家的工具条下面。 */
-      const [notice, setNotice] = useState(null)
-      const [dialog, setDialog] = useState(null)
-      const scroller = useRef(null)
-      const dialogRef = useRef(null)
-      const dialogCount = useRef(0)
+    /** 页面开着时盘点怎样读（两个页面一样）。 */
+    function useInventoryFeed(service, inventory) {
       const followUps = useRef(0)
-      /** 从主页的哪张卡点开的详情页、当时主页滚到了哪：返回时滚回去，焦点放回那张卡上。 */
-      const origin = useRef(null)
-      const now = useNow(30000, (at) => nextCooldownEnd(inventory, at))
-      const lingering = useLingering(dialog)
-      dialogRef.current = dialog
-
       // 页面在前台时浮动小人不画。
       useEffect(() => foreground.enter(), [])
       useEffect(() => { service.load() }, [service])
@@ -1931,38 +2190,22 @@ window.__ModuleLoader__.load({
         const timer = setTimeout(() => { followUps.current += 1; service.load() }, 3000)
         return () => clearTimeout(timer)
       }, [inventory, service])
+    }
+
+    /**
+     * 加账号、重新登录、换 key 的弹窗连同打开它的几个动作（两个页面共用）。
+     * element 要画在 .fsub-scroll 之外；dialog 不为 null 时后面的页面设成 inert。
+     */
+    function useAccountDialogs({ t, service, activity }) {
+      /** 登录成功 / key 已保存：写在发起它的那一家的工具条下面。 */
+      const [notice, setNotice] = useState(null)
+      const [dialog, setDialog] = useState(null)
+      const dialogRef = useRef(null)
+      const dialogCount = useRef(0)
+      const lingering = useLingering(dialog)
+      dialogRef.current = dialog
       // 离开面板时还开着登录：向宿主取消。
       useEffect(() => () => { if (dialogRef.current && dialogRef.current.mode.kind === 'login') dialogRef.current.mode.session.dispose() }, [])
-      // 从详情页回到主页：滚回原来的位置，焦点回到点开它的那张卡。
-      useEffect(() => {
-        if (detail !== null || origin.current === null || !scroller.current) return
-        const from = origin.current
-        origin.current = null
-        scroller.current.scrollTop = from.scrollTop
-        const card = scroller.current.querySelector(from.selector)
-        if (card) card.focus({ preventScroll: true })
-      }, [detail])
-
-      const all = seriesOf(inventory)
-      const current = all.find((series) => series.id === selected) || all[0]
-      const shown = detail === null ? null : all.find((series) => series.id === detail) || null
-      // 读取失败的原文一直留到下一次读成功为止（重试期间也不闪掉）。
-      const loadError = text(snapshot.error)
-
-      const back = () => { setDetail(null); setNotice(null) }
-      useEscape(shown !== null, back)
-
-      /** @param {'hero' | 'summary'} from */
-      const open = (id, from) => {
-        origin.current = { selector: from === 'hero' ? '.p-hero' : '.p-summary[data-series="' + id + '"]', scrollTop: scroller.current ? scroller.current.scrollTop : 0 }
-        setDetail(id)
-        setNotice(null)
-        if (scroller.current) scroller.current.scrollTop = 0
-      }
-      /** 刷新：不带范围是全部；带范围就每家各刷一次，各自成败。忙的时候按钮转圈 / 写「刷新中」，失败的原文留在页面上。 */
-      const refresh = (providers) => activity.refresh(service, providers.length === 0
-        ? [{ body: {}, label: null }]
-        : providers.map((provider) => ({ body: { provider: provider.id }, label: titleOf(provider) })))
 
       // 这几步都还在点击事件里：要开标签页的，先把它开出来，等宿主给出链接再导过去，否则会被浏览器拦掉。
       const loginMode = (provider, method, account) => {
@@ -2008,6 +2251,63 @@ window.__ModuleLoader__.load({
       }
 
       const view = lingering.value
+      const done = (message) => { setDialog(null); setNotice({ provider: view.provider.id, text: message }) }
+      const element = view === null ? null : h(AccountDialog, {
+        key: view.key, t, dialog: view, closing: lingering.closing, service, activity, onClose: closeDialog,
+        onAuthorized: () => done(t('login.success')), onSaved: () => done(t('key.saved')),
+      })
+      return { notice, setNotice, dialog, element, beginAdd, beginRelogin, beginKey }
+    }
+
+    // ── 面板本体 ──
+
+    function SubscriptionPanel({ t, useInventory, service, activity, switchLog, navigation }) {
+      const snapshot = useInventory((value) => value)
+      const inventory = snapshot.data
+      const work = useStore(activity.source)
+      const [selected, setSelected] = useState('whale')
+      /** 从「模型与提供商」页跳过来的：直接开那一个系列的详情。 */
+      const jump = useJump(navigation, PANEL_ID)
+      const [detail, setDetail] = useState(jump.target === null ? null : jump.target.series)
+      const accounts = useAccountDialogs({ t, service, activity })
+      const { notice, setNotice, dialog, beginAdd, beginRelogin, beginKey } = accounts
+      const scroller = useRef(null)
+      /** 从主页的哪张卡点开的详情页、当时主页滚到了哪：返回时滚回去，焦点放回那张卡上。 */
+      const origin = useRef(null)
+      const now = useNow(30000, (at) => nextCooldownEnd(inventory, at))
+      useInventoryFeed(service, inventory)
+
+      // 从详情页回到主页：滚回原来的位置，焦点回到点开它的那张卡。
+      useEffect(() => {
+        if (detail !== null || origin.current === null || !scroller.current) return
+        const from = origin.current
+        origin.current = null
+        scroller.current.scrollTop = from.scrollTop
+        const card = scroller.current.querySelector(from.selector)
+        if (card) card.focus({ preventScroll: true })
+      }, [detail])
+
+      const all = seriesOf(inventory)
+      const current = all.find((series) => series.id === selected) || all[0]
+      const shown = detail === null ? null : all.find((series) => series.id === detail) || null
+      // 读取失败的原文一直留到下一次读成功为止（重试期间也不闪掉）。
+      const loadError = text(snapshot.error)
+
+      const back = () => { setDetail(null); setNotice(null) }
+      useEscape(shown !== null, back)
+
+      /** @param {'hero' | 'summary'} from */
+      const open = (id, from) => {
+        origin.current = { selector: from === 'hero' ? '.p-hero' : '.p-summary[data-series="' + id + '"]', scrollTop: scroller.current ? scroller.current.scrollTop : 0 }
+        setDetail(id)
+        setNotice(null)
+        if (scroller.current) scroller.current.scrollTop = 0
+      }
+      /** 刷新：不带范围是全部；带范围就每家各刷一次，各自成败。忙的时候按钮转圈 / 写「刷新中」，失败的原文留在页面上。 */
+      const refresh = (providers) => activity.refresh(service, providers.length === 0
+        ? [{ body: {}, label: null }]
+        : providers.map((provider) => ({ body: { provider: provider.id }, label: titleOf(provider) })))
+
       return h('div', { className: 'fsub-root fsub-panel' },
         // 弹窗开着的时候，后面的页面不接收焦点和点击。写在渲染里而不是副作用里：弹窗关掉的同一次提交里先解除，
         // 弹窗层随后把焦点交还给页面上打开它的那个按钮时，按钮已经能获得焦点。
@@ -2016,6 +2316,7 @@ window.__ModuleLoader__.load({
             ? h(DetailPage, {
               key: shown.id, t, series: shown, inventory, now, service, activity, switchLog, refreshing: work.refreshing, loadError, alerts: work.alerts, notice,
               onBack: back, onRefresh: () => refresh(shown.sections), onAdd: beginAdd, onRelogin: beginRelogin, onKey: beginKey,
+              onModels: jump.ready ? (provider) => navigation.go(MODELS_PANEL_ID, { tab: 'providers', provider }) : null,
             })
             : h('div', { className: 'p-page fsub-main' },
               h('header', { className: 'p-page-head' },
@@ -2035,11 +2336,7 @@ window.__ModuleLoader__.load({
                 : loadError !== null
                   ? h('div', { className: 'fsub-load' }, h('button', { type: 'button', className: 'sbh-btn', disabled: snapshot.status === 'loading', onClick: () => service.load() }, t('retry')))
                   : h('div', { className: 'p-empty' }, t('loading')))),
-        view === null ? null : h(AccountDialog, {
-          key: view.key, t, dialog: view, closing: lingering.closing, service, activity, onClose: closeDialog,
-          onAuthorized: () => { setDialog(null); setNotice({ provider: view.provider.id, text: t('login.success') }) },
-          onSaved: () => { setDialog(null); setNotice({ provider: view.provider.id, text: t('key.saved') }) },
-        }))
+        accounts.element)
     }
 
     /** 侧栏入口的图标：宿主图标库里有就用它的，没有就用原型里那张线框卡片。 */
@@ -2049,6 +2346,675 @@ window.__ModuleLoader__.load({
       const side = isNum(size) ? size : 16
       return h('svg', { width: side, height: side, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' },
         h('rect', { x: 3, y: 6, width: 18, height: 13, rx: 3 }), h('path', { d: 'M3 10.5h18' }), h('path', { d: 'M7 15h4' }))
+    }
+
+    // ════════════════════════════════════════════════════════════════════
+    // 2b 页面「模型与提供商」
+    // ════════════════════════════════════════════════════════════════════
+    //
+    // 四个标签：模型、提供商、全局设置、统计。改一样存一样（没有总的保存按钮）；只画按了真有作用的控件：
+    // 宿主在每一行的 supports 里写明哪几样参数在这条路由上管用，enforcedOn 为空的一家整行只读。
+
+    const MODEL_TABS = ['models', 'providers', 'global', 'usage']
+    /** 大系列：宿主给的代号（core/models.js 的 FAMILIES）、显示名、小人。次序就是分组的次序。 */
+    const FAMILIES = [
+      ['deepseek', 'DeepSeek', 'whale'], ['gpt', 'GPT', 'gpt'], ['claude', 'Claude', 'xiaoke'], ['gemini', 'Gemini', 'gemini'], ['kimi', 'Kimi', 'kimi'],
+      ['grok', 'Grok', 'grok'], ['glm', 'GLM', 'fox'], ['qwen', 'Qwen', null], ['minimax', 'MiniMax', null], ['mimo', 'MiMo', null], ['other', null, null],
+    ]
+    const familyOf = (id) => FAMILIES.find((family) => family[0] === id) || FAMILIES[FAMILIES.length - 1]
+    const familyName = (t, id) => familyOf(id)[1] || t('family.other')
+    /** 上下文滑块的几档（真实窗口之下的；宿主不收小于 65537 的）与输出上限的几档。最右一档总是目录的真实值，缺省就在那里。 */
+    const CONTEXT_STEPS = [100000, 128000, 200000, 256000, 400000, 512000, 1000000]
+    const OUTPUT_STEPS = [4000, 8000, 16000, 32000, 64000, 128000, 256000]
+    const EFFORT_NAMES = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
+    const effortName = (t, effort) => (effort === null ? t('effort.default') : EFFORT_NAMES.includes(effort) ? t('effort.' + effort) : effort)
+    /** 键盘拨滑块：停下这么久才存一次。 */
+    const SLIDE_SAVE_MS = 500
+    const SAVED_MS = 1500
+
+    /** 1000 → 1k，1048576 → 1.05M；小数最多两位，末尾的 0 不写。 */
+    function compact(value) {
+      const short = (number, digits) => String(Number(number.toFixed(digits)))
+      if (value >= 999500) return short(value / 1000000, 2) + 'M'
+      return value >= 1000 ? short(value / 1000, value < 10000 ? 1 : 0) + 'k' : String(value)
+    }
+    const enforced = (provider) => list(provider.enforcedOn).length > 0
+    /** Go 套餐每月的额度（美元，线上清单的原数）；没给是 null。 */
+    const goQuota = (row) => (row.monthlyUsage && isNum(row.monthlyUsage.go) ? row.monthlyUsage.go : null)
+    /** 一家为什么没有可设的东西：key 型的走 DSH 自己的路由；官方 runtime 的没有接进 DSH 的模型路由。 */
+    const readOnlyText = (t, provider) => t(provider.kind === 'key' ? 'models.readOnly' : 'models.noRoute')
+
+    /**
+     * GET /models → 统一的模型列表：同一个实际模型（actualModel）几家都有时合成一行，参数只有一份（modelSettings，按实际模型存）。
+     * 每一项：{ id, label, catalogLabel, family, sources: [{ provider, row, own }], own, enabled, set, context, output, efforts, effort, supports }。
+     *   own：有一家走本模块的路由（开关与参数管用）；enabled：这些家里有没有开着的；context、output：目录的真实值（几家不同取最大的，宿主按各家自己的真实值夹），查不到是 null。
+     */
+    function mergeModels(data) {
+      const settings = data.modelSettings !== null && typeof data.modelSettings === 'object' ? data.modelSettings : {}
+      const merged = new Map()
+      for (const provider of records(data.providers)) {
+        for (const row of records(provider.models)) {
+          if (text(row.id) === null) continue
+          const id = text(row.actualModel) || row.id
+          if (!merged.has(id)) merged.set(id, [])
+          merged.get(id).push({ provider, row, own: enforced(provider) })
+        }
+      }
+      return [...merged].map(([id, sources]) => {
+        const owned = sources.filter((source) => source.own)
+        const able = (name) => owned.filter((source) => source.row.supports && source.row.supports[name] === true)
+        const most = (name, support) => {
+          const rows = able(support).length > 0 ? able(support) : sources
+          const found = rows.map((source) => source.row[name]).filter(isNum)
+          return found.length === 0 ? null : Math.max(...found)
+        }
+        const same = sources.filter((source) => source.row.id === id)
+        const lead = same.find((source) => source.own) || same[0] || sources[0]
+        const catalogLabel = same.length === 0 ? id : text(lead.row.label) || id
+        const set = Object.prototype.hasOwnProperty.call(settings, id) && settings[id] !== null && typeof settings[id] === 'object' ? settings[id] : {}
+        const thinking = able('effort').map((source) => source.row).sort((a, b) => list(b.efforts).length - list(a.efforts).length)[0] || null
+        return {
+          id, sources, set, catalogLabel, label: text(set.label) || catalogLabel, family: familyOf(lead.row.family)[0], own: owned.length > 0,
+          enabled: owned.some((source) => source.row.enabled !== false),
+          context: most('contextWindow', 'contextWindow'), output: most('maxOutput', 'maxOutput'),
+          efforts: thinking === null ? [] : list(thinking.efforts), effort: thinking === null ? null : text(thinking.defaultEffort),
+          supports: Object.fromEntries(['contextWindow', 'effort', 'maxOutput', 'temperature', 'prompt'].map((name) => [name, able(name).length > 0])),
+        }
+      })
+    }
+
+    /** 滑块的几档：真实值之下的整档（离真实值太近的不要），加上人设过的那个数，最右是真实值。 */
+    function stepsBelow(candidates, real, set) {
+      const values = candidates.filter((value) => value <= real * 0.9)
+      if (isNum(set) && set < real && !values.includes(set)) values.push(set)
+      return [...values, real].sort((a, b) => a - b)
+    }
+
+    // ── 小件 ──
+
+    function FamilyMark({ family }) {
+      const art = family[2]
+      return art === null
+        ? h('span', { className: 'fsub-symbol', 'aria-hidden': true }, (family[1] || '…').slice(0, 1))
+        : h('img', { className: 'fsub-avatar', src: assetUrl('thumb-char-' + art + '.png'), alt: '', draggable: false })
+    }
+    function ProviderMark({ provider }) {
+      const mascot = MASCOT_IDS.includes(provider.mascot) ? provider.mascot : null
+      return mascot === null
+        ? h('span', { className: 'fsub-symbol', 'aria-hidden': true }, titleOf(provider).slice(0, 1))
+        : h('img', { className: 'fsub-avatar', src: assetUrl('thumb-char-' + mascot + '.png'), alt: '', draggable: false })
+    }
+
+    const Toggle = ({ label, checked, busy, onChange }) => h('button', {
+      type: 'button', className: 'p-switch', role: 'switch', 'aria-checked': checked, 'aria-label': label, 'aria-busy': busy ? 'true' : undefined, disabled: busy,
+      onClick: () => onChange(!checked),
+    }, h('i'))
+
+    /** 两三个里选一个的一排按钮。 */
+    const Segments = ({ label, options, value, onChange }) => h('div', { className: 'fsub-segments', role: 'group', 'aria-label': label },
+      options.map(([id, name]) => h('button', { key: id, type: 'button', 'aria-pressed': value === id, onClick: () => onChange(id) }, name)))
+
+    const Select = ({ label, value, busy, options, onChange }) => h('select', {
+      className: 'fsub-select', 'aria-label': label, value, disabled: busy, 'aria-busy': busy ? 'true' : undefined, onChange: (event) => onChange(event.currentTarget.value),
+    }, options.map(([id, name]) => h('option', { key: id, value: id }, name)))
+
+    /** 只读的一项：名字与值（查不到就写「查不到」）。 */
+    const Fact = ({ t, label, value }) => h('div', { className: 'fsub-fact' }, h('span', null, label),
+      value === null ? h('strong', { 'data-tone': 'unknown' }, t('unknown')) : h('strong', null, value))
+
+    /**
+     * 分档的滑块（指针与键盘的逻辑照原型）：拖着时跟手，松手才存；键盘拨动停下半秒、或焦点离开时存。
+     * 正在存的时候 value 已经是目标值，不接受再拨。
+     */
+    function Slider({ label, name, values, value, format, effort, busy, onCommit }) {
+      const count = values.length - 1
+      const found = values.indexOf(value)
+      const index = found === -1 ? count : found
+      /** 拨到一半的位置（0–1）；null 是没在拨。 */
+      const [draft, setDraft] = useState(null)
+      const pointer = useRef(null)
+      const typed = useRef(null)
+      const commit = useRef(null)
+      commit.current = (step) => { if (step !== index) onCommit(values[step]) }
+      const flush = () => {
+        const waiting = typed.current
+        if (waiting === null) return
+        typed.current = null
+        clearTimeout(waiting.timer)
+        setDraft(null)
+        commit.current(waiting.step)
+      }
+      // 拨完马上离开了页面：照样存。
+      useEffect(() => () => { if (typed.current !== null) { clearTimeout(typed.current.timer); commit.current(typed.current.step); typed.current = null } }, [])
+
+      const ratio = draft === null ? index / count : draft
+      const active = Math.round(ratio * count)
+      const top = effort && active === count && values[count] === 'max'
+      const ratioAt = (event) => {
+        const box = event.currentTarget.getBoundingClientRect()
+        return Math.max(0, Math.min(1, (event.clientX - box.left - 11) / Math.max(1, box.width - 22)))
+      }
+      const finish = (event, keep) => {
+        if (pointer.current === null || pointer.current.id !== event.pointerId) return
+        pointer.current = null
+        setDraft(null)
+        if (keep) commit.current(Math.round(ratioAt(event) * count))
+      }
+      const at = 'calc(' + ratio * 100 + '% + ' + (0.5 - ratio) * 22 + 'px)'
+      return h('div', { className: 'fsub-slider', 'data-kind': effort ? 'effort' : 'size', 'data-dragging': draft !== null ? 'true' : undefined, 'data-top': top ? 'true' : undefined },
+        h('div', { className: 'fsub-slider-label' }, h('span', null, label), h('strong', null, format(values[active]))),
+        h('div', { className: 'fsub-slider-track' },
+          h('div', { className: 'fsub-slider-rail', 'aria-hidden': true }, h('i', { style: { width: at } })),
+          h('div', { className: 'fsub-slider-ticks', 'aria-hidden': true }, values.map((step, i) => h('i', { key: String(step), 'data-on': i <= active ? 'true' : undefined, style: { left: (i / count) * 100 + '%' } }))),
+          top ? h('div', { className: 'fsub-slider-dots', 'aria-hidden': true }, [0, 1, 2, 3, 4, 5].map((i) => h('i', { key: i, style: { left: 8 + i * 15 + '%', animationDelay: i * 0.4 + 's' } }))) : null,
+          h('div', { className: 'fsub-slider-thumb', 'aria-hidden': true, style: { left: at } }),
+          h('div', {
+            className: 'fsub-slider-hit', role: 'slider', tabIndex: 0, 'aria-label': name, 'aria-valuemin': 0, 'aria-valuemax': count, 'aria-valuenow': active,
+            'aria-valuetext': format(values[active]), 'aria-busy': busy ? 'true' : undefined, 'aria-disabled': busy ? 'true' : undefined,
+            onPointerDown: (event) => {
+              if (busy || event.button !== 0 || event.isPrimary === false) return
+              event.preventDefault()
+              event.currentTarget.focus({ preventScroll: true })
+              pointer.current = { id: event.pointerId }
+              if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId)
+              setDraft(ratioAt(event))
+            },
+            onPointerMove: (event) => { if (pointer.current !== null && pointer.current.id === event.pointerId) setDraft(ratioAt(event)) },
+            onPointerUp: (event) => finish(event, true),
+            onPointerCancel: (event) => finish(event, false),
+            onLostPointerCapture: (event) => finish(event, false),
+            onBlur: flush,
+            onKeyDown: (event) => {
+              const from = typed.current === null ? index : typed.current.step
+              const next = { ArrowRight: from + 1, ArrowUp: from + 1, ArrowLeft: from - 1, ArrowDown: from - 1, Home: 0, End: count }[event.key]
+              if (next === undefined) return
+              event.preventDefault()
+              if (busy) return
+              const step = Math.max(0, Math.min(count, next))
+              if (typed.current !== null) clearTimeout(typed.current.timer)
+              typed.current = { step, timer: setTimeout(flush, SLIDE_SAVE_MS) }
+              setDraft(step / count)
+            },
+          })))
+    }
+
+    /** 读不到时：原因加「重试」。 */
+    const LoadFailed = ({ t, message, onRetry }) => h('div', { className: 'fsub-load' },
+      h('div', { className: 'sbh-err', role: 'alert' }, message), h('button', { type: 'button', className: 'sbh-btn', onClick: onRetry }, t('retry')))
+
+    // ── 标签「模型」 ──
+
+    const settingsScope = (id) => 'settings\n' + id
+    const enabledScope = (id) => 'enabled\n' + id
+    /** 开关一批（一个模型在几家）。 */
+    const saveEnabled = (models, scope, name, targets, enabled) => models.save({ scope, name, fields: { enabled }, path: 'models/' + (enabled ? 'enable' : 'disable'), body: { targets } })
+
+    function ModelRow({ t, model, state, models, onEdit }) {
+      const pending = { ...state.pending[settingsScope(model.id)], ...state.pending[enabledScope(model.id)] }
+      const busy = (field) => Object.prototype.hasOwnProperty.call(pending, field)
+      const errors = [state.errors[settingsScope(model.id)], state.errors[enabledScope(model.id)]].filter((line) => text(line) !== null)
+      const set = { ...model.set, ...pending }
+      const patch = (field, value) => models.save({ scope: settingsScope(model.id), name: model.label, fields: { [field]: value }, path: 'models/settings', body: { model: model.id, patch: { [field]: value } } })
+      const saving = state.pending[settingsScope(model.id)] !== undefined
+      /** 上下文与输出上限：最右是目录的真实值，拨到那里就是不设。 */
+      const size = (field, real, candidates, label) => {
+        if (real === null) return h(Fact, { t, label, value: isNum(set[field]) ? compact(set[field]) : null })
+        const values = stepsBelow(candidates, real, set[field])
+        if (!model.supports[field] || values.length < 2) return h(Fact, { t, label, value: compact(real) })
+        return h(Slider, {
+          label, name: model.label + ' · ' + label, values, value: isNum(set[field]) ? Math.min(set[field], real) : real, format: compact, busy: saving,
+          onCommit: (value) => patch(field, value === real ? null : value),
+        })
+      }
+      // 目录没说缺省是哪一档时，最左多一档「缺省」（不设）。
+      const efforts = model.effort !== null && model.efforts.includes(model.effort) ? model.efforts : [null, ...model.efforts]
+      const effort = model.efforts.includes(set.defaultEffort) ? set.defaultEffort : efforts[0] === null ? null : model.effort
+      const checked = busy('enabled') ? pending.enabled : model.enabled
+      const quotas = model.sources.map((source) => goQuota(source.row)).filter((value) => value !== null)
+      const from = model.sources.map(({ provider, row, own }) => titleOf(provider) + (row.id === model.id ? '' : '（' + row.id + '）') + (own && row.enabled === false && model.enabled ? t('models.off') : ''))
+      const line = [...(model.label === model.id ? [] : [model.id]), ...from, ...(quotas.length === 0 ? [] : [t('models.goQuota', { amount: Math.max(...quotas) })])]
+      const badges = [
+        model.sources.some(({ row }) => row.training === true) ? ['training', 'warn', t('models.training')] : null,
+        model.sources.some(({ row }) => row.custom === true) ? ['custom', '', t('models.custom')] : null,
+        model.sources.some(({ row }) => row.source === 'fallback') ? ['fallback', '', t('models.fallback')] : null,
+      ].filter((badge) => badge !== null)
+      const name = [h('strong', { key: 'name' }, model.label), h('span', { key: 'from' }, line.join(' · ')),
+        badges.length === 0 ? null : h('span', { key: 'badges', className: 'fsub-badges' }, badges.map(([id, tone, label]) => h('span', { key: id, className: 'sbh-badge' + (tone === '' ? '' : ' ' + tone), 'data-badge': id }, label)))]
+      return h('div', { className: 'fsub-model-row', 'data-model': model.id, 'data-own': model.own ? 'true' : 'false' },
+        model.own
+          ? h('button', { type: 'button', className: 'fsub-model-name', 'aria-label': t('models.edit', { name: model.label }), onClick: () => onEdit(model) }, name)
+          : h('div', { className: 'fsub-model-name' }, name),
+        size('contextWindow', model.context, CONTEXT_STEPS, t('models.context')),
+        model.efforts.length === 0 ? h('div', { className: 'fsub-blank' })
+          : h(Slider, {
+            label: t('models.effort'), name: model.label + ' · ' + t('models.effort'), values: efforts, value: effort, format: (value) => effortName(t, value), effort: true, busy: saving,
+            onCommit: (value) => patch('defaultEffort', value === (efforts[0] === null ? null : model.effort) ? null : value),
+          }),
+        size('maxOutput', model.output, OUTPUT_STEPS, t('models.output')),
+        model.own
+          ? h(Toggle, {
+            label: t('models.show', { name: model.label }), checked, busy: busy('enabled'),
+            onChange: (enabled) => saveEnabled(models, enabledScope(model.id), model.label, model.sources.filter((source) => source.own).map((source) => ({ provider: source.provider.id, model: source.row.id })), enabled),
+          })
+          : h('span', { className: 'fsub-read-only' }, readOnlyText(t, model.sources[0].provider)),
+        errors.length === 0 ? null : h('div', { className: 'sbh-err fsub-row-error', role: 'alert' }, errors.join(' ')))
+    }
+
+    function ModelsTab({ t, merged, state, models, onEdit, onAdd }) {
+      const [query, setQuery] = useState('')
+      const [filter, setFilter] = useState('all')
+      const families = FAMILIES.filter(([id]) => merged.some((model) => model.family === id))
+      const shown = families.some(([id]) => id === filter) ? filter : 'all'
+      const words = query.trim().toLowerCase()
+      const found = merged.filter((model) => (shown === 'all' || model.family === shown)
+        && (words === '' || [model.label, model.id, ...model.sources.map((source) => source.row.id)].some((value) => value.toLowerCase().includes(words))))
+      const unread = records(state.data.providers).filter((provider) => provider.state === 'unknown')
+      return h(React.Fragment, null,
+        h('div', { className: 'fsub-toolbar' },
+          h('input', { type: 'search', className: 'sbh-input fsub-search', placeholder: t('models.search'), 'aria-label': t('models.search'), value: query, onChange: (event) => setQuery(event.currentTarget.value) }),
+          h(Select, { label: t('models.filter'), value: shown, options: [['all', t('models.all')], ...families.map(([id]) => [id, familyName(t, id)])], onChange: setFilter }),
+          h('button', { type: 'button', className: 'sbh-btn p-action-primary', 'data-action': 'add-model', onClick: onAdd }, t('models.add'))),
+        merged.length === 0 ? h('div', { className: 'p-empty' }, t('models.none')) : null,
+        merged.length > 0 && found.length === 0
+          ? h('div', { className: 'p-empty fsub-none' }, h('span', null, t('models.noMatch')), h('button', { type: 'button', className: 'sbh-btn', onClick: () => { setQuery(''); setFilter('all') } }, t('models.clear')))
+          : null,
+        families.map((family) => {
+          const rows = found.filter((model) => model.family === family[0])
+          return rows.length === 0 ? null : h('section', { className: 'fsub-model-group', key: family[0], 'data-family': family[0] },
+            h('h2', null, h(FamilyMark, { family }), h('span', null, familyName(t, family[0])), h('span', { className: 'p-count' }, rows.length)),
+            rows.map((model) => h(ModelRow, { key: model.id, t, model, state, models, onEdit })))
+        }),
+        unread.length === 0 ? null : h('section', { className: 'fsub-unread' }, h('h2', null, t('models.unread')),
+          unread.map((provider) => h('p', { key: provider.id, 'data-unread': provider.id }, h('strong', null, titleOf(provider)), h('span', null, t('unknown') + (text(provider.reason) === null ? '' : '：' + provider.reason))))))
+    }
+
+    // ── 弹窗：编辑一个模型、添加模型、挑一家来连 ──
+
+    const Field = ({ label, children }) => h('label', { className: 'sbh-flow-row fsub-stack' }, h('span', null, label), children)
+
+    function ModelEditor({ t, model, models, closing, onClose }) {
+      const [values, setValues] = useState(() => ({
+        label: text(model.set.label) || '', temperature: isNum(model.set.temperature) ? String(model.set.temperature) : '', prompt: text(model.set.prompt) || '',
+        contextWindow: isNum(model.set.contextWindow) ? String(model.set.contextWindow) : '', maxOutput: isNum(model.set.maxOutput) ? String(model.set.maxOutput) : '',
+      }))
+      const [error, setError] = useState('')
+      const [busy, setBusy] = useState(false)
+      const [armed, setArmed] = useState(null)
+      const live = useLive()
+      const field = (name, props) => ({ value: values[name], disabled: busy, onChange: (event) => { const { value } = event.currentTarget; setValues((before) => ({ ...before, [name]: value })) }, ...props })
+      // 目录查不到真实值的那两样，行上没有滑块，在这里填数。
+      const sizes = [['contextWindow', model.context, t('models.context')], ['maxOutput', model.output, t('models.output')]].filter(([name, real]) => real === null && model.supports[name])
+      const run = (job) => {
+        setBusy(true)
+        setError('')
+        models.save({ name: model.label, quiet: true, ...job }).then((message) => {
+          if (!live.current) return
+          setBusy(false)
+          if (message === '') onClose()
+          else setError(message)
+        })
+      }
+      const save = () => {
+        const patch = {}
+        const put = (name, value) => { if (value !== (model.set[name] === undefined ? null : model.set[name])) patch[name] = value }
+        put('label', values.label.trim() === '' || values.label.trim() === model.catalogLabel ? null : values.label.trim())
+        if (model.supports.prompt) put('prompt', values.prompt.trim() === '' ? null : values.prompt)
+        for (const name of [...(model.supports.temperature ? ['temperature'] : []), ...sizes.map(([size]) => size)]) {
+          const raw = values[name].trim()
+          const number = Number(raw)
+          if (raw !== '' && !Number.isFinite(number)) { setError(t('models.badNumber')); return }
+          if (name === 'temperature' && (number < 0 || number > 2)) { setError(t('models.badTemperature')); return }
+          put(name, raw === '' ? null : number)
+        }
+        if (Object.keys(patch).length === 0) { onClose(); return }
+        run({ scope: settingsScope(model.id), fields: patch, path: 'models/settings', body: { model: model.id, patch } })
+      }
+      const customs = model.sources.filter(({ row }) => row.custom === true)
+      return h(ModalShell, { title: model.label, closing, onEscape: () => { if (!busy) onClose() }, onBackdrop: null },
+        h(Field, { label: t('models.name') }, h('input', field('label', { className: 'sbh-input', type: 'text', maxLength: 80, placeholder: model.catalogLabel }))),
+        sizes.map(([name, , label]) => h(Field, { key: name, label }, h('input', field(name, { className: 'sbh-input', type: 'text', inputMode: 'numeric', placeholder: t('unknown') })))),
+        model.supports.temperature ? h(Field, { label: t('models.temperature') }, h('input', field('temperature', { className: 'sbh-input', type: 'text', inputMode: 'decimal', placeholder: '0–2' }))) : null,
+        model.supports.prompt ? h(Field, { label: t('models.prompt') }, h('textarea', field('prompt', { className: 'sbh-input fsub-area', rows: 6, maxLength: 20000 }))) : null,
+        error === '' ? null : h('div', { className: 'sbh-err', role: 'alert' }, error),
+        h('div', { className: 'sbh-flow-actions' },
+          customs.map(({ provider, row }) => h('button', {
+            key: provider.id, type: 'button', className: 'sbh-btn ghost fsub-remove', 'data-remove': provider.id, disabled: busy, onBlur: () => setArmed(null),
+            onClick: () => {
+              if (armed !== provider.id) { setArmed(provider.id); return }
+              run({ scope: enabledScope(model.id), fields: {}, path: 'models/custom', body: { provider: provider.id, model: row.id, remove: true } })
+            },
+          }, armed === provider.id ? t('models.confirmRemove') : t('models.remove', { name: titleOf(provider) }))),
+          h('button', { type: 'button', className: 'sbh-btn ghost', 'data-role': 'cancel', disabled: busy, onClick: onClose }, t('cancel')),
+          h('button', { type: 'button', className: 'sbh-btn p-action-primary', 'data-role': 'save', disabled: busy, 'aria-busy': busy ? 'true' : undefined, onClick: save }, t('save'))))
+    }
+
+    /** 添加模型：选一家（只有本模块自己的路由能加），填 id 与上下文；OpenCode 从线上清单里还不认识的那些里挑（addable）。 */
+    function ModelAdder({ t, data, models, initial, closing, onClose }) {
+      const providers = records(data.providers).filter((provider) => enforced(provider) && provider.id !== 'claude')
+      const [providerId, setProvider] = useState(() => (providers.some((provider) => provider.id === initial) ? initial : providers.length === 0 ? '' : providers[0].id))
+      const [id, setId] = useState('')
+      const [context, setContext] = useState('')
+      const [error, setError] = useState('')
+      const [busy, setBusy] = useState(false)
+      const live = useLive()
+      const provider = providers.find((entry) => entry.id === providerId) || null
+      const picking = providerId === 'opencode'
+      const addable = picking && provider !== null && Array.isArray(provider.addable) ? records(provider.addable).filter((entry) => text(entry.id) !== null) : null
+      const chosen = addable === null || addable.length === 0 ? null : addable.find((entry) => entry.id === id) || addable[0]
+      const model = picking ? (chosen === null ? '' : chosen.id) : id.trim()
+      const save = () => {
+        const raw = context.trim()
+        if (raw !== '' && !Number.isFinite(Number(raw))) { setError(t('models.badNumber')); return }
+        setBusy(true)
+        setError('')
+        models.save({
+          scope: 'custom\n' + providerId, name: model, fields: {}, quiet: true, path: 'models/custom',
+          body: { provider: providerId, model, ...(raw === '' ? {} : { contextWindow: Number(raw) }) },
+        }).then((message) => {
+          if (!live.current) return
+          setBusy(false)
+          if (message === '') onClose()
+          else setError(message)
+        })
+      }
+      return h(ModalShell, { title: t('models.add'), closing, onEscape: () => { if (!busy) onClose() }, onBackdrop: null },
+        provider === null ? h('div', { className: 'sbh-flow-row' }, t('models.noneAddable')) : h(Field, { label: t('tab.provider') },
+          h(Select, { label: t('tab.provider'), value: providerId, busy, options: providers.map((entry) => [entry.id, titleOf(entry)]), onChange: (next) => { setProvider(next); setId(''); setError('') } })),
+        provider === null ? null
+          : picking
+            ? chosen === null
+              ? h('div', { className: 'sbh-flow-row' }, addable === null ? t('unknown') + (text(provider.reason) === null ? '' : '：' + provider.reason) : t('models.nothingNew'))
+              : h(Field, { label: t('models.id') }, h(Select, { label: t('models.id'), value: chosen.id, busy, options: addable.map((entry) => [entry.id, (text(entry.label) || entry.id) + (goQuota(entry) === null ? '' : ' · ' + t('models.goQuota', { amount: goQuota(entry) }))]), onChange: setId }))
+            : h(Field, { label: t('models.id') }, h('input', { className: 'sbh-input', type: 'text', autoCapitalize: 'off', autoComplete: 'off', spellCheck: false, value: id, disabled: busy, onChange: (event) => setId(event.currentTarget.value) })),
+        provider === null || (picking && chosen === null) ? null
+          : h(Field, { label: t('models.context') }, h('input', {
+            className: 'sbh-input', type: 'text', inputMode: 'numeric', value: context, disabled: busy, onChange: (event) => setContext(event.currentTarget.value),
+            placeholder: picking && isNum(chosen.contextWindow) ? String(chosen.contextWindow) : '200000',
+          })),
+        error === '' ? null : h('div', { className: 'sbh-err', role: 'alert' }, error),
+        h('div', { className: 'sbh-flow-actions' },
+          h('button', { type: 'button', className: 'sbh-btn ghost', 'data-role': 'cancel', disabled: busy, onClick: onClose }, t('cancel')),
+          h('button', { type: 'button', className: 'sbh-btn p-action-primary', 'data-role': 'save', disabled: busy || model === '', 'aria-busy': busy ? 'true' : undefined, onClick: save }, t('models.addConfirm'))))
+    }
+
+    /** 新连接提供商：七家里挑一家，一种方式一个按钮，接着就是现有的登录 / 填 key 弹窗。 */
+    function ConnectPicker({ t, inventory, closing, onClose, onPick }) {
+      return h(ModalShell, { title: t('providers.connect'), closing, onEscape: onClose, onBackdrop: onClose },
+        records(inventory.providers).map((provider) => {
+          const methods = provider.login && provider.login.canAdd === true ? methodsOf(provider) : []
+          return h('div', { key: provider.id, className: 'sbh-flow-row fsub-connect-row' }, h(ProviderMark, { provider }), h('strong', null, titleOf(provider)),
+            h('span', { className: 'fsub-connect-methods' }, methods.length === 0 ? t('providers.full')
+              : methods.map((method) => h('button', { key: method.id, type: 'button', className: 'sbh-btn', 'data-connect': provider.id + ':' + method.id, onClick: () => onPick(provider, method) }, methodButton(t, method)))))
+        }),
+        h('div', { className: 'sbh-flow-actions' }, h('button', { type: 'button', className: 'sbh-btn ghost', 'data-role': 'cancel', onClick: onClose }, t('cancel'))))
+    }
+
+    // ── 标签「提供商」 ──
+
+    function ProviderList({ t, inventory, state, onOpen, onConnect }) {
+      const catalogs = state.data === null ? [] : records(state.data.providers)
+      return h(React.Fragment, null,
+        h('div', { className: 'fsub-toolbar' }, h('button', { type: 'button', className: 'sbh-btn p-action-primary', 'data-action': 'connect', onClick: onConnect }, t('providers.connect'))),
+        h('div', { className: 'fsub-provider-list' }, records(inventory.providers).map((provider) => {
+          const accounts = accountsOf(provider)
+          const ways = [...new Set(accounts.map((account) => methodsOf(provider).find((method) => method.id === account.auth)).filter((method) => method !== undefined).map((method) => methodName(t, method)))]
+          const catalog = catalogs.find((entry) => entry.id === provider.id) || null
+          const count = catalog === null || catalog.state === 'unknown' && records(catalog.models).length === 0 ? null : records(catalog.models).filter((row) => row.enabled !== false).length
+          const status = provider.routeStatus
+          return h('button', { key: provider.id, type: 'button', className: 'fsub-provider-row', 'data-provider': provider.id, onClick: () => onOpen(provider.id) },
+            h(ProviderMark, { provider }),
+            h('span', { className: 'fsub-provider-name' }, h('strong', null, titleOf(provider)),
+              h('span', null, accounts.length === 0 ? t('notConnected') : ways.length === 0 ? t('accounts', { count: accounts.length }) : ways.join(' · ')),
+              status && status.state === 'unavailable' && accounts.length > 0 ? h('span', { 'data-tone': 'danger' }, t('route.unavailable', { route: text(status.route) || provider.id, reason: text(status.reason) || t('unknown') })) : null,
+              noCurrentKey(provider) ? h('span', { 'data-tone': 'danger' }, t('flag.noCurrentKey')) : null),
+            h('span', { className: 'p-count' }, t('providers.connections', { count: accounts.length })),
+            h('span', { className: 'p-count' }, count !== null ? t('providers.models', { count }) : catalog === null && text(state.error) === null ? t('loading') : t('providers.modelsUnknown')),
+            h('span', { className: 'p-count', 'aria-hidden': true }, '›'))
+        })))
+    }
+
+    /** 一家的模型：开关，以及「归到」哪个实际模型（映射只决定用哪份参数，不改发出去的名字）。 */
+    function ProviderModels({ t, provider, merged, state, models }) {
+      const catalog = state.data === null ? null : records(state.data.providers).find((entry) => entry.id === provider.id) || null
+      const rows = catalog === null ? [] : records(catalog.models).filter((row) => text(row.id) !== null)
+      const own = catalog !== null && enforced(catalog)
+      const targets = merged.map((model) => [model.id, model.label === model.id ? model.id : model.label + ' · ' + model.id])
+      const scopeOf = (row) => 'provider\n' + provider.id + '\n' + row.id
+      return h('section', { className: 'sbh-section p-total-section fsub-provider-models', 'data-provider': provider.id },
+        h('h2', { className: 'p-total-label' }, t('tab.models')),
+        catalog === null
+          ? text(state.error) === null ? h('div', { className: 'sbh-empty' }, t('loading')) : h(LoadFailed, { t, message: state.error, onRetry: () => models.load() })
+          : catalog.state === 'unknown' ? h('div', { className: 'fsub-reason' }, t('unknown') + (text(catalog.reason) === null ? '' : '：' + catalog.reason)) : null,
+        catalog !== null && catalog.state !== 'unknown' && rows.length === 0 ? h('div', { className: 'sbh-empty' }, t('models.none')) : null,
+        rows.length > 0 && !own ? h('div', { className: 'fsub-reason fsub-read-only' }, readOnlyText(t, catalog)) : null,
+        rows.map((row) => {
+          const pending = { ...state.pending[scopeOf(row)] }
+          const actual = Object.prototype.hasOwnProperty.call(pending, 'mapping') ? pending.mapping : text(row.actualModel) || row.id
+          const quota = goQuota(row)
+          const error = text(state.errors[scopeOf(row)])
+          const label = text(row.label) || row.id
+          const facts = [...(label === row.id ? [] : [row.id]), ...(provider.id === 'opencode' ? [quota === null ? t('models.goQuotaUnknown') : t('models.goQuota', { amount: quota })] : [])]
+          return h('div', { key: row.id, className: 'fsub-map-row', 'data-request': row.id },
+            h('div', { className: 'fsub-map-name' }, h('strong', null, label), facts.length === 0 ? null : h('span', null, facts.join(' · ')),
+              row.training === true ? h('span', { className: 'fsub-badges' }, h('span', { className: 'sbh-badge warn', 'data-badge': 'training' }, t('models.training'))) : null),
+            own ? h('label', { className: 'fsub-map-target' }, h('span', null, t('providers.mapsTo')), h(Select, {
+              label: t('providers.mapping', { name: label }), value: actual, busy: pending.mapping !== undefined,
+              options: [[row.id, t('providers.sameName')], ...targets.filter(([id]) => id !== row.id)],
+              onChange: (next) => models.save({ scope: scopeOf(row), name: label, fields: { mapping: next }, path: 'models/mapping', body: { provider: provider.id, request: row.id, model: next === row.id ? null : next } }),
+            })) : null,
+            own ? h(Toggle, {
+              label: t('models.show', { name: label }), checked: pending.enabled !== undefined ? pending.enabled : row.enabled !== false, busy: pending.enabled !== undefined,
+              onChange: (enabled) => saveEnabled(models, scopeOf(row), label, [{ provider: provider.id, model: row.id }], enabled),
+            }) : null,
+            error === null ? null : h('div', { className: 'sbh-err fsub-row-error', role: 'alert' }, error))
+        }))
+    }
+
+    // ── 标签「全局设置」 ──
+
+    function GateSwitch({ t, inventory, service, activity }) {
+      const live = useLive()
+      const [pending, setPending] = useState(null)
+      const [error, setError] = useState('')
+      const known = typeof inventory.autoSwitchAll === 'boolean'
+      const change = (enabled) => {
+        setPending(enabled)
+        setError('')
+        service.setAutoSwitchAll({ enabled }).then(
+          () => { if (live.current) setPending(null) },
+          (failure) => { if (live.current) { setError(messageOf(failure)); setPending(null) } else activity.alert(t('global.gate') + '：' + messageOf(failure)) })
+      }
+      return h('section', { className: 'sbh-section fsub-rotation fsub-gate' },
+        h('div', { className: 'fsub-rotation-row' }, h('span', { className: 'fsub-rotation-label' }, t('global.gate')),
+          known ? h(Toggle, { label: t('global.gate'), checked: pending !== null ? pending : inventory.autoSwitchAll, busy: pending !== null, onChange: change })
+            : h('span', { className: 'fsub-rotation-unknown', 'data-tone': 'unknown' }, t('unknown'))),
+        gateClosed(inventory) ? h('p', { className: 'fsub-rotation-gate' }, t('rotation.gateOff')) : null,
+        error === '' ? null : h('div', { className: 'sbh-err', role: 'alert' }, error))
+    }
+
+    function GlobalTab({ t, inventory, service, activity, switchLog }) {
+      const rotating = records(inventory.providers).filter((provider) => Object.prototype.hasOwnProperty.call(ROTATION_NOTES, provider.id) && rotatable(provider, accountsOf(provider)))
+      return h('div', { className: 'p-detail-content' },
+        h(GateSwitch, { t, inventory, service, activity }),
+        h('section', { className: 'sbh-section p-total-section fsub-rotations' }, h('h2', { className: 'p-total-label' }, t('rotation.label')),
+          rotating.length === 0 ? h('div', { className: 'sbh-empty' }, t('global.noneRotating')) : rotating.map((provider) => h(RotationSwitch, { key: provider.id, t, provider, service, activity, bare: true }))),
+        h(SwitchLog, { t, inventory, switchLog }))
+    }
+
+    // ── 标签「统计」 ──
+
+    const USAGE_DAYS = [1, 7, 30]
+    /** 一组用量行的合计。tokens 是 null：一次都没报过 token（查不到，不是 0）；hit：输入里命中缓存的百分比。 */
+    function usageTotal(rows) {
+      const sum = (name) => rows.reduce((total, row) => total + (isNum(row[name]) ? row[name] : 0), 0)
+      const prompt = sum('input') + sum('cacheRead') + sum('cacheWrite')
+      const tokens = prompt + sum('output')
+      return { calls: sum('calls'), failed: sum('failed'), noUsage: sum('noUsage'), tokens: tokens === 0 ? null : tokens, hit: prompt === 0 ? null : (sum('cacheRead') / prompt) * 100 }
+    }
+
+    function UsageTab({ t, usage }) {
+      const state = useStore(usage.source)
+      const [days, setDays] = useState(1)
+      const [metric, setMetric] = useState('calls')
+      const [open, setOpen] = useState([])
+      useEffect(() => { usage.load(days) }, [usage, days])
+      const data = state.days === days ? state.data : null
+      const rows = data === null ? [] : records(data.rows)
+      const since = data === null ? null : timeMs(data.since)
+      const groups = FAMILIES.map((family) => ({ family, rows: rows.filter((row) => familyOf(row.family)[0] === family[0]) })).filter((group) => group.rows.length > 0).map((group) => ({ ...group, total: usageTotal(group.rows) }))
+      const amount = (total) => (metric === 'calls' ? total.calls : total.tokens)
+      const largest = Math.max(1, ...groups.map((group) => amount(group.total) || 0))
+      groups.sort((a, b) => (amount(b.total) || 0) - (amount(a.total) || 0))
+      const cells = (total) => [
+        h('span', { key: 'amount', 'data-cell': 'amount', 'data-tone': amount(total) === null ? 'unknown' : undefined }, amount(total) === null ? t('unknown') : metric === 'calls' ? total.calls : compact(total.tokens)),
+        h('span', { key: 'hit', 'data-cell': 'hit', 'data-tone': total.hit === null ? 'unknown' : undefined }, total.hit === null ? t('unknown') : percentText(Math.round(total.hit * 10) / 10) + '%'),
+        h('span', { key: 'failed', 'data-cell': 'failed' }, total.failed),
+      ]
+      return h(React.Fragment, null,
+        h('div', { className: 'fsub-toolbar' },
+          h(Segments, { label: t('usage.range'), options: USAGE_DAYS.map((value) => [value, t('usage.days' + value)]), value: days, onChange: setDays }),
+          h(Segments, { label: t('usage.metric'), options: [['calls', t('usage.calls')], ['tokens', 'Tokens']], value: metric, onChange: setMetric }),
+          since === null ? null : h('span', { className: 'p-count fsub-since' }, t('usage.since', { time: new Date(since).getFullYear() + '-' + dayClock(since) }))),
+        state.status === 'error' ? h(LoadFailed, { t, message: text(state.error) || t('unknown'), onRetry: () => usage.load(days) }) : null,
+        data === null ? (state.status === 'error' ? null : h('div', { className: 'p-empty' }, t('loading')))
+          : groups.length === 0 ? h('div', { className: 'p-empty' }, since === null ? t('usage.never') : t('usage.none'))
+            : h('div', { className: 'fsub-usage' },
+              h('div', { className: 'fsub-usage-row fsub-usage-head' }, h('span', null, t('usage.family')), h('span', null, metric === 'calls' ? t('usage.calls') : 'Tokens'), h('span', null, t('usage.hit')), h('span', null, t('usage.failed'))),
+              groups.map(({ family, rows: members, total }) => {
+                const expanded = open.includes(family[0])
+                return h('div', { key: family[0], className: 'fsub-usage-group', 'data-family': family[0] },
+                  h('button', { type: 'button', className: 'fsub-usage-row', 'aria-expanded': expanded, onClick: () => setOpen(expanded ? open.filter((id) => id !== family[0]) : [...open, family[0]]) },
+                    h('span', { className: 'fsub-usage-name' }, h(FamilyMark, { family }), h('strong', null, familyName(t, family[0]))), cells(total),
+                    h('i', { className: 'fsub-usage-bar', style: { width: ((amount(total) || 0) / largest) * 100 + '%' } })),
+                  expanded ? [...members].sort((a, b) => (amount(usageTotal([b])) || 0) - (amount(usageTotal([a])) || 0)).map((row) => h('div', { key: row.route + '/' + row.model, className: 'fsub-usage-row fsub-usage-model' },
+                    h('span', { className: 'fsub-usage-name' }, h('span', null, row.model), h('small', null, row.route + (row.noUsage > 0 && row.input + row.output + row.cacheRead > 0 ? ' · ' + t('usage.noTokens', { count: row.noUsage }) : ''))), cells(usageTotal([row])))) : null)
+              })))
+    }
+
+    // ── 页面本体 ──
+
+    function useJump(navigation, panel) {
+      const { ready } = useStore(navigation.source)
+      const [target] = useState(() => navigation.peek(panel))
+      useEffect(() => { navigation.clear() }, [navigation])
+      return { ready, target }
+    }
+
+    function ModelsPanel({ t, useInventory, service, activity, switchLog, models, usage, navigation }) {
+      const snapshot = useInventory((value) => value)
+      const inventory = snapshot.data
+      const work = useStore(activity.source)
+      const state = useStore(models.source)
+      const jump = useJump(navigation, MODELS_PANEL_ID)
+      const [tab, setTab] = useState(jump.target === null ? 'models' : jump.target.tab)
+      const [selected, setSelected] = useState(jump.target === null ? null : jump.target.provider || null)
+      const accounts = useAccountDialogs({ t, service, activity })
+      /** 本页自己的弹窗：编辑模型、添加模型、挑一家来连。 */
+      const [sheet, setSheet] = useState(null)
+      const lingering = useLingering(sheet)
+      const [savedShown, setSavedShown] = useState(false)
+      const savedAt = useRef(state.saved)
+      const scroller = useRef(null)
+      const tabs = useRef(null)
+      const backButton = useRef(null)
+      const cameFrom = useRef(null)
+      const now = useNow(30000, (at) => nextCooldownEnd(inventory, at))
+      useInventoryFeed(service, inventory)
+      useEffect(() => models.enter(), [models])
+      // 目录打开页面时读一次；加了 key、登录、停用账号之后目录可能变了，再读一次。不轮询。
+      const signature = inventory === null ? null : records(inventory.providers).map((provider) => provider.id + ':' + accountsOf(provider).filter((account) => account.enabled !== false).map((account) => account.accountId).join(',')).join(';')
+      const read = useRef(undefined)
+      useEffect(() => {
+        const first = read.current === undefined
+        const changed = !first && read.current !== null && signature !== null && read.current !== signature
+        if (first || signature !== null) read.current = signature
+        if (first || changed) models.load()
+      }, [models, signature])
+      useEffect(() => {
+        if (state.saved === savedAt.current) return undefined
+        savedAt.current = state.saved
+        setSavedShown(true)
+        const timer = setTimeout(() => setSavedShown(false), SAVED_MS)
+        return () => clearTimeout(timer)
+      }, [state.saved])
+
+      const provider = selected === null || inventory === null ? null : records(inventory.providers).find((entry) => entry.id === selected) || null
+      const inside = tab === 'providers' && provider !== null
+      useEffect(() => {
+        if (inside) { if (backButton.current) backButton.current.focus({ preventScroll: true }); return }
+        // 从一家回到列表：焦点回到它那一行。
+        if (cameFrom.current === null || !scroller.current) return
+        const row = scroller.current.querySelector('.fsub-provider-row[data-provider="' + cameFrom.current + '"]')
+        cameFrom.current = null
+        if (row) row.focus({ preventScroll: true })
+      }, [inside])
+      const top = () => { if (scroller.current) scroller.current.scrollTop = 0 }
+      const openProvider = (id) => { cameFrom.current = null; accounts.setNotice(null); setSelected(id); top() }
+      const back = () => { cameFrom.current = selected; accounts.setNotice(null); setSelected(null); top() }
+      useEscape(inside, back)
+      const choose = (id) => { setTab(id); setSelected(null); top() }
+      const onTabKey = (event) => {
+        const at = MODEL_TABS.indexOf(tab)
+        const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: MODEL_TABS.length - 1 }[event.key]
+        if (next === undefined) return
+        event.preventDefault()
+        const id = MODEL_TABS[(next + MODEL_TABS.length) % MODEL_TABS.length]
+        choose(id)
+        tabs.current.querySelector('[data-tab=' + id + ']').focus()
+      }
+
+      const merged = state.data === null ? [] : mergeModels(state.data)
+      const loadError = text(snapshot.error)
+      const catalogError = text(state.error)
+      const needInventory = (draw) => (inventory !== null ? draw() : loadError !== null
+        ? h('div', { className: 'fsub-load' }, h('button', { type: 'button', className: 'sbh-btn', disabled: snapshot.status === 'loading', onClick: () => service.load() }, t('retry')))
+        : h('div', { className: 'p-empty' }, t('loading')))
+      const closeSheet = () => setSheet(null)
+      const content = {
+        models: () => h(React.Fragment, null,
+          catalogError === null ? null : h(LoadFailed, { t, message: catalogError, onRetry: () => models.load() }),
+          state.data !== null ? h(ModelsTab, { t, merged, state, models, onEdit: (model) => setSheet({ kind: 'edit', model }), onAdd: () => setSheet({ kind: 'add' }) })
+            : catalogError === null ? h('div', { className: 'p-empty' }, t('loading')) : null),
+        providers: () => needInventory(() => (provider === null
+          ? h(ProviderList, { t, inventory, state, onOpen: openProvider, onConnect: () => setSheet({ kind: 'connect' }) })
+          : h('div', { className: 'fsub-provider-page', 'data-provider': provider.id },
+            h('header', { className: 'sbh-head fsub-provider-head' },
+              h('button', { type: 'button', className: 'sbh-btn ghost', ref: backButton, onClick: back }, '‹ ' + t('tab.providers')),
+              h(ProviderMark, { provider }), h('h2', null, titleOf(provider)),
+              h('span', { className: 'sbh-updated' }),
+              jump.ready && (provider.mascot || provider.attributedTo) ? h('button', { type: 'button', className: 'sbh-btn ghost', 'data-jump': 'subscription', onClick: () => navigation.go(PANEL_ID, { series: provider.mascot || provider.attributedTo }) }, t('jump.subscription')) : null,
+              h('button', { type: 'button', className: 'sbh-btn', disabled: work.refreshing, 'aria-busy': work.refreshing ? 'true' : undefined, onClick: () => { activity.refresh(service, [{ body: { provider: provider.id }, label: titleOf(provider) }]); models.load() } }, work.refreshing ? t('refreshing') : t('refresh'))),
+            h('div', { className: 'p-detail-content' },
+              h(ProviderSection, {
+                t, provider, attributed: false, now, service, activity, switchLog, gateOff: gateClosed(inventory), notice: accounts.notice,
+                onAdd: accounts.beginAdd, onRelogin: accounts.beginRelogin, onKey: accounts.beginKey, onModels: null,
+              }),
+              h(ProviderModels, { t, provider, merged, state, models }))))),
+        global: () => needInventory(() => h(GlobalTab, { t, inventory, service, activity, switchLog })),
+        usage: () => h(UsageTab, { t, usage }),
+      }
+      const { value: open, closing } = lingering
+      return h('div', { className: 'fsub-root fsub-panel fsub-models' },
+        h('div', { className: 'fsub-scroll', ref: scroller, inert: accounts.dialog !== null || sheet !== null ? 'inert' : undefined },
+          h('div', { className: 'p-page fsub-main' },
+            h('header', { className: 'p-page-head' }, h('h1', null, t('models.title')), h('span', { className: 'fsub-saved', role: 'status' }, savedShown ? t('key.saved') : '')),
+            h('div', { className: 'p-detail-nav', role: 'tablist', 'aria-label': t('models.title'), ref: tabs, onKeyDown: onTabKey }, MODEL_TABS.map((id) => h('button', {
+              key: id, type: 'button', className: 'p-detail-tab', role: 'tab', id: 'fsub-tab-' + id, 'data-tab': id, 'aria-selected': tab === id, 'aria-controls': 'fsub-tab-panel', tabIndex: tab === id ? 0 : -1, onClick: () => choose(id),
+            }, t('tab.' + id)))),
+            h(Alerts, { t, loadError, alerts: work.alerts, accounts: work.accounts, inventory }),
+            h('div', { className: 'fsub-tab', key: tab + ':' + (inside ? provider.id : ''), id: 'fsub-tab-panel', role: 'tabpanel', 'aria-labelledby': 'fsub-tab-' + tab }, content[tab]()))),
+        accounts.element,
+        open === null ? null
+          : open.kind === 'edit' ? h(ModelEditor, { t, model: open.model, models, closing, onClose: closeSheet })
+            : open.kind === 'add' ? h(ModelAdder, { t, data: state.data, models, initial: 'opencode', closing, onClose: closeSheet })
+              : h(ConnectPicker, { t, inventory, closing, onClose: closeSheet, onPick: (next, method) => { setSheet(null); choose('providers'); setSelected(next.id); accounts.beginAdd(next, method) } }))
+    }
+
+    /** 侧栏入口的图标：两排模型行。 */
+    function ModelsIcon({ size }) {
+      const side = isNum(size) ? size : 16
+      return h('svg', { width: side, height: side, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' },
+        h('path', { d: 'M4 7h9 M17 7h3 M4 17h3 M11 17h9' }), h('circle', { cx: 15, cy: 7, r: 2 }), h('circle', { cx: 9, cy: 17, r: 2 }))
     }
 
     // ════════════════════════════════════════════════════════════════════
@@ -2506,14 +3472,24 @@ window.__ModuleLoader__.load({
       const service = createService(inventory)
       const activity = createActivity(t)
       const switchLog = createSwitchLog(() => t('error.badSwitches'))
-      const face = { service, activity, switchLog, hooks: { inventory: inventory.source } }
+      const models = createModels(() => t('error.badModels'), activity)
+      const usage = createUsage(() => t('error.badUsage'))
+      const navigation = createNavigation(activity.alert)
+      const face = { service, activity, switchLog, models, usage, navigation, hooks: { inventory: inventory.source } }
 
       ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID, locale: NS, inject: () => face }, SubscriptionPanel))
       ctx.slots.inject('sidebar.panellist', () => ctx.slots.register(
         { name: 'sidebar.panellist', id: PANEL_ID, order: 30, locale: NS, label: () => t('title') },
         SidebarIcon,
       ))
+      ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: MODELS_PANEL_ID, locale: NS, inject: () => face }, ModelsPanel))
+      ctx.slots.inject('sidebar.panellist', () => ctx.slots.register(
+        { name: 'sidebar.panellist', id: MODELS_PANEL_ID, order: 31, locale: NS, label: () => t('models.title') },
+        ModelsIcon,
+      ))
       ctx.slots.inject('shell.overlay', () => ctx.slots.register({ name: 'shell.overlay', id: MASCOT_LAYER_ID, locale: NS, inject: () => face }, MascotLayer))
+      // 宿主的布局服务（侧栏选哪一页）只用来在两页之间互跳：另外注入，没有它两页照常能用，只是不画跳转的按钮。
+      if (typeof ctx.inject === 'function') ctx.inject(['layout'], (inner) => { inner.effect(() => navigation.attach(inner.layout), 'forge-subscription: navigation') })
     }
 
     return { name: '@forge/subscription', inject: ['slots', 'locale'], apply }
@@ -2717,6 +3693,112 @@ window.__ModuleLoader__.load({
           '.fsub-root .sbh-input:focus{border-color:var(--p-secondary)}',
           // 输入框获焦的那一圈贴着框边画（通用的 3px 外移会在框外再套一个框）。
           '.fsub-root .sbh-input:focus-visible{outline-offset:0}',
+          // 总闸关着时那一句；跳到「模型与提供商」页的按钮。
+          '.fsub-root .fsub-rotation-gate{margin:0;font-size:var(--p-text-s);color:var(--p-warn);overflow-wrap:anywhere}',
+          '.fsub-root .fsub-jump-row{display:flex;justify-content:flex-end}',
+          // —— 页面「模型与提供商」：标签栏、工具条、小件（照原型的 .p-detail-nav 与 .mp-*） ——
+          '.fsub-root.fsub-models{--p-page-width:1200px;--fsub-size:#5c7cdd;--fsub-size-rail:#e9eefb;--fsub-effort:#9570d1;--fsub-effort-rail:#f0eafa}',
+          'body[data-ds-dark-theme] .fsub-root.fsub-models{--fsub-size:#88a4ff;--fsub-size-rail:#29344f;--fsub-effort:#b99ae9;--fsub-effort-rail:#3c304e}',
+          '.fsub-root.fsub-models .p-page{--p-page-width:1200px}',
+          '.fsub-root.fsub-models .p-page-head{margin-bottom:var(--p-space-m)}',
+          '.fsub-root .fsub-saved{min-height:20px;font-size:var(--p-text-s);color:var(--p-secondary)}',
+          '.fsub-root .p-detail-nav{display:flex;gap:28px;border-bottom:1px solid var(--p-line);margin:4px 0 20px;overflow-x:auto;overflow-y:hidden}',
+          '.fsub-root .p-detail-tab{flex:none;font-weight:500;padding:10px 0 13px;color:var(--p-secondary);background:transparent;border:0;border-bottom:2px solid transparent;white-space:nowrap;transition:color var(--p-fast) var(--p-ease)}',
+          '.fsub-root .p-detail-tab:hover{color:var(--p-ink)}',
+          '.fsub-root .p-detail-tab:focus-visible{outline-offset:-2px}',
+          '.fsub-root .p-detail-tab[aria-selected=true]{border-bottom-color:var(--p-ink);color:var(--p-ink)}',
+          '.fsub-root .fsub-tab{animation:fsub-page-in .2s var(--p-ease)}',
+          '.fsub-root .fsub-toolbar{display:flex;align-items:center;gap:var(--p-space-m);flex-wrap:wrap;margin-bottom:var(--p-space-l)}',
+          '.fsub-root .fsub-toolbar>.p-action-primary,.fsub-root .fsub-toolbar>.fsub-since{margin-left:auto}',
+          '.fsub-root .sbh-input.fsub-search{flex:0 1 280px;font-size:var(--p-text-s)}',
+          '.fsub-root .fsub-select{height:34px;min-width:0;max-width:100%;padding:0 8px;border:.5px solid var(--dsw-alias-border-l1);border-radius:var(--p-radius-s);background:var(--p-surface);color:var(--p-ink);font:inherit;font-size:var(--p-text-s)}',
+          '.fsub-root .fsub-select:disabled{opacity:.55;cursor:wait}',
+          '.fsub-root .fsub-segments{display:flex;gap:3px}',
+          '.fsub-root .fsub-segments button{font-size:var(--p-text-s);color:var(--p-secondary);background:transparent;border:0;border-radius:6px;padding:7px 10px;white-space:nowrap;transition:background var(--p-fast) var(--p-ease),color var(--p-fast) var(--p-ease)}',
+          '.fsub-root .fsub-segments button:hover,.fsub-root .fsub-segments button[aria-pressed=true]{color:var(--p-ink);background:var(--p-hover)}',
+          '.fsub-root .fsub-avatar{width:28px;height:28px;object-fit:contain;flex:none}',
+          '.fsub-root .fsub-symbol{display:inline-grid;place-items:center;width:28px;height:28px;flex:none;border-radius:var(--p-radius-s);background:var(--p-hover);font-size:var(--p-text);font-weight:600;color:var(--p-secondary)}',
+          '.fsub-root .fsub-none{display:flex;align-items:center;gap:var(--p-space-l)}',
+          '.fsub-root .fsub-badges{display:flex;flex-wrap:wrap;gap:4px}',
+          // —— 标签「模型」：一组一个系列，一行一个模型 ——
+          '.fsub-root .fsub-model-group{margin-bottom:var(--p-space-xl)}',
+          '.fsub-root .fsub-model-group>h2{display:flex;align-items:center;gap:10px;margin:0;padding:10px 0;border-bottom:1px solid var(--p-line);font-size:var(--p-text);font-weight:600}',
+          '.fsub-root .fsub-model-row{display:grid;grid-template-columns:minmax(190px,1.4fr) repeat(3,minmax(120px,1fr)) minmax(34px,auto);gap:6px 28px;align-items:center;min-height:92px;padding:14px 0;border-bottom:1px solid var(--p-line)}',
+          '.fsub-root .fsub-model-name{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;padding:4px 0;border:0;background:transparent;text-align:left}',
+          '.fsub-root .fsub-model-name>strong{font-weight:600;max-width:100%;overflow-wrap:anywhere}',
+          '.fsub-root button.fsub-model-name:hover>strong{text-decoration:underline;text-underline-offset:4px}',
+          '.fsub-root .fsub-model-name>span{font-size:var(--p-text-s);color:var(--p-secondary);overflow-wrap:anywhere}',
+          '.fsub-root .fsub-read-only{font-size:var(--p-text-s);color:var(--p-secondary)}',
+          '.fsub-root .fsub-model-row>.fsub-read-only{max-width:120px;font-size:12px}',
+          '.fsub-root .fsub-row-error{grid-column:1 / -1}',
+          '.fsub-root .fsub-fact{display:flex;justify-content:space-between;gap:6px;font-size:var(--p-text-s);color:var(--p-secondary);white-space:nowrap}',
+          '.fsub-root .fsub-fact strong{font-weight:500;color:var(--p-ink);font-variant-numeric:tabular-nums}',
+          '.fsub-root .fsub-unread{margin-top:var(--p-space-xxl);font-size:var(--p-text-s);color:var(--p-secondary)}',
+          '.fsub-root .fsub-unread h2{margin:0 0 var(--p-space-s);font-size:var(--p-text);font-weight:600;color:var(--p-ink)}',
+          '.fsub-root .fsub-unread p{display:flex;gap:var(--p-space-m);margin:0 0 4px;overflow-wrap:anywhere}',
+          '.fsub-root .fsub-unread strong{flex:none;font-weight:500}',
+          // 滑块：细轨道，圆钮；轨道的两头各留圆钮的半径。上下文与输出上限蓝，思考强度紫。
+          '.fsub-root .fsub-slider{min-width:0;--fsub-tint:var(--fsub-size);--fsub-rail:var(--fsub-size-rail)}',
+          '.fsub-root .fsub-slider[data-kind=effort]{--fsub-tint:var(--fsub-effort);--fsub-rail:var(--fsub-effort-rail)}',
+          '.fsub-root .fsub-slider-label{display:flex;justify-content:space-between;gap:6px;font-size:var(--p-text-s);color:var(--p-secondary);white-space:nowrap}',
+          '.fsub-root .fsub-slider-label strong{font-weight:500;color:var(--p-ink);font-variant-numeric:tabular-nums}',
+          '.fsub-root .fsub-slider-track{position:relative;height:34px}',
+          '.fsub-root .fsub-slider-rail{position:absolute;left:0;right:0;top:11px;height:12px;border-radius:999px;background:var(--fsub-rail);overflow:hidden}',
+          '.fsub-root .fsub-slider-rail i{display:block;height:100%;border-radius:inherit;background:var(--fsub-tint);transition:width var(--p-fast) var(--p-ease)}',
+          '.fsub-root .fsub-slider-ticks{position:absolute;left:11px;right:11px;top:17px;height:0;pointer-events:none}',
+          '.fsub-root .fsub-slider-ticks i{position:absolute;width:3px;height:3px;border-radius:50%;transform:translate(-50%,-50%);background:var(--fsub-tint);opacity:.5}',
+          '.fsub-root .fsub-slider-ticks i[data-on=true]{background:#fff;opacity:.85}',
+          '.fsub-root .fsub-slider-thumb{position:absolute;top:17px;width:22px;height:22px;border:2px solid var(--fsub-tint);border-radius:50%;background:var(--p-surface);transform:translate(-50%,-50%);pointer-events:none;transition:left var(--p-fast) var(--p-ease)}',
+          '.fsub-root .fsub-slider[data-dragging=true] .fsub-slider-rail i,.fsub-root .fsub-slider[data-dragging=true] .fsub-slider-thumb{transition:none}',
+          '.fsub-root .fsub-slider-hit{position:absolute;inset:0;border-radius:var(--p-radius-s);cursor:pointer;touch-action:pan-y}',
+          '.fsub-root .fsub-slider-hit[aria-busy=true]{cursor:wait}',
+          '.fsub-root .fsub-slider-dots{position:absolute;left:11px;right:11px;top:17px;height:0;pointer-events:none}',
+          '.fsub-root .fsub-slider-dots i{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--fsub-tint);opacity:0;animation:fsub-rise 2.8s var(--p-ease) infinite}',
+          // —— 标签「提供商」 ——
+          '.fsub-root .fsub-provider-row{display:grid;grid-template-columns:36px minmax(140px,1fr) 100px 100px 16px;gap:var(--p-space-l);align-items:center;width:100%;padding:18px 8px;border:0;border-bottom:1px solid var(--p-line);background:transparent;text-align:left;transition:background var(--p-fast) var(--p-ease)}',
+          '.fsub-root .fsub-provider-row:hover{background:var(--p-hover)}',
+          '.fsub-root .fsub-provider-row:focus-visible{outline-offset:-2px}',
+          '.fsub-root .fsub-provider-name{display:flex;flex-direction:column;gap:4px;min-width:0}',
+          '.fsub-root .fsub-provider-name strong{font-size:15px;font-weight:600}',
+          '.fsub-root .fsub-provider-name>span{font-size:var(--p-text-s);color:var(--p-secondary);overflow-wrap:anywhere}',
+          '.fsub-root .fsub-provider-name>span[data-tone=danger]{color:var(--p-danger)}',
+          '.fsub-root .sbh-head.fsub-provider-head{align-items:center;margin-bottom:var(--p-space-l)}',
+          '.fsub-root .fsub-provider-head h2{margin:0;font-size:var(--p-hero-title);line-height:26px;font-weight:600}',
+          '.fsub-root .fsub-provider-models{gap:0}',
+          '.fsub-root .fsub-map-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px) 34px;gap:6px var(--p-space-l);align-items:center;min-height:58px;padding:10px 0;border-top:.5px solid var(--p-line)}',
+          '.fsub-root .fsub-map-name{display:flex;flex-direction:column;gap:3px;min-width:0}',
+          '.fsub-root .fsub-map-name strong{font-weight:500;overflow-wrap:anywhere}',
+          '.fsub-root .fsub-map-name>span{font-size:var(--p-text-s);color:var(--p-secondary);overflow-wrap:anywhere}',
+          '.fsub-root .fsub-map-target{display:flex;align-items:center;gap:var(--p-space-s);min-width:0;font-size:var(--p-text-s);color:var(--p-secondary)}',
+          '.fsub-root .fsub-map-target>span{flex:none;white-space:nowrap}',
+          '.fsub-root .fsub-map-target>.fsub-select{flex:1 1 0%}',
+          // —— 标签「全局设置」：各家一行，画在同一张卡里 ——
+          '.fsub-root .fsub-rotations{gap:0}',
+          '.fsub-root .fsub-rotations>.fsub-rotation{padding:8px 0;border:0;border-top:.5px solid var(--p-line);border-radius:0;background:transparent}',
+          '.fsub-root .fsub-rotations .fsub-rotation-label{font-weight:500}',
+          // —— 标签「统计」 ——
+          '.fsub-root .fsub-usage-row{display:grid;grid-template-columns:minmax(0,1fr) 100px 100px 72px;gap:var(--p-space-l);align-items:center;width:100%;position:relative;padding:14px 8px;border:0;background:transparent;text-align:right;font-size:var(--p-text);font-variant-numeric:tabular-nums}',
+          '.fsub-root .fsub-usage-row>:first-child{text-align:left}',
+          '.fsub-root .fsub-usage-row.fsub-usage-head{border-bottom:1px solid var(--p-line);font-size:var(--p-text-s);color:var(--p-secondary)}',
+          '.fsub-root .fsub-usage-group{border-bottom:1px solid var(--p-line);padding-bottom:6px}',
+          '.fsub-root button.fsub-usage-row{padding-bottom:18px;border-radius:var(--p-radius-s);transition:background var(--p-fast) var(--p-ease)}',
+          '.fsub-root button.fsub-usage-row:hover{background:var(--p-hover)}',
+          '.fsub-root button.fsub-usage-row:focus-visible{outline-offset:-2px}',
+          '.fsub-root .fsub-usage-name{display:flex;align-items:center;gap:var(--p-space-m);min-width:0}',
+          '.fsub-root .fsub-usage-name strong{font-weight:500}',
+          '.fsub-root .fsub-usage-bar{position:absolute;left:8px;bottom:8px;height:3px;max-width:calc(100% - 16px);border-radius:3px;background:var(--p-secondary);transition:width 420ms var(--p-ease)}',
+          '.fsub-root .fsub-usage-row.fsub-usage-model{padding:8px 8px 8px 48px;font-size:var(--p-text-s);color:var(--p-secondary)}',
+          '.fsub-root .fsub-usage-model .fsub-usage-name{flex-direction:column;align-items:flex-start;gap:1px;overflow-wrap:anywhere}',
+          '.fsub-root .fsub-usage-model .fsub-usage-name>span{color:var(--p-ink)}',
+          '.fsub-root .fsub-usage-model small{font-size:12px}',
+          // —— 弹窗里的多行输入、两步删除、挑一家来连 ——
+          '.fsub-root .sbh-input.fsub-area{height:auto;padding:8px 9px;line-height:1.6;resize:vertical}',
+          '.fsub-root .sbh-flow-actions{flex-wrap:wrap}',
+          '.fsub-root .sbh-flow-actions>.fsub-remove{margin-right:auto;color:var(--p-danger)}',
+          '.fsub-root .fsub-connect-row{min-height:40px}',
+          '.fsub-root .fsub-connect-row strong{flex:1 1 auto;font-size:var(--p-text);font-weight:500;color:var(--p-ink)}',
+          '.fsub-root .fsub-connect-methods{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}',
+          '.fsub-root .fsub-connect-methods .sbh-btn{white-space:nowrap}',
           // —— 浮动小人 ——（这一层的根元素同样带 .fsub-root：令牌、box-sizing、按钮与焦点的规则随之生效；它自己不占地方，不挡下面的界面）
           '.fsub-root.fsub-float-layer{height:0}',
           '.fsub-root .sbh-float{position:fixed;z-index:60;width:104px;height:104px;pointer-events:none;animation:fsub-fade var(--p-enter) var(--p-ease) both}',
@@ -2778,6 +3860,7 @@ window.__ModuleLoader__.load({
           '@keyframes fsub-page-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}',
           '@keyframes fsub-fade{from{opacity:0}to{opacity:1}}',
           '@keyframes fsub-fade-out{from{opacity:1}to{opacity:0}}',
+          '@keyframes fsub-rise{0%,100%{opacity:0;transform:translateY(0)}45%{opacity:.7;transform:translateY(-9px)}}',
           '@keyframes fsub-spin{to{transform:rotate(360deg)}}',
           '@keyframes fsub-bubble-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}',
           '@keyframes fsub-bubble-out{from{opacity:1;transform:none}to{opacity:0;transform:scale(.96)}}',
@@ -2785,6 +3868,10 @@ window.__ModuleLoader__.load({
           // —— 窄宽度：按面板自己的宽度（侧栏占掉一块之后）而不是整个窗口的宽度 ——
           '@container fsub (max-width:800px){.fsub-root .p-page{--p-art-width:190px;padding:var(--p-space-xl)}.fsub-root .p-choice{width:84px;flex-basis:84px}.fsub-root .p-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fsub-root .p-hero{gap:var(--p-space-xl)}}',
           '@container fsub (max-width:520px){.fsub-root .p-page{--p-art-width:112px;--p-hero-title:20px;--p-value:22px;padding:var(--p-space-l)}.fsub-root .p-updated{display:none}.fsub-root .p-choice{width:72px;flex-basis:72px}.fsub-root .p-choice img{width:50px;height:50px}.fsub-root .p-hero{padding:var(--p-space-l);gap:var(--p-space-l)}.fsub-root .p-art{margin:calc(-1 * var(--p-space-l)) 0}.fsub-root .p-hero-heading{align-items:flex-start;flex-direction:column;gap:0}.fsub-root .p-money{gap:var(--p-space-s)}.fsub-root .p-summary-grid{gap:var(--p-space-s)}.fsub-root .p-summary{padding:var(--p-space-m)}.fsub-root .p-summary-head{flex-wrap:wrap}.fsub-root .p-summary-value{font-size:20px}}',
+          '@container fsub (max-width:1000px){.fsub-root .fsub-model-row{grid-template-columns:minmax(140px,1.2fr) repeat(3,minmax(96px,1fr)) minmax(34px,auto);column-gap:18px}}',
+          // 再窄就两列：名字与开关一行，滑块在下面。
+          '@container fsub (max-width:760px){.fsub-root .fsub-model-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}.fsub-root .fsub-model-name{grid-column:1 / -1;grid-row:1;padding-right:48px}.fsub-root .fsub-model-row>.p-switch{grid-column:2;grid-row:1;justify-self:end}.fsub-root .fsub-model-row>.fsub-read-only{grid-column:1 / -1;max-width:none}.fsub-root .fsub-blank{display:none}.fsub-root .fsub-provider-row{grid-template-columns:30px minmax(0,1fr) auto 12px;gap:10px}.fsub-root .fsub-provider-row>.p-count:nth-child(3){display:none}.fsub-root .fsub-map-row{grid-template-columns:minmax(0,1fr) 34px}.fsub-root .fsub-map-row>.fsub-map-target{grid-column:1 / -1;grid-row:2}}',
+          '@container fsub (max-width:520px){.fsub-root .p-detail-nav{gap:20px}.fsub-root .sbh-input.fsub-search{flex:1 1 100%}.fsub-root .fsub-usage-row{grid-template-columns:minmax(0,1fr) 62px 62px 40px;gap:8px;font-size:var(--p-text-s)}.fsub-root .fsub-usage-row.fsub-usage-model{padding-left:8px}}',
           '@media(prefers-reduced-motion:reduce){.fsub-root *{animation:none!important;transition:none!important}}',
         ].join(''),
       },
