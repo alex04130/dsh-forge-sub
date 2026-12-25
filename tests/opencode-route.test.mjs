@@ -73,9 +73,16 @@ test('线上清单：只留对话模型，会拿内容去训练的照列、标�
   assert.deepEqual(['glm-5.3', 'gpt-6-luna', 'kimi-k3', '9x'].map(opencodeSeriesOf), ['glm', 'gpt', 'kimi', null])
 })
 
-test('线上清单：不是预期的结构、一行都认不出就抛；坏的一行跳过', () => {
-  for (const bad of [null, 'x', {}, { data: {} }, { data: [] }, { data: [{ id: 1 }, null] }]) assert.throws(() => parseOnlineModels(bad), JSON.stringify(bad))
+test('线上清单：不是预期的结构、一个对话模型都认不出就抛；坏的一行跳过', () => {
+  for (const bad of [null, 'x', {}, { data: {} }, { data: [] }, { data: [{ id: 1 }, null] }, { data: [{ id: 'glm-5.3', type: 'language' }, { id: 'jev-1.16', type: 'decision' }] }]) assert.throws(() => parseOnlineModels(bad), JSON.stringify(bad))
   assert.deepEqual(parseOnlineModels({ data: [null, { id: 'glm-1', type: 'chat' }, { type: 'chat' }] }).map((model) => [model.id, model.name, model.api, model.monthlyUsage, model.contextWindow]), [['glm-1', 'glm-1', null, null, null]])
+})
+
+test('人加的模型：messages 协议的地址去掉末尾的 /v1（SDK 自己拼），另两种照线上的', () => {
+  const models = new Map(parseOnlineModels(ONLINE).map((model) => [model.id, toPiModel(model).baseUrl]))
+  assert.equal(models.get('claude-haiku-5-5'), 'https://opencode.ai/inference/go/anthropic')
+  assert.equal(models.get('glm-5.4'), 'https://opencode.ai/inference/go/openai/v1')
+  assert.equal(models.get('subq-savant-1.5'), 'https://opencode.ai/inference/go/openai/v1')
 })
 
 test('人加的模型：key 要发去的地址只收 OpenCode 自己的，别的不能加；拼出来的推理档只有线上写明的', () => {
@@ -231,6 +238,35 @@ test('目录：线上读不到（状态码、坏正文、连不上）就退回 p
     await Promise.all([h.catalog.models(), h.catalog.models()])
     assert.equal(h.calls.length, 3, '同时来的共用一次')
   }
+})
+
+test('目录：清单还有 id 与 type 但认不出对话模型（type 改了名），或 id 与 pi 的表一个都对不上：选择器照列 pi 的表，models() 写明并给内置表', async () => {
+  const changedList = (change) => () => new Response(JSON.stringify({ ...ONLINE, data: ONLINE.data.map(change) }))
+  for (const [answer, why, extras] of [
+    [changedList((row) => ({ ...row, type: row.type === 'chat' ? 'language' : row.type })), /一个对话模型都认不出/, []],
+    // 会拿内容去训练的那两个照新写法自动收进来了：它们对得上不算数，pi 的表照样整张列
+    [changedList((row) => ({ ...row, id: 'go/' + row.id })), /一个都对不上/, ['go/iceman-contributor-free', 'go/beam-contributor']],
+  ]) {
+    const h = catalogHarness({ answer })
+    const ids = h.inner.describeModels().map((model) => model.id)
+    h.catalog.offered(ids)
+    await settle()
+    assert.deepEqual(h.catalog.offered(ids), ids)
+    assert.equal(h.changed.length, extras.length === 0 ? 0 : 1)
+    const result = await h.catalog.models()
+    assert.match(result.error, why)
+    assert.equal(result.models, undefined)
+    assert.deepEqual(result.fallback.map((model) => model.id), [...ids, ...extras])
+    assert.deepEqual(h.catalog.offered([...ids, ...extras]), [...ids, ...extras])
+  }
+  // 先读到过好的一份：之后清单变了样，照用上一份
+  const h = catalogHarness()
+  const ids = h.inner.describeModels().map((model) => model.id)
+  await h.catalog.models()
+  h.answers(changedList((row) => ({ ...row, type: 'language' })))
+  h.clock.now += 11 * 60_000
+  assert.match((await h.catalog.models()).error, /一个对话模型都认不出/)
+  assert.ok(h.catalog.offered(ids).includes('glm-5.3') && !h.catalog.offered(ids).includes('glm-0.9'))
 })
 
 test('选择器：不等联网——先列 pi 的表，读到线上清单后去掉下架的并通知一次；之后读不到照用上一份；内层不可用写原因', async () => {

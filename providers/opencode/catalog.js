@@ -11,7 +11,7 @@
 //   ensure()   人加的模型（设置里 localModels.opencode）与会拿内容去训练的那几个（主人要它们列着、缺省启用，而 pi 的表里没有），只有线上清单
 //              拼得出来：解析或发内层还不认识的模型之前等清单到手，交给内层（setExtraModels）。
 // 人加的模型的地址取自线上清单，key 会发到那里去：只收 OpenCode 自己的 https 地址，别的不收。
-// 线上清单的格式不是公开承诺的接口：认不出的行跳过，一行都认不出就当读不到。
+// 线上清单的格式不是公开承诺的接口：认不出的行跳过；一个对话模型都认不出，或与 pi 的表一个都对不上（id 换了写法），就当读不到，退回 pi 的表并写明。
 import { effortsOf } from '../../core/models.js'
 import { OPENCODE_FAMILY, LIST_TRAINING_MODELS, allowsApi, isTrainingId } from './family.js'
 
@@ -51,7 +51,7 @@ const messageOf = (error) => (error instanceof Error ? error.message : String(er
 export const opencodeSeriesOf = (id) => /^[a-z]+/.exec(id)?.[0] ?? null
 
 /**
- * 线上清单 → 能列的对话模型：不是对话的（决策、向量）不要；会拿内容去训练的照列、带 training（LIST_TRAINING_MODELS）。正文不是预期的样子、一行都认不出就抛。
+ * 线上清单 → 能列的对话模型：不是对话的（决策、向量）不要；会拿内容去训练的照列、带 training（LIST_TRAINING_MODELS）。正文不是预期的样子、一个对话模型都认不出（比如 type 改了名）就抛。
  * @param {unknown} payload @returns {OnlineModel[]}
  */
 export function parseOnlineModels(payload) {
@@ -59,11 +59,9 @@ export function parseOnlineModels(payload) {
   if (!Array.isArray(rows)) throw new Error('清单不是预期的结构')
   /** @type {OnlineModel[]} */
   const models = []
-  let recognized = 0
   for (const row of rows) {
     const { id, name, type } = record(row)
     if (typeof id !== 'string' || id === '' || typeof type !== 'string') continue
-    recognized += 1
     const go = record(row.go)
     const training = go.training === true || isTrainingId(id)
     if (type !== 'chat' || (training && !LIST_TRAINING_MODELS)) continue
@@ -89,7 +87,7 @@ export function parseOnlineModels(payload) {
       cost: { input: price(record(cost.input).price), output: price(record(cost.output).price), cacheRead: price(cache.read), cacheWrite: price(cache.write) },
     })
   }
-  if (recognized === 0) throw new Error('清单里一个模型都认不出')
+  if (models.length === 0) throw new Error('清单里一个对话模型都认不出')
   return models
 }
 
@@ -98,6 +96,7 @@ export const buildable = (model) => allowsApi(model.api) && model.baseUrl !== nu
 
 /**
  * 照线上那一条拼一个 pi 模型（写法同 pi 自己的 opencode-go 表）：provider、input 由内层收进去时改。推理档只留线上写明有的；一档都没写就不给这张表，用 pi 的缺省。
+ * messages 协议的地址线上带 /v1，pi 的表里不带（Anthropic SDK 自己拼 /v1/messages），所以去掉。
  * @param {OnlineModel} model @returns {PiModel}
  */
 export function toPiModel(model) {
@@ -106,7 +105,8 @@ export function toPiModel(model) {
     return [level, model.efforts.includes(online) ? online : null]
   }))
   return {
-    id: model.id, name: model.name, type: 'chat', api: String(model.api), provider: 'opencode-go', baseUrl: String(model.baseUrl),
+    id: model.id, name: model.name, type: 'chat', api: String(model.api), provider: 'opencode-go',
+    baseUrl: model.api === 'anthropic-messages' ? String(model.baseUrl).replace(/\/v1\/?$/, '') : String(model.baseUrl),
     reasoning: model.reasoning, input: ['text'], cost: { ...model.cost }, contextWindow: model.contextWindow, maxTokens: model.maxOutput,
     compat: {
       ...(model.api === 'openai-completions' ? { supportsStore: false, supportsStrictMode: true, maxTokensField: 'max_tokens' } : {}),
@@ -208,9 +208,20 @@ export function createOpencodeCatalog(options) {
     }
   }
 
-  /** @param {string[]} ids */
+  /**
+   * 线上这一份与 pi 的表对不对得上：至少有一个 id 两边都有。照线上清单收进内层的（人加的、会拿内容去训练的）必然对得上，不算数。
+   * 一个都对不上是清单变了样（id 换了写法），不是全下架了。
+   * @param {OnlineModel[]} online @param {string[]} ids
+   */
+  const matches = (online, ids) => {
+    const mine = new Set(ids)
+    const wanted = localWindows()
+    return online.some((model) => mine.has(model.id) && !model.training && !wanted.has(model.id))
+  }
+
+  /** 与线上清单取交集；对不上就照原样列。 @param {string[]} ids */
   const offeredOf = (ids) => {
-    if (known === null) return ids
+    if (known === null || !matches(known, ids)) return ids
     const online = new Set(known.map((model) => model.id))
     return ids.filter((id) => online.has(id))
   }
@@ -244,8 +255,9 @@ export function createOpencodeCatalog(options) {
       const result = await online()
       syncExtras(inner)
       const mine = inner.describeModels?.() ?? []
-      if (!('models' in result)) {
-        return { error: 'OpenCode 的线上模型清单读不到（' + result.error + '），下面是 DSH 自带的表，可能过时', fallback: await Promise.all(mine.map((model) => rowOf(inner, model, undefined))) }
+      if (!('models' in result) || !matches(result.models, mine.map((model) => model.id))) {
+        const why = 'models' in result ? '清单里的模型与 DSH 自带的表一个都对不上' : result.error
+        return { error: 'OpenCode 的线上模型清单读不到（' + why + '），下面是 DSH 自带的表，可能过时', fallback: await Promise.all(mine.map((model) => rowOf(inner, model, undefined))) }
       }
       const byId = new Map(result.models.map((model) => [model.id, model]))
       const have = new Set(mine.map((model) => model.id))

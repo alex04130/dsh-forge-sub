@@ -77,17 +77,28 @@ export async function opencodeChecks({ load }) {
       assert.ok(info.reasoning.efforts.length > 0, JSON.stringify(info.reasoning))
       assert.equal(seen.length, 0, '列、解析模型不发请求')
     })],
-    ['opencode：线上有、pi 的表里没有的模型加进去就能解析、能发，拿掉就又不认识', clean(async () => {
-      const online = parseOnlineModels({ data: [{ id: 'glm-9.9', name: 'GLM-9.9', type: 'chat', recommended_api: 'chat-completions', api: { 'chat-completions': { base_url: 'https://opencode.ai/inference/go/openai/v1' } },
-        limit: { context: 1000000, output: 64000 }, capabilities: { temperature: true, reasoning: { supported: true, effort: ['none', 'high', 'max'] } }, go: { training: false } }] })
+    ['opencode：线上有、pi 的表里没有的模型（三种协议各一个）加进去就能解析、能发到对的地址，拿掉就又不认识', clean(async () => {
+      // 协议名与地址照线上清单的写法（messages 的带 /v1）
+      const added = /** @type {Array<{ api: Protocol, id: string, online: string, base: string }>} */ ([
+        { api: 'openai-completions', id: 'glm-9.9', online: 'chat-completions', base: 'openai/v1' },
+        { api: 'openai-responses', id: 'gpt-9.9', online: 'responses', base: 'openai/v1' },
+        { api: 'anthropic-messages', id: 'claude-9.9', online: 'messages', base: 'anthropic/v1' },
+      ])
+      assert.deepEqual(added.map((entry) => entry.api).sort(), [...PROTOCOL_NAMES].sort())
+      const online = parseOnlineModels({ data: added.map(({ id, online: api, base }) => ({ id, name: id.toUpperCase(), type: 'chat', recommended_api: api, api: { [api]: { base_url: 'https://opencode.ai/inference/go/' + base } },
+        limit: { context: 1000000, output: 64000 }, capabilities: { temperature: true, reasoning: { supported: true, effort: ['none', 'high', 'max'] } }, go: { training: false } })) })
       assert.equal(state.inner.setExtraModels(online.map(toPiModel)), true)
-      const info = await state.inner.resolveModel(OPENCODE_FAMILY.route, 'glm-9.9')
-      assert.equal(info.context.contextWindow, 1000000)
-      assert.deepEqual(info.reasoning.efforts.map((/** @type {any} */ effort) => effort.id), ['off', 'high', 'max'])
-      assert.equal((await attempt('glm-9.9', keyOf('extra'))).text, 'answer for ' + keyOf('extra'))
-      assert.deepEqual(seen.map((entry) => [entry.path, entry.model]), [[PROTOCOLS['openai-completions'].path, 'glm-9.9']])
+      for (const { api, id } of added) {
+        const info = await state.inner.resolveModel(OPENCODE_FAMILY.route, id)
+        assert.equal(info.context.contextWindow, 1000000, id)
+        assert.deepEqual(info.reasoning.efforts.map((/** @type {any} */ effort) => effort.id), ['off', 'high', 'max'], id)
+        seen = []
+        const { text, finish } = await attempt(id, keyOf('extra'))
+        assert.deepEqual(seen.map((entry) => [entry.path, entry.model, entry.key]), [[PROTOCOLS[api].path, id, { header: PROTOCOLS[api].keyHeader, apiKey: keyOf('extra') }]], id)
+        assert.equal(text, 'answer for ' + keyOf('extra'), id + ' ' + JSON.stringify(finish))
+      }
       assert.equal(state.inner.setExtraModels([]), true)
-      await assert.rejects(state.inner.resolveModel(OPENCODE_FAMILY.route, 'glm-9.9'))
+      for (const { id } of added) await assert.rejects(state.inner.resolveModel(OPENCODE_FAMILY.route, id))
     })],
   ]
   for (const name of PROTOCOL_NAMES) {
