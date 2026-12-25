@@ -102,8 +102,8 @@ export async function run(h) {
 
   // ── 输出上限拉满 ──
   for (const [what, patch, wanted] of /** @type {Array<[string, any, (window: number) => number]>} */ ([
-    ['窗口照目录', { contextWindow: null, maxOutput: 100_000_000 }, (window) => window - 65_537],
-    ['窗口调到 100000', { contextWindow: 100_000, maxOutput: 65_536 }, () => 34_463],
+    ['窗口照目录', { contextWindow: null, maxOutput: 100_000_000 }, (window) => Math.floor((window - 65_536) / 2)],
+    ['窗口调到 100000', { contextWindow: 100_000, maxOutput: 65_536 }, () => 17_232],
   ])) {
     const set = await http.post('/models/settings', { model: models.kimi, patch })
     const row = (await catalog(ROUTES.kimi)).find((/** @type {any} */ m) => m.id === models.kimi)

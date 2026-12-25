@@ -3556,14 +3556,14 @@ await scenario('40-models', withModels({ prepare: (host) => { releaseModels = ho
   await app.advance(500)
   s.equal(s.last('models/settings').body.patch, { defaultEffort: null }, '目录的缺省档：清掉')
   s.equal(s.host.models().modelSettings['deepseek-v4.1-flash'], undefined, '两样都清掉了')
-  // 输出上限跟着上下文走：宿主只让到「上下文 − 65537」，超过的档不画（最右仍是目录的真实值，也就是不设）。
+  // 输出上限跟着上下文走：宿主只让到「(上下文 − 65536) 的一半」，超过的档不画（最右仍是目录的真实值，也就是不设）。
   await app.press('Home', sliderOf(app, 'deepseek-v4.1-flash', '上下文'))
   await app.advance(500)
   s.equal(s.last('models/settings').body.patch, { contextWindow: 100000 }, '上下文拨到最小')
   await app.press('End', sliderOf(app, 'deepseek-v4.1-flash', '输出上限'))
   await app.press('ArrowLeft', sliderOf(app, 'deepseek-v4.1-flash', '输出上限'))
   await app.advance(500)
-  s.equal(s.last('models/settings').body.patch, { maxOutput: 32000 }, '真实值左边那一档是 32k，不是 256k')
+  s.equal(s.last('models/settings').body.patch, { maxOutput: 16000 }, '真实值左边那一档是 16k，不是 256k')
   await app.press('End', sliderOf(app, 'deepseek-v4.1-flash', '输出上限'))
   await app.advance(500)
   await app.press('End', sliderOf(app, 'deepseek-v4.1-flash', '上下文'))

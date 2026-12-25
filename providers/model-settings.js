@@ -5,7 +5,7 @@
 //   显示名       listModels、resolveModel 的 name
 //   上下文       resolveModel / prepareCall 的 context.contextWindow，不超过这条路由的真实窗口（DSH 据它定何时压缩）
 //   推理强度     同上的 reasoning.defaultEffort：会话没选档时才用，会话选了以会话为准；不是这个模型的档位就不动
-//   输出上限     同上的 defaultMaxTokens，不超过真实上限；这条路由不收（ChatGPT）就不写。上下文、输出上限设了任何一样，都再夹到「窗口 − 65537」以内，
+//   输出上限     同上的 defaultMaxTokens，不超过真实上限；这条路由不收（ChatGPT）就不写。上下文、输出上限设了任何一样，都再夹到「(窗口 − 65536) 的一半」以内，
 //                夹完不剩就不写（core/model-settings 的 reservableOutput）；两样都没设时目录的值一个不动
 //   温度         请求没给时补一个。补在 DSH 之后，所以 DSH 会话日志的请求头里看不到它
 //   人加的模型   适配器自己认不出的（Grok、ChatGPT）在这里列出来，窗口照人填的；key 池路由的由内层收（目录里本来就有）

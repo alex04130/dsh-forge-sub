@@ -2374,8 +2374,8 @@ window.__ModuleLoader__.load({
     /** 上下文滑块的几档（真实窗口之下的；宿主不收小于 65537 的）与输出上限的几档。最右一档总是目录的真实值，缺省就在那里。 */
     const CONTEXT_STEPS = [100000, 128000, 200000, 256000, 400000, 512000, 1000000]
     const OUTPUT_STEPS = [4000, 8000, 16000, 32000, 64000, 128000, 256000]
-    /** DSH 的压缩要留的余量：设的输出上限真正生效的不超过「上下文 − 它」（宿主照此夹）。 */
-    const HEADROOM = 65537
+    /** 这样大的上下文里，设的输出上限真正生效的至多是多少：DSH 的压缩要留 65536，剩下的一半给对话（宿主照此夹，core/model-settings 的 reservableOutput）。 */
+    const outputRoom = (context) => Math.floor((context - 65536) / 2)
     const EFFORT_NAMES = ['none', 'off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']
     const effortName = (t, effort) => (effort === null ? t('effort.default') : EFFORT_NAMES.includes(effort) ? t('effort.' + effort) : effort)
     /** 键盘拨滑块：停下这么久才存一次。 */
@@ -2579,7 +2579,7 @@ window.__ModuleLoader__.load({
         })
       }
       const windows = [set.contextWindow, model.context].filter(isNum)
-      const room = windows.length === 0 ? Infinity : Math.min(...windows) - HEADROOM
+      const room = windows.length === 0 ? Infinity : outputRoom(Math.min(...windows))
       // 目录没说缺省是哪一档时，最左多一档「缺省」（不设）。
       const efforts = model.effort !== null && model.efforts.includes(model.effort) ? model.efforts : [null, ...model.efforts]
       const effort = model.efforts.includes(set.defaultEffort) ? set.defaultEffort : efforts[0] === null ? null : model.effort

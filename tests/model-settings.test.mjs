@@ -106,16 +106,16 @@ test('外包层：人加的模型由它列出来（只列此刻能用的），�
   assert.deepEqual((await failing.tuned.listModels(ROUTE)).map((model) => model.id), ['m'])
 })
 
-test('外包层：输出上限给 DSH 的压缩留出余量（窗口 − 输出上限 − 65536 > 0），只在人设过时动；留不出就不写', async () => {
+test('外包层：输出上限给 DSH 的压缩与对话留出余量（至多占 窗口 − 65536 的一半），只在人设过时动；留不出就不写', async () => {
   const bare = { ...info() }
   delete bare.defaultMaxTokens
   const cases = [
     // [人设的, 目录的窗口, 目录的 defaultMaxTokens, 内层说的真实上限, 该交出的窗口, 该交出的输出上限]
-    ['窗口等于输出上限，拉到右端', { maxOutput: 1_048_576 }, 1_048_576, undefined, 1_048_576, 1_048_576, 983_039],
-    ['窗口等于输出上限，小窗口', { maxOutput: 262_144 }, 262_144, undefined, 262_144, 262_144, 196_607],
-    ['两样都设', { contextWindow: 100_000, maxOutput: 65_536 }, 1_048_576, undefined, 1_048_576, 100_000, 34_463],
+    ['窗口等于输出上限，拉到右端', { maxOutput: 1_048_576 }, 1_048_576, undefined, 1_048_576, 1_048_576, 491_520],
+    ['窗口等于输出上限，小窗口', { maxOutput: 262_144 }, 262_144, undefined, 262_144, 262_144, 98_304],
+    ['两样都设', { contextWindow: 100_000, maxOutput: 65_536 }, 1_048_576, undefined, 1_048_576, 100_000, 17_232],
     ['两样都设，放得下', { contextWindow: 200_000, maxOutput: 9_000 }, 1_048_576, undefined, 1_048_576, 200_000, 9_000],
-    ['只调小上下文，目录自带上限', { contextWindow: 100_000 }, 500_000, 64_000, undefined, 100_000, 34_463],
+    ['只调小上下文，目录自带上限', { contextWindow: 100_000 }, 500_000, 64_000, undefined, 100_000, 17_232],
     ['只调小上下文，目录没有上限', { contextWindow: 100_000 }, 500_000, undefined, 32_000, 100_000, undefined],
     ['一点也留不出', { contextWindow: MIN_CONTEXT_WINDOW, maxOutput: 4_000 }, 500_000, 64_000, undefined, MIN_CONTEXT_WINDOW, undefined],
     ['没设这两样：目录的一个不动', { label: 'x' }, 500_000, 500_000, undefined, 500_000, 500_000],
@@ -126,7 +126,7 @@ test('外包层：输出上限给 DSH 的压缩留出余量（窗口 − 输出�
     })
     const got = await tuned.resolveModel(ROUTE, 'm')
     assert.deepEqual([got.context.contextWindow, got.defaultMaxTokens, 'defaultMaxTokens' in got], [wantWindow, wantOutput, wantOutput !== undefined], what)
-    if (wantOutput !== undefined && settings.label === undefined) assert.ok(wantWindow - wantOutput - 65_536 > 0, what)
+    if (wantOutput !== undefined && settings.label === undefined) assert.ok(wantWindow - wantOutput - 65_536 >= wantOutput, what)
   }
 })
 

@@ -104,13 +104,14 @@ export function maxOutputFor(settings, real) {
 }
 
 /**
- * DSH 的压缩把 defaultMaxTokens 整份算作预留，还要再留 65536 的余量：窗口 − 输出上限 − 65536 必须大于 0，不然切到这个模型就失败、
- * 自动压缩也再不跑。这里把输出上限夹到留得出余量；一点也留不出是 undefined（不写这一项，DSH 就不预留）。
+ * DSH 的压缩把 defaultMaxTokens 整份算作预留，还要再留 65536 的余量；剩下的（窗口 − 输出上限 − 65536）是压缩的门槛，对话连同系统提示词、
+ * 工具表都得在它底下。不大于 0 就抛；只比 0 大一点也不行：真 DSH 里门槛是 1 时，切到这个模型照样以 MODEL_SWITCH_COMPACTION_FAILED 失败。
+ * 所以输出上限至多占去掉余量之后的一半，另一半留给对话；一点也留不出是 undefined（不写这一项，DSH 就不预留）。
  * @param {number | undefined} maxOutput @param {number | undefined} contextWindow 最终交给 DSH 的窗口；没有就不夹
  */
 export function reservableOutput(maxOutput, contextWindow) {
   if (maxOutput === undefined || contextWindow === undefined) return maxOutput
-  const most = Math.min(maxOutput, contextWindow - MIN_CONTEXT_WINDOW)
+  const most = Math.min(maxOutput, Math.floor((contextWindow - (MIN_CONTEXT_WINDOW - 1)) / 2))
   return most < 1 ? undefined : most
 }
 
