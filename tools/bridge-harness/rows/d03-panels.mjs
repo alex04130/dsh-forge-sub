@@ -175,7 +175,10 @@ export async function run(h) {
     await page.evaluate(`document.querySelector('.fsub-root:not(.fsub-models) .sbh-detail-page .sbh-head .sbh-btn.ghost')?.click()`)
     await h.sleep(500)
     await page.evaluate(`document.querySelector('.p-head-actions > .p-icon-button').click()`)
-    await h.sleep(2500)
+    await h.sleep(300)
+    // 刷新全部要等几家都读完，机器忙时不止一两秒：等按钮不转了再看。
+    await page.until('document.querySelector(".p-head-actions > .p-icon-button.is-busy") === null', 60_000)
+    await h.sleep(300)
     return page.evaluate(`Object.fromEntries([...document.querySelectorAll('.p-summary')].map((c) => [c.getAttribute('data-series'), [...c.children].map((e) => e.textContent)]))`)
   }
   const mapping = /** @type {Record<string, any>} */ ({})
