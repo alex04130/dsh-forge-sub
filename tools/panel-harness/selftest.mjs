@@ -315,7 +315,7 @@ const MUTATIONS = [
   },
   {
     name: 'bubble-fox-blank', rule: '没有供应商的小人写「未接入」', expect: '没有供应商的小人应写「未接入」',
-    from: "            ? h('div', { className: 'sbh-bubble-note' }, t('notConnected'))\n            : series.sections.map(", to: '            ? null\n            : series.sections.map(',
+    from: "            ? h('div', { className: 'sbh-bubble-note' }, t('notConnected'))\n            : series.quota.map(", to: '            ? null\n            : series.quota.map(',
   },
   {
     name: 'shared-note-missing', rule: '同一份额度画在两处时写明', expect: '「同一份额度」应写',
