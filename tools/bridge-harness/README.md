@@ -89,6 +89,8 @@ DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品
   最后往 `settings.json` 写坏设置再重载，四条路由照样列得出。35 条检查，2026-12-25 在 0.4.0-alpha.1、0.3.0-rc.4、0.2.3-alpha.2 上各过一遍。
 - `rows/d03-seam.mjs`（接缝版本 3）：要带 `--forge <Forge 的工作树>`，只在 0.4 上跑。订阅模块与真的 Forge 装在一起：假模型调 `forge_quota` 读得到假账号的窗口，调 `forge_account_switch` 真的换了当前号，切号记录与 `events.json` 记着是 leader；
   额度用尽的事件、被拒的码、重载之后日志读得回。20 条检查。那一版 Forge 还没有两件工具时加 `--row-config '{"tools":false}'`（10 条）。
+- `rows/d03-forge-context.mjs`：同样要带 `--forge`（那一棵要有第 10.4、11.2 步），只在 0.4 上跑，约两分半钟。真模块上的 Forge：动态压缩（比线上请求体的前缀）、额度低的提醒、简报与额度池订阅（换号、用尽、恢复各恰醒一次）、
+  看不了额度的主代理、事件一条对一条导入与重载、凭据与日志。25 条检查，2026-12-26 对 Forge 的 `line-x` 过。假上游的剧本为它多收一个 `body`、可以回 Promise，用量可以按 key 改（`usageOpencode`）。
 - 三行一起跑时：`rows/d03-load.mjs rows/d03-routes.mjs rows/d03-panels.mjs --browser`。
 
 DSH 0.4 加的（V4-S1，2026-12-24；提交 9d61cf4 上跑，全部成立）：

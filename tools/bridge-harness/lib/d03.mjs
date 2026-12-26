@@ -47,10 +47,10 @@ const WHAM = () => ({
     secondary_window: { used_percent: 40, limit_window_seconds: 604800, reset_after_seconds: 86400, reset_at: resetIn(86400) } },
   credits: { has_credits: false, unlimited: false, balance: '0' },
 })
-/** OpenCode Go 的用量：三个窗口各用了多少（5 小时、一周、一个月）。 */
-const GO_USAGE = () => {
+/** OpenCode Go 的用量：三个窗口各用了多少（5 小时、一周、一个月），不给就是 20、30、40。 @param {{ rolling?: number, weekly?: number, monthly?: number }} [used] */
+const GO_USAGE = ({ rolling = 20, weekly = 30, monthly = 40 } = {}) => {
   const row = (/** @type {number} */ percent, /** @type {number} */ inSeconds) => ({ percent, status: 'ok', resetsAt: new Date(resetIn(inSeconds) * 1000).toISOString() })
-  return { usage: { rolling: row(20, 3600), weekly: row(30, 86400), monthly: row(40, 864000) } }
+  return { usage: { rolling: row(rolling, 3600), weekly: row(weekly, 86400), monthly: row(monthly, 864000) } }
 }
 const RESP_USAGE = { input_tokens: 50, output_tokens: 5, total_tokens: 55, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } }
 /** Responses 的一段文字回答（同 tests/grok-adapter.test.mjs、chatgpt-adapter.test.mjs 的 textTurn）。 @param {string} text @param {string} model */
@@ -135,8 +135,10 @@ export async function vendorUpstream() {
   const records = []
   /** Kimi 推理请求的剧本（d03-kimi-retry 用）：回 null 就照缺省答。 @type {((req: { apiKey: string, model: string }) => KimiAnswer | null) | null} */
   let kimiScript = null
-  /** OpenCode 推理请求的剧本（d03-opencode 用）：回 null 就照缺省答一句。 @type {((req: { apiKey: string | null, keyHeader: string | null, protocol: string, model: string }) => OpencodeAnswer | null) | null} */
+  /** OpenCode 推理请求的剧本（d03-opencode 用）：回 null 就照缺省答一句；body 是请求体，回 Promise 就等它（停在这一步的模型流里）。 @type {((req: { apiKey: string | null, keyHeader: string | null, protocol: string, model: string, body: any }) => OpencodeAnswer | null | Promise<OpencodeAnswer | null>) | null} */
   let opencodeScript = null
+  /** 各把 key 用了多少（d03-forge-context 用）；没给的照缺省。 @type {((apiKey: string | null) => { rolling?: number, weekly?: number, monthly?: number } | undefined) | null} */
+  let opencodeUsage = null
   mkdirSync(join(c.resultsDir, 'bodies'), { recursive: true })
   const server = http.createServer((req, res) => { handle(req, res).catch((error) => { try { res.writeHead(500); res.end(String(error?.message ?? error)) } catch { /* 已关 */ } }) })
   const handle = async (/** @type {http.IncomingMessage} */ req, /** @type {http.ServerResponse} */ res) => {
@@ -177,11 +179,14 @@ export async function vendorUpstream() {
     }
     if (vendor === 'opencode') {
       if (req.method === 'GET' && path === '/inference/go/v1/models') return json(200, JSON.parse(readFileSync(join(c.copyDir, 'tests', 'fixtures', 'opencode', 'models-2026-12-25.json'), 'utf8')))
-      if (req.method === 'GET' && path === '/zen/go/v1/usage') return json(200, GO_USAGE())
+      if (req.method === 'GET' && path === '/zen/go/v1/usage') {
+        const key = keyOfRequest((name) => { const value = req.headers[name]; return typeof value === 'string' ? value : null })
+        return json(200, GO_USAGE(opencodeUsage?.(key?.apiKey ?? null)))
+      }
       const protocol = req.method === 'POST' ? protocolOfPath(path.split('?')[0]) : null
       if (protocol !== null) {
         const key = keyOfRequest((name) => { const value = req.headers[name]; return typeof value === 'string' ? value : null })
-        const answer = opencodeScript?.({ apiKey: key?.apiKey ?? null, keyHeader: key?.header ?? null, protocol, model }) ?? null
+        const answer = await opencodeScript?.({ apiKey: key?.apiKey ?? null, keyHeader: key?.header ?? null, protocol, model, body: decoded.json }) ?? null
         if (answer !== null) rec.scripted = answer.label
         if (answer !== null && answer.sse === undefined) return json(answer.status, answer.body, answer.retryAfter === undefined ? {} : { 'retry-after': answer.retryAfter })
         // key 不在该在的头里：照真的那样拒
@@ -206,7 +211,7 @@ export async function vendorUpstream() {
   }
   g.__d03Vendor = new Promise((resolve, reject) => {
     server.once('error', reject)
-    server.listen(port, '127.0.0.1', () => resolve({ port, records, scriptKimi: (/** @type {typeof kimiScript} */ fn) => { kimiScript = fn }, scriptOpencode: (/** @type {typeof opencodeScript} */ fn) => { opencodeScript = fn }, origin: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(() => r(undefined))) }))
+    server.listen(port, '127.0.0.1', () => resolve({ port, records, scriptKimi: (/** @type {typeof kimiScript} */ fn) => { kimiScript = fn }, scriptOpencode: (/** @type {typeof opencodeScript} */ fn) => { opencodeScript = fn }, usageOpencode: (/** @type {typeof opencodeUsage} */ fn) => { opencodeUsage = fn }, origin: `http://127.0.0.1:${port}`, close: () => new Promise((r) => server.close(() => r(undefined))) }))
   })
   return g.__d03Vendor
 }
