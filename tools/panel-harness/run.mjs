@@ -2166,6 +2166,88 @@ await scenario('13c-opencode-own-first', { inventory: fixtures.mapped(['whale', 
   })
 }
 
+// 自己那家还没接入、OpenCode 归在名下：主页两种卡与气泡只画 OpenCode，不写「未接入」；详情页两家都在（加 Kimi key 的入口在那里；DeepSeek 的 key 在 DSH 里配）。
+for (const [id, name, own] of [['kimi', 'Kimi', 'kimi'], ['whale', 'DeepSeek', 'deepseek']]) {
+  const base = fixtures.full()
+  const inventory = fixtures.mapped([id], { ...base, providers: base.providers.map((entry) => (entry.id === own ? fixtures.provider(own, []) : entry)) })
+  await scenario('13c-opencode-own-missing-' + id, { inventory, storage: preset({ enabled: [id], pos: {} }) }, async (s) => {
+    const { app } = s
+    await app.mount()
+    await app.click(app.$$('.p-choice')[SERIES.findIndex(([series]) => series === id)])
+    await s.dump('主页')
+    s.equal(summaryOf(app, id), [name + '2 OpenCode', '剩余 35%', 'OpenCode · 本周 · 3 天后重置'], name + ' 的汇总卡以 OpenCode 当头')
+    s.equal(app.need('.p-summary[data-series=' + id + '] .p-status').getAttribute('data-state'), 'available', '圆点跟着 OpenCode')
+    s.equal(heroOf(app), [name + '2 个 OpenCode', 'OpenCode'], name + ' 的大卡只画 OpenCode')
+    await s.openDetail(id)
+    s.equal(app.$$('.p-quota-toolbar').map((bar) => bar.getAttribute('data-provider')), [own, 'opencode'], '详情页两家都在')
+    if (own === 'kimi') s.expect(s.add(own, 'api-key') !== null, '详情页有加自己那家 key 的入口')
+    await s.dump('详情')
+  })
+  await scenario('13c-opencode-own-missing-bubble-' + id, { inventory, storage: preset({ enabled: [id], pos: {} }) }, async (s) => {
+    const { app } = s
+    await app.mountOverlay()
+    await tapPet(app, id)
+    s.ohides('未接入', name + ' 的气泡不写')
+    s.equal(bubbleOf(app, id).groups.length, 3, '气泡是 OpenCode 的三条窗口')
+    await s.dump('气泡')
+  })
+}
+
+// 写操作带回的盘点把 OpenCode 换到别的小人名下（没有 key 时宿主退回 whale）：详情页跟过去，提示与账号都在眼前。
+const withoutKeys = (base) => ({ ...base, providers: base.providers.map((entry) => (entry.id === 'opencode' ? fixtures.provider('opencode', []) : entry)) })
+const pageOf = (app) => app.need('.polish-detail').getAttribute('data-series')
+for (const [name, base, target, bars] of [
+  ['own-connected', withoutKeys(fixtures.full()), 'fox', ['opencode']],
+  ['own-missing', withoutKeys(fixtures.live()), 'fox', ['opencode']],
+  ['second-section', withoutKeys(fixtures.full()), 'kimi', ['kimi', 'opencode']],
+]) {
+  await scenario('13c-opencode-first-key-' + name, { inventory: base }, async (s) => {
+    const { app, host } = s
+    host.setMascots((count) => (count === 0 ? ['whale'] : [target]))
+    await app.mount()
+    await s.openDetail('whale')
+    await s.begin('opencode', 'api-key')
+    await app.type('.sbh-modal input', KEY)
+    await app.click(app.need('.sbh-modal .sbh-flow-row button'))
+    await s.exit()
+    s.expect(s.dialog() === null, '弹窗关掉')
+    s.equal(pageOf(app), target, '详情页跟到 OpenCode 的新小人')
+    s.equal(app.$$('.p-quota-toolbar').map((bar) => bar.getAttribute('data-provider')), bars, '新的这一页画的几家')
+    s.equal(app.need('.p-quota-toolbar[data-provider=opencode] + .sbh-login-notice').textContent, '已保存', '「已保存」写在 OpenCode 下面')
+    s.expect(app.$('[data-account^="key-opencode-"]') !== null, '新账号的卡在页面上')
+    s.expect(app.need('.sbh-detail-page').contains(document.activeElement), '焦点在新的这一页上')
+    await s.dump('存好之后')
+    await app.press('Escape')
+    s.equal(document.activeElement?.getAttribute('data-series'), target, '返回主页：焦点在新小人的汇总卡上')
+  })
+}
+
+await scenario('13c-opencode-last-key', { inventory: fixtures.mapped(['fox']) }, async (s) => {
+  const { app, host } = s
+  host.setMascots((count) => (count === 0 ? ['whale'] : ['fox']))
+  await app.mount()
+  await s.openDetail('fox')
+  for (const id of ['oc-work', 'oc-studio']) {
+    s.equal(pageOf(app), 'fox', '还有 key 时留在狐狸')
+    await app.click(s.action(id, 'remove'))
+    await app.click(s.action(id, 'remove'))
+  }
+  s.equal(pageOf(app), 'whale', '移除最后一把：跟到鲸鱼')
+  s.expect(s.add('opencode', 'api-key') !== null, '加 OpenCode key 的入口在页面上')
+  await s.dump('移除之后')
+})
+
+// 不是这一页上的操作、这一页还有别的已接入的一家：名单变了也不把正在看的页面换走。
+await scenario('13c-opencode-background-move', { inventory: fixtures.mapped(['whale']) }, async (s) => {
+  const { app, host } = s
+  await app.mount()
+  await s.openDetail('whale')
+  host.edit(() => fixtures.mapped(['fox']))
+  await app.click(app.$$('.sbh-head .sbh-btn')[1])
+  s.equal([pageOf(app), app.$$('.p-quota-toolbar').map((bar) => bar.getAttribute('data-provider'))], ['whale', ['deepseek']], '留在鲸鱼的详情页')
+  await s.dump('后台变了')
+})
+
 // ── 14 主页上容易被画成「正常」或「空白」的状态（fixtures.states()） ───────────
 
 await scenario('14-states', { inventory: fixtures.states(), storage: preset({ enabled: ALL, pos: {} }) }, async (s) => {

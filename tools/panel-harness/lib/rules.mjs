@@ -629,6 +629,16 @@ function sectionsOf(inventory, seriesId) {
   return main === null ? extras : [main, ...extras]
 }
 
+/** 主页两种卡与气泡画的几家：自己那家没有账号、归来的有账号时只画归来的（名下有额度就不写「未接入」）。详情页照 sectionsOf。 */
+function quotaOf(inventory, seriesId) {
+  const sections = sectionsOf(inventory, seriesId)
+  return zeroAccounts(sections[0] ?? {}) && sections.slice(1).some((entry) => !zeroAccounts(entry)) ? sections.slice(1) : sections
+}
+/** 当头写「未接入」只限名下一个账号都没有的小人。 */
+function checkConnected(element, inventory, seriesId, where, problems) {
+  if (sectionsOf(inventory, seriesId).some((entry) => !zeroAccounts(entry)) && /^(未接入|Not connected)$/.test(element?.textContent ?? '')) problems.push(where + '：名下有账号，却写着「未接入」')
+}
+
 const MASCOT_NAMES = { whale: 'DeepSeek', kimi: 'Kimi', gpt: 'Codex', xiaoke: 'Claude', gemini: 'Gemini', fox: 'GLM', grok: 'Grok' }
 /** 归到几个小人名下的同一家：每一处都写明是同一份、还显示在谁名下；只在一处的、自己的那家不写。 */
 function checkShared(element, inventory, seriesId, where, problems) {
@@ -955,7 +965,8 @@ export function checkDom({ container, inventory, switches = null, models = null,
   const hero = root.querySelector('.p-hero')
   if (hero !== null && inventory) {
     const seriesId = hero.getAttribute('data-series')
-    const sections = sectionsOf(inventory, seriesId)
+    const sections = quotaOf(inventory, seriesId)
+    checkConnected(hero.querySelector('.p-hero-info > :nth-child(2)'), inventory, seriesId, '大卡 ' + seriesId, problems)
     const expected = sections.flatMap((entry) => entry.aggregate.windows.map((window) => ({ provider: entry, window })))
     const drawn = [...hero.querySelectorAll('.p-window')]
     if (drawn.length !== expected.length) problems.push('大卡 ' + seriesId + '：画了 ' + drawn.length + ' 条窗口，盘点里有 ' + expected.length + ' 条')
@@ -979,7 +990,8 @@ export function checkDom({ container, inventory, switches = null, models = null,
   }
   for (const card of inventory ? root.querySelectorAll('.p-summary') : []) {
     const seriesId = card.getAttribute('data-series')
-    const sections = sectionsOf(inventory, seriesId)
+    const sections = quotaOf(inventory, seriesId)
+    checkConnected(card.querySelector('.p-summary-value'), inventory, seriesId, '汇总卡 ' + seriesId, problems)
     const main = sections[0]
     if (!main) { problems.push('汇总卡 ' + seriesId + '：盘点里没有这家'); continue }
     const state = main.state === 'available' || main.state === 'blocked' ? main.state : 'unknown'
@@ -1233,8 +1245,9 @@ function checkBubbleWindow(element, window, where, problems) {
 /** 气泡里的内容对照盘点。 */
 function checkBubbleContent(bubble, id, inventory, problems) {
   const where = '气泡 ' + id
-  const sections = sectionsOf(inventory, id)
+  const sections = quotaOf(inventory, id)
   const summary = bubble.querySelector('.p-bubble-summary')
+  checkConnected(summary.firstElementChild, inventory, id, where, problems)
   const accounts = sections.flatMap((entry) => (Array.isArray(entry.accounts) ? entry.accounts : []).map((account) => ({ entry, account })))
 
   // 上半：各家的汇总，逐条对照；原因原样出现。

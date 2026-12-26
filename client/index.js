@@ -25,7 +25,7 @@ window.__ModuleLoader__.load({
   factory: (require) => {
     const React = require('react')
     const h = React.createElement
-    const { useEffect, useRef, useState, useSyncExternalStore } = React
+    const { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } = React
     const { createSnapshotStore } = require('@deepseek-ai/dsh-client-store')
     const primitives = require('@deepseek-ai/dsh-client-ui-primitives')
 
@@ -887,10 +887,18 @@ window.__ModuleLoader__.load({
      */
     const attributedTo = (provider) => (Array.isArray(provider.attributedMascots) ? provider.attributedMascots : text(provider.attributedTo) === null ? [] : [provider.attributedTo])
 
+    /** 还没接入：没有账号，也没有任何读数（主页与气泡上写「未接入」的那一种）。 */
+    function isBare(provider) {
+      const summary = aggregateOf(provider)
+      return (summary.totalCount === 0 || accountsOf(provider).length === 0) && summary.windows.length === 0 && summary.balances.length === 0
+    }
+
     /**
      * 盘点 → 七个系列。每个系列：小人、它代表的那家（可能没有，比如 GLM），以及归到它名下显示的其它家
      * （名单里有这个小人的，目前只会是 OpenCode；同一家可以同时在几个小人名下）。主页、详情页、浮动小人都只读这个结果。
-     * main 是汇总卡上当头的那一家：自己的那家，没有就是归来的头一家；sections 是要画的几家，自己的在前。
+     * sections 是名下的几家，自己的在前（详情页照它画：自己那家还没接入时，加账号的入口在那里）。
+     * quota 是主页两种卡与气泡要画的几家：自己那家还没接入、归来的已经有账号时只画归来的——名下有额度就不写「未接入」。
+     * main 是汇总卡上当头的那一家，就是 quota 的头一家。
      */
     function seriesOf(inventory) {
       const providers = list(inventory && inventory.providers)
@@ -898,7 +906,8 @@ window.__ModuleLoader__.load({
         const provider = providers.find((entry) => entry.mascot === mascot.id) || null
         const extras = providers.filter((entry) => attributedTo(entry).includes(mascot.id) && entry !== provider)
         const sections = provider === null ? extras : [provider, ...extras]
-        return { id: mascot.id, name: mascot.name, provider, extras, sections, main: sections[0] || null }
+        const quota = provider !== null && isBare(provider) && extras.some((entry) => !isBare(entry)) ? extras : sections
+        return { id: mascot.id, name: mascot.name, provider, extras, sections, quota, main: quota[0] || null }
       })
     }
 
@@ -1425,12 +1434,12 @@ window.__ModuleLoader__.load({
 
     /**
      * 账号数。带着别家的系列（DeepSeek + OpenCode）分开数：大卡「1 个 API · 2 个 OpenCode」，汇总卡「1 API + 2 OpenCode」；
-     * 没有自己供应商的（GLM + OpenCode）只数归来的。自己那家有登录的号时写「N 个账号」，不写成 API。只数这个小人名下的，从不跨小人相加。
+     * 没有自己供应商的（GLM + OpenCode）、自己那家还没接入的，只数归来的。自己那家有登录的号时写「N 个账号」，不写成 API。只数这个小人名下的，从不跨小人相加。
      */
     function countText(t, series, short) {
       const own = series.provider === null ? 0 : aggregateOf(series.provider).totalCount
       if (series.extras.length === 0) return t('accounts', { count: own })
-      const first = series.provider === null ? null
+      const first = !series.quota.includes(series.provider) ? null
         : series.provider.kind !== 'key' || accountsOf(series.provider).some((account) => account.origin !== 'credential')
           ? t('accounts', { count: own })
           : t(short ? 'countApiShort' : 'countApi', { count: own })
@@ -1477,7 +1486,7 @@ window.__ModuleLoader__.load({
       h('div', { className: 'p-hero-info' },
         h('div', { className: 'p-hero-heading' }, h('h2', null, series.name), countOf(series) > 0 ? h('span', { className: 'p-count' }, countText(t, series, false)) : null),
         series.sections.length === 0 ? h('div', { className: 'p-empty' }, t('notConnected')) : null,
-        series.provider === null ? null : h(HeroBody, { t, provider: series.provider, now }),
+        series.quota.includes(series.provider) ? h(HeroBody, { t, provider: series.provider, now }) : null,
         series.extras.map((extra) => h(React.Fragment, { key: extra.id },
           h('div', { className: 'p-source-label' }, titleOf(extra)),
           h(SharedNote, { t, series, extra }),
@@ -1499,8 +1508,8 @@ window.__ModuleLoader__.load({
 
     function SummaryCard({ t, series, now, onOpen }) {
       const provider = series.main
-      // 当头的是归来的一家（GLM 名下只有 OpenCode）：小字前面写明是谁的。
-      const lent = series.provider === null
+      // 当头的是归来的一家（GLM 名下只有 OpenCode，或自己那家还没接入）：小字前面写明是谁的。
+      const lent = provider !== series.provider
       const summary = aggregateOf(provider)
       const head = summary.tightest
       let value
@@ -1523,7 +1532,7 @@ window.__ModuleLoader__.load({
         reason = headline.reason
       }
       if (lent) sub = sub === null ? titleOf(provider) : titleOf(provider) + ' · ' + sub
-      const lines = (lent ? series.extras.slice(1) : series.extras).map((extra) => viaLine(t, extra)).filter((line) => line !== null)
+      const lines = series.quota.slice(1).map((extra) => viaLine(t, extra)).filter((line) => line !== null)
       const shared = series.extras.map((extra) => ({ id: extra.id, note: sharedText(t, series, extra) })).filter((entry) => entry.note !== null)
       return h('button', { type: 'button', className: 'p-summary', 'data-series': series.id, onClick: onOpen, 'aria-label': t('openDetail', { name: series.name }) },
         h('span', { className: 'p-summary-head' },
@@ -2335,6 +2344,36 @@ window.__ModuleLoader__.load({
       const shown = detail === null ? null : all.find((series) => series.id === detail) || null
       // 读取失败的原文一直留到下一次读成功为止（重试期间也不闪掉）。
       const loadError = text(snapshot.error)
+
+      /**
+       * 详情页开着时，写操作带回的盘点可能把归来的一家（OpenCode）换到别的小人名下（加头一把 key、移除最后一把）。跟过去，
+       * 否则刚存的 key 与「已保存」都不在眼前。只在两种时候跟：提示正要写在那一家下面；或它走了之后这一页什么账号都不剩。
+       * 别的时候不动（后台的盘点变了，不把正在看的页面换走）。弹窗开着时先不换，等它关掉。
+       */
+      const visited = useRef({ detail: null, ids: [] })
+      const followed = useRef(null)
+      useLayoutEffect(() => {
+        if (dialog !== null) return
+        const before = visited.current
+        const ids = shown === null ? [] : shown.sections.map((provider) => provider.id)
+        visited.current = { detail, ids }
+        if (shown === null || inventory === null) return
+        const moved = notice !== null && !ids.includes(notice.provider) ? notice.provider
+          : before.detail === detail && shown.sections.every(isBare) ? before.ids.find((id) => !ids.includes(id)) : undefined
+        const target = moved === undefined ? undefined : all.find((series) => series.sections.some((provider) => provider.id === moved))
+        if (target === undefined) return
+        followed.current = moved
+        if (origin.current !== null) origin.current = { ...origin.current, selector: '.p-summary[data-series="' + target.id + '"]' }
+        setDetail(target.id)
+      })
+      // 跟过去之后把那一家滚到看得见的地方（它前面可能还有小人自己那家的一整块）。
+      useEffect(() => {
+        if (followed.current === null || !scroller.current) return
+        const bar = scroller.current.querySelector('.p-quota-toolbar[data-provider="' + followed.current + '"]')
+        followed.current = null
+        scroller.current.scrollTop = 0
+        if (bar && bar.scrollIntoView) bar.scrollIntoView({ block: 'center' })
+      }, [detail])
 
       const back = () => { setDetail(null); setNotice(null) }
       useEscape(shown !== null, back)
@@ -3259,7 +3298,7 @@ window.__ModuleLoader__.load({
           ? (loadError === null ? h('div', { className: 'sbh-bubble-note' }, t('loading')) : null)
           : series.sections.length === 0
             ? h('div', { className: 'sbh-bubble-note' }, t('notConnected'))
-            : series.sections.map((provider) => h(BubbleSection, { key: provider.id, t, provider, titled: provider !== series.provider, series, now }))),
+            : series.quota.map((provider) => h(BubbleSection, { key: provider.id, t, provider, titled: provider !== series.provider, series, now }))),
       expandable ? h('div', {
         className: 'p-bubble-accounts', ref: accountList, role: 'group', 'aria-label': t('bubble.accounts'),
         style: { maxHeight: (expanded ? placement.room : BUBBLE_ROWS_HEIGHT) + 'px' },

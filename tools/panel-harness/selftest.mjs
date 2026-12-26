@@ -326,6 +326,18 @@ const MUTATIONS = [
     from: '(Array.isArray(provider.attributedMascots) ? provider.attributedMascots :', to: '(Array.isArray(provider.attributedMascots) ? provider.attributedMascots.slice(0, 1) :',
   },
   {
+    name: 'own-missing-headline', rule: '名下有额度的小人不写「未接入」', expect: '名下有账号，却写着「未接入」',
+    from: 'isBare(provider) && extras.some((entry) => !isBare(entry)) ? extras : sections', to: 'false ? extras : sections',
+  },
+  {
+    name: 'detail-not-following-notice', rule: '存好 key 之后详情页跟到新的小人', expect: '详情页跟到 OpenCode 的新小人',
+    from: 'notice !== null && !ids.includes(notice.provider) ? notice.provider', to: 'false ? notice.provider',
+  },
+  {
+    name: 'detail-not-following-empty', rule: '移除最后一把 key 之后详情页跟到新的小人', expect: '移除最后一把：跟到鲸鱼',
+    from: 'before.ids.find((id) => !ids.includes(id)) : undefined', to: 'undefined : undefined',
+  },
+  {
     name: 'lent-dot-grey', rule: '没有自己供应商的小人，圆点跟着归来的那一家', expect: '圆点应为',
     from: 'const state = series.main === null ? null : series.main.state', to: 'const state = series.provider === null ? null : series.provider.state',
   },

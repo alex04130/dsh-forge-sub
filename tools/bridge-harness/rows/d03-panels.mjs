@@ -5,13 +5,14 @@
 //   - 浮动小人层（shell.overlay，.fsub-root 之外的那一层）在不在。
 //   - US2：API key 弹窗开着时，弹窗背后的 .fsub-scroll 有 inert 属性（弹窗不在其中），Esc 关掉后没有，焦点回到打开它的按钮。
 //   - 模型选择器：点开触发按钮（aria-haspopup=menu），读 [data-provider-id] 的路由 id 与菜单文字，截图。
-//   - OpenCode 的额度归到几个小人名下：两把现编的 key（假上游在回环上），只启用 GLM 与 DeepSeek，核盘点的 attributedMascots 与主页、详情页、气泡；停用 DeepSeek 之后只剩狐狸。
+//   - OpenCode 的额度归到几个小人名下：两把现编的 key（假上游在回环上），只启用 GLM 与 DeepSeek，核盘点的 attributedMascots 与主页、详情页、气泡；停用 DeepSeek 之后只剩狐狸；
+//     只启用 Kimi（它自己没有账号）时 Kimi 的卡不写「未接入」；在鲸鱼页存头一把 key，页面跟到狐狸，移除后跟回来。
 //   - 浏览器控制台的错误、异常与失败的请求，全部记下。
 import { randomBytes } from 'node:crypto'
 import { installRedirect, vendorUpstream } from '../lib/d03.mjs'
 import { config, panelHttp, until } from '../lib/inside.mjs'
 
-export const meta = { id: 'd03-panels', title: 'dsh03：两个面板与模型选择器在浏览器里', timeoutMs: 300_000 }
+export const meta = { id: 'd03-panels', title: 'dsh03：两个面板与模型选择器在浏览器里', timeoutMs: 420_000 }
 
 const mask = (/** @type {string} */ s) => String(s).replace(/[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+)/g, '***@$1').replace(/token=[^&\s"']*/g, 'token=…')
 
@@ -204,6 +205,45 @@ export async function run(h) {
   h.check('只启用 GLM 与 DeepSeek：OpenCode 同时归到鲸鱼与狐狸，两张卡都写明是同一份', isMapped(mapping.both.host, ['whale', 'fox']) && sharedWith(lines(mapping.both, 'whale'), 'GLM') && sharedWith(lines(mapping.both, 'fox'), 'DeepSeek') && left(lines(mapping.both, 'fox'), 60), mapping.both)
   h.check('狐狸的详情页：只有 OpenCode 一块、两把 key 都在、写明同一份、能跳到「模型与提供商」，没有「未接入」', mapping.fox.title === 'GLM' && mapping.fox.bars.join() === 'opencode' && mapping.fox.shared.length === 1 && mapping.fox.accounts === 2 && mapping.fox.jump && !mapping.fox.blank, mapping.fox)
   h.check('再停用 DeepSeek：不用重启，只剩狐狸有；全停用退回鲸鱼；再打开又是两个', isMapped(mapping.glm.host, ['fox']) && !lines(mapping.glm, 'whale').includes('OpenCode') && lines(mapping.glm, 'fox').includes('OpenCode') && !/同一份|also shown under/.test(lines(mapping.glm, 'fox')) && isMapped(mapping.none, ['whale']) && isMapped(mapping.again, ['whale', 'fox']), mapping)
+
+  // 只启用 Kimi 的模型，Kimi 自己没有账号：Kimi 的卡以 OpenCode 当头，不写「未接入」；详情页两家都在。
+  await enable(false, () => true)
+  await enable(true, (row) => row.family === 'kimi')
+  const kimiOnly = /** @type {Record<string, any>} */ ({ host: await mascotsNow(), cards: await cards() })
+  await page.shot('d03-mapping-kimi')
+  await page.evaluate(`document.querySelector('.p-summary[data-series=kimi]')?.click()`)
+  await h.sleep(900)
+  kimiOnly.bars = await page.evaluate(`[...document.querySelectorAll('.p-quota-toolbar')].map((e) => e.getAttribute('data-provider'))`)
+  h.check('只启用 Kimi 的模型、Kimi 没有自己的账号：汇总卡写 OpenCode 的额度，不写「未接入」；详情页两家都在', isMapped(kimiOnly.host, ['kimi']) && left(lines(kimiOnly, 'kimi'), 60) && !/未接入|Not connected/.test(lines(kimiOnly, 'kimi')) && kimiOnly.bars.join() === 'kimi,opencode', kimiOnly)
+
+  // 一把 key 都没有时归在鲸鱼名下；只启用 GLM，在鲸鱼的详情页存头一把 key：页面跟到狐狸，提示与账号都在。再移除它：跟回鲸鱼。
+  for (const accountId of lent) await http.post('/accounts/remove', { provider: 'opencode', accountId })
+  await enable(false, () => true)
+  await enable(true, (row) => row.family === 'glm')
+  const follow = /** @type {Record<string, any>} */ ({ before: await mascotsNow() })
+  await cards()
+  await page.evaluate(`document.querySelector('.p-summary[data-series=whale]')?.click()`)
+  await h.sleep(900)
+  const pageNow = () => page.evaluate(`({ series: document.querySelector('.polish-detail')?.getAttribute('data-series') ?? null, notice: document.querySelector('.p-quota-toolbar[data-provider=opencode] + .sbh-login-notice')?.textContent ?? null, accounts: document.querySelectorAll('.sbh-account').length, add: document.querySelector('[data-add=opencode]') !== null, focusInside: document.querySelector('.polish-detail')?.contains(document.activeElement) ?? false })`)
+  await page.evaluate(`document.querySelector('[data-add=opencode]')?.click()`)
+  await page.until('document.querySelector(".fsub-root [role=dialog] input") !== null', 8000)
+  await page.evaluate(`(() => { const e = document.querySelector('.fsub-root [role=dialog] input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, ${JSON.stringify('sk-opencode-FAKE-c-' + randomBytes(12).toString('hex'))}); e.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+  await h.sleep(200)
+  await page.evaluate(`document.querySelector('.fsub-root [role=dialog] .sbh-flow-row button')?.click()`)
+  await page.until('document.querySelector(".fsub-root [role=dialog]") === null', 20_000)
+  await h.sleep(900)
+  follow.saved = await pageNow()
+  await page.shot('d03-mapping-follow')
+  for (let i = 0; i < 2; i++) { await page.evaluate(`document.querySelector('.sbh-account [data-action=remove]')?.click()`); await h.sleep(300) }
+  await page.until('document.querySelector(".sbh-account") === null', 15_000)
+  await h.sleep(600)
+  follow.removed = await pageNow()
+  h.evidence('mapping-follow', { kimiOnly, follow })
+  h.check('鲸鱼详情页存头一把 OpenCode key：跟到狐狸，「已保存」与账号都在；移除它之后跟回鲸鱼，加 key 的入口还在', isMapped(follow.before, ['whale']) && follow.saved.series === 'fox' && follow.saved.notice !== null && follow.saved.accounts === 1 && follow.saved.focusInside && follow.removed.series === 'whale' && follow.removed.accounts === 0 && follow.removed.add, follow)
+  // 摆回两把 key、两个系列，后面的气泡照它核。
+  for (const name of ['a', 'b']) await api.credentialsSet({ provider: 'opencode', value: `sk-opencode-FAKE-${name}-` + randomBytes(12).toString('hex') })
+  await api.refresh({ provider: 'opencode' })
+  await enable(true, (row) => ['glm', 'deepseek'].includes(row.family))
 
   // ── 模型选择器：建一个工作区里的会话（同 b2-browser-lib 的做法），载入前把它设成当前会话，再开一页 ──
   const ws = await lib.ensureWorkspace(h, h.layout.work, 'd03')

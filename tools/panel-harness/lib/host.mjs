@@ -137,7 +137,17 @@ export function createHost({ inventory, clock, events, switches = [], models, us
     }
     throw new HttpError(404, 'UNKNOWN_ACCOUNT', '没有这个账号：' + String(body.accountId))
   }
-  const replaceProvider = (entry) => { current.providers = current.providers.map((other) => (other.id === entry.id ? recompute(entry) : other)) }
+  /** OpenCode 归到哪几个小人名下：账号数 → 名单（setMascots）；不给就照夹具里写的不变。 @type {((count: number) => string[]) | null} */
+  let mascotsOf = null
+  const replaceProvider = (entry) => {
+    current.providers = current.providers.map((other) => {
+      if (other.id !== entry.id) return other
+      const fresh = recompute(entry)
+      if (entry.id !== 'opencode' || mascotsOf === null) return fresh
+      const mascots = mascotsOf(fresh.accounts.length)
+      return { ...fresh, attributedTo: mascots[0], attributedMascots: mascots }
+    })
+  }
   /** 账号现在的名字；账号已经不在了是 null（照宿主的 switches()：不拿别的补）。 */
   const labelOf = (provider, accountId) => current.providers.find((entry) => entry.id === provider)?.accounts.find((account) => account.accountId === accountId)?.label ?? null
   /** GET /switches 的回答里的那张表（宿主的 switches()）。 */
@@ -502,6 +512,8 @@ export function createHost({ inventory, clock, events, switches = [], models, us
     /** 此刻 GET /models 会回的那一份（断言用），与夹具之外直接改它。 */
     models: () => clone(catalog),
     editModels(change) { catalog = change(clone(catalog)) ?? catalog },
+    /** 之后 OpenCode 的账号一变，名单就照账号数重算（真宿主没有账号时退回 whale）。 */
+    setMascots(of) { mascotsOf = of },
     /** 夹具之外直接改盘点（比如让某个账号出现冷却）。 */
     edit(change) { current = change(clone(current)) ?? current },
     /** 此刻 GET /switches 会回的那张表（断言用）。 */
