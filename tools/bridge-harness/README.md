@@ -83,6 +83,7 @@ DSH 0.3 升级加的（UT4 从试探分支 dsh03b 收编，不含那边的产品
 - `rows/d03-kimi-retry.mjs`（US4）：forge-kimi 两把现编的 key、「主动换号」开着，假上游各造一次坏工具参数、限并发的 429（`retry-after` 2 秒、不带、180 秒）与一次明确的额度用尽；
   核 DSH 重试了没有、等了多久、用的是哪把 key。两版的期望不同，按进程里 DSH 的版本定（`lib/pure.mjs` 的 `retryFacts`）。会停用别的行留下的 Kimi key，放在 `d03-routes` 后面跑。
 - `rows/d03-panels.mjs`：要带 `--browser`（把主人缓存里的无头浏览器只读挂回沙箱）。面板与侧栏入口、Kimi 详情页与 API key 弹窗（US2：弹窗开着时背后的 `.fsub-scroll` 有 `inert` 属性、关掉后没有、焦点回到打开它的按钮）、浮动小人的气泡、模型选择器里列出的路由、浏览器控制台。
+  2026-12-26 加了 OpenCode 的额度归到几个小人名下（两把现编的 key、假上游在回环上；只启用 GLM 与 DeepSeek，再停用 DeepSeek，再全停用），成 20 条，三版都跑；做完删掉 key、把模型都启用回来。
 - `rows/d03-opencode.mjs`（models-page P1）：forge-opencode 两把现编的 key。选择器目录与 `GET /models`、三种协议各一轮带一次 `read` 的对话（key 在哪个头、User-Agent、工具结果交回）、限速不换号、额度用尽关着不换与开着换、key 被拒不换。
   17 条检查；2026-12-25 在 0.4.0-alpha.1、0.3.0-rc.4、0.2.3-alpha.2 上各过一遍。它的假回答在 `tests/fixtures/opencode/`。同一天 `d03-load` 加了 forge-opencode 两条，成 18 条。
 - `rows/d03-model-settings.mjs`（models-page P2）：经面板的 HTTP 路由给四条路由各设一套参数，核 DSH 的目录与假上游收到的正文（温度、输出上限、初始提示词、缺省推理档）；人加的模型、会拿内容去训练的模型、换号总闸、`GET /usage`；

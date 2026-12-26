@@ -202,6 +202,15 @@ function catalogHarness(options = {}) {
 /** 等后台那次读完。 */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10))
 
+test('current：手上此刻列着的模型，从不联网；读到过线上清单就减去下架的', async () => {
+  const h = catalogHarness()
+  assert.ok(h.catalog.current(h.state.inner).includes('glm-0.9'))
+  await settle()
+  assert.equal(h.calls.length, 0)
+  await h.catalog.models()
+  assert.deepEqual([h.catalog.current(h.state.inner).includes('glm-0.9'), h.catalog.current(h.state.inner).includes('glm-5.3')], [false, true])
+})
+
 test('目录：线上 ∩ pi 的表；上限照 pi 的，名字与每月额度照线上的；线上有、pi 不认识、协议放行的进 addable；匿名读，不写任何头', async () => {
   const h = catalogHarness()
   const result = await h.catalog.models()

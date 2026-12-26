@@ -274,6 +274,7 @@ OpenCode Go 的几把 API key 是一个号池（池 `key`），一条模型路�
 
 - **协议。** 放行三种，写在 `providers/opencode/family.js` 的 `OPENCODE_APIS`：`openai-completions`（GLM、DeepSeek、Kimi 等）、`openai-responses`（GPT、Grok 等）、`anthropic-messages`（Claude、Qwen 等，key 放 `x-api-key`）。Gemini 那一种没放行，那些模型不列。
 - **模型。** 能调用的以 DSH 装着的 pi 的表为准（0.2.3-alpha.2 上 GLM 只有 5.3 与 5.3 Flash，0.3.0-rc.4 与 0.4.0-alpha.1 上另有 5.3 Fast 与 5.4），再减去线上清单里已经下架的。清单里标着会拿内容去训练的几个照列、缺省启用，`GET /models` 的行上带 `training: true`（主人 2026-12-25：「去训练开着」；常量是 `family.js` 的 `LIST_TRAINING_MODELS`）；pi 的表里没有它们，线上清单读到之后才出现。线上清单是匿名读 `https://opencode.ai/inference/go/v1/models`（不带 key；成功缓存 10 分钟，失败 1 分钟），没有 key 时不为选择器去读。读不到（连不上、一个对话模型都认不出、或与 pi 的表一个都对不上）时模型选择器照列 pi 的表，`GET /models` 那一栏写明读不到、列的是内置表。这份清单的格式不是公开承诺的接口。
+- **面板上归谁。** OpenCode 没有自己的小人：它的额度照启用着的模型的系列，同时画在几个小人名下（开着 DeepSeek 与 GLM 就是鲸鱼与狐狸），每一处都写明是同一份。启用着的模型都没有小人、目录读不出、或还没有 key 时归在 DeepSeek 名下。宿主在盘点的 `attributedMascots` 里给名单，见 `docs/panel-contract.md`。
 - **额度用尽。** 只有 429 而且错误类型是 `GoUsageLimitError` 才算，才会换号。普通限速、`FreeUsageLimitError`、`BudgetLimitError`、402、403、服务端错误都不换。401 且类型是 `AuthError`（或读不出类型）算 key 被拒：冷却一小时，不换号。这几个类型名照 OpenCode 的源码，真实的额度错误还没见过；认不出就当普通失败，不换号。
 - **额度读数。** `GET https://opencode.ai/zen/go/v1/usage` 的 `rolling` 就是 5 小时窗口，读出来是 `5h`。
 
@@ -301,7 +302,7 @@ OpenCode Go 的几把 API key 是一个号池（池 `key`），一条模型路�
 
 | 方法与路径 | 请求体 | 说明 |
 |---|---|---|
-| `GET /inventory` | | 盘点。每个读数带 `quotaSource`（`live` / `stale` / `unavailable`）、`ageMs`、`quotaError` |
+| `GET /inventory` | | 盘点。每个读数带 `quotaSource`（`live` / `stale` / `unavailable`）、`ageMs`、`quotaError`；每家带 `mascot` 与 `attributedMascots`（归到哪几个小人名下） |
 | `POST /refresh` | `{provider?, accountId?}` | 强制刷新。指定单个账号而没拿到实时读数时直接失败；批量时逐个上报 `refreshed` / `skipped` / `failures` |
 | `POST /accounts/{pin,unpin,enable,disable,remove}` | `{accountId, provider?}` | 账号动作；置顶（「设为当前」）在同一家、同一个池里只有一个（没有池的供应商整家一组；Kimi 的 key 都在池 `key` 里）。`remove` 能注销的原生账号另回 `revoke` |
 | `POST /accounts/rename` | `{accountId, label?, multiplier?}` | 改名与倍数 |

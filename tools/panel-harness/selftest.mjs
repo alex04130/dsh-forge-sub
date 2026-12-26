@@ -318,6 +318,18 @@ const MUTATIONS = [
     from: "            ? h('div', { className: 'sbh-bubble-note' }, t('notConnected'))\n            : series.sections.map(", to: '            ? null\n            : series.sections.map(',
   },
   {
+    name: 'shared-note-missing', rule: '同一份额度画在两处时写明', expect: '「同一份额度」应写',
+    from: 'return others.length === 0 ? null : t(', to: 'return others.length >= 0 ? null : t(',
+  },
+  {
+    name: 'mapping-single-mascot', rule: '一家可以归到几个小人名下', expect: '汇总卡的顺序 / 数量不对',
+    from: '(Array.isArray(provider.attributedMascots) ? provider.attributedMascots :', to: '(Array.isArray(provider.attributedMascots) ? provider.attributedMascots.slice(0, 1) :',
+  },
+  {
+    name: 'lent-dot-grey', rule: '没有自己供应商的小人，圆点跟着归来的那一家', expect: '圆点应为',
+    from: 'const state = series.main === null ? null : series.main.state', to: 'const state = series.provider === null ? null : series.provider.state',
+  },
+  {
     name: 'bubble-aggregate-missing', rule: '气泡上半是这一家的汇总', expect: '汇总画了 0 条',
     from: "        summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now })),\n        blank && reason === null", to: '        blank && reason === null',
   },

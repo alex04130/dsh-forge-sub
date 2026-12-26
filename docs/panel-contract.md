@@ -20,7 +20,8 @@
   "name": "Claude",
   "kind": "runtime",              // runtime（官方 runtime 登录）| key（API key 型；下面也可能有别的账号行，账号是哪一种看 account.origin / auth）
   "mascot": "xiaoke",             // 代表它的小人；没有小人的（opencode）为 null
-  "attributedTo": null,           // 归到哪个小人名下显示：opencode 为 "whale"，其余 null
+  "attributedTo": null,           // 归到哪个小人名下显示：opencode 是下面名单的头一个，其余 null（留给只认一个的老读者）
+  "attributedMascots": [],        // 归到哪几个小人名下显示（小人 id，照 `MASCOTS` 的次序）：opencode 如 ["whale", "fox"]，从不为空；有自己小人的一家是 []
   "state": "available",           // available | blocked | unknown
   "reason": null,                 // state 不是 available 时的一句原因（原文）
   "availableCount": 1,
@@ -77,7 +78,14 @@ grok、chatgpt 开关两种情形下都还有一条老规矩：在冷却的号�
 - kimi 的 key 池 `current` 为 null、池里却有启用的 key 时（刚发现两把 key、取消了当前、停用了当前的那一把），forge-kimi 每个请求都失败（「还没有设为当前的 key」），额度读数却照样好看：面板在这一家的页上（opencode 同样，路由名换成 forge-opencode）总额度下面、账号卡上面写一句红字「没有当前 key：forge-kimi 的请求都会失败，选一把点「设为当前」」，主页的 Kimi 卡多一条红字提醒「没有当前 key」。`current` 读不出来（不是 null 也不是字符串）时不下这个结论；key 全停用时也不写（没有能设为当前的）。「取消当前」照旧列着、不另加确认：宿主有意让它停下这条路由，红字随后就出来。
 - kimi 开着「主动换号」（`autoSwitch: true`）、池的 `current`（启用的那一把）只因额度不能用——`cooldowns[]` 里有还没到点的 `reason: "QUOTA_EXCEEDED"`（关着时记下、之后才打开），或新鲜读数显示用尽（`state: "blocked"`）——时，请求落到排序里的下一把，`current` 不动、不记切号（把当前 key 也换走留到以后）。「当前」徽章还在这一把上，面板在同一处写一句警示色的「当前 key 额度用尽：冷却到 HH:MM 之前，请求落到下一把；当前 key 不动」（只是读数显示用尽时不写时刻）。关着时不写（请求照实失败，路由的消息写明）。
 
-小人与供应商的对应：`whale`→deepseek（并带上 opencode）、`kimi`→kimi、`gpt`→chatgpt、`xiaoke`→claude、`gemini`→agy、`grok`→grok、`fox`→没有供应商（GLM，未接入）。
+小人与供应商的对应：`whale`→deepseek（并带上 opencode）、`kimi`→kimi、`gpt`→chatgpt、`xiaoke`→claude、`gemini`→agy、`grok`→grok；`fox`（GLM）没有自己的供应商。
+
+没有自己小人的一家（现在只有 opencode）的额度归到哪几个小人名下，由宿主照它在 forge-opencode 上**启用着的模型**的大系列算出来，放在 `attributedMascots`：deepseek→`whale`、kimi→`kimi`、gpt→`gpt`、claude→`xiaoke`、gemini→`gemini`、glm→`fox`、grok→`grok`；qwen、minimax、mimo、other 没有小人。系列照实际模型（`actualModel`）算，人加的模型也算。这张对应只有 `core/models.js` 的 `FAMILY_MASCOTS` 一处，面板照宿主给的画。
+
+- 退回 `["whale"]`：启用着的模型没有一个有小人、模型目录此刻读不出（路由载入中或不可用）、或这一家一个账号都没有。额度不会因此从面板上消失。
+- 每次读盘点时现算，只看手上已有的目录，不为它联网：模型启停之后下一次 `GET /inventory` 就是新的。
+- 同一家出现在几个小人名下时，是同一份额度画了几处：每一处都写明「同一份 OpenCode 额度，也显示在 … 名下」；账号数、额度只在各自那张卡里写，不跨小人相加。`providers[]` 里它始终只有一项，`availableCount` 也只算一次。
+- 面板：有自己供应商的小人，自己那家在前、归来的在后；没有自己供应商的（`fox`），汇总卡的大字、圆点与提醒照归来的那一家；名下什么都没有的写「未接入」，主页不画它的汇总卡。
 
 登录方式 `login.methods[]`：每一项是 `{ id, label, kind, pool?, experimental? }`。
 
@@ -176,7 +184,7 @@ chatgpt 的额度读数：`ageMs` 与 `quotaSource` 按最近一次真实读数�
 
 `GET /models` 里的一行模型是 `{ id, label, series, subSeries?, contextWindow, maxOutput, source, enabled }`，`source` 是 `catalog`、`local`（人加的）或 `fallback`（线上读不到时用的内置表）。这些是目录原来的值，人设的参数不改它们，在顶层的 `modelSettings` 里。每一行另带：
 
-- `family`：大系列的代号（小写，全部见 `core/models.js` 的 `FAMILIES`），认不出是 `other`。
+- `family`：大系列的代号（小写，全部见 `core/models.js` 的 `FAMILIES`），认不出是 `other`。`familyMascot`：这个大系列的小人（没有是 null），`GET /usage` 的行同样带。
 - `actualModel`：归到的实际模型；没有映射就是 `id`。参数按它存、按它取。
 - `efforts`：真实的推理档，从低到高（字符串数组），不知道是空的；`defaultEffort`：缺省档，没有是 null。
 - `supports`：`{ label, contextWindow, effort, maxOutput, temperature, prompt }`，各是布尔值：这几样设了在这一行的路由上管不管用。false 的不画控件。chatgpt 的线上不收温度与输出上限；opencode 的温度只有线上清单写明收的才是 true（清单读不到时全是 false），kimi 查不到收不收、一律 false；false 的设了也不会发；没有本模块路由的家全是 false。`label` 是显示名与「归到」：参数照办的四条路由（forge-chatgpt-codex、forge-opencode、forge-kimi、forge-grok）是 true；订阅桥（forge-claude）只照办启停，全是 false。
@@ -207,7 +215,7 @@ opencode 的行另带（别的家来源给了才有）：
 - 人加的模型：grok、chatgpt、kimi 的名字随便填；opencode 只能加那一栏 `addable` 里有的，线上清单读不到时加不了。别的家回 `ACTION_UNSUPPORTED`。删掉时它的映射与停用记录一并删，参数留着（按实际模型存，别家可能在用）。
 - 初始提示词经 DSH 的系统提示词段落加进去，原样，不替换 `{{…}}`。温度不进 DSH 的会话日志。
 
-**用量 `GET /usage?days=1|7|30`**：`{ since, days, from, rows }`。`since` 是开始记的时刻（ISO），一次都没记过是 null；`from` 是从哪一天算起（本机的日期，含今天）；别的 `days` 回 400。一行是一个「路由 / 模型」：`{ route, model, provider, actualModel, family, calls, failed, noUsage, input, output, cacheRead, cacheWrite, reasoning }`。
+**用量 `GET /usage?days=1|7|30`**：`{ since, days, from, rows }`。`since` 是开始记的时刻（ISO），一次都没记过是 null；`from` 是从哪一天算起（本机的日期，含今天）；别的 `days` 回 400。一行是一个「路由 / 模型」：`{ route, model, provider, actualModel, family, familyMascot, calls, failed, noUsage, input, output, cacheRead, cacheWrite, reasoning }`。
 
 - DSH 里所有路由都记，`provider` 认不出是 null。
 - `calls` 是发出去的次数，DSH 自己的重试各算一次；`failed` 是其中出错的，人取消的不算。

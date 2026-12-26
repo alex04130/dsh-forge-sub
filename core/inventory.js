@@ -395,7 +395,8 @@ function routeStatusView(value) {
  * 供应商归一。供应商级状态是「已启用账号」的汇总：
  * 有任何可用 → available；已启用的账号全部 blocked → blocked；其余 → unknown（必须带 reason）。
  * pools：这一家的账号池（服务层给出），原样带到契约里；没有池的供应商是空表。routeStatus：插件自己的路由能不能用（只有给了、形状对才带）。
- * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, autoSwitchOwn?: boolean, pools?: unknown, routeStatus?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } }} provider
+ * attributedMascots：没有自己小人的一家归到哪几个小人名下（服务层照启用着的模型算）；没给或是空的退回 core/ids 的 attributedTo，额度不会从面板上消失。有自己小人的一家不看它。
+ * @param {{ id: string, accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, autoSwitchOwn?: boolean, pools?: unknown, routeStatus?: unknown, attributedMascots?: string[], login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } }} provider
  * @param {{ now: number, cooldowns?: ReadonlyArray<Cooldown> }} context
  */
 export function normalizeProvider(provider, context) {
@@ -420,12 +421,16 @@ export function normalizeProvider(provider, context) {
   }
 
   const routeStatus = routeStatusView(provider.routeStatus)
+  const fallbackMascot = info?.attributedTo ?? null
+  const attributedMascots = fallbackMascot === null ? [] : provider.attributedMascots?.length ? [...provider.attributedMascots] : [fallbackMascot]
   return {
     id: provider.id,
     name: info?.name ?? provider.id,
     kind: info?.kind ?? 'key',
     mascot: info?.mascot ?? null,
-    attributedTo: info?.attributedTo ?? null,
+    // 单个的那一个留给老读者：名单的头一个。
+    attributedTo: attributedMascots[0] ?? null,
+    attributedMascots,
     state,
     ...(reason === null ? {} : { reason }),
     // 自动切换缺省是关（主人 2026-12-05）：来源没给就是关。
@@ -445,7 +450,7 @@ export function normalizeProvider(provider, context) {
  * 聚合成对外契约。sources 没给的供应商按 unknown 补上（不许消失）。
  * @param {{
  *   now: number,
- *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, autoSwitchOwn?: boolean, pools?: unknown, routeStatus?: unknown, login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } } | undefined>,
+ *   sources?: Record<string, { accounts?: RawAccount[], reason?: string | null, autoSwitch?: boolean, autoSwitchOwn?: boolean, pools?: unknown, routeStatus?: unknown, attributedMascots?: string[], login?: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean } } | undefined>,
  *   cooldowns?: ReadonlyArray<Cooldown>,
  *   autoSwitchAll?: boolean,
  * }} input  autoSwitchAll：「允许自动换号」总闸，没给是开

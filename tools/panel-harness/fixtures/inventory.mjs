@@ -176,6 +176,7 @@ export function provider(id, listed, fields = {}) {
     kind: KINDS[id],
     mascot: MASCOTS[id],
     attributedTo: id === 'opencode' ? 'whale' : null,
+    attributedMascots: id === 'opencode' ? ['whale'] : [],
     state,
     reason,
     autoSwitch: false,
@@ -199,6 +200,11 @@ const ORDER = ['claude', 'chatgpt', 'agy', 'opencode', 'kimi', 'grok', 'deepseek
 function inventory(providers) {
   const sorted = ORDER.map((id) => providers.find((entry) => entry.id === id))
   return { at: iso(BASE), providers: sorted, availableCount: sorted.reduce((sum, entry) => sum + entry.availableCount, 0) }
+}
+
+/** 同一份盘点，OpenCode 归到这几个小人名下（宿主照启用着的模型算出来的名单，MASCOTS 的次序；attributedTo 是头一个）。 */
+export function mapped(mascots, base = full()) {
+  return { ...base, providers: base.providers.map((entry) => (entry.id === 'opencode' ? { ...entry, attributedTo: mascots[0], attributedMascots: mascots } : entry)) }
 }
 
 const KEY_ACTIONS = ['refresh', 'pin', 'disable', 'rename', 'set-key', 'remove']

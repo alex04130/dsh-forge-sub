@@ -2,7 +2,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { MIN_CONTEXT_WINDOW, actualModelOf, localModelsOf, mappingsOf, modelSettingsOf, patchModelSettings, settingsFor } from '../core/model-settings.js'
-import { FAMILIES, familyOf } from '../core/models.js'
+import { FAMILIES, FAMILY_MASCOTS, familyOf, mascotsOfFamilies } from '../core/models.js'
+import { KEY_PROVIDERS } from '../providers/key/index.js'
+import { MASCOTS } from '../core/ids.js'
 import { modelPrompt, withModelSettings } from '../providers/model-settings.js'
 import { createKimiLocals, kimiCatalog } from '../providers/kimi/adapter.js'
 import { resolvedInfo as chatgptInfo, windowGuessed } from '../providers/chatgpt/adapter.js'
@@ -344,4 +346,46 @@ test('GET /usage：每行补上家、实际模型、大系列；没有记录是 
   for (const days of ['2', 'x', '']) await assert.rejects(h.panel.usage({ days }), { code: 'BAD_REQUEST' }, days)
   const none = await pageService(t)
   assert.deepEqual(await none.panel.usage({ days: '30' }), { since: null, days: 30, rows: [] })
+})
+
+test('系列 → 小人：每个小人都认得；没有小人的系列不算；照小人的次序、不重复', () => {
+  assert.ok(Object.keys(FAMILY_MASCOTS).every((family) => FAMILIES.includes(family)))
+  assert.deepEqual([...Object.values(FAMILY_MASCOTS)].sort(), [...MASCOTS].sort())
+  assert.deepEqual(mascotsOfFamilies(['glm', 'qwen', 'deepseek', 'glm', 'other', 'kimi', 'toString']), ['whale', 'kimi', 'fox'])
+  assert.deepEqual(mascotsOfFamilies(['qwen', 'minimax', 'mimo', 'other']), [])
+})
+
+test('OpenCode 的额度归到哪几个小人名下：照启用着的模型的系列，启停、归到、人加的都当场跟着变；定不出来退回 whale', async (t) => {
+  /** @type {() => string[] | null} */
+  let modelIds = () => ['glm-5.3', 'deepseek-v4.1-flash', 'qwen4-coder']
+  const boot = (over = {}) => pageService(t, { secrets: { [KEY_PROVIDERS.opencode.credentialRefs[0]]: 'sk-FAKE-opencode' }, deps: { keyRoutes: { opencode: { route: 'forge-opencode', catalog: async () => ({ models: [] }), modelIds: () => modelIds() } } }, ...over })
+  const h = await boot()
+  const seen = async () => { const entry = (await h.api.inventory()).providers.find((provider) => provider.id === 'opencode'); return [entry.attributedTo, entry.attributedMascots] }
+  const both = ['whale', ['whale', 'fox']]
+  assert.deepEqual(await seen(), both, '两个系列都开')
+  await h.api.setModel({ provider: 'opencode', model: 'deepseek-v4.1-flash' }, false)
+  assert.deepEqual(await seen(), ['fox', ['fox']], '只开 GLM')
+  await h.api.setModel({ provider: 'opencode', model: 'glm-5.3' }, false)
+  assert.deepEqual(await seen(), ['whale', ['whale']], '只剩没有小人的系列：退回')
+  const back = await h.api.setModel({ targets: ['glm-5.3', 'deepseek-v4.1-flash'].map((model) => ({ provider: 'opencode', model })) }, true)
+  assert.equal(back.ok, true)
+  assert.deepEqual(await seen(), both, '再打开')
+  // 系列照实际模型算；人加的模型也算
+  await h.panel.setModelMapping({ provider: 'opencode', request: 'qwen4-coder', model: 'kimi-k3' })
+  assert.deepEqual(await seen(), ['whale', ['whale', 'kimi', 'fox']])
+  await h.reload()
+  assert.deepEqual(await seen(), ['whale', ['whale', 'kimi', 'fox']], '重启之后照旧')
+  // 读不出、读它出错、一个模型都没有：退回
+  for (const bad of [() => null, () => { throw new Error('x') }, () => []]) {
+    modelIds = bad
+    assert.deepEqual(await seen(), ['whale', ['whale']])
+  }
+  modelIds = () => ['glm-5.3']
+  const local = await boot({ files: { settings: settingsFile({ localModels: { opencode: [{ id: 'grok-9' }] } }) } })
+  assert.deepEqual((await local.api.inventory()).providers.find((provider) => provider.id === 'opencode').attributedMascots, ['fox', 'grok'])
+  // 一个账号都没有：没有额度可归
+  const none = await boot({ secrets: {} })
+  assert.deepEqual((await none.api.inventory()).providers.find((provider) => provider.id === 'opencode').attributedMascots, ['whale'])
+  // 模型页与统计页的小人也由宿主给
+  assert.deepEqual((await pageService(t).then((page) => page.api.models())).providers.find((provider) => provider.id === 'opencode').models.map((model) => model.familyMascot), ['fox', null])
 })

@@ -63,7 +63,7 @@ window.__ModuleLoader__.load({
     const BUBBLE_ROWS_HEIGHT = 168
     const BUBBLE_GROW_MS = 450
 
-    /** 七个小人，顺序和名字照原型；它代表哪家供应商由盘点里的 mascot / attributedTo 决定。 */
+    /** 七个小人，顺序和名字照原型；它代表哪家供应商由盘点里的 mascot / attributedMascots 决定。 */
     const MASCOTS = [
       { id: 'whale', name: 'DeepSeek' },
       { id: 'kimi', name: 'Kimi' },
@@ -104,6 +104,8 @@ window.__ModuleLoader__.load({
         refreshing: '刷新中',
         total: '总额度',
         sectionCount: '{name} · {count} 个账号',
+        shared: '同一份 {name} 额度，也显示在 {others} 名下',
+        sharedJoin: '、',
         failure: '{provider} · {account}：{message}',
         providerFailure: '{provider}：{message}',
         'error.badInventory': '读取盘点：宿主的回答格式不对',
@@ -323,6 +325,8 @@ window.__ModuleLoader__.load({
         refreshing: 'Refreshing',
         total: 'Total quota',
         sectionCount: '{name} · accounts: {count}',
+        shared: 'Same {name} quota, also shown under {others}',
+        sharedJoin: ', ',
         failure: '{provider} · {account}: {message}',
         providerFailure: '{provider}: {message}',
         'error.badInventory': 'Inventory: unexpected response from the host',
@@ -878,16 +882,30 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 一家归到哪几个小人名下：宿主照它启用着的模型给的名单（attributedMascots）；没有名单的旧宿主只有 attributedTo 一个。
+     * 名单不在这里算，也没有「系列 → 小人」的表。
+     */
+    const attributedTo = (provider) => (Array.isArray(provider.attributedMascots) ? provider.attributedMascots : text(provider.attributedTo) === null ? [] : [provider.attributedTo])
+
+    /**
      * 盘点 → 七个系列。每个系列：小人、它代表的那家（可能没有，比如 GLM），以及归到它名下显示的其它家
-     * （attributedTo 等于这个小人的，目前是 DeepSeek 名下的 OpenCode）。主页、详情页、浮动小人都只读这个结果。
+     * （名单里有这个小人的，目前只会是 OpenCode；同一家可以同时在几个小人名下）。主页、详情页、浮动小人都只读这个结果。
+     * main 是汇总卡上当头的那一家：自己的那家，没有就是归来的头一家；sections 是要画的几家，自己的在前。
      */
     function seriesOf(inventory) {
       const providers = list(inventory && inventory.providers)
       return MASCOTS.map((mascot) => {
         const provider = providers.find((entry) => entry.mascot === mascot.id) || null
-        const extras = providers.filter((entry) => entry.attributedTo === mascot.id && entry !== provider)
-        return { id: mascot.id, name: mascot.name, provider, extras, sections: provider === null ? extras : [provider, ...extras] }
+        const extras = providers.filter((entry) => attributedTo(entry).includes(mascot.id) && entry !== provider)
+        const sections = provider === null ? extras : [provider, ...extras]
+        return { id: mascot.id, name: mascot.name, provider, extras, sections, main: sections[0] || null }
       })
+    }
+
+    /** 归来的一家同时画在别的小人名下时的那一句（同一份额度，不能被看成两份）；只在这一处是 null。 */
+    function sharedText(t, series, extra) {
+      const others = MASCOTS.filter((mascot) => mascot.id !== series.id && attributedTo(extra).includes(mascot.id))
+      return others.length === 0 ? null : t('shared', { name: titleOf(extra), others: others.map((mascot) => mascot.name).join(t('sharedJoin')) })
     }
 
     /** 这家为什么读不到：宿主给的原文（它自己的 reason；没有额度可画时退到第一个账号的 quotaError），没有就是 null。 */
@@ -900,9 +918,9 @@ window.__ModuleLoader__.load({
       return failed ? failed.quotaError : null
     }
 
-    /** 汇总卡的圆点：跟着这个小人代表的那一家的状态走——可用是绿，用尽是红，其余（查不到、没有账号）是灰。 */
+    /** 汇总卡的圆点：跟着当头的那一家（自己的，没有就是归到它名下的）的状态走——可用是绿，用尽是红，其余（查不到、没有账号）是灰。 */
     function seriesState(series) {
-      const state = series.provider === null ? null : series.provider.state
+      const state = series.main === null ? null : series.main.state
       return state === 'available' || state === 'blocked' ? state : 'unknown'
     }
 
@@ -1405,15 +1423,24 @@ window.__ModuleLoader__.load({
 
     // ── 主页：大卡 ──
 
-    /** 账号数。带着别家的系列（DeepSeek + OpenCode）分开数：大卡「1 个 API · 2 个 OpenCode」，汇总卡「1 API + 2 OpenCode」。 */
+    /**
+     * 账号数。带着别家的系列（DeepSeek + OpenCode）分开数：大卡「1 个 API · 2 个 OpenCode」，汇总卡「1 API + 2 OpenCode」；
+     * 没有自己供应商的（GLM + OpenCode）只数归来的。自己那家有登录的号时写「N 个账号」，不写成 API。只数这个小人名下的，从不跨小人相加。
+     */
     function countText(t, series, short) {
       const own = series.provider === null ? 0 : aggregateOf(series.provider).totalCount
       if (series.extras.length === 0) return t('accounts', { count: own })
-      const first = series.provider !== null && series.provider.kind !== 'key'
-        ? t('accounts', { count: own })
-        : t(short ? 'countApiShort' : 'countApi', { count: own })
+      const first = series.provider === null ? null
+        : series.provider.kind !== 'key' || accountsOf(series.provider).some((account) => account.origin !== 'credential')
+          ? t('accounts', { count: own })
+          : t(short ? 'countApiShort' : 'countApi', { count: own })
       const rest = series.extras.map((extra) => t(short ? 'countViaShort' : 'countVia', { count: aggregateOf(extra).totalCount, name: titleOf(extra) }))
-      return [first, ...rest].join(short ? ' + ' : ' · ')
+      return [first, ...rest].filter((part) => part !== null).join(short ? ' + ' : ' · ')
+    }
+    /** 归来的一家那一块里、小标题下面的「同一份额度」。 */
+    function SharedNote({ t, series, extra }) {
+      const note = sharedText(t, series, extra)
+      return note === null ? null : h('div', { className: 'fsub-shared', 'data-shared': extra.id }, note)
     }
     const countOf = (series) => series.sections.reduce((sum, provider) => sum + aggregateOf(provider).totalCount, 0)
 
@@ -1453,6 +1480,7 @@ window.__ModuleLoader__.load({
         series.provider === null ? null : h(HeroBody, { t, provider: series.provider, now }),
         series.extras.map((extra) => h(React.Fragment, { key: extra.id },
           h('div', { className: 'p-source-label' }, titleOf(extra)),
+          h(SharedNote, { t, series, extra }),
           h(HeroBody, { t, provider: extra, now })))))
     }
 
@@ -1470,7 +1498,9 @@ window.__ModuleLoader__.load({
     }
 
     function SummaryCard({ t, series, now, onOpen }) {
-      const provider = series.provider
+      const provider = series.main
+      // 当头的是归来的一家（GLM 名下只有 OpenCode）：小字前面写明是谁的。
+      const lent = series.provider === null
       const summary = aggregateOf(provider)
       const head = summary.tightest
       let value
@@ -1492,7 +1522,9 @@ window.__ModuleLoader__.load({
         tone = headline.tone
         reason = headline.reason
       }
-      const lines = series.extras.map((extra) => viaLine(t, extra)).filter((line) => line !== null)
+      if (lent) sub = sub === null ? titleOf(provider) : titleOf(provider) + ' · ' + sub
+      const lines = (lent ? series.extras.slice(1) : series.extras).map((extra) => viaLine(t, extra)).filter((line) => line !== null)
+      const shared = series.extras.map((extra) => ({ id: extra.id, note: sharedText(t, series, extra) })).filter((entry) => entry.note !== null)
       return h('button', { type: 'button', className: 'p-summary', 'data-series': series.id, onClick: onOpen, 'aria-label': t('openDetail', { name: series.name }) },
         h('span', { className: 'p-summary-head' },
           h('span', { className: 'p-summary-name' }, h('i', { className: 'p-status', 'data-state': seriesState(series) }), series.name),
@@ -1501,7 +1533,8 @@ window.__ModuleLoader__.load({
         sub === null ? null : h('span', { className: 'p-summary-sub' }, sub),
         reason === null ? null : h('span', { className: 'p-summary-sub' }, reason),
         flagsOf(t, provider).map((flag, index) => h('span', { className: 'p-summary-sub', 'data-tone': flag.tone, key: 'flag' + index }, flag.text)),
-        lines.map((line, index) => h('span', { className: 'p-summary-sub', key: index }, line)))
+        lines.map((line, index) => h('span', { className: 'p-summary-sub', key: index }, line)),
+        shared.map((entry) => h('span', { className: 'p-summary-sub', 'data-shared': entry.id, key: 'shared-' + entry.id }, entry.note)))
     }
 
     // ── 提示：读取 / 刷新 / 取消登录失败的原文 ──
@@ -1793,10 +1826,11 @@ window.__ModuleLoader__.load({
     // ── 详情页：一家（总额度 + 各账号 + 登录入口） ──
 
     /**
+     * attributed：归到 series 这个小人名下的别家（工具条写它的名字，另写明是不是同一份也画在别处）。
      * 详情页的一家：工具条（账号数 + 每种登录方式一个按钮，按种类称呼；第一个是主按钮）、登录 / 保存成功的提示、总额度、各账号。
      * 还没有账号的只写「未接入」，不带原因（还没接入不是出错）；只有连加账号的入口都没有时才写宿主给的原因。
      */
-    function ProviderSection({ t, provider, attributed, now, service, activity, switchLog, gateOff, notice, onAdd, onRelogin, onKey, onModels }) {
+    function ProviderSection({ t, provider, attributed, series, now, service, activity, switchLog, gateOff, notice, onAdd, onRelogin, onKey, onModels }) {
       const summary = aggregateOf(provider)
       const accounts = accountsOf(provider)
       const methods = provider.login && provider.login.canAdd === true ? methodsOf(provider) : []
@@ -1817,6 +1851,7 @@ window.__ModuleLoader__.load({
             'data-add': provider.id, 'data-method': method.id, onClick: () => onAdd(provider, method),
           }, methodButton(t, method))))),
         notice !== null && notice.provider === provider.id ? h('div', { className: 'sbh-login-notice', role: 'status' }, notice.text) : null,
+        attributed ? h(SharedNote, { t, series, extra: provider }) : null,
         headline.kind === 'none' && blank
           ? h(React.Fragment, null,
             h('div', { className: 'sbh-empty fsub-headline' }, headline.value),
@@ -1862,7 +1897,7 @@ window.__ModuleLoader__.load({
             h(Alerts, { t, loadError, alerts, inventory, only: series.sections.map((provider) => provider.id) }),
             series.sections.length === 0 ? h('div', { className: 'sbh-empty' }, inventory ? t('notConnected') : t('loading')) : null,
             series.sections.map((provider) => h(ProviderSection, {
-              key: provider.id, t, provider, attributed: provider !== series.provider, now, service, activity, switchLog, notice, onAdd, onRelogin, onKey, onModels,
+              key: provider.id, t, provider, attributed: provider !== series.provider, series, now, service, activity, switchLog, notice, onAdd, onRelogin, onKey, onModels,
               gateOff: gateClosed(inventory),
             })))))
     }
@@ -2340,7 +2375,7 @@ window.__ModuleLoader__.load({
               inventory
                 ? h(React.Fragment, null,
                   h('div', { className: 'p-feature', key: current.id }, h(Hero, { t, series: current, now, onOpen: () => open(current.id, 'hero') })),
-                  h('div', { className: 'p-summary-grid' }, all.filter((series) => series.provider !== null).map((series) => h(SummaryCard, { key: series.id, t, series, now, onOpen: () => open(series.id, 'summary') }))))
+                  h('div', { className: 'p-summary-grid' }, all.filter((series) => series.main !== null).map((series) => h(SummaryCard, { key: series.id, t, series, now, onOpen: () => open(series.id, 'summary') }))))
                 : loadError !== null
                   ? h('div', { className: 'fsub-load' }, h('button', { type: 'button', className: 'sbh-btn', disabled: snapshot.status === 'loading', onClick: () => service.load() }, t('retry')))
                   : h('div', { className: 'p-empty' }, t('loading')))),
@@ -2365,10 +2400,10 @@ window.__ModuleLoader__.load({
     // enforcedOn 只说启停照办：桥（forge-claude）的行 supports 全是 false，只有开关，没有编辑与「参数归到」。
 
     const MODEL_TABS = ['models', 'providers', 'global', 'usage']
-    /** 大系列：宿主给的代号（core/models.js 的 FAMILIES）、显示名、小人。次序就是分组的次序。 */
+    /** 大系列：宿主给的代号（core/models.js 的 FAMILIES）与显示名。次序就是分组的次序；小人由宿主在每一行给（familyMascot）。 */
     const FAMILIES = [
-      ['deepseek', 'DeepSeek', 'whale'], ['gpt', 'GPT', 'gpt'], ['claude', 'Claude', 'xiaoke'], ['gemini', 'Gemini', 'gemini'], ['kimi', 'Kimi', 'kimi'],
-      ['grok', 'Grok', 'grok'], ['glm', 'GLM', 'fox'], ['qwen', 'Qwen', null], ['minimax', 'MiniMax', null], ['mimo', 'MiMo', null], ['other', null, null],
+      ['deepseek', 'DeepSeek'], ['gpt', 'GPT'], ['claude', 'Claude'], ['gemini', 'Gemini'], ['kimi', 'Kimi'],
+      ['grok', 'Grok'], ['glm', 'GLM'], ['qwen', 'Qwen'], ['minimax', 'MiniMax'], ['mimo', 'MiMo'], ['other', null],
     ]
     const familyOf = (id) => FAMILIES.find((family) => family[0] === id) || FAMILIES[FAMILIES.length - 1]
     const familyName = (t, id) => familyOf(id)[1] || t('family.other')
@@ -2429,7 +2464,7 @@ window.__ModuleLoader__.load({
         const set = Object.prototype.hasOwnProperty.call(settings, id) && settings[id] !== null && typeof settings[id] === 'object' ? settings[id] : {}
         const thinking = able('effort').map((source) => source.row).sort((a, b) => list(b.efforts).length - list(a.efforts).length)[0] || null
         return {
-          id, sources, set, catalogLabel, label: text(set.label) || catalogLabel, family: familyOf(lead.row.family)[0], own: owned.length > 0,
+          id, sources, set, catalogLabel, label: text(set.label) || catalogLabel, family: familyOf(lead.row.family)[0], familyMascot: text(lead.row.familyMascot), own: owned.length > 0,
           enabled: owned.some((source) => source.row.enabled !== false),
           context: most('contextWindow', 'contextWindow'), output: most('maxOutput', 'maxOutput'),
           efforts: thinking === null ? [] : list(thinking.efforts), effort: thinking === null ? null : text(thinking.defaultEffort),
@@ -2447,9 +2482,10 @@ window.__ModuleLoader__.load({
 
     // ── 小件 ──
 
-    function FamilyMark({ family }) {
-      const art = family[2]
-      return art === null
+    /** 一个大系列的标记：宿主给了小人就画它，没有就是首字母。rows 是这一组的几行（同一系列，小人一样）。 */
+    function FamilyMark({ family, rows }) {
+      const art = rows.length === 0 ? null : rows[0].familyMascot
+      return !MASCOT_IDS.includes(art)
         ? h('span', { className: 'fsub-symbol', 'aria-hidden': true }, (family[1] || '…').slice(0, 1))
         : h('img', { className: 'fsub-avatar', src: assetUrl('thumb-char-' + art + '.png'), alt: '', draggable: false })
     }
@@ -2644,7 +2680,7 @@ window.__ModuleLoader__.load({
         families.map((family) => {
           const rows = found.filter((model) => model.family === family[0])
           return rows.length === 0 ? null : h('section', { className: 'fsub-model-group', key: family[0], 'data-family': family[0] },
-            h('h2', null, h(FamilyMark, { family }), h('span', null, familyName(t, family[0])), h('span', { className: 'p-count' }, rows.length)),
+            h('h2', null, h(FamilyMark, { family, rows }), h('span', null, familyName(t, family[0])), h('span', { className: 'p-count' }, rows.length)),
             rows.map((model) => h(ModelRow, { key: model.id, t, model, state, models, onEdit })))
         }),
         unread.length === 0 ? null : h('section', { className: 'fsub-unread' }, h('h2', null, t('models.unread')),
@@ -2909,7 +2945,7 @@ window.__ModuleLoader__.load({
                 const expanded = open.includes(family[0])
                 return h('div', { key: family[0], className: 'fsub-usage-group', 'data-family': family[0] },
                   h('button', { type: 'button', className: 'fsub-usage-row', 'aria-expanded': expanded, onClick: () => setOpen(expanded ? open.filter((id) => id !== family[0]) : [...open, family[0]]) },
-                    h('span', { className: 'fsub-usage-name' }, h(FamilyMark, { family }),
+                    h('span', { className: 'fsub-usage-name' }, h(FamilyMark, { family, rows: members }),
                       h('span', null, h('strong', null, familyName(t, family[0])), partial(total) ? h('small', null, t('usage.noTokens', { count: total.noUsage })) : null)), cells(total),
                     h('i', { className: 'fsub-usage-bar', style: { width: ((amount(total) || 0) / largest) * 100 + '%' } })),
                   expanded ? [...members].sort((a, b) => (amount(usageTotal([b])) || 0) - (amount(usageTotal([a])) || 0)).map((row) => h('div', { key: row.route + '/' + row.model, className: 'fsub-usage-row fsub-usage-model' },
@@ -3094,13 +3130,14 @@ window.__ModuleLoader__.load({
      * 气泡上半的一家：余额（照原型带 $ / ¥，为零的变淡）、各窗口；读取失败时宿主给的原因原样写出来。
      * 什么读数都没有时写和主页一样的那个词：还没有账号只写「未接入」（不带原因），其余是已停用 / 查不到 / 待刷新。
      */
-    function BubbleSection({ t, provider, titled, now }) {
+    function BubbleSection({ t, provider, titled, series, now }) {
       const summary = aggregateOf(provider)
       const blank = summary.windows.length === 0 && summary.balances.length === 0
       const headline = headlineOf(t, provider)
       const reason = headline.kind === 'none' || headline.kind === 'disabled' ? null : blank ? headline.reason : reasonOf(provider)
       return h(React.Fragment, null,
         titled ? h('div', { className: 'sbh-group-title' }, h('b', null, titleOf(provider))) : null,
+        titled ? h(SharedNote, { t, series, extra: provider }) : null,
         summary.balances.length > 0 ? h('div', { className: 'p-bubble-money-row' }, summary.balances.map((entry) => h('div', { className: 'sbh-money' + (entry.amount > 0 ? '' : ' muted'), key: entry.unit },
           h('span', { className: 'cur' }, entry.unit), h('span', { className: 'amt' }, moneyWithSign(entry.amount, entry.unit))))) : null,
         summary.windows.map((window, index) => h(Group, { key: index, t, label: detailLabel(t, window), value: window.remainingPercent, reset: window.resetsAt, now })),
@@ -3222,7 +3259,7 @@ window.__ModuleLoader__.load({
           ? (loadError === null ? h('div', { className: 'sbh-bubble-note' }, t('loading')) : null)
           : series.sections.length === 0
             ? h('div', { className: 'sbh-bubble-note' }, t('notConnected'))
-            : series.sections.map((provider) => h(BubbleSection, { key: provider.id, t, provider, titled: provider !== series.provider, now }))),
+            : series.sections.map((provider) => h(BubbleSection, { key: provider.id, t, provider, titled: provider !== series.provider, series, now }))),
       expandable ? h('div', {
         className: 'p-bubble-accounts', ref: accountList, role: 'group', 'aria-label': t('bubble.accounts'),
         style: { maxHeight: (expanded ? placement.room : BUBBLE_ROWS_HEIGHT) + 'px' },
@@ -3597,6 +3634,8 @@ window.__ModuleLoader__.load({
           '.fsub-root .p-money.fsub-money-rows>div{flex-wrap:wrap;column-gap:var(--p-space-s);row-gap:0}',
           '.fsub-root .fsub-split{margin-left:auto;font-size:var(--p-text-s);color:var(--p-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}',
           '.fsub-root .p-source-label{font-size:var(--p-text-s);font-weight:600;margin-top:var(--p-space-xs)}',
+          '.fsub-root .fsub-shared{font-size:12px;line-height:18px;color:var(--p-secondary)}',
+          '.fsub-root .p-bubble .fsub-shared{font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}',
           '.fsub-root .p-empty{font-size:var(--p-text);color:var(--p-secondary);padding:var(--p-space-xl) 0}',
           // —— 主页：汇总卡 ——
           '.fsub-root .p-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--p-space-m);margin-top:var(--p-space-xl)}',

@@ -21,7 +21,7 @@
 import { PROVIDERS, ROUTES, accountIdFor, canonicalProviderId, keyPoolOf, loginKindOf, poolIdsOf, poolInfo, poolOf, poolRotation, providerInfo } from '../core/ids.js'
 import { ServiceError, ERROR_CODES } from '../core/errors.js'
 import { buildInventory, isExhaustedEvidence, normalizeWindow, REASONS, windowAgeOf } from '../core/inventory.js'
-import { buildModels, familyOf, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
+import { buildModels, familyOf, mascotOfFamily, mascotsOfFamilies, normalizeAllowlist, normalizeLimits, setModelEnabled } from '../core/models.js'
 import { MIN_CONTEXT_WINDOW, actualModelOf, localModelsOf, mappingsOf, modelSettingsOf, patchModelSettings, requireContextWindow, requireModelId, withEntry } from '../core/model-settings.js'
 import { EVIDENCE_MAX_AGE_MS, createQuotaFreshness, ageOf } from '../core/freshness.js'
 import { EXCLUSION, FAILURE, ROTATION, accountsOfPool, createSelector, currentOfPool, routeAccounts, windowKey } from '../core/selection.js'
@@ -98,7 +98,7 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *   config: { requestTimeoutMs: number, cliTimeoutMs: number, catalogTtlMs: number },
  *   version?: string,
  *   onAccountsChanged?: (provider: string) => void,
- *   keyRoutes?: Record<string, { route: string, catalog?: () => Promise<KeyRouteCatalog>, status?: () => string | null, state?: () => unknown }>,
+ *   keyRoutes?: Record<string, { route: string, catalog?: () => Promise<KeyRouteCatalog>, status?: () => string | null, state?: () => unknown, modelIds?: () => string[] | null }>,
  *   claudeStatus?: () => string | string[] | null,
  *   claudeRoute?: () => unknown,
  *   ownRoutes?: readonly string[],
@@ -114,11 +114,12 @@ export const CLAUDE_REFRESH_DEBOUNCE_MS = 5 * 60_000
  *           spawnTerminal：宿主提供的伪终端（只有 Claude 的长期 token 登录要用）；没有就不提供那种登录方式。
  *           onAccountsChanged：某家的账号（登录、移除、启停、置顶）或模型设置（启停、allowlist）变了之后调用
  *           （插件入口据此通知 DSH 重新列原生路由的模型：那份目录取决于启用了哪些账号、哪些模型）。
- *           keyRoutes：有自己 key 池路由的几家（kimi → forge-kimi，opencode → forge-opencode），每家三样，都可以不给：
+ *           keyRoutes：有自己 key 池路由的几家（kimi → forge-kimi，opencode → forge-opencode），每家这几样，都可以不给：
  *             catalog：models()（GET /models）里这一家的目录，由那条路由自己给（不可用时是 { error }，可带退路 fallback 与可手动加的 addable）；
  *               不给就照旧看 DSH 里归到这一家的路由。
  *             status：那条路由此刻的状态（载入中、不可用的原因、载入自查的告警、内层的拒绝计数），进 describe() 的告警；没什么可说是 null。
  *             state：那条路由能不能用（{ route, state: loading | available | unavailable, reason? }），进盘点里这一家的 routeStatus（契约 §1）。
+ *             modelIds：手上此刻的模型目录（同步，不联网；读不出是 null），只有没有自己小人的一家（opencode）用：盘点照它算 attributedMascots。
  *           claudeStatus、claudeRoute：forge-claude 的同样两样（G24：SDK 载不到、自查不过时写明原因；claudeStatus 可以是几句；插件入口只在桥开着时给）。
  *           ownRoutes：插件入口登记给 DSH 的本模块路由（forge-grok、forge-chatgpt-codex、forge-kimi、forge-opencode），启停在它们上面照办；models() 每家的
  *           enforcedOn 就是其中归到这一家的。不给是没有（启停只是登记）。
@@ -736,8 +737,27 @@ export function createService(deps) {
     }
   }
 
+  /**
+   * 没有自己小人的一家（OpenCode）的额度归到哪几个小人名下：这家路由上启用着的模型（目录里的与人加的）的大系列，系列照实际模型算，同 GET /models 的 family。
+   * 目录此刻读不出、启用着的没有一个有小人：空表，盘点退回 core/ids 的 attributedTo。一个账号都没有时不问（没有额度可归，也免得每个小人名下都挂一块空的）。
+   * @param {string} provider @returns {string[]}
+   */
+  function attributedMascotsOf(provider) {
+    let ids = null
+    try {
+      ids = keyRoute(provider)?.modelIds?.() ?? null
+    } catch (error) {
+      deps.logger?.warn('forge-subscription: ' + provider + ' 的模型目录读不到', error)
+    }
+    if (ids === null) return []
+    const settings = state.settings.get()
+    const disabled = new Set(settings.disabledModels[provider] ?? [])
+    const enabled = [...ids, ...localModelsOf(settings, provider).map((entry) => entry.id)].filter((id) => !disabled.has(id))
+    return mascotsOfFamilies(enabled.map((id) => familyOf(actualModelOf(settings, provider, id))))
+  }
+
   function buildSources() {
-    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, autoSwitchOwn: boolean, pools: ReturnType<typeof poolsOf>, login: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean }, routeStatus?: unknown }>} */
+    /** @type {Record<string, { accounts: any[], reason?: string, autoSwitch: boolean, autoSwitchOwn: boolean, pools: ReturnType<typeof poolsOf>, login: { methods: Array<{ id: string, label: string, kind?: string, pool?: string, experimental?: boolean }>, canAdd: boolean }, routeStatus?: unknown, attributedMascots?: string[] }>} */
     const sources = {}
     for (const info of PROVIDERS) {
       const accounts = allAccounts().filter((account) => account.provider === info.id).map(rawAccount)
@@ -745,6 +765,7 @@ export function createService(deps) {
       const own = keyRoute(info.id)
       const routeStatus = own !== undefined ? routeStatusOf(own.state, own.route) : info.id === CLAUDE ? routeStatusOf(deps.claudeRoute, 'forge-claude') : undefined
       if (routeStatus !== undefined) sources[info.id].routeStatus = routeStatus
+      if (info.mascot === null && accounts.length > 0) sources[info.id].attributedMascots = attributedMascotsOf(info.id)
     }
     return sources
   }
@@ -955,7 +976,8 @@ export function createService(deps) {
           ...provider,
           models: provider.models.map((row) => {
             const actualModel = actualModelOf(settings, provider.id, row.id)
-            return { ...row, family: familyOf(actualModel), actualModel, efforts: row.efforts ?? [], defaultEffort: row.defaultEffort ?? null, supports: supportsOf(provider.id, row), custom: custom.has(row.id) }
+            const family = familyOf(actualModel)
+            return { ...row, family, familyMascot: mascotOfFamily(family), actualModel, efforts: row.efforts ?? [], defaultEffort: row.defaultEffort ?? null, supports: supportsOf(provider.id, row), custom: custom.has(row.id) }
           }),
           enforcedOn: ownRoutes.filter((route) => canonicalProviderId(route) === provider.id),
         }
@@ -1539,7 +1561,8 @@ export function createService(deps) {
       rows: read.rows.map((row) => {
         const provider = canonicalProviderId(row.route)
         const actualModel = provider === null ? row.model : actualModelOf(settings, provider, row.model)
-        return { ...row, provider, actualModel, family: familyOf(actualModel) }
+        const family = familyOf(actualModel)
+        return { ...row, provider, actualModel, family, familyMascot: mascotOfFamily(family) }
       }),
     }
   }

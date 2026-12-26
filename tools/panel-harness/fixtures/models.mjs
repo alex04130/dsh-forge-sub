@@ -1,5 +1,7 @@
 // 「模型与提供商」页的夹具：GET /models 与 GET /usage 的回答（形状照 docs/panel-contract.md §1；名字与数字是编的或取自公开的模型清单）。
 //   七家都有；opencode、kimi、grok、chatgpt 走本插件的路由（enforcedOn 非空），claude、agy、deepseek 只读。
+import { mascotOfFamily } from '../../../core/models.js'
+
 const ALL = { label: true, contextWindow: true, effort: true, maxOutput: true, temperature: true, prompt: true }
 const NONE = { label: false, contextWindow: false, effort: false, maxOutput: false, temperature: false, prompt: false }
 /** ChatGPT 的线上不收温度与输出上限。 */
@@ -7,7 +9,7 @@ const CHATGPT = { ...ALL, maxOutput: false, temperature: false }
 
 export function model(id, label, family, fields = {}) {
   return {
-    id, label, series: null, contextWindow: 200000, maxOutput: 32000, source: 'catalog', enabled: true, family, actualModel: id,
+    id, label, series: null, contextWindow: 200000, maxOutput: 32000, source: 'catalog', enabled: true, family, familyMascot: mascotOfFamily(family), actualModel: id,
     efforts: [], defaultEffort: null, supports: ALL, custom: false, ...fields,
   }
 }
@@ -69,7 +71,7 @@ export function unread() {
 export const empty = () => ({ ...catalog(), modelSettings: {}, providers: catalog().providers.map((provider) => ({ ...provider, models: [], ...(provider.addable ? { addable: [] } : {}) })) })
 
 const line = (route, provider, name, family, calls, fields = {}) => ({
-  route, model: name, provider, actualModel: name, family, calls, failed: 0, noUsage: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, ...fields,
+  route, model: name, provider, actualModel: name, family, familyMascot: mascotOfFamily(family), calls, failed: 0, noUsage: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, ...fields,
 })
 export function usage() {
   const today = [

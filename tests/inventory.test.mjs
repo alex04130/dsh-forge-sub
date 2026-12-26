@@ -278,7 +278,12 @@ test('一家的汇总：没有任何读数时窗口为空、最紧为 null；余
   ] }, { now: NOW })
   assert.deepEqual(money.aggregate.balances, [{ unit: 'CNY', amount: 12.75 }, { unit: 'USD', amount: 1.01 }])
   assert.equal(money.mascot, 'whale')
-  assert.equal(normalizeProvider({ id: 'opencode' }, { now: NOW }).attributedTo, 'whale')
+  // 归到哪几个小人名下：没给、给了空的都退回 whale；单个的那一个是名单的头一个；有自己小人的一家不看它
+  const attributed = (provider) => { const { mascot, attributedTo, attributedMascots } = normalizeProvider(provider, { now: NOW }); return [mascot, attributedTo, attributedMascots] }
+  assert.deepEqual(attributed({ id: 'opencode' }), [null, 'whale', ['whale']])
+  assert.deepEqual(attributed({ id: 'opencode', attributedMascots: [] }), [null, 'whale', ['whale']])
+  assert.deepEqual(attributed({ id: 'opencode', attributedMascots: ['fox'] }), [null, 'fox', ['fox']])
+  assert.deepEqual(attributed({ id: 'kimi', attributedMascots: ['fox'] }), ['kimi', null, []])
   assert.deepEqual(normalizeProvider({ id: 'opencode' }, { now: NOW }).login, { methods: [], canAdd: false })
 })
 

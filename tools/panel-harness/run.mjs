@@ -2069,6 +2069,103 @@ await scenario('13-bubble-english', { inventory: fixtures.full(), locale: 'en', 
   s.equal(bubbleOf(app, 'fox').bubble.textContent, 'Not connected', '英文的「未接入」')
 })
 
+// ── 13c 同一份 OpenCode 额度归到几个小人名下（宿主的名单 attributedMascots） ───────
+
+const summaryOf = (app, id) => [...app.need('.p-summary[data-series="' + id + '"]').children].map((child) => child.textContent)
+const heroOf = (app) => [...app.need('.p-hero-info').children].filter((child) => !child.classList.contains('p-windows')).map((child) => child.textContent)
+
+await scenario('13c-opencode-whale-fox', { inventory: fixtures.mapped(['whale', 'fox']), storage: preset({ enabled: ['whale', 'fox'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await tour(s, { whale: 'DeepSeek', kimi: 'Kimi', gpt: 'ChatGPT', xiaoke: 'Claude', gemini: 'Antigravity', fox: 'GLM', grok: 'Grok' })
+  s.equal(summaryOf(app, 'whale'), ['DeepSeek1 API + 2 OpenCode', '24.80 USD', '8.50 CNY', 'OpenCode · 本周剩余 35%', '同一份 OpenCode 额度，也显示在 GLM 名下'], '鲸鱼的汇总卡：原来的几行不变，写明同一份')
+  s.equal(summaryOf(app, 'fox'), ['GLM2 OpenCode', '剩余 35%', 'OpenCode · 本周 · 3 天后重置', '同一份 OpenCode 额度，也显示在 DeepSeek 名下'], '狐狸的汇总卡：有 OpenCode 的额度，不写「未接入」')
+  s.equal(app.need('.p-summary[data-series=fox] .p-status').getAttribute('data-state'), 'available', '狐狸的圆点跟着 OpenCode')
+  await app.click(app.$$('.p-choice')[5])
+  s.equal(heroOf(app), ['GLM2 个 OpenCode', 'OpenCode', '同一份 OpenCode 额度，也显示在 DeepSeek 名下'], '狐狸的大卡')
+  s.equal(app.$$('.p-hero .p-window').length, 3, '狐狸的大卡画出三条窗口')
+  await s.openDetail('fox')
+  s.equal(app.$$('.p-quota-toolbar').map((bar) => bar.firstElementChild.textContent), ['OpenCode · 2 个账号'], '狐狸的详情页只有 OpenCode 一块')
+  s.equal(app.need('.p-quota-toolbar + .fsub-shared').textContent, '同一份 OpenCode 额度，也显示在 DeepSeek 名下', '详情页写明同一份')
+  s.equal([...s.card('oc-work').querySelectorAll('.sbh-badge')].map((badge) => badge.textContent), ['当前', '经 OpenCode'], '账号卡同鲸鱼名下的写法')
+  s.expect(app.$('[data-jump=opencode]') !== null, '有跳到「模型与提供商」的按钮')
+  s.hides('未接入')
+  s.calls()
+  await app.click(app.$$('.sbh-head .sbh-btn')[1])
+  s.equal(s.calls().filter((call) => call.path === 'refresh').map((call) => call.body), [{ provider: 'opencode' }], '狐狸的详情页只刷新 OpenCode')
+  await app.press('Escape')
+  // 刷新全部只发一次，不因为画了两处而刷两遍。
+  await app.click('[aria-label=刷新额度]')
+  s.equal(s.calls().filter((call) => call.path === 'refresh').map((call) => call.body), [{}], '刷新全部只有一次')
+})
+
+await scenario('13c-opencode-bubbles', { inventory: fixtures.mapped(['whale', 'fox']), storage: preset({ enabled: ['whale', 'fox'], pos: {} }) }, async (s) => {
+  const { app } = s
+  await app.mountOverlay()
+  for (const [id, other, rows] of [['whale', 'GLM', 3], ['fox', 'DeepSeek', 2]]) {
+    await tapPet(app, id)
+    await app.hover(mascot(app, id).bubble)
+    s.equal(bubbleOf(app, id).summary.querySelector('.fsub-shared').textContent, '同一份 OpenCode 额度，也显示在 ' + other + ' 名下', id + ' 的气泡写明同一份')
+    s.equal(bubbleOf(app, id).groups.map((group) => group.slice(0, 2)), [['5h 窗口', '剩余 80%'], ['周窗口', '剩余 35%'], ['月窗口', '剩余 65%']], id + ' 的气泡有 OpenCode 的三条窗口')
+    s.equal(bubbleOf(app, id).rows.length, rows, id + ' 的账号行')
+    await app.click(bubbleOf(app, id).summary)
+    await app.advance(450)
+    await s.dump(id)
+    await app.press('Escape')
+    await s.exit()
+  }
+})
+
+await scenario('13c-opencode-fox-only', { inventory: fixtures.mapped(['fox']) }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await tour(s, { whale: 'DeepSeek', kimi: 'Kimi', gpt: 'ChatGPT', xiaoke: 'Claude', gemini: 'Antigravity', fox: 'GLM', grok: 'Grok' })
+  s.equal(summaryOf(app, 'whale'), ['DeepSeek1 个账号', '24.80 USD', '8.50 CNY'], '名单里没有鲸鱼：它名下没有 OpenCode，账号数只数自己的')
+  s.equal(summaryOf(app, 'fox'), ['GLM2 OpenCode', '剩余 35%', 'OpenCode · 本周 · 3 天后重置'], '只有狐狸有，不写「同一份」')
+  await s.openDetail('whale')
+  s.equal(app.$$('.p-quota-toolbar').map((bar) => bar.getAttribute('data-provider')), ['deepseek'], '鲸鱼的详情页只有 DeepSeek')
+})
+
+// 宿主退回 whale 时狐狸名下什么都没有：没有汇总卡，大卡照旧写「未接入」（fixtures.full() 就是退回的样子，另见 01、02）。
+await scenario('13c-opencode-fallback', { inventory: fixtures.full() }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.dump('主页')
+  s.expect(app.$('.p-summary[data-series=fox]') === null && app.$('[data-shared]') === null, '退回 whale：狐狸没有汇总卡，哪里都不写「同一份」')
+  await app.click(app.$$('.p-choice')[5])
+  s.equal(heroOf(app), ['GLM', '未接入'], '名下什么都没有的狐狸仍写「未接入」')
+  await s.dump('狐狸')
+})
+
+await scenario('13c-opencode-own-first', { inventory: fixtures.mapped(['whale', 'kimi', 'grok']), locale: 'en' }, async (s) => {
+  const { app } = s
+  await app.mount()
+  await s.dump('home')
+  s.equal(summaryOf(app, 'kimi').slice(-2), ['OpenCode · This week 35% left', 'Same OpenCode quota, also shown under DeepSeek, Grok'], 'Kimi 的汇总卡：自己的在前，OpenCode 与「同一份」在后')
+  s.equal(summaryOf(app, 'kimi')[0], 'Kimi1 API + 2 OpenCode', 'Kimi 的账号数')
+  s.equal(summaryOf(app, 'grok')[0], 'GrokAccounts: 1 + 2 OpenCode', '登录来的 Grok 不写成 API')
+  await s.openDetail('kimi')
+  s.equal(app.$$('.p-quota-toolbar').map((bar) => bar.getAttribute('data-provider')), ['kimi', 'opencode'], 'Kimi 的详情页：自己那家在前，OpenCode 在后')
+  await s.dump('kimi')
+})
+
+// 归来的一家自己的状态：红字提醒与原因照画；key 全停用的账号照旧显示。
+{
+  const base = fixtures.full()
+  const entry = base.providers.find((provider) => provider.id === 'opencode')
+  const off = fixtures.provider('opencode', entry.accounts.map((account) => ({ ...account, enabled: false, pinned: false })))
+  await scenario('13c-opencode-disabled', { inventory: fixtures.mapped(['fox'], { ...base, providers: base.providers.map((provider) => (provider.id === 'opencode' ? off : provider)) }) }, async (s) => {
+    const { app } = s
+    await app.mount()
+    await s.dump('主页')
+    s.equal(summaryOf(app, 'fox'), ['GLM2 OpenCode', '已停用', 'OpenCode'], '全停用：写「已停用」')
+    s.equal(app.need('.p-summary[data-series=fox] .p-status').getAttribute('data-state'), 'unknown', '圆点是灰的')
+    await s.openDetail('fox')
+    s.expect(s.card('oc-work').classList.contains('muted') && s.card('oc-studio').classList.contains('muted'), '停用的账号仍显示')
+    await s.dump('详情')
+  })
+}
+
 // ── 14 主页上容易被画成「正常」或「空白」的状态（fixtures.states()） ───────────
 
 await scenario('14-states', { inventory: fixtures.states(), storage: preset({ enabled: ALL, pos: {} }) }, async (s) => {

@@ -6,7 +6,7 @@
 //   fallback —— 实时目录拿不到时用的内置兜底表。界面必须把它和 catalog 区分开，不能当成实时数据。
 // 同一个模型 id 多处出现时：catalog 的元数据优先，其次 local，最后 fallback。
 // 上下文窗口、最大输出这类数字来源没给就是 null，不编。
-import { PROVIDERS, canonicalProviderId } from './ids.js'
+import { PROVIDERS, canonicalProviderId, MASCOTS } from './ids.js'
 import { ServiceError, ERROR_CODES } from './errors.js'
 
 export const MODEL_SOURCES = Object.freeze(['catalog', 'local', 'fallback'])
@@ -47,6 +47,16 @@ const FAMILY_WORDS = Object.freeze(/** @type {Array<[string, RegExp]>} */ ([
 export function familyOf(id) {
   const lower = String(id).toLowerCase()
   return FAMILY_WORDS.find(([, words]) => words.test(lower))?.[0] ?? 'other'
+}
+
+/** 大系列 → 面板上的小人。只此一份：面板照宿主给的 familyMascot 与 attributedMascots 画。没列的（qwen、minimax、mimo、other）没有小人。 @type {Readonly<Record<string, string>>} */
+export const FAMILY_MASCOTS = Object.freeze({ deepseek: 'whale', gpt: 'gpt', claude: 'xiaoke', gemini: 'gemini', kimi: 'kimi', grok: 'grok', glm: 'fox' })
+/** 一个大系列的小人；没有是 null。 @param {string} family */
+export const mascotOfFamily = (family) => (Object.hasOwn(FAMILY_MASCOTS, family) ? FAMILY_MASCOTS[family] : null)
+/** 几个大系列的小人，去重，照 MASCOTS 的次序。 @param {Iterable<string>} families @returns {string[]} */
+export function mascotsOfFamilies(families) {
+  const found = new Set([...families].map(mascotOfFamily))
+  return MASCOTS.filter((id) => found.has(id))
 }
 
 /**

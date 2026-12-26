@@ -275,6 +275,8 @@ export function createOpencodeCatalog(options) {
         })),
       }
     },
+    /** 手上此刻列着哪些模型的 id：不等、也不去联网（盘点常读，照它算额度归到哪几个小人名下）。 @param {KimiInner} inner */
+    current: (inner) => offeredOf((inner.describeModels?.() ?? []).map((model) => model.id)),
     /** 选择器里列哪些（见文件头）。 @param {string[]} ids */
     offered(ids) {
       if (!disposed) void online()

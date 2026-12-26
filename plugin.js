@@ -226,9 +226,11 @@ export function apply(ctx, rawConfig, testDeps = {}) {
       onAccountsChanged,
       // 有自己 key 池路由的两家。catalog：models()（GET /models）里这一栏的目录（不可用时写原因）；status：describe() 的告警（载入中、不可用、
       // 自查告警、内层的拒绝计数）；state：盘点里这一家的 routeStatus，面板写「forge-kimi 不可用：<原因>」（载入中不算出错）。
+      // modelIds：手上此刻的模型目录（同步，从不联网；载入中、不可用是 null），盘点照它算 OpenCode 的额度归到哪几个小人名下。
       keyRoutes: Object.freeze({
         kimi: { route: KIMI_FAMILY.route, catalog: async () => kimiCatalog(await kimiRoute.inner), status: () => keyRouteWarning(KIMI_FAMILY, kimiRoute.state), state: () => keyRouteState(KIMI_FAMILY, kimiRoute.state) },
-        opencode: { route: OPENCODE_FAMILY.route, catalog: () => opencodeCatalog.models(), status: () => keyRouteWarning(OPENCODE_FAMILY, opencodeRoute.state), state: () => keyRouteState(OPENCODE_FAMILY, opencodeRoute.state) },
+        opencode: { route: OPENCODE_FAMILY.route, catalog: () => opencodeCatalog.models(), status: () => keyRouteWarning(OPENCODE_FAMILY, opencodeRoute.state), state: () => keyRouteState(OPENCODE_FAMILY, opencodeRoute.state),
+          modelIds: () => (opencodeRoute.state?.ok === true ? opencodeCatalog.current(opencodeRoute.state.inner) : null) },
       }),
       // 本模块登记给 DSH 的路由（下面 inject(['llm']) 里那三处）：启停在它们上面照办，models() 每家的 enforcedOn 照这个写。
       ownRoutes: Object.freeze([GROK_ROUTE, ...CHATGPT_ROUTES, ...keyRoutes.map((entry) => entry.family.route), ...(bridgeOn ? [CLAUDE_ROUTE] : [])]),

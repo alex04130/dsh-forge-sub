@@ -12,8 +12,9 @@ import { createHash } from 'node:crypto'
  */
 
 /** 固定顺序即面板展示顺序。每一家都必须出现在 inventory 里，查不到就 unknown + reason。 */
-// mascot：面板上代表这家的小人；没有小人的（聚合商 opencode）为 null，改用 attributedTo 归到某个小人名下显示。
-// 小人共七个：whale kimi gpt xiaoke gemini grok，外加没有供应商的 fox（GLM，未接入）。
+// mascot：面板上代表这家的小人；没有小人的（聚合商 opencode）为 null，它的额度归到哪几个小人名下由启用着的模型的系列定
+// （core/models.js 的 mascotsOfFamilies），这里的 attributedTo 是定不出来时的退路。
+// 小人共七个：whale kimi gpt xiaoke gemini grok，外加没有自己供应商的 fox（GLM）。这个次序也是 attributedMascots 的次序。
 export const MASCOTS = Object.freeze(['whale', 'kimi', 'gpt', 'xiaoke', 'gemini', 'fox', 'grok'])
 
 export const PROVIDERS = Object.freeze([

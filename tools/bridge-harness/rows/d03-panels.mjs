@@ -5,10 +5,13 @@
 //   - 浮动小人层（shell.overlay，.fsub-root 之外的那一层）在不在。
 //   - US2：API key 弹窗开着时，弹窗背后的 .fsub-scroll 有 inert 属性（弹窗不在其中），Esc 关掉后没有，焦点回到打开它的按钮。
 //   - 模型选择器：点开触发按钮（aria-haspopup=menu），读 [data-provider-id] 的路由 id 与菜单文字，截图。
+//   - OpenCode 的额度归到几个小人名下：两把现编的 key（假上游在回环上），只启用 GLM 与 DeepSeek，核盘点的 attributedMascots 与主页、详情页、气泡；停用 DeepSeek 之后只剩狐狸。
 //   - 浏览器控制台的错误、异常与失败的请求，全部记下。
-import { config } from '../lib/inside.mjs'
+import { randomBytes } from 'node:crypto'
+import { installRedirect, vendorUpstream } from '../lib/d03.mjs'
+import { config, panelHttp, until } from '../lib/inside.mjs'
 
-export const meta = { id: 'd03-panels', title: 'dsh03：两个面板与模型选择器在浏览器里', timeoutMs: 240_000 }
+export const meta = { id: 'd03-panels', title: 'dsh03：两个面板与模型选择器在浏览器里', timeoutMs: 300_000 }
 
 const mask = (/** @type {string} */ s) => String(s).replace(/[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+)/g, '***@$1').replace(/token=[^&\s"']*/g, 'token=…')
 
@@ -156,11 +159,54 @@ export async function run(h) {
   h.evidence('models-page', models)
   h.check('两页互跳：跳到订阅页的那一家、再跳回来还停在这一家', models.jump === true && models.jumped && models.back, { jump: models.jump, jumped: models.jumped, back: models.back })
 
+  // ── OpenCode 的额度归到几个小人名下（真宿主照启用着的模型算，面板照名单画） ──
+  const http = panelHttp(h)
+  const api = h.ctx.get('forgeSubscription')
+  installRedirect((await vendorUpstream()).origin)
+  const lent = []
+  for (const name of ['a', 'b']) lent.push((await api.credentialsSet({ provider: 'opencode', value: `sk-opencode-FAKE-${name}-` + randomBytes(12).toString('hex') })).accountId)
+  await api.refresh({ provider: 'opencode' })
+  const catalogRows = await until(async () => { const row = (await http.get('/models')).body.providers.find((/** @type {any} */ p) => p.id === 'opencode'); return row?.models.length > 0 ? row.models : null }, { timeoutMs: 30_000, intervalMs: 500, what: 'OpenCode 的模型目录' })
+  const enable = async (/** @type {boolean} */ on, /** @type {(row: any) => boolean} */ pick) => http.post('/models/' + (on ? 'enable' : 'disable'), { targets: catalogRows.filter(pick).map((/** @type {any} */ row) => ({ provider: 'opencode', model: row.id })) })
+  const mascotsNow = async () => { const p = (await http.get('/inventory')).body.providers.find((/** @type {any} */ x) => x.id === 'opencode'); return { attributedTo: p.attributedTo, attributedMascots: p.attributedMascots } }
+  const cards = async () => {
+    await page.evaluate(`document.querySelector('${LABEL_SEL}').click()`)
+    await page.until('document.querySelector(".fsub-root:not(.fsub-models) .p-summary-grid, .fsub-root:not(.fsub-models) .sbh-detail-page") !== null', 8000)
+    await page.evaluate(`document.querySelector('.fsub-root:not(.fsub-models) .sbh-detail-page .sbh-head .sbh-btn.ghost')?.click()`)
+    await h.sleep(500)
+    await page.evaluate(`document.querySelector('.p-head-actions > .p-icon-button').click()`)
+    await h.sleep(2500)
+    return page.evaluate(`Object.fromEntries([...document.querySelectorAll('.p-summary')].map((c) => [c.getAttribute('data-series'), [...c.children].map((e) => e.textContent)]))`)
+  }
+  const mapping = /** @type {Record<string, any>} */ ({})
+  await enable(false, (row) => !['glm', 'deepseek'].includes(row.family))
+  mapping.both = { host: await mascotsNow(), cards: await cards() }
+  await page.shot('d03-mapping-both')
+  await page.evaluate(`document.querySelector('.p-summary[data-series=fox]')?.click()`)
+  await h.sleep(900)
+  mapping.fox = await page.evaluate(`({ title: document.querySelector('.sbh-head h1')?.textContent ?? null, bars: [...document.querySelectorAll('.p-quota-toolbar')].map((e) => e.getAttribute('data-provider')), shared: [...document.querySelectorAll('[data-shared]')].map((e) => e.textContent), accounts: document.querySelectorAll('.sbh-account').length, jump: document.querySelector('[data-jump=opencode]') !== null, blank: document.querySelector('.sbh-detail-page').innerText.match(/未接入|Not connected/) !== null })`)
+  await page.shot('d03-mapping-fox')
+  await enable(false, (row) => row.family === 'deepseek')
+  mapping.glm = { host: await mascotsNow(), cards: await cards() }
+  await enable(false, () => true)
+  mapping.none = await mascotsNow()
+  await enable(true, (row) => ['glm', 'deepseek'].includes(row.family))
+  mapping.again = await mascotsNow()
+  h.evidence('mapping', mapping)
+  // 台子里的页面可能是中文也可能是英文：两种都认
+  const sharedWith = (/** @type {string} */ text, /** @type {string} */ name) => text.includes(`也显示在 ${name} 名下`) || text.includes(`also shown under ${name}`)
+  const left = (/** @type {string} */ text, /** @type {number} */ percent) => text.includes(`剩余 ${percent}%`) || text.includes(`${percent}% left`)
+  const isMapped = (/** @type {any} */ value, /** @type {string[]} */ want) => value.attributedTo === want[0] && JSON.stringify(value.attributedMascots) === JSON.stringify(want)
+  const lines = (/** @type {any} */ of, /** @type {string} */ id) => (of.cards[id] ?? []).join('\n')
+  h.check('只启用 GLM 与 DeepSeek：OpenCode 同时归到鲸鱼与狐狸，两张卡都写明是同一份', isMapped(mapping.both.host, ['whale', 'fox']) && sharedWith(lines(mapping.both, 'whale'), 'GLM') && sharedWith(lines(mapping.both, 'fox'), 'DeepSeek') && left(lines(mapping.both, 'fox'), 60), mapping.both)
+  h.check('狐狸的详情页：只有 OpenCode 一块、两把 key 都在、写明同一份、能跳到「模型与提供商」，没有「未接入」', mapping.fox.title === 'GLM' && mapping.fox.bars.join() === 'opencode' && mapping.fox.shared.length === 1 && mapping.fox.accounts === 2 && mapping.fox.jump && !mapping.fox.blank, mapping.fox)
+  h.check('再停用 DeepSeek：不用重启，只剩狐狸有；全停用退回鲸鱼；再打开又是两个', isMapped(mapping.glm.host, ['fox']) && !lines(mapping.glm, 'whale').includes('OpenCode') && lines(mapping.glm, 'fox').includes('OpenCode') && !/同一份|also shown under/.test(lines(mapping.glm, 'fox')) && isMapped(mapping.none, ['whale']) && isMapped(mapping.again, ['whale', 'fox']), mapping)
+
   // ── 模型选择器：建一个工作区里的会话（同 b2-browser-lib 的做法），载入前把它设成当前会话，再开一页 ──
   const ws = await lib.ensureWorkspace(h, h.layout.work, 'd03')
   const created = await lib.createInWorkspace(h, ws.id)
   const sessionId = created?.sessionId ?? created?.id ?? null
-  const seed = `try { if (location.origin.startsWith('http')) localStorage.setItem('dsh.sessions.current', ${JSON.stringify(JSON.stringify({ sessionId }))}) } catch {}`
+  const seed = `try { if (location.origin.startsWith('http')) localStorage.setItem('dsh.sessions.current', ${JSON.stringify(JSON.stringify({ sessionId }))}); if (location.origin.startsWith('http')) localStorage.setItem('forge-subscription.float.v1', '{"enabled":["whale","fox"],"pos":{}}') } catch {}`
   const page2 = await browser.newPage({ online: 'override', name: 'picker', initScripts: [seed] })
   await page2.navigate(lib.dshWebUrl(h))
   await page2.until('document.readyState === "complete" && document.body && document.body.innerText.length > 20', 30_000)
@@ -177,6 +223,13 @@ export async function run(h) {
     await page2.shot('d03-bubble')
     h.evidence('deeper', deeper)
     h.check('浮动小人在、点一下出气泡', deeper.pet && deeper.bubble, { pet: deeper.pet, bubble: deeper.bubble })
+    const fox = await page2.evaluate(`(() => { const e = document.querySelector('.sbh-float[data-mascot=fox] .sbh-pet-hit'); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
+    if (fox !== null) for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page2.send('Input.dispatchMouseEvent', { type, x: fox.x, y: fox.y, button: 'left', clickCount: 1 })
+    const foxOpen = Boolean(await page2.until('document.querySelector(".sbh-float[data-mascot=fox] .sbh-bubble [data-shared]") !== null', 5000))
+    await h.sleep(900)
+    const foxText = String(await page2.evaluate(`(document.querySelector('.sbh-float[data-mascot=fox] .sbh-bubble') || {}).innerText || ''`)).slice(0, 600)
+    await page2.shot('d03-bubble-fox')
+    h.check('鲸鱼与狐狸的气泡里都有 OpenCode 的额度，都写明是同一份', sharedWith(deeper.bubbleText, 'GLM') && foxOpen && sharedWith(foxText, 'DeepSeek') && left(foxText, 60), { whale: deeper.bubbleText, fox: foxText })
     for (const type of ['keyDown', 'keyUp']) await page2.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
     await h.sleep(600)
   }
@@ -215,5 +268,8 @@ export async function run(h) {
   await page.close()
   await page2.close()
   await browser.close()
+  // 后面的行不带着这一行的 key 与停用
+  await enable(true, () => true)
+  for (const accountId of lent) await http.post('/accounts/remove', { provider: 'opencode', accountId })
   return { panelOk, pickerProviders: picker?.providers ?? null, cfg: config().port }
 }

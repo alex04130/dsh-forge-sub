@@ -625,8 +625,21 @@ function cooldownOver(account) {
 function sectionsOf(inventory, seriesId) {
   const providers = inventory?.providers ?? []
   const main = providers.find((entry) => entry.mascot === seriesId) ?? null
-  const extras = providers.filter((entry) => entry.attributedTo === seriesId && entry !== main)
+  const extras = providers.filter((entry) => (entry.attributedMascots ?? [entry.attributedTo]).includes(seriesId) && entry !== main)
   return main === null ? extras : [main, ...extras]
+}
+
+const MASCOT_NAMES = { whale: 'DeepSeek', kimi: 'Kimi', gpt: 'Codex', xiaoke: 'Claude', gemini: 'Gemini', fox: 'GLM', grok: 'Grok' }
+/** 归到几个小人名下的同一家：每一处都写明是同一份、还显示在谁名下；只在一处的、自己的那家不写。 */
+function checkShared(element, inventory, seriesId, where, problems) {
+  const expected = sectionsOf(inventory, seriesId).filter((entry) => entry.mascot !== seriesId).map((entry) => {
+    const others = MASCOTS.filter((id) => id !== seriesId && (entry.attributedMascots ?? []).includes(id)).map((id) => MASCOT_NAMES[id])
+    return others.length === 0 ? null : [entry.id, '同一份 ' + entry.name + ' 额度，也显示在 ' + others.join('、') + ' 名下', 'Same ' + entry.name + ' quota, also shown under ' + others.join(', ')]
+  }).filter((entry) => entry !== null)
+  const notes = [...element.querySelectorAll('[data-shared]')]
+  if (notes.length !== expected.length || notes.some((note, index) => note.getAttribute('data-shared') !== expected[index][0] || !expected[index].slice(1).includes(note.textContent))) {
+    problems.push(where + '：「同一份额度」应写 [' + expected.map((entry) => entry[1]).join('；') + ']，实际 [' + notes.map((note) => note.textContent).join('；') + ']')
+  }
 }
 
 /** 主页的一条窗口：读不到就不能有数字、不能有填充；读得到色调只按数值（0% 一律红，读数旧了也是）。 */
@@ -962,6 +975,7 @@ export function checkDom({ container, inventory, switches = null, models = null,
     sections.forEach((entry, index) => { if (!zeroAccounts(entry)) checkFlags(groups[index] ?? [], entry, '大卡 ' + seriesId + ' 的 ' + entry.id, problems) })
     if (sections.length > 0 && hero.querySelector('.p-windows, .p-money, .p-empty') === null) problems.push('大卡 ' + seriesId + '：什么都没写（空卡）')
     if (/\b[5-9]\d{2,}%|剩余 -/.test(hero.textContent)) problems.push('大卡 ' + seriesId + '：百分比越界')
+    checkShared(hero, inventory, seriesId, '大卡 ' + seriesId, problems)
   }
   for (const card of inventory ? root.querySelectorAll('.p-summary') : []) {
     const seriesId = card.getAttribute('data-series')
@@ -987,10 +1001,11 @@ export function checkDom({ container, inventory, switches = null, models = null,
       if (value.getAttribute('data-tone') !== tone) problems.push('汇总卡 ' + seriesId + '：色调应为 ' + tone + '，实际 ' + value.getAttribute('data-tone'))
     }
     checkFlags([...card.querySelectorAll('.p-summary-sub[data-tone]')], main, '汇总卡 ' + seriesId, problems)
+    checkShared(card, inventory, seriesId, '汇总卡 ' + seriesId, problems)
   }
   if (hero !== null && inventory) {
     const cards = [...root.querySelectorAll('.p-summary')].map((card) => card.getAttribute('data-series'))
-    const expected = MASCOTS.filter((id) => inventory.providers.some((entry) => entry.mascot === id))
+    const expected = MASCOTS.filter((id) => sectionsOf(inventory, id).length > 0)
     if (JSON.stringify(cards) !== JSON.stringify(expected)) problems.push('汇总卡的顺序 / 数量不对：' + cards.join(',') + '（应为 ' + expected.join(',') + '）')
     const picker = [...root.querySelectorAll('.p-choice')]
     if (picker.length !== 7) problems.push('小人行应有 7 个，实际 ' + picker.length)
@@ -1003,6 +1018,7 @@ export function checkDom({ container, inventory, switches = null, models = null,
     const seriesId = page.getAttribute('data-series')
     const sections = sectionsOf(inventory, seriesId)
     const toolbars = [...page.querySelectorAll('.p-quota-toolbar')]
+    checkShared(page, inventory, seriesId, '详情页 ' + seriesId, problems)
     if (toolbars.length !== sections.length) problems.push('详情页 ' + seriesId + '：画了 ' + toolbars.length + ' 家，盘点里归它的有 ' + sections.length + ' 家')
     sections.forEach((entry, index) => {
       const toolbar = toolbars[index]
@@ -1236,6 +1252,7 @@ function checkBubbleContent(bubble, id, inventory, problems) {
     else if (!allDisabled(entry) && !summary.textContent.includes(entry.reason)) problems.push(where + '：没有原样显示 ' + entry.id + ' 的原因「' + entry.reason + '」')
   }
   if (sections.length === 0 && !/未接入|Not connected/.test(summary.textContent)) problems.push(where + '：没有供应商的小人应写「未接入」')
+  checkShared(bubble, inventory, id, where, problems)
   // 余额照原型带币种符号（$ / ¥），为零的变淡。
   const balances = sections.flatMap((entry) => moneyOrder(entry.aggregate?.balances ?? [], (balance) => balance.amount))
   const money = [...summary.querySelectorAll('.sbh-money')]
