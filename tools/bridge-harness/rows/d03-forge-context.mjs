@@ -189,11 +189,13 @@ export async function run(h) {
   const texts = (/** @type {string} */ id) => heardIn(h, id).heard.map((/** @type {any} */ m) => m.text)
   /** 做一件事，看 Leader 与两个主代理各多了几条叫醒。 @param {() => Promise<any>} act */
   const woke = async (act) => {
-    const [had, from, idleWas] = [texts(leader).length, turns(leader), turns(idle.id)]
+    // 信与轮数都从落了盘的日志数：内存里的先到，混着数会差一轮
+    const [was, idleWas] = [heardIn(h, leader), turns(idle.id)]
     const did = await act()
     await h.sleep(HUSH_MS)
     await h.waitIdle(leader)
-    return { did, texts: texts(leader).slice(had), turns: turns(leader) - from, idleTurns: turns(idle.id) - idleWas, others: [busy, idle].map((m) => texts(m.id).length) }
+    const now = heardIn(h, leader)
+    return { did, texts: now.heard.slice(was.heard.length).map((/** @type {any} */ m) => m.text), turns: now.turns - was.turns, idleTurns: turns(idle.id) - idleWas, others: [busy, idle].map((m) => texts(m.id).length) }
   }
   const once = (/** @type {any} */ w, /** @type {string[]} */ ...says) => w.texts.length === 1 && w.turns === 1 && w.idleTurns === 0 && same(w.others, [0, 0]) && says.every((x) => w.texts[0].includes(x))
   /** 明确的额度用尽，过这么多秒再来。 */
@@ -218,9 +220,9 @@ export async function run(h) {
     h.check('3 乙也被拒：池用尽，Leader 恰再醒一次，正文是用尽、何时恢复；DSH 等着重试、反复被拒的那几次不另算', spent.did.end.code === 'RATE_LIMIT' && /^BB+$/.test(spent.did.keys) && once(spent, `额度池 ${POOL} 用尽了`, '现在：用尽', '恢复', '订阅模块说'), spent)
     h.check('3 用尽时的简报：这个池写用尽', after.includes(`额度池 ${POOL}：用尽`), after)
     refuse = () => null
-    await h.sleep(Math.max(0, spent.did.at + COOL_S * 1_000 + 1_000 - Date.now()))
-    const back = await woke(async () => { const r = await say(busy); return { end: r.end, keys: r.requests.map((x) => x.key).join('') } })
-    h.check('3 冷却到点又发成了一次：恢复，Leader 恰醒一次', back.did.keys === 'B' && once(back, `额度池 ${POOL} 恢复了`, '现在：此刻可用'), back)
+    // 到点之后，模块每 30 秒看一次的那一回可能抢在这一句前头查出恢复：等的那一段也算在内，两条路合起来仍只醒一次
+    const back = await woke(async () => { await h.sleep(Math.max(0, spent.did.at + COOL_S * 1_000 + 1_000 - Date.now())); const r = await say(busy); return { end: r.end, keys: r.requests.map((x) => x.key).join('') } })
+    h.check('3 冷却到点又发成了一次：恢复，Leader 恰醒一次（不管是谁先看出来的）', back.did.keys === 'B' && once(back, `额度池 ${POOL} 恢复了`, '现在：此刻可用'), back)
     return { low, answer, calm, moved, spent, after, back }
   })
 
