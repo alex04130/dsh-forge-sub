@@ -13,7 +13,7 @@ dsh-forge 的订阅模块。只管这几件事：
 
 它不碰会话、消息和 forge 的面板；forge 通过进程内服务 `ctx.forgeSubscription` 使用它。Grok、ChatGPT 与 Kimi 号池的路由只经 DSH 的模型服务接进来，自己不读写会话。
 
-目标宿主：DSH 0.4.0-alpha.1、0.3.0-rc.4、0.2.3-alpha.2，三版上都验过（`engines.dsh` 是 `>=0.2.3-alpha.1 <0.5.0-0`；范围里别的版本没验过）。宿主半部是纯 ESM JavaScript，没有构建步骤。运行时只有 key 池路由 `forge-kimi`、`forge-opencode` 用到 DSH 的包：它们的请求由 DSH 自带的 pi 适配器（`@deepseek-ai/dsh-llm-pi-ai` 的 `PiAiAdapter`，连同它带的 `@earendil-works/pi-ai`）在 DSH 进程里发出，用的是 DSH 安装里的那一份（`package.json` 里写成可选的 `peerDependencies`，插件目录里不装），线上报 DSH 自己的名字（`deepseek-harness/<版本> (+…) dsh-profile/<profile>`）；这条路由上本插件不写、不传任何客户端标识。只有 `providers/kimi/dsh-pi.js` 一个文件碰这两个包。它载入时自查一遍：载不到、或用不了时，只有 `forge-kimi` 不可用并写明原因；版本不是测过的几对之一（DSH 的 pi 包 0.2.3-alpha.2 配 pi-ai 1.6.0，0.3.0-rc.4 配 1.11.0，0.4.0-alpha.1 配 1.11.0；表在 `package.json` 的 `forgeKimiTested`，两个 peer 的范围恰好盖住表里的版本）时只告警。宿主半部别的功能都不依赖 DSH 的包。
+目标宿主：DSH 0.4.0-rc.1、0.4.0-alpha.1、0.3.0-rc.4、0.2.3-alpha.2，四版上都验过（`engines.dsh` 是 `>=0.2.3-alpha.1 <0.5.0-0`；范围里别的版本没验过）。宿主半部是纯 ESM JavaScript，没有构建步骤。运行时只有 key 池路由 `forge-kimi`、`forge-opencode` 用到 DSH 的包：它们的请求由 DSH 自带的 pi 适配器（`@deepseek-ai/dsh-llm-pi-ai` 的 `PiAiAdapter`，连同它带的 `@earendil-works/pi-ai`）在 DSH 进程里发出，用的是 DSH 安装里的那一份（`package.json` 里写成可选的 `peerDependencies`，插件目录里不装），线上报 DSH 自己的名字（`deepseek-harness/<版本> (+…) dsh-profile/<profile>`）；这条路由上本插件不写、不传任何客户端标识。只有 `providers/kimi/dsh-pi.js` 一个文件碰这两个包。它载入时自查一遍：载不到、或用不了时，只有 `forge-kimi` 不可用并写明原因；版本不是测过的几对之一（DSH 的 pi 包 0.2.3-alpha.2 配 pi-ai 1.6.0，0.3.0-rc.4 配 1.11.0，0.4.0-alpha.1 配 1.11.0；表在 `package.json` 的 `forgeKimiTested`，两个 peer 的范围恰好盖住表里的版本）时只告警。宿主半部别的功能都不依赖 DSH 的包。
 
 ## 安装与运行
 

@@ -159,6 +159,7 @@ const FAILURE_EXTRAS = {
   '0.2.3-alpha.2': () => ({}),
   '0.3.0-rc.4': responseFacts,
   '0.4.0-alpha.1': responseFacts,
+  '0.4.0-rc.1': responseFacts,
 }
 
 /** @param {{ status: number, retryAfter: string | null }} upstream @returns {Record<string, number>} */

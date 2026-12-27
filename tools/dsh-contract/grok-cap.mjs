@@ -20,6 +20,7 @@ const LONG_EXPECTED = {
   '0.2.3-alpha.2': UNTOUCHED,
   '0.3.0-rc.4': UNTOUCHED,
   '0.4.0-alpha.1': { wire: 29_994, reason: { kind: 'max-tokens', maxTokens: 29_994 } },
+  '0.4.0-rc.1': { wire: 29_994, reason: { kind: 'max-tokens', maxTokens: 29_994 } },
 }
 
 /** @param {string} dshPi 装着的 DSH 的 pi 包版本（与 DSH 同版） */

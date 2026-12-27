@@ -1077,7 +1077,7 @@ runInnerContract({ test, assert }, 'DshPiInner（假的 DSH 模块对象）', as
 // ── 载入自查的判定 ──
 
 /** 验过的几对（DSH 的 pi 包、pi-ai）：在这里再写一遍，package.json 的表改了这里要跟着改。 @type {Array<[string, string]>} */
-const TESTED = [['0.2.3-alpha.2', '1.6.0'], ['0.3.0-rc.4', '1.11.0'], ['0.4.0-alpha.1', '1.11.0']]
+const TESTED = [['0.2.3-alpha.2', '1.6.0'], ['0.3.0-rc.4', '1.11.0'], ['0.4.0-alpha.1', '1.11.0'], ['0.4.0-rc.1', '1.12.0']]
 
 /** 一份载入的东西：假模块、解析路径在一个装着 DSH 的地方。 @param {FakeDshPiOptions} [variant] @param {Partial<Parameters<typeof checkLoaded>[0]>} [over] */
 async function judge(variant = {}, over = {}) {
@@ -1161,7 +1161,7 @@ test('验过的版本（package.json 的 forgeKimiTested，经 loadDshPi 真读�
     return state.ok ? state.warnings.filter((line) => !/不在 DSH 的安装里/.test(line)) : []
   }
   for (const [dshPi, piAi] of TESTED) assert.deepEqual(await warningsOf(dshPi, piAi), [], dshPi + ' 配 ' + piAi)
-  const known = '0.2.3-alpha.2 配 pi-ai 1.6.0、0.3.0-rc.4 配 pi-ai 1.11.0、0.4.0-alpha.1 配 pi-ai 1.11.0'
+  const known = '0.2.3-alpha.2 配 pi-ai 1.6.0、0.3.0-rc.4 配 pi-ai 1.11.0、0.4.0-alpha.1 配 pi-ai 1.11.0、0.4.0-rc.1 配 pi-ai 1.12.0'
   for (const [dshPi, piAi] of [['0.4.0-alpha.2', '1.11.0'], ['0.3.0-rc.4', '1.12.0'], ['0.3.0-rc.4', '1.6.0']]) {
     assert.deepEqual(await warningsOf(dshPi, piAi), ['DSH 的 pi 包是 ' + dshPi + ' 配 pi-ai ' + piAi + '，forge-kimi 只在 ' + known + ' 上验过'])
   }

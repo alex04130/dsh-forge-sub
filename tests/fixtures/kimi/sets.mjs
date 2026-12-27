@@ -9,6 +9,8 @@ import FAILURES_030 from './0.3.0-rc.4_1.11.0/dsh-failures.json' with { type: 'j
 import MODELS_030 from './0.3.0-rc.4_1.11.0/dsh-models.json' with { type: 'json' }
 import FAILURES_040 from './0.4.0-alpha.1_1.11.0/dsh-failures.json' with { type: 'json' }
 import MODELS_040 from './0.4.0-alpha.1_1.11.0/dsh-models.json' with { type: 'json' }
+import FAILURES_040RC from './0.4.0-rc.1_1.12.0/dsh-failures.json' with { type: 'json' }
+import MODELS_040RC from './0.4.0-rc.1_1.12.0/dsh-models.json' with { type: 'json' }
 
 /** @import { InnerChunk, Observed } from '../../../types/kimi-route.js' */
 
@@ -36,4 +38,5 @@ export const SETS = Object.freeze([
   set('0.2.3-alpha.2', '1.6.0', FAILURES_023, MODELS_023),
   set('0.3.0-rc.4', '1.11.0', FAILURES_030, MODELS_030),
   set('0.4.0-alpha.1', '1.11.0', FAILURES_040, MODELS_040),
+  set('0.4.0-rc.1', '1.12.0', FAILURES_040RC, MODELS_040RC),
 ])

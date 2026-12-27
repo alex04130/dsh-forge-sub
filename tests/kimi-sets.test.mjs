@@ -22,7 +22,7 @@ test('夹具与验过的版本一一对上：SETS 的各对与 forgeKimiTested �
   assert.deepEqual(dirs.sort(), SETS.map(({ dshPi, piAi }) => dshPi + '_' + piAi).sort())
 })
 
-test('各套夹具的输入相同：样本名相同，同名样本的 upstream、observed、probeVerdict 与第一套相同；模型的 id 相同', () => {
+test('各套夹具的输入相同：样本名相同，同名样本的 upstream、observed、probeVerdict 与第一套相同；第一套的模型一个不少（新版可以多出模型）', () => {
   const [first, ...others] = SETS
   for (const set of others) {
     const label = pairName(set)
@@ -34,7 +34,8 @@ test('各套夹具的输入相同：样本名相同，同名样本的 upstream�
         assert.deepEqual(mine, theirs, label + ' 的 ' + name)
       }
     }
-    assert.deepEqual(set.models.models.map((model) => model.id), first.models.models.map((model) => model.id), label)
+    const ids = new Set(set.models.models.map((model) => model.id))
+    assert.deepEqual(first.models.models.filter((model) => !ids.has(model.id)).map((model) => model.id), [], label + ' 少了模型')
   }
 })
 
